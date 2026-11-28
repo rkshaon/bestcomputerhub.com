@@ -434,18 +434,6 @@ if (process.client) {
           </button>
           -->
 
-          <!-- Admin Panel (Mobile, Super Admin Exclusive) -->
-          <NuxtLink
-            v-if="isSuperAdmin"
-            to="/admin"
-            @click="uiStore.closeMobileMenu()"
-            class="inline-flex items-center justify-center p-2 hover:bg-header-accent rounded-full transition-colors text-header-foreground shrink-0"
-            title="Admin Panel"
-            aria-label="Admin Panel"
-          >
-            <ShieldCheck class="w-5 h-5" />
-          </NuxtLink>
-
           <!-- Shopping Bag -->
           <button 
             v-if="!isAuthRoute"
@@ -556,6 +544,16 @@ if (process.client) {
           >
             <ShieldCheck class="w-4 h-4 text-header-foreground shrink-0" />
             <span>Admin</span>
+          </NuxtLink>
+
+          <!-- Mobile Admin Panel Button (Super Admin Exclusive, visible on small viewports) -->
+          <NuxtLink 
+            v-if="isSuperAdmin" 
+            to="/admin" 
+            class="sm:hidden p-2 hover:bg-header-primary/10 text-brand rounded-full transition-colors shrink-0" 
+            title="Admin Protocol System"
+          >
+            <ShieldCheck class="w-5 h-5" />
           </NuxtLink>
 
           <!-- Promotional Actions (Offers, New Arrivals, Flash Sale, Happy Hours) -->
@@ -856,4 +854,3 @@ if (process.client) {
     />
   </header>
 </template>
-

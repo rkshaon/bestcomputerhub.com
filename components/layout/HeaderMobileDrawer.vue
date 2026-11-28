@@ -5,6 +5,8 @@ import { ref, computed } from 'vue';
 import { 
   Grid2X2, 
   ChevronRight, 
+  ShieldCheck, 
+  User, 
   PackageSearch, 
   MapPin, 
   Cpu, 
@@ -18,6 +20,7 @@ import {
 } from 'lucide-vue-next';
 import { cn, decodeHtmlEntities } from '@/utils';
 import { useUIStore } from '@/stores/ui';
+import { useAuthStore } from '@/stores/auth';
 import { useCategoryService } from '@/composables/useCategoryService';
 import { useToast } from '@/composables/useToast';
 import { STORE_CONTACT } from '@/constants/contact';
@@ -34,9 +37,11 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const uiStore = useUIStore();
+const authStore = useAuthStore();
 const categoryService = useCategoryService();
 const { toastInfo } = useToast();
 
+const isSuperAdmin = computed(() => authStore.isAdmin);
 const isAuthRoute = computed(() => {
   const p = useRoute().path;
   return p === '/login' || p === '/login/' || p === '/signup' || p === '/signup/';
@@ -200,9 +205,29 @@ const hasChildren = (cat: Category): boolean => {
         </div>
       </div>
 
-      <!-- Temporarily Hidden Secondary Support / Corporate Links -->
-      <a 
-        v-if="false"
+      <!-- Secondary Support / Corporate Links -->
+      <div class="space-y-3 pt-4 border-t border-header-border/50">
+
+
+        <NuxtLink 
+          v-if="isSuperAdmin"
+          to="/admin" 
+          class="font-bold text-xs uppercase tracking-widest text-header-primary flex items-center gap-2 hover:underline transition-colors"
+          @click="uiStore.closeMobileMenu()"
+        >
+          <ShieldCheck class="w-4 h-4 text-header-primary" />
+          <span>Admin Panel</span>
+        </NuxtLink>
+        <NuxtLink 
+          :to="authStore.isLoggedIn ? '/my-account/' : '/login/'" 
+          class="font-bold text-xs uppercase tracking-widest text-header-card-foreground flex items-center gap-2 hover:text-header-primary transition-colors"
+          @click="uiStore.closeMobileMenu()"
+        >
+          <User class="w-4 h-4 text-header-primary" />
+          <span>{{ authStore.isLoggedIn ? (authStore.user?.name || 'Account') : 'Hello, Login' }}</span>
+        </NuxtLink>
+        <a 
+          v-if="false"
           href="https://www.google.com/maps/place/G.M+Plaza/@23.7388697,90.386565,17z/data=!3m1!5s0x3755b8c81091d773:0x601a730b2bf4e399!4m16!1m9!3m8!1s0x3755b8c77df0f4fb:0x8620358ee5376a1a!2sG.M+Plaza!8m2!3d23.7388697!4d90.386565!9m1!1b1!16s%2Fg%2F11c2p4g0df!3m5!1s0x3755b8c77df0f4fb:0x8620358ee5376a1a!8m2!3d23.7388697!4d90.386565!16s%2Fg%2F11c2p4g0df?hl=en-US&entry=ttu&g_ep=EgoyMDI2MDgwMi4wIKXMDSoASAFQAw%3D%3D" 
           target="_blank"
           rel="noopener noreferrer"
@@ -257,15 +282,16 @@ const hasChildren = (cat: Category): boolean => {
           <Clock class="w-4 h-4 text-sky-500" />
           <span>Happy Hours</span>
         </NuxtLink>
-      <NuxtLink 
-        v-if="false"
-        to="/blog/" 
-        class="font-bold text-xs uppercase tracking-widest flex items-center gap-2 hover:text-primary transition-colors text-foreground"
-        @click="uiStore.closeMobileMenu()"
-      >
-        <BookOpen class="w-4 h-4 text-primary" />
-        <span>Tech Insights & Blog</span>
-      </NuxtLink>
+        <NuxtLink 
+          v-if="false"
+          to="/blog/" 
+          class="font-bold text-xs uppercase tracking-widest flex items-center gap-2 hover:text-primary transition-colors text-foreground"
+          @click="uiStore.closeMobileMenu()"
+        >
+          <BookOpen class="w-4 h-4 text-primary" />
+          <span>Tech Insights & Blog</span>
+        </NuxtLink>
+      </div>
     </div>
   </transition>
 </template>
