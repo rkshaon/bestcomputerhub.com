@@ -1,23 +1,26 @@
 <!-- File: /layouts/admin.vue -->
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 
 useSeoMeta({
   robots: 'noindex, nofollow'
 });
 
-import { 
-  LayoutDashboard, 
-  Package, 
-  Layers, 
-  Tag, 
-  ShoppingCart, 
-  Users, 
-  BarChart3, 
-  Bell, 
-  Settings, 
-  LogOut, 
-  ChevronLeft, 
+import {
+  LayoutDashboard,
+  Package,
+  Images,
+  FolderTree,
+  Award,
+  Tag,
+  ShoppingCart,
+  Users,
+  BarChart3,
+  Bell,
+  Settings,
+  LogOut,
+  ChevronLeft,
+  ChevronDown,
   Menu,
   X,
   ShieldCheck,
@@ -34,16 +37,20 @@ import {
   ImagePlus,
   FileText,
   Truck,
+  MapPin,
   Coins,
   Mail,
-  FileCode
+  FileCode,
+  LayoutTemplate,
+  ArrowRightLeft,
+  KeyRound,
+  ScanSearch
 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useUIStore } from '@/stores/ui';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useSalesService, pendingOrdersCount } from '@/composables/useSalesService';
 import { cn } from '@/utils';
-import { markRaw } from 'vue';
 
 const route = useRoute();
 const authStore = useAuthStore();
@@ -78,10 +85,212 @@ onUnmounted(() => {
   }
 });
 
-// Automatically dismiss mobile menu overlay and refresh pending count when route changes
+const iconMap = {
+  LayoutDashboard,
+  Package,
+  ImageIcon,
+  Images,
+  ImagePlus,
+  FolderTree,
+  Award,
+  Tag,
+  Boxes,
+  ShoppingCart,
+  Users,
+  ShieldCheck,
+  ShieldAlert,
+  KeyRound,
+  ScanSearch,
+  BarChart3,
+  Bell,
+  Settings,
+  UserIcon,
+  Globe,
+  MapPin,
+  Terminal,
+  FileText,
+  Truck,
+  Coins,
+  Mail,
+  FileCode,
+  LayoutTemplate,
+  ArrowRightLeft,
+  Menu
+};
+
+type IconKey = keyof typeof iconMap;
+
+interface AdminNavItem {
+  name: string;
+  iconKey: IconKey;
+  href: string;
+  matchPaths?: string[];
+}
+
+interface AdminNavGroup {
+  id: string;
+  label: string;
+  defaultExpanded: boolean;
+  items: AdminNavItem[];
+}
+
+const dashboardItem: AdminNavItem = {
+  name: 'Dashboard',
+  iconKey: 'LayoutDashboard',
+  href: '/admin'
+};
+
+const navigationGroups: AdminNavGroup[] = [
+  {
+    id: 'overview',
+    label: 'Overview',
+    defaultExpanded: true,
+    items: [
+      { name: 'Analytics', iconKey: 'BarChart3', href: '/admin/analytics' }
+    ]
+  },
+  {
+    id: 'sales-customers',
+    label: 'Sales & Customers',
+    defaultExpanded: true,
+    items: [
+      { name: 'Orders', iconKey: 'ShoppingCart', href: '/admin/orders' },
+      { name: 'Order Notifications', iconKey: 'Mail', href: '/admin/order-notifications/' },
+      { name: 'Customers', iconKey: 'Users', href: '/admin/customers' }
+    ]
+  },
+  {
+    id: 'catalog',
+    label: 'Catalog',
+    defaultExpanded: true,
+    items: [
+      { name: 'Products', iconKey: 'Package', href: '/admin/products' },
+      { name: 'Product Images', iconKey: 'ImageIcon', href: '/admin/product-images' },
+      { name: 'Categories', iconKey: 'FolderTree', href: '/admin/categories' },
+      { name: 'Brands', iconKey: 'Award', href: '/admin/brands' },
+      { name: 'Inventory', iconKey: 'Boxes', href: '/admin/inventory' }
+    ]
+  },
+  {
+    id: 'shipping',
+    label: 'Shipping',
+    defaultExpanded: false,
+    items: [
+      { name: 'Shipping Methods', iconKey: 'Truck', href: '/admin/shipping/methods/' },
+      { name: 'Shipping Zones', iconKey: 'MapPin', href: '/admin/shipping/zones/' },
+      { name: 'Shipping Rates', iconKey: 'Coins', href: '/admin/shipping/rates/' }
+    ]
+  },
+  {
+    id: 'storefront-cms',
+    label: 'Storefront & CMS',
+    defaultExpanded: false,
+    items: [
+      { name: 'Banners', iconKey: 'ImagePlus', href: '/admin/banners', matchPaths: ['/admin/placements'] },
+      { name: 'CMS Pages', iconKey: 'FileCode', href: '/admin/cms/pages' },
+      { name: 'Global Sections', iconKey: 'LayoutTemplate', href: '/admin/cms/sections' },
+      { name: 'CMS Media', iconKey: 'Images', href: '/admin/cms/media' },
+      { name: 'Navigation Menus', iconKey: 'Menu', href: '/admin/cms/navigation' },
+      { name: 'CMS Redirects', iconKey: 'ArrowRightLeft', href: '/admin/cms/redirects' },
+      { name: 'SEO & Sitemap', iconKey: 'Globe', href: '/admin/seo/' }
+    ]
+  },
+  {
+    id: 'blog',
+    label: 'Blog',
+    defaultExpanded: false,
+    items: [
+      { name: 'Blog Posts', iconKey: 'FileText', href: '/admin/blog/posts' },
+      { name: 'Blog Tags', iconKey: 'Tag', href: '/admin/blog/tags' }
+    ]
+  },
+  {
+    id: 'users-access',
+    label: 'Users & Access',
+    defaultExpanded: false,
+    items: [
+      { name: 'Users & Staff', iconKey: 'ShieldCheck', href: '/admin/users' },
+      { name: 'Roles', iconKey: 'KeyRound', href: '/admin/roles' }
+    ]
+  },
+  {
+    id: 'security-monitoring',
+    label: 'Security & Monitoring',
+    defaultExpanded: false,
+    items: [
+      { name: 'Content Security', iconKey: 'ScanSearch', href: '/admin/content-security/' },
+      { name: 'Security', iconKey: 'ShieldAlert', href: '/admin/security/' },
+      { name: 'Request Logs', iconKey: 'Terminal', href: '/admin/request-logs/' }
+    ]
+  },
+  {
+    id: 'system-account',
+    label: 'System & Account',
+    defaultExpanded: false,
+    items: [
+      { name: 'Notifications', iconKey: 'Bell', href: '/admin/notifications/' },
+      { name: 'Profile', iconKey: 'UserIcon', href: '/admin/profile/' },
+      { name: 'Settings', iconKey: 'Settings', href: '/admin/settings/' }
+    ]
+  }
+];
+
+const normalizeAdminPath = (path: string): string => {
+  const cleaned = path.replace(/\/+$/, '');
+  return cleaned || '/';
+};
+
+const isItemActive = (item: AdminNavItem): boolean => {
+  const current = normalizeAdminPath(route.path);
+  const targets = [item.href, ...(item.matchPaths || [])].map(normalizeAdminPath);
+
+  return targets.some((target) => {
+    if (target === '/admin') {
+      return current === '/admin';
+    }
+    return current === target || current.startsWith(`${target}/`);
+  });
+};
+
+const isGroupActive = (group: AdminNavGroup): boolean => {
+  return group.items.some(isItemActive);
+};
+
+const canViewDashboard = computed(() => canViewModule(dashboardItem.href));
+
+const filteredNavigationGroups = computed(() => {
+  return navigationGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => canViewModule(item.href))
+    }))
+    .filter((group) => group.items.length > 0);
+});
+
+const expandedGroups = ref<Record<string, boolean>>(
+  Object.fromEntries(
+    navigationGroups.map((group) => [
+      group.id,
+      group.defaultExpanded || isGroupActive(group)
+    ])
+  )
+);
+
+const isGroupExpanded = (groupId: string): boolean => !!expandedGroups.value[groupId];
+
+const toggleGroup = (groupId: string) => {
+  expandedGroups.value[groupId] = !expandedGroups.value[groupId];
+};
+
+// Automatically dismiss mobile menu overlay, expand the active group, and refresh pending count on route changes
 watch(() => route.path, () => {
   isMobileMenuOpen.value = false;
   fetchPendingCount();
+  for (const group of navigationGroups) {
+    if (isGroupActive(group)) {
+      expandedGroups.value[group.id] = true;
+    }
+  }
 });
 
 if (process.client) {
@@ -100,76 +309,6 @@ if (process.client) {
     }
   });
 }
-
-const navigation = [
-  { name: 'Dashboard', iconKey: 'LayoutDashboard', href: '/admin' },
-  { name: 'Products', iconKey: 'Package', href: '/admin/products' },
-  { name: 'Product Images', iconKey: 'ImageIcon', href: '/admin/product-images' },
-  { name: 'Categories', iconKey: 'Layers', href: '/admin/categories' },
-  { name: 'Brands', iconKey: 'Tag', href: '/admin/brands' },
-  { name: 'Banners', iconKey: 'ImagePlus', href: '/admin/banners' },
-  { name: 'Blog Tags', iconKey: 'Tag', href: '/admin/blog/tags' },
-  { name: 'Blog Posts', iconKey: 'FileText', href: '/admin/blog/posts' },
-  { name: 'Inventory', iconKey: 'Boxes', href: '/admin/inventory' },
-  { name: 'Orders', iconKey: 'ShoppingCart', href: '/admin/orders' },
-  { name: 'Order Notifications', iconKey: 'Mail', href: '/admin/order-notifications/' },
-  { name: 'Shipping Methods', iconKey: 'Truck', href: '/admin/shipping/methods/' },
-  { name: 'Shipping Zones', iconKey: 'Globe', href: '/admin/shipping/zones/' },
-  { name: 'Shipping Rates', iconKey: 'Coins', href: '/admin/shipping/rates/' },
-  { name: 'Customers', iconKey: 'Users', href: '/admin/customers' },
-  { name: 'Users & Staff', iconKey: 'ShieldCheck', href: '/admin/users' },
-  { name: 'Roles', iconKey: 'ShieldAlert', href: '/admin/roles' },
-  { name: 'Analytics', iconKey: 'BarChart3', href: '/admin/analytics' },
-  { name: 'CMS Pages', iconKey: 'FileCode', href: '/admin/cms/pages' },
-  { name: 'Global Sections', iconKey: 'Layers', href: '/admin/cms/sections' },
-  { name: 'CMS Media', iconKey: 'ImageIcon', href: '/admin/cms/media' },
-  { name: 'Navigation Menus', iconKey: 'Menu', href: '/admin/cms/navigation' },
-  { name: 'CMS Redirects', iconKey: 'Globe', href: '/admin/cms/redirects' },
-];
-
-const secondaryNavigation = [
-  { name: 'Profile', iconKey: 'UserIcon', href: '/admin/profile/' },
-  { name: 'Content Security', iconKey: 'ShieldAlert', href: '/admin/content-security/' },
-  { name: 'Security', iconKey: 'ShieldAlert', href: '/admin/security/' },
-  { name: 'Request Logs', iconKey: 'Terminal', href: '/admin/request-logs/' },
-  { name: 'SEO & Sitemap', iconKey: 'Globe', href: '/admin/seo/' },
-  { name: 'Notifications', iconKey: 'Bell', href: '/admin/notifications/' },
-  { name: 'Settings', iconKey: 'Settings', href: '/admin/settings/' },
-];
-
-const filteredNavigation = computed(() => {
-  return navigation.filter(item => canViewModule(item.href));
-});
-
-const filteredSecondaryNavigation = computed(() => {
-  return secondaryNavigation.filter(item => canViewModule(item.href));
-});
-
-const iconMap = {
-  LayoutDashboard,
-  Package,
-  ImageIcon,
-  ImagePlus,
-  Layers,
-  Tag,
-  Boxes,
-  ShoppingCart,
-  Users,
-  ShieldCheck,
-  ShieldAlert,
-  BarChart3,
-  Bell,
-  Settings,
-  UserIcon,
-  Globe,
-  Terminal,
-  FileText,
-  Truck,
-  Coins,
-  Mail,
-  FileCode,
-  Menu
-};
 
 const toggleSidebar = () => {
   isSidebarOpen.value = !isSidebarOpen.value;
@@ -209,70 +348,140 @@ const breadcrumbs = computed(() => {
         </div>
 
         <!-- Navigation -->
-        <nav class="flex-1 overflow-y-auto py-6 px-3 space-y-1 custom-scrollbar">
-          <NuxtLink 
-            v-for="item in filteredNavigation" 
-            :key="item.name"
-            :to="item.href"
-            :class="cn(
-              'group flex items-center gap-3 px-3 py-2 rounded-xl transition-all duration-200 font-medium text-sm',
-              route.path === item.href 
-                ? 'bg-primary/10 text-primary font-bold' 
-                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-            )"
-          >
-            <div class="relative shrink-0 flex items-center justify-center">
-              <component :is="iconMap[item.iconKey as keyof typeof iconMap]" class="w-5 h-5 shrink-0" />
-              <!-- Collapsed Sidebar Badge Overlay -->
-              <span 
-                v-if="!isSidebarOpen && item.href === '/admin/orders' && pendingOrdersCount !== null"
-                :class="cn(
-                  'absolute -top-1.5 -right-2 text-[9px] leading-none font-black px-1 min-w-[16px] h-4 rounded-full flex items-center justify-center border shadow-xs transition-colors',
-                  pendingOrdersCount > 0 
-                    ? 'bg-amber-500 text-white border-amber-600' 
-                    : 'bg-muted-foreground/30 text-card-foreground border-border'
-                )"
-                :title="`${pendingOrdersCount} pending orders`"
-              >
-                {{ pendingOrdersCount > 99 ? '99+' : pendingOrdersCount }}
-              </span>
-            </div>
-
-            <span v-if="isSidebarOpen" class="whitespace-nowrap">{{ item.name }}</span>
-
-            <!-- Expanded Sidebar Right-Aligned Pill Badge -->
-            <span 
-              v-if="isSidebarOpen && item.href === '/admin/orders' && pendingOrdersCount !== null"
+        <nav aria-label="Admin sidebar navigation" class="flex-1 overflow-y-auto py-4 px-3 custom-scrollbar">
+          <!-- Pinned Direct Dashboard Link -->
+          <div v-if="canViewDashboard" class="pb-3 mb-3 border-b border-border/70">
+            <NuxtLink
+              :to="dashboardItem.href"
+              :title="!isSidebarOpen ? dashboardItem.name : undefined"
+              :aria-label="dashboardItem.name"
               :class="cn(
-                'ml-auto text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0 shadow-xs border transition-colors',
-                pendingOrdersCount > 0 
-                  ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/25' 
-                  : 'bg-muted text-muted-foreground border-border/50 font-semibold'
+                'group flex items-center gap-3 rounded-xl transition-all duration-200 text-sm border',
+                isSidebarOpen ? 'px-3 py-2.5' : 'justify-center px-2 py-2.5',
+                isItemActive(dashboardItem)
+                  ? 'bg-primary/10 text-primary font-bold border-primary/20 shadow-xs'
+                  : 'bg-muted/30 border-border/60 text-foreground font-semibold hover:bg-accent hover:text-accent-foreground'
               )"
             >
-              {{ pendingOrdersCount }}
-            </span>
-          </NuxtLink>
-
-          <div v-if="filteredSecondaryNavigation.length > 0" class="pt-6 pb-2">
-            <div v-if="isSidebarOpen" class="px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2">System</div>
-            <div v-else class="mx-auto w-4 border-t border-border my-4"></div>
+              <component :is="iconMap[dashboardItem.iconKey]" class="w-5 h-5 shrink-0" />
+              <span v-if="isSidebarOpen" class="whitespace-nowrap">{{ dashboardItem.name }}</span>
+            </NuxtLink>
           </div>
 
-          <NuxtLink 
-            v-for="item in filteredSecondaryNavigation" 
-            :key="item.name"
-            :to="item.href"
-            :class="cn(
-              'group flex items-center gap-3 px-3 py-2 rounded-xl transition-all duration-200 font-medium text-sm',
-              route.path === item.href 
-                ? 'bg-primary/10 text-primary font-bold' 
-                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-            )"
-          >
-            <component :is="iconMap[item.iconKey as keyof typeof iconMap]" :class="cn('w-5 h-5 shrink-0')" />
-            <span v-if="isSidebarOpen" class="whitespace-nowrap">{{ item.name }}</span>
-          </NuxtLink>
+          <!-- Expanded Desktop Collapsible Groups -->
+          <div v-if="isSidebarOpen" class="space-y-3">
+            <div
+              v-for="group in filteredNavigationGroups"
+              :key="group.id"
+              class="space-y-1"
+            >
+              <button
+                type="button"
+                @click="toggleGroup(group.id)"
+                :aria-expanded="isGroupExpanded(group.id)"
+                :aria-controls="`desktop-group-${group.id}`"
+                :class="cn(
+                  'w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-colors cursor-pointer',
+                  !isGroupExpanded(group.id) && isGroupActive(group)
+                    ? 'text-primary bg-primary/5'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-accent/50'
+                )"
+              >
+                <span class="truncate">{{ group.label }}</span>
+                <span class="flex items-center gap-1.5 shrink-0">
+                  <span
+                    v-if="group.id === 'sales-customers' && !isGroupExpanded(group.id) && pendingOrdersCount !== null && pendingOrdersCount > 0"
+                    class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 leading-none"
+                  >
+                    {{ pendingOrdersCount > 99 ? '99+' : pendingOrdersCount }}
+                  </span>
+                  <ChevronDown
+                    :class="cn(
+                      'w-3.5 h-3.5 transition-transform duration-200',
+                      !isGroupExpanded(group.id) && '-rotate-90'
+                    )"
+                  />
+                </span>
+              </button>
+
+              <div
+                v-show="isGroupExpanded(group.id)"
+                :id="`desktop-group-${group.id}`"
+                class="space-y-0.5 pl-2 ml-2 border-l border-border/50"
+              >
+                <NuxtLink
+                  v-for="item in group.items"
+                  :key="item.href"
+                  :to="item.href"
+                  :class="cn(
+                    'group flex items-center gap-3 px-2.5 py-2 rounded-xl transition-all duration-200 font-medium text-sm',
+                    isItemActive(item)
+                      ? 'bg-primary/10 text-primary font-bold'
+                      : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                  )"
+                >
+                  <component :is="iconMap[item.iconKey]" class="w-4 h-4 shrink-0" />
+                  <span class="whitespace-nowrap truncate">{{ item.name }}</span>
+
+                  <span
+                    v-if="item.href === '/admin/orders' && pendingOrdersCount !== null"
+                    :class="cn(
+                      'ml-auto text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0 shadow-xs border transition-colors',
+                      pendingOrdersCount > 0
+                        ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/25'
+                        : 'bg-muted text-muted-foreground border-border/50 font-semibold'
+                    )"
+                  >
+                    {{ pendingOrdersCount }}
+                  </span>
+                </NuxtLink>
+              </div>
+            </div>
+          </div>
+
+          <!-- Collapsed Desktop Icon Rail (Grouped with Hairline Dividers & Tooltips) -->
+          <div v-else class="space-y-2">
+            <div
+              v-for="(group, groupIdx) in filteredNavigationGroups"
+              :key="group.id"
+              class="space-y-1"
+            >
+              <div
+                v-if="groupIdx > 0"
+                class="mx-auto w-6 border-t border-border/70 my-2"
+                :title="group.label"
+              ></div>
+
+              <NuxtLink
+                v-for="item in group.items"
+                :key="item.href"
+                :to="item.href"
+                :title="item.href === '/admin/orders' && pendingOrdersCount !== null ? `${group.label} — ${item.name} (${pendingOrdersCount} pending)` : `${group.label} — ${item.name}`"
+                :aria-label="`${group.label}: ${item.name}`"
+                :class="cn(
+                  'group flex items-center justify-center px-2 py-2 rounded-xl transition-all duration-200',
+                  isItemActive(item)
+                    ? 'bg-primary/10 text-primary font-bold'
+                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                )"
+              >
+                <div class="relative shrink-0 flex items-center justify-center">
+                  <component :is="iconMap[item.iconKey]" class="w-5 h-5 shrink-0" />
+                  <span
+                    v-if="item.href === '/admin/orders' && pendingOrdersCount !== null"
+                    :class="cn(
+                      'absolute -top-1.5 -right-2 text-[9px] leading-none font-black px-1 min-w-[16px] h-4 rounded-full flex items-center justify-center border shadow-xs transition-colors',
+                      pendingOrdersCount > 0
+                        ? 'bg-amber-500 text-white border-amber-600'
+                        : 'bg-muted-foreground/30 text-card-foreground border-border'
+                    )"
+                  >
+                    {{ pendingOrdersCount > 99 ? '99+' : pendingOrdersCount }}
+                  </span>
+                </div>
+              </NuxtLink>
+            </div>
+          </div>
         </nav>
 
         <!-- Sidebar Footer -->
@@ -457,53 +666,94 @@ const breadcrumbs = computed(() => {
         </div>
 
         <!-- Drawer Navigation -->
-        <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1 custom-scrollbar">
-          <NuxtLink 
-            v-for="item in filteredNavigation" 
-            :key="item.name"
-            :to="item.href"
-            @click="isMobileMenuOpen = false"
-            :class="cn(
-              'group flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 font-medium text-sm',
-              route.path === item.href 
-                ? 'bg-primary/10 text-primary font-bold' 
-                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-            )"
-          >
-            <component :is="iconMap[item.iconKey as keyof typeof iconMap]" class="w-5 h-5 shrink-0" />
-            <span class="whitespace-nowrap">{{ item.name }}</span>
-            <span 
-              v-if="item.href === '/admin/orders' && pendingOrdersCount !== null"
+        <nav aria-label="Mobile admin navigation" class="flex-1 overflow-y-auto py-4 px-3 custom-scrollbar">
+          <!-- Pinned Direct Dashboard Link -->
+          <div v-if="canViewDashboard" class="pb-3 mb-3 border-b border-border/70">
+            <NuxtLink
+              :to="dashboardItem.href"
+              @click="isMobileMenuOpen = false"
               :class="cn(
-                'ml-auto text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0 shadow-xs border transition-colors',
-                pendingOrdersCount > 0 
-                  ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/25' 
-                  : 'bg-muted text-muted-foreground border-border/50 font-semibold'
+                'group flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 text-sm border',
+                isItemActive(dashboardItem)
+                  ? 'bg-primary/10 text-primary font-bold border-primary/20 shadow-xs'
+                  : 'bg-muted/30 border-border/60 text-foreground font-semibold hover:bg-accent hover:text-accent-foreground'
               )"
             >
-              {{ pendingOrdersCount }}
-            </span>
-          </NuxtLink>
-
-          <div v-if="filteredSecondaryNavigation.length > 0" class="pt-4 pb-1">
-            <div class="px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">System</div>
+              <component :is="iconMap[dashboardItem.iconKey]" class="w-5 h-5 shrink-0" />
+              <span class="whitespace-nowrap">{{ dashboardItem.name }}</span>
+            </NuxtLink>
           </div>
 
-          <NuxtLink 
-            v-for="item in filteredSecondaryNavigation" 
-            :key="item.name"
-            :to="item.href"
-            @click="isMobileMenuOpen = false"
-            :class="cn(
-              'group flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 font-medium text-sm',
-              route.path === item.href 
-                ? 'bg-primary/10 text-primary font-bold' 
-                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-            )"
-          >
-            <component :is="iconMap[item.iconKey as keyof typeof iconMap]" class="w-5 h-5 shrink-0" />
-            <span class="whitespace-nowrap">{{ item.name }}</span>
-          </NuxtLink>
+          <!-- Collapsible Groups -->
+          <div class="space-y-3">
+            <div
+              v-for="group in filteredNavigationGroups"
+              :key="group.id"
+              class="space-y-1"
+            >
+              <button
+                type="button"
+                @click="toggleGroup(group.id)"
+                :aria-expanded="isGroupExpanded(group.id)"
+                :aria-controls="`mobile-group-${group.id}`"
+                :class="cn(
+                  'w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-colors cursor-pointer',
+                  !isGroupExpanded(group.id) && isGroupActive(group)
+                    ? 'text-primary bg-primary/5'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-accent/50'
+                )"
+              >
+                <span class="truncate">{{ group.label }}</span>
+                <span class="flex items-center gap-1.5 shrink-0">
+                  <span
+                    v-if="group.id === 'sales-customers' && !isGroupExpanded(group.id) && pendingOrdersCount !== null && pendingOrdersCount > 0"
+                    class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 leading-none"
+                  >
+                    {{ pendingOrdersCount > 99 ? '99+' : pendingOrdersCount }}
+                  </span>
+                  <ChevronDown
+                    :class="cn(
+                      'w-3.5 h-3.5 transition-transform duration-200',
+                      !isGroupExpanded(group.id) && '-rotate-90'
+                    )"
+                  />
+                </span>
+              </button>
+
+              <div
+                v-show="isGroupExpanded(group.id)"
+                :id="`mobile-group-${group.id}`"
+                class="space-y-0.5 pl-2 ml-2 border-l border-border/50"
+              >
+                <NuxtLink
+                  v-for="item in group.items"
+                  :key="item.href"
+                  :to="item.href"
+                  @click="isMobileMenuOpen = false"
+                  :class="cn(
+                    'group flex items-center gap-3 px-2.5 py-2.5 rounded-xl transition-all duration-200 font-medium text-sm',
+                    isItemActive(item)
+                      ? 'bg-primary/10 text-primary font-bold'
+                      : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                  )"
+                >
+                  <component :is="iconMap[item.iconKey]" class="w-4 h-4 shrink-0" />
+                  <span class="whitespace-nowrap truncate">{{ item.name }}</span>
+                  <span
+                    v-if="item.href === '/admin/orders' && pendingOrdersCount !== null"
+                    :class="cn(
+                      'ml-auto text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0 shadow-xs border transition-colors',
+                      pendingOrdersCount > 0
+                        ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/25'
+                        : 'bg-muted text-muted-foreground border-border/50 font-semibold'
+                    )"
+                  >
+                    {{ pendingOrdersCount }}
+                  </span>
+                </NuxtLink>
+              </div>
+            </div>
+          </div>
         </nav>
 
         <!-- Drawer Footer -->

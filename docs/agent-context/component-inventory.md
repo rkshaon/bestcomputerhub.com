@@ -578,17 +578,18 @@ Components are classified using four standard metadata properties:
 - **Purpose**: Master layout frame for all Admin panel administration routes.
 - **Routes/Pages Used**: Applied automatically to all `/admin/*` pages.
 - **Main Responsibilities**:
-  - Render collapsible sidebar navigation filtered by permissions (`useAdminPermissions.canViewModule`).
-  - Provide mobile slide-out drawer with automatic route-change dismissal watcher (`watch(() => route.path)`).
-  - Render top header bar with search trigger, notifications link, theme dropdown, and user profile menu.
+  - Render pinned Dashboard link and collapsible domain-grouped sidebar navigation (`Overview`, `Sales & Customers`, `Catalog`, `Shipping`, `Storefront & CMS`, `Blog`, `Users & Access`, `Security & Monitoring`, `System & Account`) filtered by permissions (`useAdminPermissions.canViewModule`), hiding groups with zero visible items.
+  - Highlight active links across trailing-slash variations and nested/detail routes, and auto-expand the active group on route navigation.
+  - Provide collapsed desktop icon rail with hairline group dividers and accessible tooltips, plus mobile slide-out drawer sharing the same navigation source of truth with automatic route-change dismissal.
+  - Render top header bar with Visit Website link, theme dropdown, and user profile menu.
   - Enforce `robots: 'noindex, nofollow'` meta tags.
 - **What It Explicitly Does Not Own**: Admin page view content.
-- **State Owned**: `isSidebarOpen`, `isMobileMenuOpen`, `isThemeMenuOpen`, route watcher listener.
-- **Calls API**: No (reads current user from `useAuthStore`).
-- **Related Composables/Services**: `useAdminPermissions`, `useAuthStore`, `useUIStore`.
-- **Responsive Responsibility**: Mobile slide-out overlay drawer on viewports `< 1024px`; collapsible sidebar on desktop (`lg:`).
+- **State Owned**: `isSidebarOpen`, `isMobileMenuOpen`, `isThemeMenuOpen`, `expandedGroups`, route watcher listener.
+- **Calls API**: Polls `pendingOrdersCount` via `useSalesService.getPendingOrdersCount()` when `Orders` module is permitted; reads current user from `useAuthStore`.
+- **Related Composables/Services**: `useAdminPermissions`, `useAuthStore`, `useUIStore`, `useSalesService`.
+- **Responsive Responsibility**: Mobile slide-out overlay drawer on viewports `< 768px` (`md:hidden`); collapsible sidebar (`w-64` / `w-20`) on desktop/tablet (`md:block`).
 - **Reusability Level**: High (Singleton layout component)
-- **Important Behavior to Preserve**: Permission-based navigation filtering via `canViewModule` and automatic mobile menu dismissal on route change.
+- **Important Behavior to Preserve**: Permission-based navigation filtering via `canViewModule`, group hiding when empty, single navigation source of truth across desktop/mobile, and automatic mobile menu dismissal on route change.
 - **Known Architectural Risks**: None.
 
 ---
