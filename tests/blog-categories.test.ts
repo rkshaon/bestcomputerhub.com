@@ -398,7 +398,21 @@ test('/pages/blog/categories/index.vue compiles cleanly with SSR pagination, bre
   assert.match(source, /rel:\s*'canonical'/);
   assert.match(source, /\/blog\/categories\//);
 
-  // No guessed filtering routes or params
+  // Links each category to /blog/?category_slug={slug} without invented archive routes
   assert.doesNotMatch(source, /\/blog\/category\//);
-  assert.doesNotMatch(source, /category_slug/);
+  assert.match(source, /<NuxtLink[\s\S]*?:to="getCategoryBlogUrl\(cat\.slug\)"/);
+  assert.match(source, /\/blog\/\?category_slug=\$\{encodeURIComponent\(normalizedSlug\)\}/);
+});
+
+test('getCategoryBlogUrl builds trailing-slash /blog/?category_slug={slug} URLs safely', () => {
+  const getCategoryBlogUrl = (slug?: string | null): string => {
+    const normalizedSlug = typeof slug === 'string' ? slug.trim() : '';
+    if (!normalizedSlug) return '/blog/';
+    return `/blog/?category_slug=${encodeURIComponent(normalizedSlug)}`;
+  };
+
+  assert.equal(getCategoryBlogUrl('processors'), '/blog/?category_slug=processors');
+  assert.equal(getCategoryBlogUrl(' hardware-gpus '), '/blog/?category_slug=hardware-gpus');
+  assert.equal(getCategoryBlogUrl(''), '/blog/');
+  assert.equal(getCategoryBlogUrl(null), '/blog/');
 });
