@@ -135,9 +135,10 @@ const viewMappedTags = computed(() => {
   return [];
 });
 
-const getStorefrontBlogUrl = (post?: BlogPostItem | null) => {
-  if (!post || !post.slug) return '/blog/';
-  return `/blog/${post.slug}/`;
+const getStorefrontBlogUrl = (post?: BlogPostItem | null): string => {
+  const slug = post?.slug ? String(post.slug).trim().replace(/^\/+|\/+$/g, '') : '';
+  if (!slug) return '/blog/';
+  return `/blog/${encodeURIComponent(slug)}/`;
 };
 
 // Form state variables
@@ -1257,7 +1258,7 @@ const handlePublishPost = async (post: BlogPostItem) => {
                 :to="getStorefrontBlogUrl(post)"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="p-2 text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center"
+                class="h-8 w-8 p-0 text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center"
                 title="View on Storefront"
                 aria-label="View on Storefront"
               >
