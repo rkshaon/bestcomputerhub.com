@@ -259,9 +259,119 @@ test('/pages/blog/index.vue compiles cleanly and enforces two-column layout, Top
   assert.match(source, /rel:\s*'canonical'/);
   assert.match(source, /\/blog\//);
 
-  // Strictly deferred / excluded items
+  // Strictly excluded archive routes
   assert.doesNotMatch(source, /\/blog\/category\//);
-  assert.doesNotMatch(source, /category_slug/);
+
+  // Category filtering via category_slug
+  assert.match(source, /category_slug:\s*selectedCategorySlug\.value\s*\|\|\s*undefined/);
+  assert.doesNotMatch(source, /\bcategories\s*:/);
+  assert.doesNotMatch(source, /\bcategory\s*:/);
+  assert.match(source, /All Categories/);
+  assert.match(source, /selectCategory\(cat\.slug\)/);
+  assert.match(source, /clearCategory/);
+  assert.match(source, /isCategorySelected\(cat\.slug\)/);
+  assert.match(source, /route\.query\.category_slug/);
+});
+
+test('useBlogService.getBlogPosts forwards category_slug without injecting category or categories', async () => {
+  const requests: Array<{ url: string; options: Record<string, any> }> = [];
+
+  (globalThis as any).__mockBlogApiClient = () => ({
+    request: async (url: string, options: Record<string, any>) => {
+      requests.push({ url, options });
+      return {
+        count: 1,
+        next: null,
+        previous: null,
+        results: []
+      };
+    }
+  });
+
+  const hooks = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      if (context.parentURL?.includes('/composables/useBlogService.ts')) {
+        if (specifier === './useApiClient') {
+          return { url: 'mock:blogApiClient', shortCircuit: true };
+        }
+        if (specifier === './useToast') {
+          return { url: 'mock:blogToast', shortCircuit: true };
+        }
+        if (specifier === '@/mock/data') {
+          return { url: 'mock:blogMockData', shortCircuit: true };
+        }
+      }
+      return nextResolve(specifier, context);
+    },
+    load(url, context, nextLoad) {
+      if (url === 'mock:blogApiClient') {
+        return {
+          format: 'module',
+          source: 'export const useApiClient = () => globalThis.__mockBlogApiClient();',
+          shortCircuit: true
+        };
+      }
+      if (url === 'mock:blogToast') {
+        return {
+          format: 'module',
+          source: 'export const extractErrorMessage = (err, fallback) => err?.message || fallback;',
+          shortCircuit: true
+        };
+      }
+      if (url === 'mock:blogMockData') {
+        return {
+          format: 'module',
+          source: 'export const blogPosts = [];',
+          shortCircuit: true
+        };
+      }
+      return nextLoad(url, context);
+    }
+  });
+
+  try {
+    const blogServiceUrl = pathToFileURL(resolve(process.cwd(), 'composables/useBlogService.ts')).href;
+    const { useBlogService } = await import(`${blogServiceUrl}?t=${Date.now()}`);
+    const service = useBlogService();
+
+    await service.getBlogPosts({
+      page: 1,
+      page_size: 9,
+      status: 'PUBLISHED',
+      category_slug: ' processors ',
+      search: 'ryzen'
+    });
+
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0]?.url, '/api/v1/blog/posts/');
+    assert.equal(requests[0]?.options.method, 'GET');
+    assert.deepEqual(requests[0]?.options.params, {
+      page: 1,
+      page_size: 9,
+      status: 'PUBLISHED',
+      category_slug: 'processors',
+      search: 'ryzen'
+    });
+    assert.equal('category' in (requests[0]?.options.params || {}), false);
+    assert.equal('categories' in (requests[0]?.options.params || {}), false);
+
+    // Omitted when category_slug is undefined/empty
+    await service.getBlogPosts({
+      page: 2,
+      page_size: 9,
+      status: 'PUBLISHED',
+      category_slug: undefined
+    });
+    assert.equal(requests.length, 2);
+    assert.deepEqual(requests[1]?.options.params, {
+      page: 2,
+      page_size: 9,
+      status: 'PUBLISHED'
+    });
+  } finally {
+    hooks.deregister();
+    delete (globalThis as any).__mockBlogApiClient;
+  }
 });
 
 test('/pages/blog/categories/index.vue compiles cleanly with SSR pagination, breadcrumbs, and SEO metadata', () => {

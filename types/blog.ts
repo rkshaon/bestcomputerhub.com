@@ -72,6 +72,7 @@ export interface BlogPostQueryParams {
   author?: number;
   category?: number | string;
   categories?: string | number | (string | number)[];
+  category_slug?: string;
   page?: number;
   page_size?: number;
   published_after?: string;

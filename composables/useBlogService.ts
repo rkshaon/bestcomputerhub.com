@@ -45,6 +45,7 @@ export const useBlogService = () => {
         } else if (params.category !== undefined && params.category !== null && String(params.category).trim() !== '') {
           queryObj.category = params.category;
         }
+        if (params.category_slug?.trim()) queryObj.category_slug = params.category_slug.trim();
         if (params.page !== undefined && params.page !== null) queryObj.page = params.page;
         if (params.page_size !== undefined && params.page_size !== null) queryObj.page_size = params.page_size;
         if (params.published_after) queryObj.published_after = params.published_after;

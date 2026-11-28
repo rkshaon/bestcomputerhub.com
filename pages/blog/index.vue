@@ -35,6 +35,7 @@ const searchQuery = ref(readQueryString(route.query.search));
 const debouncedSearch = refDebounced(searchQuery, 300);
 const appliedSearch = ref(searchQuery.value.trim());
 
+const selectedCategorySlug = ref(readQueryString(route.query.category_slug).trim());
 const currentPage = ref(parsePositiveInt(route.query.page, 1));
 const pageSize = ref(9);
 
@@ -66,15 +67,32 @@ useHead({
   ]
 });
 
-const syncRouteQuery = () => {
-  const nextQuery: Record<string, string> = {};
+const syncRouteQuery = (options?: { push?: boolean }) => {
+  const nextQuery: Record<string, any> = { ...route.query };
+
   if (currentPage.value > 1) {
     nextQuery.page = String(currentPage.value);
+  } else {
+    delete nextQuery.page;
   }
+
   if (appliedSearch.value) {
     nextQuery.search = appliedSearch.value;
+  } else {
+    delete nextQuery.search;
   }
-  router.replace({ query: nextQuery });
+
+  if (selectedCategorySlug.value) {
+    nextQuery.category_slug = selectedCategorySlug.value;
+  } else {
+    delete nextQuery.category_slug;
+  }
+
+  if (options?.push) {
+    router.push({ query: nextQuery });
+  } else {
+    router.replace({ query: nextQuery });
+  }
 };
 
 // SSR-compatible blog posts fetch; hydrates without a duplicate client request.
@@ -84,12 +102,14 @@ const {
   error: postsError,
   refresh: refreshPosts
 } = await useAsyncData<PaginatedBlogPosts>(
-  () => `blog-posts-list-${currentPage.value}-${appliedSearch.value}`,
+  () =>
+    `blog-posts-list-${currentPage.value}-${encodeURIComponent(appliedSearch.value)}-${encodeURIComponent(selectedCategorySlug.value)}`,
   () =>
     blogService.getBlogPosts({
       page: currentPage.value,
       page_size: pageSize.value,
       search: appliedSearch.value || undefined,
+      category_slug: selectedCategorySlug.value || undefined,
       status: 'PUBLISHED'
     })
 );
@@ -159,10 +179,11 @@ watch(debouncedSearch, (nextVal) => {
 });
 
 watch(
-  () => [route.query.page, route.query.search],
-  ([newPageQuery, newSearchQuery]) => {
+  () => [route.query.page, route.query.search, route.query.category_slug],
+  ([newPageQuery, newSearchQuery, newCategorySlugQuery]) => {
     const nextPage = parsePositiveInt(newPageQuery, 1);
     const nextSearch = readQueryString(newSearchQuery).trim();
+    const nextCategorySlug = readQueryString(newCategorySlugQuery).trim();
     if (nextPage !== currentPage.value) {
       currentPage.value = nextPage;
     }
@@ -172,16 +193,39 @@ watch(
         searchQuery.value = nextSearch;
       }
     }
+    if (nextCategorySlug !== selectedCategorySlug.value) {
+      selectedCategorySlug.value = nextCategorySlug;
+    }
   }
 );
 
 const onPageChange = (newPage: number) => {
   if (newPage === currentPage.value) return;
   currentPage.value = newPage;
-  syncRouteQuery();
+  syncRouteQuery({ push: true });
   if (import.meta.client) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+};
+
+const isCategorySelected = (slug?: string | null): boolean => {
+  if (!slug) return false;
+  return selectedCategorySlug.value === slug.trim();
+};
+
+const selectCategory = (slug?: string | null) => {
+  const normalizedSlug = typeof slug === 'string' ? slug.trim() : '';
+  if (!normalizedSlug || normalizedSlug === selectedCategorySlug.value) return;
+  currentPage.value = 1;
+  selectedCategorySlug.value = normalizedSlug;
+  syncRouteQuery({ push: true });
+};
+
+const clearCategory = () => {
+  if (!selectedCategorySlug.value) return;
+  currentPage.value = 1;
+  selectedCategorySlug.value = '';
+  syncRouteQuery({ push: true });
 };
 
 const formatDate = (dateStr?: string | null): string => {
@@ -356,17 +400,28 @@ const clearSearch = () => {
             <div class="space-y-2">
               <h2 class="text-2xl font-bold">No articles found</h2>
               <p class="text-muted-foreground max-w-sm text-sm">
-                <template v-if="searchQuery">
+                <template v-if="searchQuery && selectedCategorySlug">
+                  We couldn't find any articles matching "{{ searchQuery }}" in this category.
+                </template>
+                <template v-else-if="searchQuery">
                   We couldn't find any articles matching "{{ searchQuery }}". Try clearing your search filter.
+                </template>
+                <template v-else-if="selectedCategorySlug">
+                  There are currently no published blog articles in this category.
                 </template>
                 <template v-else>
                   There are currently no published blog articles available.
                 </template>
               </p>
             </div>
-            <UiButton v-if="searchQuery" variant="outline" class="rounded-full" @click="clearSearch">
-              Clear Search
-            </UiButton>
+            <div v-if="searchQuery || selectedCategorySlug" class="flex flex-wrap items-center justify-center gap-3">
+              <UiButton v-if="searchQuery" variant="outline" class="rounded-full" @click="clearSearch">
+                Clear Search
+              </UiButton>
+              <UiButton v-if="selectedCategorySlug" variant="outline" class="rounded-full" @click="clearCategory">
+                All Categories
+              </UiButton>
+            </div>
           </div>
 
           <!-- Pagination -->
@@ -424,17 +479,47 @@ const clearSearch = () => {
 
             <!-- Categories List -->
             <ul v-else-if="topCategories.length > 0" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-2">
+              <li>
+                <button
+                  type="button"
+                  :aria-pressed="!selectedCategorySlug"
+                  @click="clearCategory"
+                  :class="[
+                    'w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    !selectedCategorySlug
+                      ? 'bg-primary/10 border-primary text-primary font-semibold'
+                      : 'bg-muted/40 border-border/60 text-foreground hover:border-primary/50 hover:bg-muted/70 font-medium'
+                  ]"
+                >
+                  <span class="text-sm truncate">All Categories</span>
+                </button>
+              </li>
               <li
                 v-for="cat in topCategories"
                 :key="cat.id"
-                class="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-muted/40 border border-border/60 flex items-center justify-between gap-3"
               >
-                <span class="text-sm font-medium text-foreground truncate">
-                  {{ decodeHtmlEntities(cat.name) }}
-                </span>
-                <UiBadge variant="secondary" size="sm" class="tabular-nums shrink-0">
-                  {{ cat.blog_post_count }}
-                </UiBadge>
+                <button
+                  type="button"
+                  :aria-pressed="isCategorySelected(cat.slug)"
+                  @click="selectCategory(cat.slug)"
+                  :class="[
+                    'w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    isCategorySelected(cat.slug)
+                      ? 'bg-primary/10 border-primary text-primary font-semibold'
+                      : 'bg-muted/40 border-border/60 text-foreground hover:border-primary/50 hover:bg-muted/70 font-medium'
+                  ]"
+                >
+                  <span class="text-sm truncate">
+                    {{ decodeHtmlEntities(cat.name) }}
+                  </span>
+                  <UiBadge
+                    :variant="isCategorySelected(cat.slug) ? 'primary' : 'secondary'"
+                    size="sm"
+                    class="tabular-nums shrink-0"
+                  >
+                    {{ cat.blog_post_count }}
+                  </UiBadge>
+                </button>
               </li>
             </ul>
 
