@@ -17,20 +17,19 @@ test('HeaderMobileDrawer.vue compiles cleanly without duplicate Admin/Account/Lo
   });
   assert.equal(compiled.errors.length, 0);
 
-  // Removed duplicate links and empty wrapper
+  // Removed duplicate links and empty bordered wrapper
   assert.doesNotMatch(source, /to="\/admin"/);
   assert.doesNotMatch(source, /Admin Panel/);
   assert.doesNotMatch(source, /\/my-account\//);
+  assert.doesNotMatch(source, /:to="[^"]*\/login\//);
   assert.doesNotMatch(source, /Hello, Login/);
-  assert.doesNotMatch(source, /Secondary Support \/ Corporate Links/);
   assert.doesNotMatch(source, /border-t border-header-border\/50/);
 
-  // Cleaned up unused imports/computed properties
+  // Cleaned up auth-related imports and computed properties
   assert.doesNotMatch(source, /useAuthStore/);
   assert.doesNotMatch(source, /isSuperAdmin/);
   assert.doesNotMatch(source, /ShieldCheck/);
-  assert.doesNotMatch(source, /useToast/);
-  assert.doesNotMatch(source, /STORE_CONTACT/);
+  assert.doesNotMatch(source, /\bUser\b/);
 
   // Category navigation remains intact
   assert.match(source, /categoryService\.getCategoryUrl\(cat,\s*allCategories\)/);
