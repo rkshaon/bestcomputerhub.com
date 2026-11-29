@@ -548,6 +548,7 @@ if (process.client) {
           -->
           
           <!-- Admin Panel Button (Super Admin Exclusive) -->
+          <!--
           <NuxtLink 
             v-if="isSuperAdmin" 
             to="/admin" 
@@ -557,6 +558,7 @@ if (process.client) {
             <ShieldCheck class="w-4 h-4 text-header-foreground shrink-0" />
             <span>Admin</span>
           </NuxtLink>
+          -->
 
           <!-- Mobile Admin Panel Button (Super Admin Exclusive, visible on small viewports) -->
           <NuxtLink 
