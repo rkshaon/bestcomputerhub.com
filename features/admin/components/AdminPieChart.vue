@@ -7,9 +7,11 @@ import {
   DoughnutController,
   Tooltip,
   Legend,
+  type Chart,
   type ChartData,
   type ChartOptions,
-  type TooltipItem
+  type TooltipItem,
+  type TooltipModel
 } from 'chart.js';
 import { Doughnut } from 'vue-chartjs';
 import { useUIStore } from '@/stores/ui';
@@ -64,9 +66,26 @@ const activeMetric = computed<CategorySalesMetric>(() => props.metric ?? interna
 
 const selectMetric = (nextMetric: CategorySalesMetric) => {
   if (activeMetric.value === nextMetric) return;
+  externalTooltip.value.visible = false;
   internalMetric.value = nextMetric;
   emit('update:metric', nextMetric);
 };
+
+const chartWrapperRef = ref<HTMLElement | null>(null);
+const tooltipRef = ref<HTMLElement | null>(null);
+const externalTooltip = ref({
+  visible: false,
+  title: '',
+  valueText: '',
+  color: ''
+});
+
+watch(
+  () => props.categories,
+  () => {
+    externalTooltip.value.visible = false;
+  }
+);
 
 const uiStore = useUIStore();
 const themeRevision = ref(0);
@@ -188,6 +207,60 @@ const formatMetricValue = (value: number, metric: CategorySalesMetric): string =
   return `${units.toLocaleString('en-US')} ${units === 1 ? 'unit' : 'units'}`;
 };
 
+const handleExternalRevenueTooltip = (context: {
+  chart: Chart<'doughnut'>;
+  tooltip: TooltipModel<'doughnut'>;
+}) => {
+  const { chart, tooltip } = context;
+  if (!tooltip || tooltip.opacity === 0) {
+    externalTooltip.value.visible = false;
+    return;
+  }
+
+  const firstPoint = tooltip.dataPoints?.[0];
+  if (!firstPoint) {
+    externalTooltip.value.visible = false;
+    return;
+  }
+
+  const item = normalizedChart.value.items[firstPoint.dataIndex];
+  if (!item) {
+    externalTooltip.value.visible = false;
+    return;
+  }
+
+  const formattedValue = formatMetricValue(item.value, 'revenue');
+  externalTooltip.value = {
+    visible: true,
+    title: item.name,
+    valueText: `Revenue: ${formattedValue} (${item.percentage}%)`,
+    color: item.color
+  };
+
+  nextTick(() => {
+    const tooltipEl = tooltipRef.value;
+    const wrapperEl = chartWrapperRef.value;
+    if (!tooltipEl || !wrapperEl || !externalTooltip.value.visible) return;
+
+    const canvasRect = chart.canvas.getBoundingClientRect();
+    const wrapperRect = wrapperEl.getBoundingClientRect();
+    const anchorX = canvasRect.left - wrapperRect.left + tooltip.caretX;
+    const anchorY = canvasRect.top - wrapperRect.top + tooltip.caretY;
+
+    const tipWidth = tooltipEl.offsetWidth;
+    const tipHeight = tooltipEl.offsetHeight;
+    const maxLeft = Math.max(0, wrapperEl.clientWidth - tipWidth);
+    const clampedLeft = Math.max(0, Math.min(anchorX - tipWidth / 2, maxLeft));
+
+    const preferAbove = tooltip.caretY > canvasRect.height / 2;
+    const rawTop = preferAbove ? anchorY - tipHeight - 12 : anchorY + 12;
+    const maxTop = Math.max(0, wrapperEl.clientHeight - tipHeight);
+    const clampedTop = Math.max(-8, Math.min(rawTop, maxTop));
+
+    tooltipEl.style.transform = `translate3d(${Math.round(clampedLeft)}px, ${Math.round(clampedTop)}px, 0)`;
+  });
+};
+
 const chartOptions = computed<ChartOptions<'doughnut'>>(() => {
   const tokens = resolvedTokens.value;
   const currentMetric = activeMetric.value;
@@ -201,31 +274,36 @@ const chartOptions = computed<ChartOptions<'doughnut'>>(() => {
       legend: {
         display: false
       },
-      tooltip: {
-        enabled: true,
-        backgroundColor: tokens.tooltipBg,
-        titleColor: tokens.foreground,
-        bodyColor: tokens.foreground,
-        borderColor: tokens.tooltipBorder,
-        borderWidth: 1,
-        padding: 10,
-        cornerRadius: 10,
-        displayColors: true,
-        boxPadding: 4,
-        callbacks: {
-          title: (items: TooltipItem<'doughnut'>[]) => {
-            return items[0]?.label ?? '';
-          },
-          label: (item: TooltipItem<'doughnut'>) => {
-            const rawValue = typeof item.parsed === 'number' ? item.parsed : Number(item.raw ?? 0);
-            const safeValue = Number.isFinite(rawValue) ? rawValue : 0;
-            const formattedValue = formatMetricValue(safeValue, currentMetric);
-            const pct = percentages[item.dataIndex] ?? 0;
-            const metricLabel = currentMetric === 'revenue' ? 'Revenue' : 'Units';
-            return `${metricLabel}: ${formattedValue} (${pct}%)`;
-          }
-        }
-      }
+      tooltip:
+        currentMetric === 'revenue'
+          ? {
+              enabled: false,
+              external: handleExternalRevenueTooltip
+            }
+          : {
+              enabled: true,
+              backgroundColor: tokens.tooltipBg,
+              titleColor: tokens.foreground,
+              bodyColor: tokens.foreground,
+              borderColor: tokens.tooltipBorder,
+              borderWidth: 1,
+              padding: 10,
+              cornerRadius: 10,
+              displayColors: true,
+              boxPadding: 4,
+              callbacks: {
+                title: (items: TooltipItem<'doughnut'>[]) => {
+                  return items[0]?.label ?? '';
+                },
+                label: (item: TooltipItem<'doughnut'>) => {
+                  const rawValue = typeof item.parsed === 'number' ? item.parsed : Number(item.raw ?? 0);
+                  const safeValue = Number.isFinite(rawValue) ? rawValue : 0;
+                  const formattedValue = formatMetricValue(safeValue, currentMetric);
+                  const pct = percentages[item.dataIndex] ?? 0;
+                  return `Units: ${formattedValue} (${pct}%)`;
+                }
+              }
+            }
     }
   };
 });
@@ -270,8 +348,39 @@ const chartOptions = computed<ChartOptions<'doughnut'>>(() => {
     <ClientOnly>
       <div
         v-if="normalizedChart.hasData"
-        class="flex flex-col sm:flex-row sm:items-center lg:flex-col lg:items-stretch gap-4 min-w-0"
+        ref="chartWrapperRef"
+        class="relative flex flex-col sm:flex-row sm:items-center lg:flex-col lg:items-stretch gap-4 min-w-0"
       >
+        <!-- External HTML Tooltip for Sales Revenue (unclipped by 176px canvas bounds) -->
+        <div
+          v-if="activeMetric === 'revenue'"
+          ref="tooltipRef"
+          role="tooltip"
+          :class="[
+            'pointer-events-none absolute left-0 top-0 z-30 w-max max-w-full sm:max-w-[280px] rounded-[10px] border border-border bg-popover/95 px-2.5 py-2 text-xs text-popover-foreground shadow-md backdrop-blur-sm transition-opacity duration-100',
+            externalTooltip.visible ? 'opacity-100' : 'opacity-0'
+          ]"
+        >
+          <p class="font-bold leading-snug text-popover-foreground mb-1 break-words">
+            {{ externalTooltip.title }}
+          </p>
+          <div class="flex items-center gap-1.5 leading-snug text-popover-foreground">
+            <svg class="w-3 h-3 shrink-0" viewBox="0 0 12 12" aria-hidden="true">
+              <rect
+                x="0.5"
+                y="0.5"
+                width="11"
+                height="11"
+                rx="2"
+                :fill="externalTooltip.color"
+                stroke="currentColor"
+                stroke-opacity="0.15"
+              />
+            </svg>
+            <span class="tabular-nums break-words">{{ externalTooltip.valueText }}</span>
+          </div>
+        </div>
+
         <!-- Compact Centered Doughnut Canvas -->
         <div class="relative w-44 h-44 sm:w-48 sm:h-48 lg:w-44 lg:h-44 mx-auto shrink-0">
           <Doughnut

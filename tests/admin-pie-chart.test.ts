@@ -108,6 +108,9 @@ test('AdminPieChart.vue compiles cleanly and enforces Chart.js, theme, and segme
   assert.match(pieSource, /useUIStore/);
   assert.match(pieSource, /Sales Revenue/);
   assert.match(pieSource, /Units Sold/);
+  assert.match(pieSource, /cutout:\s*'45%'/);
+  assert.match(pieSource, /external:\s*handleExternalRevenueTooltip/);
+  assert.match(pieSource, /role="tooltip"/);
   assert.doesNotMatch(pieSource, /:style=/);
 });
 
