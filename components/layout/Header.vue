@@ -475,18 +475,18 @@ if (process.client) {
 
       <!-- Desktop Main Row (md: and up): [ Brand Logo ] [ Search Bar ] [ Actions ] -->
       <div 
-        class="hidden md:flex items-center justify-between gap-3 sm:gap-4 md:gap-6 group/mainheader w-full min-w-0"
+        class="hidden md:flex items-center justify-between gap-3 sm:gap-4 md:gap-3 lg:gap-6 group/mainheader w-full min-w-0"
       >
         <!-- Desktop Brand Wordmark Logo -->
         <NuxtLink 
           to="/" 
-          class="flex items-center justify-center shrink-0 group transition-all duration-300 h-11 rounded-xl pr-2 lg:pr-3"
+          class="flex items-center justify-center shrink-0 group transition-all duration-300 h-11 rounded-xl pr-1 lg:pr-3"
           aria-label="Best Computer Hub Home"
         >
           <img 
             src="/logo.png"
             alt="Best Computer Hub"
-            class="object-contain transition-all duration-300 group-hover:scale-105 shrink-0 h-11 w-auto max-w-[200px]"
+            class="object-contain transition-all duration-300 group-hover:scale-105 shrink-0 h-9 lg:h-11 w-auto max-w-[150px] lg:max-w-[200px]"
           />
         </NuxtLink>
 
@@ -497,7 +497,7 @@ if (process.client) {
         />
 
         <!-- Normal Header Actions -->
-        <div class="flex items-center gap-1 sm:gap-2 shrink-0 transition-opacity duration-200 md:translate-y-0.5">
+        <div class="flex items-center gap-1 sm:gap-1.5 lg:gap-2 shrink-0 transition-opacity duration-200 md:translate-y-0.5">
           <!-- TEMPORARILY DISABLED: Storefront Theme Mode Selection (Desktop) -->
           <!-- Restore when storefront theme selection is required again. -->
           <!--
@@ -548,26 +548,15 @@ if (process.client) {
           -->
           
           <!-- Admin Panel Button (Super Admin Exclusive) -->
-          <!--
           <NuxtLink 
             v-if="isSuperAdmin" 
             to="/admin" 
             class="hidden sm:inline-flex items-center gap-1.5 h-[30px] px-3 rounded-xl border border-header-primary/40 bg-header-accent text-header-foreground hover:border-header-primary/70 hover:bg-header-accent/80 hover:text-header-foreground text-xs font-semibold leading-none transition-all shrink-0" 
-            title="Admin Protocol System"
+            title="Admin Panel"
+            aria-label="Admin Panel"
           >
             <ShieldCheck class="w-4 h-4 text-header-foreground shrink-0" />
             <span>Admin</span>
-          </NuxtLink>
-          -->
-
-          <!-- Mobile Admin Panel Button (Super Admin Exclusive, visible on small viewports) -->
-          <NuxtLink 
-            v-if="isSuperAdmin" 
-            to="/admin" 
-            class="sm:hidden p-2 hover:bg-header-primary/10 text-brand rounded-full transition-colors shrink-0" 
-            title="Admin Protocol System"
-          >
-            <ShieldCheck class="w-5 h-5" />
           </NuxtLink>
 
           <!-- Promotional Actions (Offers, New Arrivals, Flash Sale, Happy Hours) -->
