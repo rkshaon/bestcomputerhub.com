@@ -1207,6 +1207,29 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<AdminLineChart>`
+- **Exact File Location**: `/features/admin/components/AdminLineChart.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Reusable, theme-aware Chart.js line chart wrapper powered by `vue-chartjs` with selective Chart.js registration, SSR-safe `<ClientOnly>` rendering, and bounded responsive sizing.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`), Admin Analytics (`/admin/analytics/`).
+- **Main Responsibilities**:
+  - Selectively register only required Chart.js modules (`CategoryScale`, `LinearScale`, `PointElement`, `LineElement`, `LineController`, `Tooltip`, `Legend`, `Filler`) without importing `chart.js/auto`.
+  - Render single or multi-series line charts (including dashed and area-filled datasets) with configurable axis/tooltip formatters and `ChartOptions<'line'>` overrides.
+  - Wrap `<Line>` in `<ClientOnly>` with a fixed-height `#fallback` container to prevent SSR canvas errors, hydration mismatches, and layout shifts.
+  - Resolve semantic CSS HSL theme tokens (`--primary`, `--border`, `--muted-foreground`, `--popover`, `--foreground`) dynamically and reactively update on `useUIStore().themeMode` (`light` / `dark` / `system`) and `.dark` class mutations without page reload.
+  - Safely handle empty datasets (clean empty state) and single-point datasets (visible point markers).
+- **What It Explicitly Does Not Own**: API fetching, permission checks, mock data generation, or metric calculations.
+- **State Owned**: `themeRevision` ref, `MutationObserver` on `<html>` class attribute, `prefers-color-scheme` media listener.
+- **Calls API**: No.
+- **Related Composables/Services**: `useUIStore` (`/stores/ui.ts`), `cn` (`/utils/index.ts`), `parseHslChannelsToCss` (`/utils/chart.ts`).
+- **Responsive Responsibility**: Explicit height container via `heightClass` (`relative w-full min-w-0`), `responsive: true`, `maintainAspectRatio: false`, allowing smooth resizing across viewports and admin sidebar collapse/expansion.
+- **Reusability Level**: High
+- **Important Behavior to Preserve**: `<ClientOnly>` SSR boundary with height-matched fallback, selective Chart.js registration, live theme reactivity, and safe empty/single-point rendering.
+- **Known Architectural Risks**: None.
+
+---
+
 ### Content Security Rule Management Components
 - **Exact File Locations**: 
   - `/features/admin/content-security/components/DetectionRuleCreateModal.vue`

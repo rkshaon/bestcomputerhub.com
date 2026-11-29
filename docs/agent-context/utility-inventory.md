@@ -177,6 +177,25 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `formatChartDateLabel`, `buildSalesTrendSeries`, `generateMockRevenueSeries` & `parseHslChannelsToCss`
+- **File Location**: `/utils/chart.ts`
+- **Category**: Formatter / Data Transformer
+- **Scope**: Admin Charts
+- **Purpose**: Pure helpers for formatting chart axis date labels via native `Intl.DateTimeFormat`, mapping backend `SalesPerformanceDailyPoint[]` into Chart.js series (`buildSalesTrendSeries`), generating Analytics mock revenue data without D3 (`generateMockRevenueSeries`), and converting space-separated Tailwind CSS HSL channels into Canvas-compatible `hsl(...)` strings (`parseHslChannelsToCss`).
+- **Parameters & Return Values**:
+  - `formatChartDateLabel(value: string | Date | null | undefined, options?: Intl.DateTimeFormatOptions): string`
+  - `buildSalesTrendSeries(dailyTrend: SalesPerformanceDailyPoint[] | null | undefined, metric: 'revenue' | 'orders'): SalesTrendSeries`
+  - `generateMockRevenueSeries(days: number, referenceDate?: Date): AnalyticsRevenuePoint[]`
+  - `parseHslChannelsToCss(channels: string | null | undefined, alpha?: number): string | null`
+- **Files or Features Currently Using It**: `<AdminLineChart>` (`/features/admin/components/AdminLineChart.vue`), `/pages/admin/index.vue`, `/pages/admin/analytics/index.vue`.
+- **Side Effects**: None (Pure functions).
+- **Accesses Browser State**: No.
+- **Performs Network Work**: No.
+- **Related Utilities**: `formatCalendarDate` (`/utils/index.ts`), `toMoney` (`/utils/order.ts`).
+- **Reusability Level**: Medium (Admin visualization data & theme mapping).
+
+---
+
 ### `isNonSquareAspect`, `isAspectRatioMismatch` & `isExceedingResolution`
 - **File Location**: `/utils/imageValidation.ts`
 - **Category**: Pure utility

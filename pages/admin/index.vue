@@ -19,14 +19,17 @@ import { useSalesService } from '@/composables/useSalesService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { extractErrorMessage } from '@/composables/useToast';
 import { formatCurrency, formatDate, formatRelativeTime } from '@/utils';
+import { buildSalesTrendSeries } from '@/utils/chart';
 import {
   toMoney,
   calculateDeliveredRevenuePercentage,
   formatDeliveredRevenuePercentage,
   normalizeComparisonGrowth
 } from '@/utils/order';
+import type { ChartOptions } from 'chart.js';
 import type { SalesPerformanceReport, SalesPerformanceLastOrder } from '@/types';
 import DashboardStatCard from '@/features/admin/components/DashboardStatCard.vue';
+import AdminLineChart, { type AdminLineChartDataset } from '@/features/admin/components/AdminLineChart.vue';
 import UiCard from '@/components/ui/UiCard.vue';
 
 definePageMeta({
@@ -170,21 +173,52 @@ const formatGrowth = (val: number | string | null | undefined) => {
   return normalizeComparisonGrowth(val);
 };
 
-const getTrendPoints = (metric: 'revenue' | 'orders') => {
-  const trend = dailyTrend.value;
-  if (!trend || trend.length === 0) return '';
-  const values = trend.map((d: any) => metric === 'revenue' ? Number(d.revenue || 0) : Number(d.order_count || 0));
-  const max = Math.max(...values, 1);
-  const min = Math.min(...values, 0);
-  const range = max - min || 1;
-  const width = 600;
-  const height = 160;
+const salesTrendSeries = computed(() => buildSalesTrendSeries(dailyTrend.value, activeTrendMetric.value));
 
-  return values.map((val: number, i: number) => {
-    const x = (i / (values.length - 1 || 1)) * width;
-    const y = height - ((val - min) / range) * (height - 20) - 10;
-    return `${x},${y}`;
-  }).join(' ');
+const salesTrendDatasets = computed<AdminLineChartDataset[]>(() => {
+  const isRevenue = activeTrendMetric.value === 'revenue';
+  const color = isRevenue ? '#059669' : '#2563EB';
+  const fill = isRevenue ? 'rgba(5, 150, 105, 0.12)' : 'rgba(37, 99, 235, 0.12)';
+
+  return [
+    {
+      label: isRevenue ? 'Revenue' : 'Orders',
+      data: salesTrendSeries.value.values,
+      borderColor: color,
+      backgroundColor: fill,
+      borderWidth: 2.5,
+      fill: true,
+      tension: 0.3
+    }
+  ];
+});
+
+const salesTrendOptions = computed<ChartOptions<'line'>>(() => ({
+  scales: {
+    y: {
+      beginAtZero: true,
+      ticks: activeTrendMetric.value === 'orders' ? { precision: 0 } : {}
+    }
+  }
+}));
+
+const formatTrendYAxis = (value: number): string => {
+  if (activeTrendMetric.value === 'revenue') {
+    return formatCurrency(value);
+  }
+  return Math.round(value).toLocaleString('en-US');
+};
+
+const formatTrendTooltipValue = (value: number): string => {
+  if (activeTrendMetric.value === 'revenue') {
+    return formatCurrency(value);
+  }
+  const count = Math.round(value);
+  return `${count.toLocaleString('en-US')} ${count === 1 ? 'order' : 'orders'}`;
+};
+
+const formatTrendTooltipTitle = (label: string, index: number): string => {
+  return salesTrendSeries.value.fullDates[index] || label;
 };
 
 const kpiCardLayoutClasses = {
@@ -391,28 +425,22 @@ const kpiCardLayoutClasses = {
 
           <!-- Chart Area -->
           <div v-else class="space-y-4">
-            <div class="h-40 sm:h-52 w-full relative pt-2">
-              <svg viewBox="0 0 600 160" class="w-full h-full overflow-visible preserve-3d">
-                <line x1="0" y1="20" x2="600" y2="20" stroke="currentColor" class="text-border/40" stroke-dasharray="4 4" />
-                <line x1="0" y1="70" x2="600" y2="70" stroke="currentColor" class="text-border/40" stroke-dasharray="4 4" />
-                <line x1="0" y1="120" x2="600" y2="120" stroke="currentColor" class="text-border/40" stroke-dasharray="4 4" />
-
-                <polyline
-                  fill="none"
-                  :stroke="activeTrendMetric === 'revenue' ? '#059669' : '#2563EB'"
-                  stroke-width="3"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  :points="getTrendPoints(activeTrendMetric)"
-                />
-              </svg>
-            </div>
+            <AdminLineChart
+              :labels="salesTrendSeries.labels"
+              :datasets="salesTrendDatasets"
+              :options="salesTrendOptions"
+              height-class="h-40 sm:h-52 pt-2"
+              :y-axis-formatter="formatTrendYAxis"
+              :tooltip-value-formatter="formatTrendTooltipValue"
+              :tooltip-title-formatter="formatTrendTooltipTitle"
+              aria-label="Daily sales trend chart"
+            />
 
             <div class="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border">
               <span>Showing {{ dailyTrend.length }} data points</span>
               <span class="font-bold text-foreground">
                 Peak {{ activeTrendMetric === 'revenue' ? 'Revenue' : 'Orders' }}: 
-                {{ activeTrendMetric === 'revenue' ? formatCurrency(Math.max(...dailyTrend.map((d: any) => Number(d.revenue || 0)))) : Math.max(...dailyTrend.map((d: any) => Number(d.order_count || 0))) }}
+                {{ activeTrendMetric === 'revenue' ? formatCurrency(salesTrendSeries.peak) : salesTrendSeries.peak.toLocaleString('en-US') }}
               </span>
             </div>
           </div>
