@@ -79,171 +79,253 @@ const handleSignUp = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen pt-20 pb-12 flex flex-col justify-center bg-muted/20 relative overflow-hidden">
-    <!-- Grid Background Decoration -->
-    <div class="absolute inset-0 z-0 opacity-20 pointer-events-none">
-      <div class="absolute inset-0 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:40px_40px] [mask-image:radial-gradient(ellipse_50%_50%_at_50%_50%,#000_70%,transparent_100%)]"></div>
-    </div>
+  <div class="w-full min-h-[calc(100vh-10rem)] py-6 sm:py-10 lg:py-14 px-4 flex items-center justify-center bg-background relative overflow-x-hidden">
+    <div class="w-full max-w-4xl lg:max-w-5xl mx-auto relative z-10">
+      <div class="grid grid-cols-1 md:grid-cols-12 items-stretch bg-card text-card-foreground border border-border rounded-2xl md:rounded-3xl shadow-xl overflow-hidden">
+        <!-- Left Section: Brand Showcase -->
+        <section
+          aria-label="Best Computer Hub Brand"
+          class="md:col-span-5 lg:col-span-6 relative flex flex-col items-center justify-center text-center px-6 py-7 sm:py-8 md:p-10 lg:p-14 border-b md:border-b-0 md:border-r border-border bg-gradient-to-br from-primary-soft via-background to-secondary/70 dark:from-[#0B192E] dark:via-[#0F213D] dark:to-[#091526] overflow-hidden min-w-0"
+        >
+          <!-- Subtle Ambient Depth Echoing the Round Crest -->
+          <div class="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
+            <div class="w-56 h-56 md:w-72 md:h-72 lg:w-80 lg:h-80 rounded-full bg-primary/10 dark:bg-primary/15 blur-3xl"></div>
+            <div class="absolute w-44 h-44 md:w-64 md:h-64 lg:w-72 lg:h-72 rounded-full border border-primary/15 dark:border-primary/20"></div>
+          </div>
 
-    <div class="container mx-auto px-4 relative z-10">
-      <div class="max-w-md mx-auto">
-        <!-- Brand Header -->
-        <div class="text-center mb-8 space-y-2">
-          <NuxtLink to="/" class="inline-flex items-center justify-center mb-4">
-            <UiBrandLogo size="lg" />
+          <NuxtLink
+            to="/"
+            aria-label="Best Computer Hub Home"
+            class="relative z-10 group inline-flex flex-col items-center rounded-2xl p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <img
+              src="/bch-round-transparent-logo.png"
+              alt="Best Computer Hub"
+              width="208"
+              height="208"
+              decoding="async"
+              class="w-20 h-20 sm:w-24 sm:h-24 md:w-36 md:h-36 lg:w-48 lg:h-48 aspect-square object-contain drop-shadow-md transition-transform duration-300 group-hover:scale-[1.03]"
+            />
           </NuxtLink>
-          <h1 class="text-3xl font-display font-extrabold tracking-tight">Create Account</h1>
-          <p class="text-muted-foreground text-sm">Join Best Computer Hub today</p>
-        </div>
 
-        <!-- Sign Up Card -->
-        <div class="bg-background/80 backdrop-blur-xl border border-border/50 rounded-[2.5rem] shadow-2xl p-8 md:p-10 relative overflow-hidden">
+          <p class="relative z-10 mt-3 md:mt-6 font-display text-lg sm:text-xl md:text-2xl font-extrabold tracking-tight text-foreground">
+            Best Computer <span class="text-primary">Hub</span>
+          </p>
+          <p class="relative z-10 mt-1.5 text-xs md:text-sm text-muted-foreground max-w-[28ch] hidden sm:block">
+            Authentic hardware, built for performance.
+          </p>
+        </section>
+
+        <!-- Right Section: Sign Up Form -->
+        <section
+          aria-label="Create Account Form"
+          class="md:col-span-7 lg:col-span-6 relative flex flex-col justify-center p-6 sm:p-8 md:p-8 lg:p-12 bg-card min-w-0"
+        >
           <!-- Success Overlay -->
-          <div v-if="isSuccess" class="absolute inset-0 bg-background/95 backdrop-blur-md z-20 flex flex-col items-center justify-center p-8 text-center animate-in fade-in zoom-in duration-500">
-            <div class="w-20 h-20 bg-green-500/10 text-green-500 rounded-full flex items-center justify-center mb-6">
+          <div
+            v-if="isSuccess"
+            role="status"
+            aria-live="polite"
+            class="absolute inset-0 bg-card/95 backdrop-blur-md z-20 flex flex-col items-center justify-center p-8 text-center animate-in fade-in zoom-in duration-500"
+          >
+            <div class="w-20 h-20 bg-success/10 text-success rounded-full flex items-center justify-center mb-6">
               <CheckCircle2 class="w-10 h-10" />
             </div>
-            <h2 class="text-2xl font-bold mb-2">Account Created!</h2>
-            <p class="text-muted-foreground mb-8">Welcome aboard, {{ firstName }}. We're preparing your enterprise dashboard...</p>
-            <div class="flex items-center gap-2 text-primary font-bold animate-pulse">
+            <h2 class="text-2xl font-bold mb-2 text-foreground">Account Created!</h2>
+            <p class="text-sm text-muted-foreground mb-8 max-w-sm">Welcome aboard, {{ firstName }}. We're preparing your enterprise dashboard...</p>
+            <div class="flex items-center gap-2 text-primary font-bold">
               <Loader2 class="w-4 h-4 animate-spin" /> Redirecting...
             </div>
           </div>
 
-          <form @submit.prevent="handleSignUp" class="space-y-4">
-            <!-- Error Message -->
-            <div v-if="error" class="bg-destructive/10 border border-destructive/20 text-destructive text-xs font-bold p-3 rounded-xl">
-              {{ error }}
+          <div class="w-full max-w-md mx-auto">
+            <div class="mb-6 space-y-1.5 text-center md:text-left">
+              <h1 class="text-2xl sm:text-[26px] font-display font-extrabold tracking-tight text-foreground">
+                Create Account
+              </h1>
+              <p class="text-sm text-muted-foreground">
+                Join Best Computer Hub today
+              </p>
             </div>
 
-            <!-- Name Fields -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div class="space-y-1.5 md:col-span-1">
-                <label class="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">First Name</label>
-                <input v-model="firstName" type="text" placeholder="John" class="w-full h-12 bg-muted/30 border border-border/50 rounded-md px-4 outline-none focus:ring-2 focus:ring-primary/20 focus:bg-background transition-all font-medium text-sm" required />
-              </div>
-              <div class="space-y-1.5 md:col-span-1">
-                <label class="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Middle Name</label>
-                <input v-model="middleName" type="text" placeholder="Michael" class="w-full h-12 bg-muted/30 border border-border/50 rounded-md px-4 outline-none focus:ring-2 focus:ring-primary/20 focus:bg-background transition-all font-medium text-sm" />
-              </div>
-              <div class="space-y-1.5 md:col-span-1">
-                <label class="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Last Name</label>
-                <input v-model="lastName" type="text" placeholder="Doe" class="w-full h-12 bg-muted/30 border border-border/50 rounded-md px-4 outline-none focus:ring-2 focus:ring-primary/20 focus:bg-background transition-all font-medium text-sm" />
-              </div>
-            </div>
-
-            <!-- Email Field -->
-            <div class="space-y-1.5">
-              <label class="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Work Email</label>
-              <div class="relative group">
-                <div class="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors">
-                  <Mail class="w-4 h-4" />
-                </div>
-                <input 
-                  v-model="email"
-                  type="email" 
-                  placeholder="name@enterprise.com"
-                  class="w-full h-12 bg-muted/30 border border-border/50 rounded-md pl-12 pr-4 outline-none focus:ring-2 focus:ring-primary/20 focus:bg-background transition-all font-medium text-sm"
-                  required
-                />
-              </div>
-            </div>
-
-            <!-- Phone Field -->
-            <div class="space-y-1.5">
-              <label class="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Business Phone (Optional)</label>
-              <div class="relative group">
-                <div class="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors">
-                  <Phone class="w-4 h-4" />
-                </div>
-                <input 
-                  v-model="phone"
-                  type="text" 
-                  placeholder="+1 (555) 019-2834"
-                  class="w-full h-12 bg-muted/30 border border-border/50 rounded-md pl-12 pr-4 outline-none focus:ring-2 focus:ring-primary/20 focus:bg-background transition-all font-medium text-sm"
-                />
-              </div>
-            </div>
-
-            <!-- Password Field -->
-            <div class="space-y-1.5">
-              <label class="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Password</label>
-              <div class="relative group">
-                <div class="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors">
-                  <Lock class="w-4 h-4" />
-                </div>
-                <input 
-                  v-model="password"
-                  :type="showPassword ? 'text' : 'password'" 
-                  placeholder="••••••••"
-                  class="w-full h-12 bg-muted/30 border border-border/50 rounded-md pl-12 pr-12 outline-none focus:ring-2 focus:ring-primary/20 focus:bg-background transition-all font-medium tracking-widest text-sm"
-                  required
-                />
-                <button 
-                  type="button"
-                  @click="showPassword = !showPassword"
-                  :aria-label="showPassword ? 'Hide password' : 'Show password'"
-                  class="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  <Eye v-if="!showPassword" class="w-4 h-4" />
-                  <EyeOff v-else class="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <!-- Confirm Password Field -->
-            <div class="space-y-1.5">
-              <label class="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Confirm Password</label>
-              <div class="relative group">
-                <div class="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors">
-                  <Lock class="w-4 h-4" />
-                </div>
-                <input 
-                  v-model="confirmPassword"
-                  :type="showConfirmPassword ? 'text' : 'password'" 
-                  placeholder="••••••••"
-                  class="w-full h-12 bg-muted/30 border border-border/50 rounded-md pl-12 pr-12 outline-none focus:ring-2 focus:ring-primary/20 focus:bg-background transition-all font-medium tracking-widest text-sm"
-                  required
-                />
-                <button 
-                  type="button"
-                  @click="showConfirmPassword = !showConfirmPassword"
-                  :aria-label="showConfirmPassword ? 'Hide password' : 'Show password'"
-                  class="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  <Eye v-if="!showConfirmPassword" class="w-4 h-4" />
-                  <EyeOff v-else class="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div class="pt-4">
-              <UiButton 
-                type="submit"
-                class="w-full h-14 rounded-2xl font-bold text-base shadow-xl shadow-primary/20 gap-2"
-                :disabled="isLoading"
+            <form @submit.prevent="handleSignUp" class="space-y-4">
+              <!-- Error Message -->
+              <div
+                v-if="error"
+                role="alert"
+                class="bg-destructive/10 border border-destructive/25 text-destructive text-xs font-semibold px-3.5 py-2.5 rounded-xl"
               >
-                <div v-if="isLoading" class="flex items-center gap-2">
-                  <Loader2 class="w-5 h-5 animate-spin" /> Creating Account...
+                {{ error }}
+              </div>
+
+              <!-- Name Fields -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div class="space-y-1.5">
+                  <label for="signup-first-name" class="block text-xs font-semibold text-foreground">First Name</label>
+                  <input
+                    id="signup-first-name"
+                    v-model="firstName"
+                    type="text"
+                    autocomplete="given-name"
+                    placeholder="John"
+                    class="w-full h-11 bg-background dark:bg-input border border-input rounded-xl px-3.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/20 transition-colors"
+                    required
+                  />
                 </div>
-                <div v-else class="flex items-center gap-2">
-                  Complete Sign Up <ArrowRight class="w-5 h-5" />
+                <div class="space-y-1.5">
+                  <label for="signup-middle-name" class="block text-xs font-semibold text-foreground">Middle Name</label>
+                  <input
+                    id="signup-middle-name"
+                    v-model="middleName"
+                    type="text"
+                    autocomplete="additional-name"
+                    placeholder="Michael"
+                    class="w-full h-11 bg-background dark:bg-input border border-input rounded-xl px-3.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/20 transition-colors"
+                  />
                 </div>
-              </UiButton>
+                <div class="space-y-1.5">
+                  <label for="signup-last-name" class="block text-xs font-semibold text-foreground">Last Name</label>
+                  <input
+                    id="signup-last-name"
+                    v-model="lastName"
+                    type="text"
+                    autocomplete="family-name"
+                    placeholder="Doe"
+                    class="w-full h-11 bg-background dark:bg-input border border-input rounded-xl px-3.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/20 transition-colors"
+                  />
+                </div>
+              </div>
+
+              <!-- Email Field -->
+              <div class="space-y-1.5">
+                <label for="signup-email" class="block text-xs font-semibold text-foreground">Work Email</label>
+                <div class="relative group">
+                  <div class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors pointer-events-none">
+                    <Mail class="w-4 h-4" />
+                  </div>
+                  <input
+                    id="signup-email"
+                    v-model="email"
+                    type="email"
+                    autocomplete="email"
+                    placeholder="name@enterprise.com"
+                    class="w-full h-11 bg-background dark:bg-input border border-input rounded-xl pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/20 transition-colors"
+                    required
+                  />
+                </div>
+              </div>
+
+              <!-- Phone Field -->
+              <div class="space-y-1.5">
+                <label for="signup-phone" class="block text-xs font-semibold text-foreground">Business Phone (Optional)</label>
+                <div class="relative group">
+                  <div class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors pointer-events-none">
+                    <Phone class="w-4 h-4" />
+                  </div>
+                  <input
+                    id="signup-phone"
+                    v-model="phone"
+                    type="text"
+                    autocomplete="tel"
+                    placeholder="+1 (555) 019-2834"
+                    class="w-full h-11 bg-background dark:bg-input border border-input rounded-xl pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/20 transition-colors"
+                  />
+                </div>
+              </div>
+
+              <!-- Password Field -->
+              <div class="space-y-1.5">
+                <label for="signup-password" class="block text-xs font-semibold text-foreground">Password</label>
+                <div class="relative group">
+                  <div class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors pointer-events-none">
+                    <Lock class="w-4 h-4" />
+                  </div>
+                  <input
+                    id="signup-password"
+                    v-model="password"
+                    :type="showPassword ? 'text' : 'password'"
+                    autocomplete="new-password"
+                    placeholder="••••••••"
+                    :class="[
+                      'w-full h-11 bg-background dark:bg-input border border-input rounded-xl pl-11 pr-12 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/20 transition-colors',
+                      !showPassword && password ? 'tracking-widest' : ''
+                    ]"
+                    required
+                  />
+                  <button
+                    type="button"
+                    @click="showPassword = !showPassword"
+                    :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Eye v-if="!showPassword" class="w-4 h-4" />
+                    <EyeOff v-else class="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <!-- Confirm Password Field -->
+              <div class="space-y-1.5">
+                <label for="signup-confirm-password" class="block text-xs font-semibold text-foreground">Confirm Password</label>
+                <div class="relative group">
+                  <div class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors pointer-events-none">
+                    <Lock class="w-4 h-4" />
+                  </div>
+                  <input
+                    id="signup-confirm-password"
+                    v-model="confirmPassword"
+                    :type="showConfirmPassword ? 'text' : 'password'"
+                    autocomplete="new-password"
+                    placeholder="••••••••"
+                    :class="[
+                      'w-full h-11 bg-background dark:bg-input border border-input rounded-xl pl-11 pr-12 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/20 transition-colors',
+                      !showConfirmPassword && confirmPassword ? 'tracking-widest' : ''
+                    ]"
+                    required
+                  />
+                  <button
+                    type="button"
+                    @click="showConfirmPassword = !showConfirmPassword"
+                    :aria-label="showConfirmPassword ? 'Hide password' : 'Show password'"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Eye v-if="!showConfirmPassword" class="w-4 h-4" />
+                    <EyeOff v-else class="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div class="pt-2">
+                <UiButton
+                  type="submit"
+                  class="w-full h-12 rounded-xl font-semibold text-sm sm:text-base shadow-lg shadow-primary/15 gap-2"
+                  :disabled="isLoading"
+                >
+                  <div v-if="isLoading" class="flex items-center gap-2">
+                    <Loader2 class="w-5 h-5 animate-spin" /> Creating Account...
+                  </div>
+                  <div v-else class="flex items-center gap-2">
+                    Complete Sign Up <ArrowRight class="w-5 h-5" />
+                  </div>
+                </UiButton>
+              </div>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-border/70 space-y-3 text-center md:text-left">
+              <p class="text-xs text-muted-foreground leading-relaxed">
+                By signing up, you agree to our
+                <NuxtLink to="/terms/" class="text-primary font-medium hover:underline">Terms of Service</NuxtLink> and
+                <NuxtLink to="/privacy/" class="text-primary font-medium hover:underline">Privacy Policy</NuxtLink>
+              </p>
+              <p class="text-sm text-muted-foreground">
+                Already have an account?
+                <NuxtLink to="/login/" class="text-primary font-semibold hover:text-primary-hover hover:underline">
+                  Sign in instead
+                </NuxtLink>
+              </p>
             </div>
-          </form>
-
-          <p class="text-center mt-8 text-xs text-muted-foreground">
-            By signing up, you agree to our 
-            <NuxtLink to="/terms/" class="text-primary hover:underline">Terms of Service</NuxtLink> and 
-            <NuxtLink to="/privacy/" class="text-primary hover:underline">Privacy Policy</NuxtLink>
-          </p>
-        </div>
-
-        <p class="text-center mt-10 text-sm text-muted-foreground">
-          Already have an account? 
-          <NuxtLink to="/login/" class="text-primary font-bold hover:underline">Sign in instead</NuxtLink>
-        </p>
+          </div>
+        </section>
       </div>
     </div>
   </div>
