@@ -3,13 +3,13 @@
 import { computed, ref, watch } from 'vue';
 import { useAsyncData, useHead, useRoute, useRouter, useRuntimeConfig, useSeoMeta } from '#app';
 import { useSiteConfig } from '#imports';
-import { Calendar, ArrowRight, Search, FileText, AlertCircle, RefreshCw, FolderOpen } from 'lucide-vue-next';
+import { Calendar, ArrowRight, Search, FileText, AlertCircle, RefreshCw, FolderOpen, TrendingUp, Eye } from 'lucide-vue-next';
 import { refDebounced } from '@vueuse/core';
 import { decodeHtmlEntities } from '@/utils';
 import { resolveOriginFromUrl } from '@/utils/cms';
 import { useBlogService } from '@/composables/useBlogService';
 import { extractErrorMessage } from '@/composables/useToast';
-import type { PaginatedBlogCategories, PaginatedBlogPosts } from '@/types';
+import type { PaginatedBlogCategories, PaginatedBlogPosts, PaginatedMostViewedBlogPosts } from '@/types';
 import UiBadge from '@/components/ui/UiBadge.vue';
 import UiButton from '@/components/ui/Button.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
@@ -35,6 +35,7 @@ const searchQuery = ref(readQueryString(route.query.search));
 const debouncedSearch = refDebounced(searchQuery, 300);
 const appliedSearch = ref(searchQuery.value.trim());
 
+const selectedCategorySlug = ref(readQueryString(route.query.category_slug).trim());
 const currentPage = ref(parsePositiveInt(route.query.page, 1));
 const pageSize = ref(9);
 
@@ -66,15 +67,32 @@ useHead({
   ]
 });
 
-const syncRouteQuery = () => {
-  const nextQuery: Record<string, string> = {};
+const syncRouteQuery = (options?: { push?: boolean }) => {
+  const nextQuery: Record<string, any> = { ...route.query };
+
   if (currentPage.value > 1) {
     nextQuery.page = String(currentPage.value);
+  } else {
+    delete nextQuery.page;
   }
+
   if (appliedSearch.value) {
     nextQuery.search = appliedSearch.value;
+  } else {
+    delete nextQuery.search;
   }
-  router.replace({ query: nextQuery });
+
+  if (selectedCategorySlug.value) {
+    nextQuery.category_slug = selectedCategorySlug.value;
+  } else {
+    delete nextQuery.category_slug;
+  }
+
+  if (options?.push) {
+    router.push({ query: nextQuery });
+  } else {
+    router.replace({ query: nextQuery });
+  }
 };
 
 // SSR-compatible blog posts fetch; hydrates without a duplicate client request.
@@ -84,12 +102,14 @@ const {
   error: postsError,
   refresh: refreshPosts
 } = await useAsyncData<PaginatedBlogPosts>(
-  () => `blog-posts-list-${currentPage.value}-${appliedSearch.value}`,
+  () =>
+    `blog-posts-list-${currentPage.value}-${encodeURIComponent(appliedSearch.value)}-${encodeURIComponent(selectedCategorySlug.value)}`,
   () =>
     blogService.getBlogPosts({
       page: currentPage.value,
       page_size: pageSize.value,
       search: appliedSearch.value || undefined,
+      category_slug: selectedCategorySlug.value || undefined,
       status: 'PUBLISHED'
     })
 );
@@ -106,6 +126,21 @@ const {
     blogService.getBlogCategories({
       page: 1,
       page_size: 10
+    })
+);
+
+// Independent SSR-compatible fetch for top 5 most viewed blogs in the sidebar.
+const {
+  data: mostViewedResponse,
+  status: mostViewedStatus,
+  error: mostViewedError,
+  refresh: refreshMostViewed
+} = await useAsyncData<PaginatedMostViewedBlogPosts>(
+  'blog-sidebar-most-viewed',
+  () =>
+    blogService.getMostViewedBlogPosts({
+      page: 1,
+      page_size: 5
     })
 );
 
@@ -127,6 +162,14 @@ const categoriesErrorMessage = computed(() =>
     : null
 );
 
+const mostViewedPosts = computed(() => (mostViewedResponse.value?.results || []).slice(0, 5));
+const isMostViewedLoading = computed(() => mostViewedStatus.value === 'pending');
+const mostViewedErrorMessage = computed(() =>
+  mostViewedError.value
+    ? extractErrorMessage(mostViewedError.value, 'Failed to load most viewed blogs.')
+    : null
+);
+
 watch(debouncedSearch, (nextVal) => {
   const trimmed = nextVal.trim();
   if (trimmed === appliedSearch.value) return;
@@ -136,10 +179,11 @@ watch(debouncedSearch, (nextVal) => {
 });
 
 watch(
-  () => [route.query.page, route.query.search],
-  ([newPageQuery, newSearchQuery]) => {
+  () => [route.query.page, route.query.search, route.query.category_slug],
+  ([newPageQuery, newSearchQuery, newCategorySlugQuery]) => {
     const nextPage = parsePositiveInt(newPageQuery, 1);
     const nextSearch = readQueryString(newSearchQuery).trim();
+    const nextCategorySlug = readQueryString(newCategorySlugQuery).trim();
     if (nextPage !== currentPage.value) {
       currentPage.value = nextPage;
     }
@@ -149,16 +193,39 @@ watch(
         searchQuery.value = nextSearch;
       }
     }
+    if (nextCategorySlug !== selectedCategorySlug.value) {
+      selectedCategorySlug.value = nextCategorySlug;
+    }
   }
 );
 
 const onPageChange = (newPage: number) => {
   if (newPage === currentPage.value) return;
   currentPage.value = newPage;
-  syncRouteQuery();
+  syncRouteQuery({ push: true });
   if (import.meta.client) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+};
+
+const isCategorySelected = (slug?: string | null): boolean => {
+  if (!slug) return false;
+  return selectedCategorySlug.value === slug.trim();
+};
+
+const selectCategory = (slug?: string | null) => {
+  const normalizedSlug = typeof slug === 'string' ? slug.trim() : '';
+  if (!normalizedSlug || normalizedSlug === selectedCategorySlug.value) return;
+  currentPage.value = 1;
+  selectedCategorySlug.value = normalizedSlug;
+  syncRouteQuery({ push: true });
+};
+
+const clearCategory = () => {
+  if (!selectedCategorySlug.value) return;
+  currentPage.value = 1;
+  selectedCategorySlug.value = '';
+  syncRouteQuery({ push: true });
 };
 
 const formatDate = (dateStr?: string | null): string => {
@@ -333,17 +400,28 @@ const clearSearch = () => {
             <div class="space-y-2">
               <h2 class="text-2xl font-bold">No articles found</h2>
               <p class="text-muted-foreground max-w-sm text-sm">
-                <template v-if="searchQuery">
+                <template v-if="searchQuery && selectedCategorySlug">
+                  We couldn't find any articles matching "{{ searchQuery }}" in this category.
+                </template>
+                <template v-else-if="searchQuery">
                   We couldn't find any articles matching "{{ searchQuery }}". Try clearing your search filter.
+                </template>
+                <template v-else-if="selectedCategorySlug">
+                  There are currently no published blog articles in this category.
                 </template>
                 <template v-else>
                   There are currently no published blog articles available.
                 </template>
               </p>
             </div>
-            <UiButton v-if="searchQuery" variant="outline" class="rounded-full" @click="clearSearch">
-              Clear Search
-            </UiButton>
+            <div v-if="searchQuery || selectedCategorySlug" class="flex flex-wrap items-center justify-center gap-3">
+              <UiButton v-if="searchQuery" variant="outline" class="rounded-full" @click="clearSearch">
+                Clear Search
+              </UiButton>
+              <UiButton v-if="selectedCategorySlug" variant="outline" class="rounded-full" @click="clearCategory">
+                All Categories
+              </UiButton>
+            </div>
           </div>
 
           <!-- Pagination -->
@@ -362,10 +440,10 @@ const clearSearch = () => {
         <!-- Right: Blog Discovery Sidebar -->
         <aside
           aria-label="Blog discovery sidebar"
-          class="w-full lg:w-80 xl:w-[340px] shrink-0 lg:sticky lg:top-28 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-6"
+          class="w-full lg:w-80 xl:w-[340px] shrink-0 lg:self-start grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-6"
         >
-          <!-- Top Categories Widget -->
-          <section class="bg-card border border-border rounded-[2rem] p-6 space-y-5 shadow-sm md:col-span-2 lg:col-span-1">
+          <!-- Widget 1: Top Categories -->
+          <section class="bg-card border border-border rounded-[2rem] p-6 space-y-5 shadow-sm">
             <div class="flex items-center justify-between gap-3 border-b border-border pb-4">
               <div class="flex items-center gap-2.5">
                 <FolderOpen class="w-4 h-4 text-primary shrink-0" />
@@ -379,7 +457,7 @@ const clearSearch = () => {
             </div>
 
             <!-- Categories Loading State -->
-            <div v-if="isCategoriesLoading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 animate-pulse">
+            <div v-if="isCategoriesLoading" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-2 animate-pulse">
               <div
                 v-for="i in 6"
                 :key="i"
@@ -400,18 +478,48 @@ const clearSearch = () => {
             </div>
 
             <!-- Categories List -->
-            <ul v-else-if="topCategories.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+            <ul v-else-if="topCategories.length > 0" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-2">
+              <li>
+                <button
+                  type="button"
+                  :aria-pressed="!selectedCategorySlug"
+                  @click="clearCategory"
+                  :class="[
+                    'w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    !selectedCategorySlug
+                      ? 'bg-primary/10 border-primary text-primary font-semibold'
+                      : 'bg-muted/40 border-border/60 text-foreground hover:border-primary/50 hover:bg-muted/70 font-medium'
+                  ]"
+                >
+                  <span class="text-sm truncate">All Categories</span>
+                </button>
+              </li>
               <li
                 v-for="cat in topCategories"
                 :key="cat.id"
-                class="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-muted/40 border border-border/60 flex items-center justify-between gap-3"
               >
-                <span class="text-sm font-medium text-foreground truncate">
-                  {{ decodeHtmlEntities(cat.name) }}
-                </span>
-                <UiBadge variant="secondary" size="sm" class="tabular-nums shrink-0">
-                  {{ cat.blog_post_count }}
-                </UiBadge>
+                <button
+                  type="button"
+                  :aria-pressed="isCategorySelected(cat.slug)"
+                  @click="selectCategory(cat.slug)"
+                  :class="[
+                    'w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    isCategorySelected(cat.slug)
+                      ? 'bg-primary/10 border-primary text-primary font-semibold'
+                      : 'bg-muted/40 border-border/60 text-foreground hover:border-primary/50 hover:bg-muted/70 font-medium'
+                  ]"
+                >
+                  <span class="text-sm truncate">
+                    {{ decodeHtmlEntities(cat.name) }}
+                  </span>
+                  <UiBadge
+                    :variant="isCategorySelected(cat.slug) ? 'primary' : 'secondary'"
+                    size="sm"
+                    class="tabular-nums shrink-0"
+                  >
+                    {{ cat.blog_post_count }}
+                  </UiBadge>
+                </button>
               </li>
             </ul>
 
@@ -430,6 +538,65 @@ const clearSearch = () => {
                 <ArrowRight class="w-3.5 h-3.5" />
               </NuxtLink>
             </div>
+          </section>
+
+          <!-- Widget 2: Most Viewed Blogs -->
+          <section class="bg-card border border-border rounded-[2rem] p-6 space-y-5 shadow-sm">
+            <div class="flex items-center justify-between gap-3 border-b border-border pb-4">
+              <div class="flex items-center gap-2.5">
+                <TrendingUp class="w-4 h-4 text-primary shrink-0" />
+                <h2 class="text-[18px] font-display font-bold text-foreground leading-tight">
+                  Most Viewed Blogs
+                </h2>
+              </div>
+              <UiBadge v-if="!isMostViewedLoading && mostViewedPosts.length > 0" variant="primary" size="xs">
+                Top {{ mostViewedPosts.length }}
+              </UiBadge>
+            </div>
+
+            <!-- Most Viewed Loading State -->
+            <div v-if="isMostViewedLoading" class="space-y-2 animate-pulse">
+              <div
+                v-for="i in 5"
+                :key="i"
+                class="h-12 rounded-xl bg-muted/70 border border-border/40"
+              ></div>
+            </div>
+
+            <!-- Most Viewed Error State (Isolated from Main Listing & Categories) -->
+            <div v-else-if="mostViewedErrorMessage" class="bg-destructive/10 border border-destructive/20 text-destructive rounded-xl p-4 space-y-3">
+              <div class="flex items-start gap-2.5">
+                <AlertCircle class="w-4 h-4 shrink-0 mt-0.5" />
+                <p class="text-xs font-medium leading-relaxed">{{ mostViewedErrorMessage }}</p>
+              </div>
+              <UiButton variant="outline" size="sm" class="w-full rounded-xl gap-1.5" @click="refreshMostViewed()">
+                <RefreshCw class="w-3.5 h-3.5" />
+                Retry Most Viewed
+              </UiButton>
+            </div>
+
+            <!-- Most Viewed Compact Vertical List -->
+            <ul v-else-if="mostViewedPosts.length > 0" class="space-y-2">
+              <li v-for="item in mostViewedPosts" :key="item.id">
+                <NuxtLink
+                  :to="`/blog/${item.slug}/`"
+                  class="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-muted/40 border border-border/60 hover:border-primary/50 hover:bg-muted/70 flex items-center justify-between gap-3 transition-colors group"
+                >
+                  <span class="text-sm font-medium text-foreground group-hover:text-primary transition-colors line-clamp-2">
+                    {{ decodeHtmlEntities(item.name) }}
+                  </span>
+                  <span class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground tabular-nums shrink-0">
+                    <Eye class="w-3.5 h-3.5 text-muted-foreground/80" aria-hidden="true" />
+                    <span>{{ (item.view_count ?? 0).toLocaleString() }}</span>
+                  </span>
+                </NuxtLink>
+              </li>
+            </ul>
+
+            <!-- Most Viewed Empty State -->
+            <p v-else class="text-xs text-muted-foreground py-2 text-center">
+              No most viewed blogs available.
+            </p>
           </section>
         </aside>
       </div>

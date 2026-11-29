@@ -72,6 +72,7 @@ export interface BlogPostQueryParams {
   author?: number;
   category?: number | string;
   categories?: string | number | (string | number)[];
+  category_slug?: string;
   page?: number;
   page_size?: number;
   published_after?: string;
@@ -86,6 +87,25 @@ export interface PaginatedBlogPosts {
   next: string | null;
   previous: string | null;
   results: BlogPostItem[];
+}
+
+export interface MostViewedBlogPost {
+  id: number;
+  slug: string;
+  name: string;
+  view_count: number;
+}
+
+export interface MostViewedBlogPostQueryParams {
+  page?: number;
+  page_size?: number;
+}
+
+export interface PaginatedMostViewedBlogPosts {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: MostViewedBlogPost[];
 }
 
 export interface BlogTag {

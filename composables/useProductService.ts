@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import { products as initialProducts, categories, brands } from '@/mock/data';
-import type { Product, ProductBrandRef, ProductImage, Category, Brand, PaginatedResponse, ProductFilters, CreateProductPayload, UpdateProductPayload, BulkUploadProductImagesPayload, BulkUploadProductImageItem, ProductImageSummaryResponse } from '@/types';
+import type { Product, ProductBrandRef, ProductImage, Category, Brand, PaginatedResponse, ProductFilters, CreateProductPayload, UpdateProductPayload, BulkUploadProductImagesPayload, BulkUploadProductImageItem, ProductImageSummaryResponse, TopSellingProductsReport } from '@/types';
 import { isNonSquareAspect, isExceedingResolution } from '@/utils/imageValidation';
 import { useRuntimeConfig } from '#app';
 
@@ -639,6 +639,21 @@ export const useProductService = () => {
       isLoading.value = false;
       throw err;
     }
+  };
+
+  // Fetch top selling products report: GET /api/v1/products/top-selling/
+  const getTopSellingProducts = async (days: number = 90): Promise<TopSellingProductsReport> => {
+    const response = await apiClient.request<
+      { success?: boolean; data?: TopSellingProductsReport } & TopSellingProductsReport
+    >('/api/v1/products/top-selling/', {
+      method: 'GET',
+      query: { days }
+    });
+    const payload = response?.data ?? response;
+    return {
+      period: payload?.period,
+      products: Array.isArray(payload?.products) ? payload.products : []
+    };
   };
 
   // Fetch product image gallery: GET /api/v1/products/{id}/product-images/
@@ -1374,6 +1389,7 @@ export const useProductService = () => {
     errorMsg,
     getProductsList,
     getProductDetails,
+    getTopSellingProducts,
     getAllProductImages,
     getProductImageSummary,
     getProductImages,

@@ -9,6 +9,9 @@ interface Props {
   value: string | number;
   icon: LucideIcon;
   trend?: number;
+  trendTooltip?: string;
+  to?: string;
+  isLoading?: boolean;
   color?: string;
   cardClass?: string;
   iconBoxClass?: string;
@@ -25,7 +28,19 @@ defineSlots<{
 </script>
 
 <template>
-  <UiCard :class="cn('relative overflow-hidden flex flex-col justify-center gap-2.5 p-5 sm:p-6 xl:p-3 rounded-xl', cardClass)">
+  <UiCard
+    :class="cn(
+      'relative h-full overflow-hidden flex flex-col justify-center gap-2.5 p-5 sm:p-6 xl:p-3 rounded-xl',
+      to && 'group transition-colors hover:border-primary/40',
+      cardClass
+    )"
+  >
+    <NuxtLink
+      v-if="to"
+      :to="to"
+      :aria-label="`${label}: ${value}`"
+      class="absolute inset-0 z-20 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    />
     <div
       v-if="$slots.background"
       aria-hidden="true"
@@ -39,12 +54,22 @@ defineSlots<{
       </div>
       <div class="flex-1 min-w-0">
         <p class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 leading-tight">{{ label }}</p>
-        <div class="flex items-baseline gap-2 flex-wrap">
-          <h3 :class="cn('text-2xl sm:text-3xl xl:text-xl font-display font-black tracking-tight break-words', valueClass)">{{ value }}</h3>
+        <div v-if="isLoading" class="h-7 xl:h-6 w-24 rounded bg-muted/60 animate-pulse" aria-hidden="true" />
+        <div v-else class="flex items-baseline gap-2 flex-wrap">
+          <h3
+            :class="cn(
+              'text-2xl sm:text-3xl xl:text-xl font-display font-black tracking-tight break-words',
+              to && 'transition-colors group-hover:text-primary',
+              valueClass
+            )"
+          >
+            {{ value }}
+          </h3>
           <span
             v-if="typeof trend === 'number' && Number.isFinite(trend)"
+            :title="trendTooltip"
             :class="cn(
-              'text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0',
+              'relative z-30 text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0',
               trend > 0
                 ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400'
                 : trend < 0
@@ -62,3 +87,4 @@ defineSlots<{
     </div>
   </UiCard>
 </template>
+

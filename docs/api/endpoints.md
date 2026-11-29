@@ -5,8 +5,8 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 162 |
-| GET | 73 |
+| Total Unique Operations | 166 |
+| GET | 77 |
 | POST | 68 |
 | PATCH | 16 |
 | DELETE | 5 |
@@ -30,7 +30,10 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sales/{id}/` | GET | Sales | `useSalesService` |
 | `/api/v1/sales/{id}/update-status/` | POST | Sales | `useSalesService` |
 | `/api/v1/sales/{id}/mark-paid/` | POST | Sales | `useSalesService` |
+| `/api/v1/sales/reports/performance/` | GET | Sales | `useSalesService` |
+| `/api/v1/sales/reports/by-category/` | GET | Sales | `useSalesService` |
 | `/api/v1/products/` | GET | Products | `useProductService` |
+| `/api/v1/products/top-selling/` | GET | Products | `useProductService` |
 | `/api/v1/products/{id}/` | GET | Products | `useProductService` |
 | `/api/v1/product-images/` | GET | Products | `useProductService` |
 | `/api/v1/product-images/summary/` | GET | Products | `useProductService` |
@@ -60,6 +63,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/blog/posts/` | GET | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/` | GET | Blog | `useBlogService` |
 | `/api/v1/blog/posts/categories/` | GET | Blog | `useBlogService` |
+| `/api/v1/blog/posts/most-viewed/` | GET | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/categories/` | POST | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{blogPostId}/categories/{categoryId}/` | DELETE | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/` | PATCH | Blog | `useBlogService` |
@@ -211,6 +215,26 @@ This document serves as the authoritative inventory of all API operations for th
 - **Endpoint**: `/api/v1/sales/{id}/mark-paid/`
 - **Method**: `POST`
 - **Response Structure**: `Order`
+
+#### Get Sales Performance Report
+- **Endpoint**: `/api/v1/sales/reports/performance/`
+- **Method**: `GET`
+- **Query Parameters**: `days` (number, default `90`)
+- **Response Structure**: `SalesPerformanceReport` (`overview`, `comparison`, `daily_trend`, `today_orders`, `last_order`)
+
+#### Get Sales by Category Report
+- **Endpoint**: `/api/v1/sales/reports/by-category/`
+- **Method**: `GET`
+- **Query Parameters**: `days` (number, default `90`)
+- **Response Structure**: `CategorySalesReport` (`period: { days, start_date, end_date }`, `total_sales`, `categories: Array<{ id, name, slug, sales_amount, units_sold }>`)
+
+### Domain: Products (`useProductService`)
+
+#### Get Top Selling Products Report
+- **Endpoint**: `/api/v1/products/top-selling/`
+- **Method**: `GET`
+- **Query Parameters**: `days` (number, default `90`)
+- **Response Structure**: `TopSellingProductsReport` (`period: { days, start_date, end_date }`, `products: Array<{ product_name, slug, default_image, sold_units, order_count }>`)
 
 ### Domain: Cart (`useCartService`)
 
@@ -428,6 +452,12 @@ This document serves as the authoritative inventory of all API operations for th
 - **Method**: `GET`
 - **Request Parameters**: `page` (number, optional), `page_size` (number, optional)
 - **Response Structure**: `PaginatedBlogCategories` (`{ count: number, next: string | null, previous: string | null, results: BlogCategory[] }`, where `BlogCategory` has `{ id: number, name: string, slug: string, blog_post_count: number }`)
+
+#### List Most Viewed Blog Posts
+- **Endpoint**: `/api/v1/blog/posts/most-viewed/`
+- **Method**: `GET`
+- **Request Parameters**: `page` (number, optional), `page_size` (number, optional)
+- **Response Structure**: `PaginatedMostViewedBlogPosts` (`{ count: number, next: string | null, previous: string | null, results: MostViewedBlogPost[] }`, where `MostViewedBlogPost` has `{ id: number, slug: string, name: string, view_count: number }`)
 
 ## 4. Type Coverage Analysis
 - Most operations are strongly typed via interfaces in `/types/`.

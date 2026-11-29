@@ -177,6 +177,26 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `formatChartDateLabel`, `buildSalesTrendSeries`, `buildCategorySalesChartData`, `CATEGORY_CHART_PALETTE`, `generateMockRevenueSeries` & `parseHslChannelsToCss`
+- **File Location**: `/utils/chart.ts`
+- **Category**: Formatter / Data Transformer
+- **Scope**: Admin Charts
+- **Purpose**: Pure helpers for formatting chart axis date labels via native `Intl.DateTimeFormat`, mapping backend `SalesPerformanceDailyPoint[]` into Chart.js series (`buildSalesTrendSeries`), normalizing `CategorySalesItem[]` into sorted doughnut chart series with safe percentage shares and decoded names for `revenue` or `units` (`buildCategorySalesChartData`), generating Analytics mock revenue data without D3 (`generateMockRevenueSeries`), and converting space-separated Tailwind CSS HSL channels into Canvas-compatible `hsl(...)` strings (`parseHslChannelsToCss`).
+- **Parameters & Return Values**:
+  - `formatChartDateLabel(value: string | Date | null | undefined, options?: Intl.DateTimeFormatOptions): string`
+  - `buildSalesTrendSeries(dailyTrend: SalesPerformanceDailyPoint[] | null | undefined, metric: 'revenue' | 'orders'): SalesTrendSeries`
+  - `buildCategorySalesChartData(categories: CategorySalesItem[] | null | undefined, metric: 'revenue' | 'units'): CategorySalesChartData`
+  - `generateMockRevenueSeries(days: number, referenceDate?: Date): AnalyticsRevenuePoint[]`
+  - `parseHslChannelsToCss(channels: string | null | undefined, alpha?: number): string | null`
+- **Files or Features Currently Using It**: `<AdminLineChart>` (`/features/admin/components/AdminLineChart.vue`), `<AdminPieChart>` (`/features/admin/components/AdminPieChart.vue`), `/pages/admin/index.vue`, `/pages/admin/analytics/index.vue`.
+- **Side Effects**: None (Pure functions).
+- **Accesses Browser State**: No.
+- **Performs Network Work**: No.
+- **Related Utilities**: `formatCalendarDate`, `decodeHtmlEntities` (`/utils/index.ts`), `toMoney` (`/utils/order.ts`).
+- **Reusability Level**: Medium (Admin visualization data & theme mapping).
+
+---
+
 ### `isNonSquareAspect`, `isAspectRatioMismatch` & `isExceedingResolution`
 - **File Location**: `/utils/imageValidation.ts`
 - **Category**: Pure utility
@@ -308,32 +328,37 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
-### `buildSectionContentBlock`, `getRichTextBlockValue`, `normalizeCmsPath`, `resolveOriginFromUrl` & `sanitizeCmsHtml`
+### `buildSectionContentBlock`, `getRichTextBlockValue`, `normalizeCmsPath`, `resolveOriginFromUrl`, `isValidNavigationTargetUrl`, `normalizeInternalNavigationPath`, `resolveNavigationLink` & `sanitizeCmsHtml`
 - **File Location**: `/utils/cms.ts`
 - **Category**: Mapper / Security & Pure utility
-- **Scope**: Admin CMS pages, sections, URL normalization & storefront rich text sanitization
-- **Purpose**: `buildSectionContentBlock(type, value)` wraps a section's field values into the backend's required `CmsPageSection.content` shape — a one-item array of `{ type, value }` (DRF/Wagtail `StreamField`, validated by `SectionContentField` and rejecting anything that isn't a list). `getRichTextBlockValue(value)` normalizes a `rich_text` block's stored value (`{ body, alignment }`, tolerating the legacy `content` key) to a consistent shape for both reading and writing. `normalizeCmsPath(path)` ensures a storefront/CMS path has both leading and trailing slashes (per AGENTS.md §9). `resolveOriginFromUrl(urlStr)` safely extracts the `http:`/`https:` origin from a URL string. `sanitizeCmsHtml(rawHtml, options)` purifies backend-expanded Wagtail HTML using isomorphic DOMPurify with strict tag/attribute allowlists (`ALLOW_DATA_ATTR: false`), rejects scriptable SVG/MathML, forms, `data:` URLs, protocol-relative `//` URLs, and unsafe URI schemes (`javascript:`, `vbscript:`), hardens external `target="_blank"` links (`rel="noopener noreferrer"`), and resolves relative `/media/` image `src` attributes against `options.mediaOrigin` when provided.
+- **Scope**: Admin CMS pages, sections, navigation URL validation/resolution & storefront rich text sanitization
+- **Purpose**: `buildSectionContentBlock(type, value)` wraps a section's field values into the backend's required `CmsPageSection.content` shape — a one-item array of `{ type, value }` (DRF/Wagtail `StreamField`, validated by `SectionContentField` and rejecting anything that isn't a list). `getRichTextBlockValue(value)` normalizes a `rich_text` block's stored value (`{ body, alignment }`, tolerating the legacy `content` key) to a consistent shape for both reading and writing. `normalizeCmsPath(path)` ensures a storefront/CMS path has both leading and trailing slashes (per AGENTS.md §9). `resolveOriginFromUrl(urlStr)` safely extracts the `http:`/`https:` origin from a URL string. `isValidNavigationTargetUrl(value)` validates Admin CMS Navigation targets (root-relative internal paths `/` and `http:`/`https:` URLs while blocking `//`, `\`, control characters, and unsafe schemes). `normalizeInternalNavigationPath(rawPath)` enforces trailing slashes while preserving `?query` and `#hash` fragments. `resolveNavigationLink(item, { currentOrigin })` resolves CMS slugs, internal paths, same-origin HTTP/HTTPS URLs (converted to internal `<NuxtLink>` routes), external HTTP/HTTPS URLs, and `mailto:`/`tel:` links. `sanitizeCmsHtml(rawHtml, options)` purifies backend-expanded Wagtail HTML using isomorphic DOMPurify with strict tag/attribute allowlists (`ALLOW_DATA_ATTR: false`), rejects scriptable SVG/MathML, forms, `data:` URLs, protocol-relative `//` URLs, and unsafe URI schemes (`javascript:`, `vbscript:`), hardens external `target="_blank"` links (`rel="noopener noreferrer"`), and resolves relative `/media/` image `src` attributes against `options.mediaOrigin` when provided.
 - **Parameters & Return Value**:
   - `buildSectionContentBlock(type: SectionTypeKey, value: Record<string, any>): CmsContentBlock[]`
   - `getRichTextBlockValue(value?: RichTextBlockValue | Record<string, any> | null): { body: string; alignment: string }`
   - `normalizeCmsPath(path?: string | null): string`
   - `resolveOriginFromUrl(urlStr?: string | null): string`
+  - `isValidNavigationTargetUrl(value?: string | null): boolean`
+  - `normalizeInternalNavigationPath(rawPath: string): string`
+  - `resolveNavigationLink(item: NavigationLinkInput, options?: ResolveNavigationLinkOptions): ResolvedNavigationLink | null`
   - `sanitizeCmsHtml(rawHtml?: string | null, options?: SanitizeCmsHtmlOptions): string`
 - **Example Usage**:
   ```ts
-  import { buildSectionContentBlock, getRichTextBlockValue, normalizeCmsPath, resolveOriginFromUrl, sanitizeCmsHtml } from '@/utils/cms';
+  import { buildSectionContentBlock, getRichTextBlockValue, isValidNavigationTargetUrl, normalizeCmsPath, resolveNavigationLink, resolveOriginFromUrl, sanitizeCmsHtml } from '@/utils/cms';
 
   const mediaOrigin = resolveOriginFromUrl(config.public.apiBase);
   const cleanHtml = sanitizeCmsHtml(section.value.body, { mediaOrigin });
   const normalized = normalizeCmsPath('about-us'); // '/about-us/'
+  const isAllowed = isValidNavigationTargetUrl('/blog/'); // true
+  const resolved = resolveNavigationLink({ url: 'https://bestcomputerhub.com/blog?category=news#latest' }, { currentOrigin: 'https://bestcomputerhub.com' }); // { href: '/blog/?category=news#latest', external: false }
   ```
-- **Files or Features Currently Using It**: `/pages/admin/cms/pages/index.vue`, `/composables/useCmsService.ts` (`getPublicPageByPath`, `getPublicPageBySlug`), `/components/cms/CmsRichTextSection.vue`, `/pages/[slug].vue`.
+- **Files or Features Currently Using It**: `/pages/admin/cms/pages/index.vue`, `/pages/admin/cms/navigation/index.vue`, `/components/layout/Footer.vue`, `/components/layout/FooterNavList.vue`, `/composables/useCmsService.ts` (`getPublicPageByPath`, `getPublicPageBySlug`), `/components/cms/CmsRichTextSection.vue`, `/pages/[slug].vue`.
 - **Side Effects**: None (Pure functions).
 - **Accesses Browser State**: No.
 - **Performs Network Work**: No.
 - **Related Utilities**: `CmsContentBlock` / `SectionTypeKey` / `RichTextBlockValue` (`/types/cms.ts`), `useCmsService`, `CmsRichTextSection`.
 - **What It Explicitly Does Not Do**: Does not validate block field schemas per type (the backend's `SectionContentField` is authoritative) or issue API requests.
-- **Reusability Level**: High (mandatory for any code building a `CmsPageSection`/`CmsSection` write payload, resolving CMS paths, or rendering CMS rich text).
+- **Reusability Level**: High (mandatory for any code building a `CmsPageSection`/`CmsSection` write payload, resolving CMS/navigation paths, or rendering CMS rich text).
 
 ---
 
@@ -696,11 +721,11 @@ When selecting or implementing helper functions, agents must respect these struc
 
 | Composable Service | Primary Domain Responsibility | Endpoint Scope | Key Responsibilities & Normalizations |
 | :--- | :--- | :--- | :--- |
-| `useProductService` | Products & Images | `/api/v1/products/`, `/api/v1/product-images/`, `/api/v1/product-images/summary/` | Product list queries, brand ID filtering (`brands`), price mapping (`current_selling_price`), primary image fallback, product image summary statistics (`getProductImageSummary`), boolean filters (`is_high_resolution`, `is_ratio_mismatch`), trailing slashes, bulk product image uploads, direct image replacement (`replaceProductImage`). |
+| `useProductService` | Products & Images | `/api/v1/products/`, `/api/v1/products/top-selling/`, `/api/v1/product-images/`, `/api/v1/product-images/summary/` | Product list queries, brand ID filtering (`brands`), price mapping (`current_selling_price`), primary image fallback, top-selling products report (`getTopSellingProducts` with `days` query parameter), product image summary statistics (`getProductImageSummary`), boolean filters (`is_high_resolution`, `is_ratio_mismatch`), trailing slashes, bulk product image uploads, direct image replacement (`replaceProductImage`). |
 | `useProductImageReplace` (`/composables/useProductImageReplace.ts`) | Admin Direct Image Replacement | `/api/v1/product-images/{id}/replace-image/` (via `useProductService.replaceProductImage`) | Encapsulates `product_api.change_productimage` check, file-picker ref/trigger, image MIME validation, duplicate-submission lock (`isReplacingImage`, `replacingImageId`), toast feedback, and `onSuccess` refresh callback; reused by `<ProductImageGallery>` and `/pages/admin/product-images/index.vue`. |
 | `useCategoryService` | Categories & Tree | `/api/v1/categories/`, `/api/v1/categories/tree/`, `/api/v1/categories/{id-or-slug}/price-range/` | Category hierarchy tree traversal, sibling-level accordion expansion (`expandedCategoryIds`), demand-driven lazy child batching, breadcrumb path construction (`getCategoryPath`), category price range fetching (`getCategoryPriceRange`), trailing slashes. |
 | `useBrandService` | Brands | `/api/v1/brands/`, `/api/v1/brands/category/{category_id}/` | Brand listing, active status filtering, brand CRUD operations, category-specific brand listing (`getBrandsByCategory`), brand response mapping. |
-| `useBlogService` | Blog Posts, Categories & Tags | `/api/v1/blog/posts/`, `/api/v1/blog/posts/categories/`, `/api/v1/blog/tags/`, `/api/v1/blog/posts/{id}/categories/`, `/api/v1/blog/posts/{id}/categories/{cat_id}/` | Blog post queries by tag/category/author, post detail by ID/slug, paginated blog categories (`getBlogCategories`), blog post category assignment (`assignBlogPostCategories`), blog post category removal (`removeBlogPostCategory`), blog tag CRUD operations. |
+| `useBlogService` | Blog Posts, Categories & Tags | `/api/v1/blog/posts/`, `/api/v1/blog/posts/categories/`, `/api/v1/blog/posts/most-viewed/`, `/api/v1/blog/tags/`, `/api/v1/blog/posts/{id}/categories/`, `/api/v1/blog/posts/{id}/categories/{cat_id}/` | Blog post queries by tag/category/author, post detail by ID/slug, paginated blog categories (`getBlogCategories`), paginated most viewed blog posts (`getMostViewedBlogPosts`), blog post category assignment (`assignBlogPostCategories`), blog post category removal (`removeBlogPostCategory`), blog tag CRUD operations. |
 | `useUserService` | Users & Staff | `/api/v1/users/` | User account listing, staff management, user CRUD, self-profile updates (`updateSelfProfile` via `PATCH /api/v1/users/me/` typed with `UpdateSelfProfilePayload`), password changes, status updates. |
 | `useCustomerService` | Customer Accounts | `/api/v1/customers/` | Paginated customer account list queries, customer type filtering (`WEBSITE`, `POS`, `FACEBOOK`), active status filtering (`is_active`), search queries, trailing slashes. |
 | `useRoleService` | Roles & Groups | `/api/v1/roles/` (Django Groups) | Role/Group listing, RBAC role CRUD, permission assignments. |

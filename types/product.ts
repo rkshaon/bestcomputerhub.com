@@ -144,3 +144,21 @@ export interface ProductImageSummaryResponse {
   ratio_mismatch_images: number;
 }
 
+export interface TopSellingProductsPeriod {
+  days: number;
+  start_date: string;
+  end_date: string;
+}
+
+export interface TopSellingProduct {
+  product_name: string;
+  slug: string;
+  default_image: string | null;
+  sold_units: number;
+  order_count: number;
+}
+
+export interface TopSellingProductsReport {
+  period?: TopSellingProductsPeriod;
+  products: TopSellingProduct[];
+}

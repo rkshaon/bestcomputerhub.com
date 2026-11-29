@@ -578,17 +578,18 @@ Components are classified using four standard metadata properties:
 - **Purpose**: Master layout frame for all Admin panel administration routes.
 - **Routes/Pages Used**: Applied automatically to all `/admin/*` pages.
 - **Main Responsibilities**:
-  - Render collapsible sidebar navigation filtered by permissions (`useAdminPermissions.canViewModule`).
-  - Provide mobile slide-out drawer with automatic route-change dismissal watcher (`watch(() => route.path)`).
-  - Render top header bar with search trigger, notifications link, theme dropdown, and user profile menu.
+  - Render pinned Dashboard link and collapsible domain-grouped sidebar navigation (`Overview`, `Sales & Customers`, `Catalog`, `Shipping`, `Storefront & CMS`, `Blog`, `Users & Access`, `Security & Monitoring`, `System & Account`) filtered by permissions (`useAdminPermissions.canViewModule`), hiding groups with zero visible items.
+  - Highlight active links across trailing-slash variations and nested/detail routes, and auto-expand the active group on route navigation.
+  - Provide collapsed desktop icon rail with hairline group dividers and accessible tooltips, plus mobile slide-out drawer sharing the same navigation source of truth with automatic route-change dismissal.
+  - Render top header bar with Visit Website link, theme dropdown, and user profile menu.
   - Enforce `robots: 'noindex, nofollow'` meta tags.
 - **What It Explicitly Does Not Own**: Admin page view content.
-- **State Owned**: `isSidebarOpen`, `isMobileMenuOpen`, `isThemeMenuOpen`, route watcher listener.
-- **Calls API**: No (reads current user from `useAuthStore`).
-- **Related Composables/Services**: `useAdminPermissions`, `useAuthStore`, `useUIStore`.
-- **Responsive Responsibility**: Mobile slide-out overlay drawer on viewports `< 1024px`; collapsible sidebar on desktop (`lg:`).
+- **State Owned**: `isSidebarOpen`, `isMobileMenuOpen`, `isThemeMenuOpen`, `expandedGroups`, route watcher listener.
+- **Calls API**: Polls `pendingOrdersCount` via `useSalesService.getPendingOrdersCount()` when `Orders` module is permitted; reads current user from `useAuthStore`.
+- **Related Composables/Services**: `useAdminPermissions`, `useAuthStore`, `useUIStore`, `useSalesService`.
+- **Responsive Responsibility**: Mobile slide-out overlay drawer on viewports `< 768px` (`md:hidden`); collapsible sidebar (`w-64` / `w-20`) on desktop/tablet (`md:block`).
 - **Reusability Level**: High (Singleton layout component)
-- **Important Behavior to Preserve**: Permission-based navigation filtering via `canViewModule` and automatic mobile menu dismissal on route change.
+- **Important Behavior to Preserve**: Permission-based navigation filtering via `canViewModule`, group hiding when empty, single navigation source of truth across desktop/mobile, and automatic mobile menu dismissal on route change.
 - **Known Architectural Risks**: None.
 
 ---
@@ -605,7 +606,7 @@ Components are classified using four standard metadata properties:
   - Render product primary image with hover secondary image cross-fade transition inside an independent product detail `<NuxtLink>`.
   - Render brand name, formatted title with `decodeHtmlEntities` (independent `<NuxtLink>`), rating badge, and regular/sale price comparison via `formatCurrency` (independent `<NuxtLink>`).
   - Render stock availability badge.
-  - Provide independent "Add to Cart" quick action button outside navigation links.
+  - Provide independent "Buy Now" quick action button outside navigation links.
   - Optional analytics list context (`listId`, `listName`, `listIndex` props): when `listId` is set, clicking the product image, name, or price link sends GA4 `select_item` via `useAnalytics`.
 - **What It Explicitly Does Not Own**: Global cart persistence logic (delegates to `useCartStore`).
 - **State Owned**: Active image index on hover, adding-to-cart spinner state.
@@ -626,7 +627,7 @@ Components are classified using four standard metadata properties:
 - **Routes/Pages Used**: Product detail page (`/product/[slug]/`).
 - **Main Responsibilities**:
   - Render product thumbnail image, brand name, formatted title with `decodeHtmlEntities`, and prices via `formatCurrency`.
-  - Provide quick "Add to Cart" action button.
+  - Provide quick "Buy Now" action button.
 - **What It Explicitly Does Not Own**: Cart state logic (delegates to `useCartStore`).
 - **State Owned**: None.
 - **Calls API**: No.
@@ -1174,16 +1175,16 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/components/DashboardStatCard.vue`
 - **Component Type**: Data-display / Feature component
 - **Scope**: Admin
-- **Purpose**: Metric summary card for Admin Dashboard metric indicators (Total Sales, Total Orders, Total Products, Active Customers).
+- **Purpose**: Metric summary card for Admin Dashboard metric indicators (Total Revenue, Total Orders, Average Order Value, Today's Orders).
 - **Routes/Pages Used**: Admin Dashboard (`/admin/`).
-- **Main Responsibilities**: Render metric title, icon, formatted value, trend percentage badge (increase/decrease arrow and semantic background), optional `#background` decorative slot layered behind foreground content, and optional `#footer` slot for compact secondary breakdown rows (such as Delivered amount on the Total Revenue card).
+- **Main Responsibilities**: Render metric title, icon, formatted value, optional inline loading shimmer (`isLoading`), trend percentage badge with optional comparison tooltip (`trendTooltip`), optional stretched `<NuxtLink>` card navigation (`to`), optional `#background` decorative slot layered behind foreground content, and optional `#footer` slot for compact secondary breakdown rows (such as Delivered amount and reporting period context).
 - **What It Explicitly Does Not Own**: Analytics data fetching.
 - **State Owned**: None (receives metric props).
 - **Calls API**: No
 - **Related Composables/Services**: Uses `formatCurrency` utility when displaying monetary amounts.
 - **Responsive Responsibility**: Flexible card width fitting responsive dashboard bento grid.
 - **Reusability Level**: High
-- **Important Behavior to Preserve**: Color-coded trend percentage indicators.
+- **Important Behavior to Preserve**: Color-coded trend percentage indicators and accessible stretched link navigation when `to` is provided.
 - **Known Architectural Risks**: None.
 
 ---
@@ -1202,6 +1203,52 @@ Components are classified using four standard metadata properties:
 - **Responsive Responsibility**: Embedded horizontal scrolling table container wrapper.
 - **Reusability Level**: Medium
 - **Important Behavior to Preserve**: Status badge color mapping and trailing slash order link URLs (`/admin/orders/${order.id}/`).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<AdminLineChart>`
+- **Exact File Location**: `/features/admin/components/AdminLineChart.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Reusable, theme-aware Chart.js line chart wrapper powered by `vue-chartjs` with selective Chart.js registration, SSR-safe `<ClientOnly>` rendering, and bounded responsive sizing.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`), Admin Analytics (`/admin/analytics/`).
+- **Main Responsibilities**:
+  - Selectively register only required Chart.js modules (`CategoryScale`, `LinearScale`, `PointElement`, `LineElement`, `LineController`, `Tooltip`, `Legend`, `Filler`) without importing `chart.js/auto`.
+  - Render single or multi-series line charts (including dashed and area-filled datasets) with configurable axis/tooltip formatters and `ChartOptions<'line'>` overrides.
+  - Wrap `<Line>` in `<ClientOnly>` with a fixed-height `#fallback` container to prevent SSR canvas errors, hydration mismatches, and layout shifts.
+  - Resolve semantic CSS HSL theme tokens (`--primary`, `--border`, `--muted-foreground`, `--popover`, `--foreground`) dynamically and reactively update on `useUIStore().themeMode` (`light` / `dark` / `system`) and `.dark` class mutations without page reload.
+  - Safely handle empty datasets (clean empty state) and single-point datasets (visible point markers).
+- **What It Explicitly Does Not Own**: API fetching, permission checks, mock data generation, or metric calculations.
+- **State Owned**: `themeRevision` ref, `MutationObserver` on `<html>` class attribute, `prefers-color-scheme` media listener.
+- **Calls API**: No.
+- **Related Composables/Services**: `useUIStore` (`/stores/ui.ts`), `cn` (`/utils/index.ts`), `parseHslChannelsToCss` (`/utils/chart.ts`).
+- **Responsive Responsibility**: Explicit height container via `heightClass` (`relative w-full min-w-0`), `responsive: true`, `maintainAspectRatio: false`, allowing smooth resizing across viewports and admin sidebar collapse/expansion.
+- **Reusability Level**: High
+- **Important Behavior to Preserve**: `<ClientOnly>` SSR boundary with height-matched fallback, selective Chart.js registration, live theme reactivity, and safe empty/single-point rendering.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<AdminPieChart>`
+- **Exact File Location**: `/features/admin/components/AdminPieChart.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Reusable, theme-aware Chart.js doughnut chart component with an integrated `Sales Revenue` / `Units Sold` segmented control and compact ranked category legend.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**:
+  - Selectively register only required Chart.js modules (`ArcElement`, `DoughnutController`, `Tooltip`, `Legend`) without importing `chart.js/auto`.
+  - Switch immediately between `Sales Revenue` (`sales_amount`) and `Units Sold` (`units_sold`) client-side without triggering additional API calls (supports optional `v-model:metric`).
+  - Normalize category rows, calculate frontend percentage shares, decode HTML entities in category names, and format monetary/unit values via `buildCategorySalesChartData` (`/utils/chart.ts`) and `formatCurrency`.
+  - Wrap `<Doughnut>` in `<ClientOnly>` with a responsive `#fallback` skeleton and empty/single-category handling.
+  - Dynamically observe `useUIStore().themeMode` (`light` / `dark` / `system`), `.dark` class mutations, and system media queries to keep slice borders and tooltips aligned with semantic CSS tokens.
+- **What It Explicitly Does Not Own**: API fetching, period selection state, or permission checks.
+- **State Owned**: `internalMetric`, `themeRevision`, `MutationObserver` on `<html>` class attribute, `prefers-color-scheme` media listener.
+- **Calls API**: No.
+- **Related Composables/Services**: `useUIStore` (`/stores/ui.ts`), `cn` & `formatCurrency` (`/utils/index.ts`), `buildCategorySalesChartData` & `parseHslChannelsToCss` (`/utils/chart.ts`).
+- **Responsive Responsibility**: Compact centered doughnut with ranked legend below on mobile and desktop 4-column sidebar cards; side-by-side doughnut and legend on tablet viewports (`sm:flex-row lg:flex-col`).
+- **Reusability Level**: High
+- **Important Behavior to Preserve**: Single doughnut chart with two client-side metrics, selective Chart.js registration, `<ClientOnly>` SSR boundary, zero division-by-zero risks, and live theme reactivity.
 - **Known Architectural Risks**: None.
 
 ---

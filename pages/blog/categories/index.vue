@@ -112,6 +112,12 @@ const onPageChange = (newPage: number) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 };
+
+const getCategoryBlogUrl = (slug?: string | null): string => {
+  const normalizedSlug = typeof slug === 'string' ? slug.trim() : '';
+  if (!normalizedSlug) return '/blog/';
+  return `/blog/?category_slug=${encodeURIComponent(normalizedSlug)}`;
+};
 </script>
 
 <template>
@@ -182,20 +188,24 @@ const onPageChange = (newPage: number) => {
         <article
           v-for="cat in categories"
           :key="cat.id"
-          class="bg-card border border-border rounded-2xl p-5 min-h-[76px] flex items-center justify-between gap-4 shadow-xs"
         >
-          <div class="flex items-center gap-3.5 min-w-0">
-            <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <FolderOpen class="w-5 h-5" />
+          <NuxtLink
+            :to="getCategoryBlogUrl(cat.slug)"
+            class="bg-card border border-border rounded-2xl p-5 min-h-[76px] flex items-center justify-between gap-4 shadow-xs hover:border-primary/50 hover:shadow-md transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                <FolderOpen class="w-5 h-5" />
+              </div>
+              <h2 class="text-base font-display font-bold text-foreground group-hover:text-primary transition-colors truncate">
+                {{ decodeHtmlEntities(cat.name) }}
+              </h2>
             </div>
-            <h2 class="text-base font-display font-bold text-foreground truncate">
-              {{ decodeHtmlEntities(cat.name) }}
-            </h2>
-          </div>
 
-          <UiBadge variant="secondary" size="sm" class="tabular-nums shrink-0">
-            {{ cat.blog_post_count }} {{ cat.blog_post_count === 1 ? 'post' : 'posts' }}
-          </UiBadge>
+            <UiBadge variant="secondary" size="sm" class="tabular-nums shrink-0">
+              {{ cat.blog_post_count }} {{ cat.blog_post_count === 1 ? 'post' : 'posts' }}
+            </UiBadge>
+          </NuxtLink>
         </article>
       </div>
 

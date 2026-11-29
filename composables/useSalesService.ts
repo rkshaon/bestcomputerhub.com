@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import type { Order, OrderStatusResponse, BackendSaleTrackingResponse, TrackedOrder } from '@/types/order';
 import type { BackendOrderDetail } from '@/types/checkout';
-import type { SalesPerformanceReport } from '@/types/admin';
+import type { SalesPerformanceReport, CategorySalesReport } from '@/types/admin';
 import { mapOrderSummary, mapOrderDetail, mapTrackedOrder } from '@/utils/order';
 
 export const pendingOrdersCount = ref<number | null>(null);
@@ -114,6 +114,18 @@ export const useSalesService = () => {
     }
   };
 
+  const getSalesByCategory = async (days: number = 90): Promise<CategorySalesReport> => {
+    try {
+      const response = await apiClient.request<{ data?: CategorySalesReport } & CategorySalesReport>('/api/v1/sales/reports/by-category/', {
+        method: 'GET',
+        query: { days }
+      });
+      return response?.data ?? response;
+    } catch (err: any) {
+      throw err;
+    }
+  };
+
   const trackOrderByInvoice = async (
     invoiceNumber: string,
     options: { signal?: AbortSignal } = {}
@@ -144,6 +156,7 @@ export const useSalesService = () => {
     markPaid,
     getSalesSummary,
     getSalesPerformance,
+    getSalesByCategory,
     trackOrderByInvoice,
     pendingOrdersCount,
     isLoading: apiClient.isLoading,

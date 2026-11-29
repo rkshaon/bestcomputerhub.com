@@ -124,24 +124,31 @@ test('DashboardStatCard, admin layout, and Admin Dashboard SFCs compile cleanly 
   assert.doesNotMatch(pageSource, /v4\.2\.1/);
   assert.doesNotMatch(pageSource, /Optimization Pulse/);
   assert.doesNotMatch(pageSource, /Export Report/);
+  assert.doesNotMatch(pageSource, /Comprehensive order volume, revenue, and growth analytics\./);
+  assert.doesNotMatch(pageSource, /data points/);
   assert.match(pageSource, /<template #header-title>/);
-  assert.match(pageSource, /System Overview/);
+  assert.match(pageSource, />\s*Dashboard\s*</);
+  assert.doesNotMatch(pageSource, /System Overview/);
   assert.match(pageSource, /extractErrorMessage\(err,\s*'Failed to load sales performance report\.'\)/);
+  assert.match(pageSource, /extractErrorMessage\(err,\s*'Failed to load category sales report\.'\)/);
   assert.match(pageSource, /formatCurrency\(averageOrderValueAmount\)/);
   assert.match(pageSource, /formatCurrency\(toMoney\(lastOrder\.total_amount\)\)/);
   assert.match(pageSource, /Sales Performance Restricted/);
   assert.match(pageSource, /label="Total Revenue"/);
-  assert.match(pageSource, /:value="formatCurrency\(totalRevenueAmount\)"/);
+  assert.match(pageSource, /:value="performanceError && !performanceData \? '—' : formatCurrency\(totalRevenueAmount\)"/);
   assert.match(pageSource, /<template #background>/);
   assert.doesNotMatch(pageSource, /Delivered Amount/);
   assert.doesNotMatch(pageSource, /Delivered Revenue/);
-  assert.match(pageSource, />Delivered<\/span>/);
+  assert.match(pageSource, /Delivered \(\{\{ deliveredRevenuePercentage \}\}\)/);
   assert.match(pageSource, /formatCurrency\(deliveredOrderAmount\)/);
   assert.match(pageSource, /calculateDeliveredRevenuePercentage\(overview\.value\?\.delivered_order_amount,\s*overview\.value\?\.total_revenue\)/);
   assert.match(pageSource, /formatDeliveredRevenuePercentage\(overview\.value\?\.delivered_order_amount,\s*overview\.value\?\.total_revenue\)/);
   assert.match(pageSource, /if \(pct > 75\)/);
   assert.match(pageSource, /if \(pct > 50\)/);
   assert.equal((pageSource.match(/<template #background>/g) || []).length, 1);
+  assert.match(pageSource, /to="\/admin\/orders\/"/);
+  assert.match(pageSource, /:to="`\/admin\/orders\/\$\{lastOrder\.id\}\/`"/);
+  assert.match(pageSource, /<AdminPieChart/);
 });
 
 test('Total Revenue KPI card renders oversized watermark behind content with accurate green/yellow/red boundaries', async () => {
@@ -221,6 +228,7 @@ test('Total Revenue KPI card renders oversized watermark behind content with acc
       )
     });
     app.component('UiCard', uiCardStub);
+    app.component('NuxtLink', defineComponent({ props: ['to'], setup(_, { slots }) { return () => h('a', {}, slots.default?.()); } }));
     const html = await renderToString(app);
 
     assert.ok(html.includes('aria-hidden="true"'));
@@ -235,6 +243,7 @@ test('Total Revenue KPI card renders oversized watermark behind content with acc
     render: () => h(StatCardHost, { label: 'Total Orders', value: '42', icon: DollarSign })
   });
   plainCardApp.component('UiCard', uiCardStub);
+  plainCardApp.component('NuxtLink', defineComponent({ props: ['to'], setup(_, { slots }) { return () => h('a', {}, slots.default?.()); } }));
   const plainHtml = await renderToString(plainCardApp);
   assert.equal(plainHtml.includes('z-0'), false);
 });

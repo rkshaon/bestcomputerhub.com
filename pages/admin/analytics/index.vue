@@ -18,8 +18,10 @@ import {
   MousePointer2,
   Clock
 } from 'lucide-vue-next';
-import * as d3 from 'd3';
 import { cn } from '@/utils';
+import { generateMockRevenueSeries } from '@/utils/chart';
+import type { ChartOptions } from 'chart.js';
+import AdminLineChart, { type AdminLineChartDataset } from '@/features/admin/components/AdminLineChart.vue';
 
 definePageMeta({
   layout: 'admin'
@@ -43,39 +45,46 @@ const topProducts = [
   { name: 'Titan Memory Module', sales: 410, revenue: '$120k', growth: '+18%' },
 ];
 
-// Mock data for charts
-const generateChartData = (days: number) => {
-  return Array.from({ length: days }, (_, i) => ({
-    date: d3.timeFormat('%b %d')(d3.timeDay.offset(new Date(), -days + i)),
-    value: Math.floor(Math.random() * 500) + 1500,
-    secondary: Math.floor(Math.random() * 300) + 800
-  }));
+// Mock data for charts (preserving existing timeframe behavior)
+const chartData = computed(() => generateMockRevenueSeries(timeframe.value === '7d' ? 7 : 30));
+
+const revenueChartLabels = computed(() => chartData.value.map((d) => d.date));
+
+const revenueChartDatasets = computed<AdminLineChartDataset[]>(() => [
+  {
+    label: 'Gross',
+    data: chartData.value.map((d) => d.value),
+    themeRole: 'primary',
+    borderWidth: 3,
+    fill: true,
+    tension: 0.3
+  },
+  {
+    label: 'Projection',
+    data: chartData.value.map((d) => d.secondary),
+    themeRole: 'muted',
+    borderWidth: 2,
+    borderDash: [4, 6],
+    fill: false,
+    tension: 0.3
+  }
+]);
+
+const revenueChartOptions: ChartOptions<'line'> = {
+  scales: {
+    y: {
+      beginAtZero: false
+    }
+  }
 };
 
-const chartData = computed(() => generateChartData(timeframe.value === '7d' ? 7 : 30));
+const formatDollarMetric = (value: number): string => `$${Math.round(value).toLocaleString('en-US')}`;
 
 const refreshStats = async () => {
   isLoading.value = true;
   await new Promise(resolve => setTimeout(resolve, 1000));
   isLoading.value = false;
 };
-
-// Tooltip state for custom charts
-const hoverData = ref<{ date: string; value: number } | null>(null);
-
-function handleMouseMove(e: MouseEvent, index: number) {
-  const dataPoint = chartData.value[index];
-  if (dataPoint) {
-    hoverData.value = { 
-      date: dataPoint.date, 
-      value: dataPoint.value 
-    };
-  }
-}
-
-function handleMouseLeave() {
-  hoverData.value = null;
-}
 </script>
 
 <template>
@@ -145,7 +154,7 @@ function handleMouseLeave() {
     <!-- Main Visualizations Bento Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
       <!-- Revenue Chart Card -->
-      <UiCard class="lg:col-span-2 p-8 flex flex-col h-full bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800">
+      <UiCard class="lg:col-span-2 min-w-0 p-8 flex flex-col h-full bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800">
         <div class="flex items-center justify-between mb-10">
           <div>
             <h3 class="text-sm font-black uppercase tracking-[0.2em] text-slate-900 dark:text-white">Revenue Performance</h3>
@@ -163,79 +172,17 @@ function handleMouseLeave() {
           </div>
         </div>
         
-        <!-- Custom SVG Chart -->
-        <div class="flex-1 w-full min-h-[300px] relative mt-4 group/chart" @mouseleave="handleMouseLeave">
-          <svg viewBox="0 0 800 300" class="w-full h-full preserve-3d overflow-visible">
-            <!-- Grid Lines -->
-            <line v-for="i in 5" :key="i" x1="0" :y1="300 - (i * 60)" x2="800" :y2="300 - (i * 60)" class="stroke-slate-100 dark:stroke-slate-900" stroke-width="1" />
-            
-            <!-- Area Gradient -->
-            <defs>
-              <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="var(--color-primary)" stop-opacity="0.2" />
-                <stop offset="100%" stop-color="var(--color-primary)" stop-opacity="0" />
-              </linearGradient>
-            </defs>
-
-            <!-- Main Line Path -->
-            <path 
-              :d="`M ${chartData.map((d, i) => `${(i / (chartData.length - 1)) * 800},${300 - ((d.value - 1000) / 1000) * 300}`).join(' L ')}`"
-              fill="none"
-              class="stroke-primary"
-              stroke-width="3"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-            
-            <!-- Secondary Line -->
-            <path 
-              :d="`M ${chartData.map((d, i) => `${(i / (chartData.length - 1)) * 800},${300 - ((d.secondary - 500) / 1000) * 300}`).join(' L ')}`"
-              fill="none"
-              class="stroke-slate-300 dark:stroke-slate-700"
-              stroke-width="2"
-              stroke-dasharray="4 6"
-              stroke-linecap="round"
-            />
-
-            <!-- Interaction Areas -->
-            <rect 
-              v-for="(d, i) in chartData" 
-              :key="`rect-${i}`"
-              :x="(i / (chartData.length - 1)) * 800 - (400 / chartData.length)"
-              y="0"
-              :width="800 / chartData.length"
-              height="300"
-              fill="transparent"
-              class="cursor-crosshair"
-              @mousemove="(e) => handleMouseMove(e, i)"
-            />
-
-            <!-- Hover Vertical Line -->
-            <line 
-              v-if="hoverData" 
-              :x1="(chartData.findIndex(d => d.date === hoverData?.date) / (chartData.length - 1)) * 800" 
-              y1="0" 
-              :x2="(chartData.findIndex(d => d.date === hoverData?.date) / (chartData.length - 1)) * 800" 
-              y2="300" 
-              class="stroke-primary/30" 
-              stroke-width="1"
-              stroke-dasharray="4 4"
-            />
-          </svg>
-
-          <!-- Tooltip (Overlay) -->
-          <div 
-            v-if="hoverData"
-            class="absolute bg-slate-900 text-white p-3 rounded-xl shadow-2xl pointer-events-none transition-all duration-200 z-20 border border-white/10"
-            :style="{ 
-              left: `${(chartData.findIndex(d => d.date === hoverData?.date) / (chartData.length - 1)) * 100}%`,
-              top: '20%',
-              transform: 'translateX(-50%)'
-            }"
-          >
-            <p class="text-[8px] font-bold uppercase tracking-widest text-slate-400 mb-1">{{ hoverData.date }}</p>
-            <p class="text-sm font-black tracking-tight">${{ hoverData.value.toLocaleString() }}</p>
-          </div>
+        <!-- Chart.js Line Chart -->
+        <div class="flex-1 w-full min-w-0 mt-4">
+          <AdminLineChart
+            :labels="revenueChartLabels"
+            :datasets="revenueChartDatasets"
+            :options="revenueChartOptions"
+            height-class="h-[300px]"
+            :y-axis-formatter="formatDollarMetric"
+            :tooltip-value-formatter="formatDollarMetric"
+            aria-label="Revenue performance chart"
+          />
         </div>
 
         <div class="mt-8 pt-8 border-t border-slate-50 dark:border-slate-900 flex items-center justify-between">
@@ -373,9 +320,3 @@ function handleMouseLeave() {
     </div>
   </div>
 </template>
-
-<style scoped>
-.preserve-3d {
-  transform-style: preserve-3d;
-}
-</style>
