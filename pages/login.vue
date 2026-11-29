@@ -1,7 +1,7 @@
 <!-- File: /pages/login.vue -->
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { User, Lock, ArrowRight, ShieldCheck, Eye, EyeOff, Loader2 } from 'lucide-vue-next';
+import { User, Lock, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { cn } from '@/utils';
@@ -56,115 +56,171 @@ if (authStore.isLoggedIn) {
 </script>
 
 <template>
-  <div class="min-h-screen pt-20 pb-12 flex flex-col justify-center bg-muted/20 relative overflow-hidden">
-    <!-- Grid Background Decoration -->
-    <div class="absolute inset-0 z-0 opacity-20 pointer-events-none">
-      <div class="absolute inset-0 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:40px_40px] [mask-image:radial-gradient(ellipse_50%_50%_at_50%_50%,#000_70%,transparent_100%)]"></div>
-    </div>
-
-    <!-- Background Glows -->
-    <div class="absolute top-1/4 -left-20 w-80 h-80 bg-primary/10 rounded-full blur-[120px] pointer-events-none"></div>
-    <div class="absolute bottom-1/4 -right-20 w-80 h-80 bg-blue-600/10 rounded-full blur-[120px] pointer-events-none"></div>
-
-    <div class="container mx-auto px-4 relative z-10">
-      <div class="max-w-md mx-auto">
-        <!-- Logo/Brand Header -->
-        <div class="text-center mb-8 space-y-2">
-          <NuxtLink to="/" class="inline-flex items-center justify-center mb-4">
-            <UiBrandLogo size="lg" />
-          </NuxtLink>
-          <h1 class="text-3xl font-display font-extrabold tracking-tight">Welcome Back</h1>
-          <p class="text-muted-foreground text-sm">Sign in to manage your account and orders.</p>
-        </div>
-
-        <!-- Login Card -->
-        <div class="bg-background/80 backdrop-blur-xl border border-border/50 rounded-[2.5rem] shadow-2xl p-8 md:p-10">
-          <form @submit.prevent="handleLogin" class="space-y-6">
-            <!-- Error Message -->
-            <div v-if="error" class="bg-destructive/10 border border-destructive/20 text-destructive text-xs font-bold p-3 rounded-xl animate-in fade-in slide-in-from-top-2">
-              {{ error }}
-            </div>
-
-            <!-- Credential Field -->
-            <div class="space-y-2">
-              <label class="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Email, Username or Phone Number</label>
-              <div class="relative group">
-                <div class="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors">
-                  <User class="w-4 h-4" />
-                </div>
-                <input 
-                  v-model="credential"
-                  type="text" 
-                  placeholder="Enter email, username or phone number"
-                  class="w-full h-14 bg-muted/30 border border-border/50 rounded-md pl-12 pr-4 outline-none focus:ring-2 focus:ring-primary/20 focus:bg-background transition-all font-medium"
-                  required
-                />
-              </div>
-            </div>
-
-            <!-- Password Field -->
-            <div class="space-y-2">
-              <div class="flex items-center justify-between ml-1">
-                <label class="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Password</label>
-                <NuxtLink to="/forgot-password" class="text-[10px] font-bold text-primary uppercase tracking-widest hover:underline">Forgot password?</NuxtLink>
-              </div>
-              <div class="relative group">
-                <div class="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors">
-                  <Lock class="w-4 h-4" />
-                </div>
-                <input 
-                  v-model="password"
-                  :type="showPassword ? 'text' : 'password'" 
-                  placeholder="••••••••"
-                  class="w-full h-14 bg-muted/30 border border-border/50 rounded-md pl-12 pr-12 outline-none focus:ring-2 focus:ring-primary/20 focus:bg-background transition-all font-medium tracking-widest"
-                  required
-                />
-                <button 
-                  type="button"
-                  @click="showPassword = !showPassword"
-                  :aria-label="showPassword ? 'Hide password' : 'Show password'"
-                  class="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  <Eye v-if="!showPassword" class="w-4 h-4" />
-                  <EyeOff v-else class="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <!-- Remember Me -->
-            <div class="flex items-center gap-2 ml-1">
-              <input type="checkbox" id="remember" class="w-4 h-4 rounded border-input text-primary focus:ring-primary/20" />
-              <label for="remember" class="text-xs text-muted-foreground font-medium select-none">Remember this session for 30 days</label>
-            </div>
-
-            <!-- Login Button -->
-            <UiButton 
-              type="submit"
-              class="w-full h-14 rounded-2xl font-bold text-base shadow-xl shadow-primary/20 gap-2 overflow-hidden relative"
-              :disabled="isLoading"
-            >
-              <div v-if="isLoading" class="flex items-center gap-2">
-                <Loader2 class="w-5 h-5 animate-spin" /> Verifying...
-              </div>
-              <div v-else class="flex items-center gap-2">
-                Sign In <ArrowRight class="w-5 h-5" />
-              </div>
-            </UiButton>
-          </form>
-
-          <!-- Reassurance -->
-          <div class="mt-6 text-center">
-            <p class="text-xs text-muted-foreground">Sign in to track orders, manage addresses, and view your purchase history.</p>
+  <div class="w-full min-h-[calc(100vh-10rem)] py-6 sm:py-10 lg:py-14 px-4 flex items-center justify-center bg-background relative overflow-x-hidden">
+    <div class="w-full max-w-4xl lg:max-w-5xl mx-auto relative z-10">
+      <div class="grid grid-cols-1 md:grid-cols-12 items-stretch bg-card text-card-foreground border border-border rounded-2xl md:rounded-3xl shadow-xl overflow-hidden">
+        <!-- Left Section: Brand Showcase -->
+        <section
+          aria-label="Best Computer Hub Brand"
+          class="md:col-span-5 lg:col-span-6 relative flex flex-col items-center justify-center text-center px-6 py-7 sm:py-8 md:p-10 lg:p-14 border-b md:border-b-0 md:border-r border-border bg-gradient-to-br from-primary-soft via-background to-secondary/70 dark:from-[#0B192E] dark:via-[#0F213D] dark:to-[#091526] overflow-hidden min-w-0"
+        >
+          <!-- Subtle Ambient Depth Echoing the Round Crest -->
+          <div class="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
+            <div class="w-56 h-56 md:w-72 md:h-72 lg:w-80 lg:h-80 rounded-full bg-primary/10 dark:bg-primary/15 blur-3xl"></div>
+            <div class="absolute w-44 h-44 md:w-64 md:h-64 lg:w-72 lg:h-72 rounded-full border border-primary/15 dark:border-primary/20"></div>
           </div>
-        </div>
 
-        <!-- Footer Links -->
-        <p class="text-center mt-10 text-sm text-muted-foreground">
-          New to Best Computer Hub? 
-          <NuxtLink to="/signup" class="text-primary font-bold hover:underline">Create an account</NuxtLink>
-        </p>
+          <NuxtLink
+            to="/"
+            aria-label="Best Computer Hub Home"
+            class="relative z-10 group inline-flex flex-col items-center rounded-2xl p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <img
+              src="/bch-round-transparent-logo.png"
+              alt="Best Computer Hub"
+              width="208"
+              height="208"
+              decoding="async"
+              class="w-20 h-20 sm:w-24 sm:h-24 md:w-36 md:h-36 lg:w-48 lg:h-48 aspect-square object-contain drop-shadow-md transition-transform duration-300 group-hover:scale-[1.03]"
+            />
+          </NuxtLink>
 
+          <p class="relative z-10 mt-3 md:mt-6 font-display text-lg sm:text-xl md:text-2xl font-extrabold tracking-tight text-foreground">
+            Best Computer <span class="text-primary">Hub</span>
+          </p>
+          <p class="relative z-10 mt-1.5 text-xs md:text-sm text-muted-foreground max-w-[28ch] hidden sm:block">
+            Authentic hardware, built for performance.
+          </p>
+        </section>
 
+        <!-- Right Section: Login Form -->
+        <section
+          aria-label="Sign In Form"
+          class="md:col-span-7 lg:col-span-6 flex flex-col justify-center p-6 sm:p-8 md:p-10 lg:p-12 bg-card min-w-0"
+        >
+          <div class="w-full max-w-md mx-auto">
+            <div class="mb-6 sm:mb-7 space-y-1.5 text-center md:text-left">
+              <h1 class="text-2xl sm:text-[26px] font-display font-extrabold tracking-tight text-foreground">
+                Welcome Back
+              </h1>
+              <p class="text-sm text-muted-foreground">
+                Sign in to manage your account and orders.
+              </p>
+            </div>
+
+            <form @submit.prevent="handleLogin" class="space-y-5">
+              <!-- Error Message -->
+              <div
+                v-if="error"
+                role="alert"
+                class="bg-destructive/10 border border-destructive/25 text-destructive text-xs font-semibold px-3.5 py-2.5 rounded-xl"
+              >
+                {{ error }}
+              </div>
+
+              <!-- Credential Field -->
+              <div class="space-y-2">
+                <label for="login-credential" class="block text-xs font-semibold text-foreground">
+                  Email, Username or Phone Number
+                </label>
+                <div class="relative group">
+                  <div class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors pointer-events-none">
+                    <User class="w-4 h-4" />
+                  </div>
+                  <input
+                    id="login-credential"
+                    v-model="credential"
+                    type="text"
+                    autocomplete="username"
+                    placeholder="Enter email, username or phone number"
+                    class="w-full h-12 bg-background dark:bg-input border border-input rounded-xl pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/20 transition-colors"
+                    required
+                  />
+                </div>
+              </div>
+
+              <!-- Password Field -->
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="login-password" class="text-xs font-semibold text-foreground">
+                    Password
+                  </label>
+                  <NuxtLink
+                    to="/forgot-password"
+                    class="text-xs font-semibold text-primary hover:text-primary-hover hover:underline transition-colors"
+                  >
+                    Forgot password?
+                  </NuxtLink>
+                </div>
+                <div class="relative group">
+                  <div class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors pointer-events-none">
+                    <Lock class="w-4 h-4" />
+                  </div>
+                  <input
+                    id="login-password"
+                    v-model="password"
+                    :type="showPassword ? 'text' : 'password'"
+                    autocomplete="current-password"
+                    placeholder="••••••••"
+                    :class="cn(
+                      'w-full h-12 bg-background dark:bg-input border border-input rounded-xl pl-11 pr-12 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/20 transition-colors',
+                      !showPassword && password ? 'tracking-widest' : ''
+                    )"
+                    required
+                  />
+                  <button
+                    type="button"
+                    @click="showPassword = !showPassword"
+                    :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Eye v-if="!showPassword" class="w-4 h-4" />
+                    <EyeOff v-else class="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <!-- Remember Me -->
+              <div class="flex items-center gap-2.5">
+                <input
+                  type="checkbox"
+                  id="remember"
+                  class="w-4 h-4 rounded border-input accent-primary text-primary focus:ring-ring/30 cursor-pointer"
+                />
+                <label for="remember" class="text-xs text-muted-foreground font-medium select-none cursor-pointer">
+                  Remember this session for 30 days
+                </label>
+              </div>
+
+              <!-- Login Button -->
+              <UiButton
+                type="submit"
+                class="w-full h-12 rounded-xl font-semibold text-sm sm:text-base shadow-lg shadow-primary/15 gap-2"
+                :disabled="isLoading"
+              >
+                <div v-if="isLoading" class="flex items-center gap-2">
+                  <Loader2 class="w-5 h-5 animate-spin" /> Verifying...
+                </div>
+                <div v-else class="flex items-center gap-2">
+                  Sign In <ArrowRight class="w-5 h-5" />
+                </div>
+              </UiButton>
+            </form>
+
+            <!-- Reassurance & Sign Up Link -->
+            <div class="mt-6 pt-5 border-t border-border/70 space-y-3 text-center md:text-left">
+              <p class="text-xs text-muted-foreground leading-relaxed">
+                Sign in to track orders, manage addresses, and view your purchase history.
+              </p>
+              <p class="text-sm text-muted-foreground">
+                New to Best Computer Hub?
+                <NuxtLink to="/signup" class="text-primary font-semibold hover:text-primary-hover hover:underline">
+                  Create an account
+                </NuxtLink>
+              </p>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   </div>
