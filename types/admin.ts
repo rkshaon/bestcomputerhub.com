@@ -64,3 +64,23 @@ export interface SalesPerformanceReport {
   last_order?: SalesPerformanceLastOrder | null;
 }
 
+export interface CategorySalesPeriod {
+  days: number;
+  start_date: string;
+  end_date: string;
+}
+
+export interface CategorySalesItem {
+  id: number | string;
+  name: string;
+  slug: string;
+  sales_amount: number | string;
+  units_sold: number;
+}
+
+export interface CategorySalesReport {
+  period?: CategorySalesPeriod;
+  total_sales: number | string;
+  categories: CategorySalesItem[];
+}
+

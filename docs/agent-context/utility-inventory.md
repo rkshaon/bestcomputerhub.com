@@ -177,21 +177,22 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
-### `formatChartDateLabel`, `buildSalesTrendSeries`, `generateMockRevenueSeries` & `parseHslChannelsToCss`
+### `formatChartDateLabel`, `buildSalesTrendSeries`, `buildCategorySalesChartData`, `CATEGORY_CHART_PALETTE`, `generateMockRevenueSeries` & `parseHslChannelsToCss`
 - **File Location**: `/utils/chart.ts`
 - **Category**: Formatter / Data Transformer
 - **Scope**: Admin Charts
-- **Purpose**: Pure helpers for formatting chart axis date labels via native `Intl.DateTimeFormat`, mapping backend `SalesPerformanceDailyPoint[]` into Chart.js series (`buildSalesTrendSeries`), generating Analytics mock revenue data without D3 (`generateMockRevenueSeries`), and converting space-separated Tailwind CSS HSL channels into Canvas-compatible `hsl(...)` strings (`parseHslChannelsToCss`).
+- **Purpose**: Pure helpers for formatting chart axis date labels via native `Intl.DateTimeFormat`, mapping backend `SalesPerformanceDailyPoint[]` into Chart.js series (`buildSalesTrendSeries`), normalizing `CategorySalesItem[]` into sorted doughnut chart series with safe percentage shares and decoded names for `revenue` or `units` (`buildCategorySalesChartData`), generating Analytics mock revenue data without D3 (`generateMockRevenueSeries`), and converting space-separated Tailwind CSS HSL channels into Canvas-compatible `hsl(...)` strings (`parseHslChannelsToCss`).
 - **Parameters & Return Values**:
   - `formatChartDateLabel(value: string | Date | null | undefined, options?: Intl.DateTimeFormatOptions): string`
   - `buildSalesTrendSeries(dailyTrend: SalesPerformanceDailyPoint[] | null | undefined, metric: 'revenue' | 'orders'): SalesTrendSeries`
+  - `buildCategorySalesChartData(categories: CategorySalesItem[] | null | undefined, metric: 'revenue' | 'units'): CategorySalesChartData`
   - `generateMockRevenueSeries(days: number, referenceDate?: Date): AnalyticsRevenuePoint[]`
   - `parseHslChannelsToCss(channels: string | null | undefined, alpha?: number): string | null`
-- **Files or Features Currently Using It**: `<AdminLineChart>` (`/features/admin/components/AdminLineChart.vue`), `/pages/admin/index.vue`, `/pages/admin/analytics/index.vue`.
+- **Files or Features Currently Using It**: `<AdminLineChart>` (`/features/admin/components/AdminLineChart.vue`), `<AdminPieChart>` (`/features/admin/components/AdminPieChart.vue`), `/pages/admin/index.vue`, `/pages/admin/analytics/index.vue`.
 - **Side Effects**: None (Pure functions).
 - **Accesses Browser State**: No.
 - **Performs Network Work**: No.
-- **Related Utilities**: `formatCalendarDate` (`/utils/index.ts`), `toMoney` (`/utils/order.ts`).
+- **Related Utilities**: `formatCalendarDate`, `decodeHtmlEntities` (`/utils/index.ts`), `toMoney` (`/utils/order.ts`).
 - **Reusability Level**: Medium (Admin visualization data & theme mapping).
 
 ---

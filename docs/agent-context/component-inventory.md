@@ -1175,16 +1175,16 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/components/DashboardStatCard.vue`
 - **Component Type**: Data-display / Feature component
 - **Scope**: Admin
-- **Purpose**: Metric summary card for Admin Dashboard metric indicators (Total Sales, Total Orders, Total Products, Active Customers).
+- **Purpose**: Metric summary card for Admin Dashboard metric indicators (Total Revenue, Total Orders, Average Order Value, Today's Orders).
 - **Routes/Pages Used**: Admin Dashboard (`/admin/`).
-- **Main Responsibilities**: Render metric title, icon, formatted value, trend percentage badge (increase/decrease arrow and semantic background), optional `#background` decorative slot layered behind foreground content, and optional `#footer` slot for compact secondary breakdown rows (such as Delivered amount on the Total Revenue card).
+- **Main Responsibilities**: Render metric title, icon, formatted value, optional inline loading shimmer (`isLoading`), trend percentage badge with optional comparison tooltip (`trendTooltip`), optional stretched `<NuxtLink>` card navigation (`to`), optional `#background` decorative slot layered behind foreground content, and optional `#footer` slot for compact secondary breakdown rows (such as Delivered amount and reporting period context).
 - **What It Explicitly Does Not Own**: Analytics data fetching.
 - **State Owned**: None (receives metric props).
 - **Calls API**: No
 - **Related Composables/Services**: Uses `formatCurrency` utility when displaying monetary amounts.
 - **Responsive Responsibility**: Flexible card width fitting responsive dashboard bento grid.
 - **Reusability Level**: High
-- **Important Behavior to Preserve**: Color-coded trend percentage indicators.
+- **Important Behavior to Preserve**: Color-coded trend percentage indicators and accessible stretched link navigation when `to` is provided.
 - **Known Architectural Risks**: None.
 
 ---
@@ -1226,6 +1226,29 @@ Components are classified using four standard metadata properties:
 - **Responsive Responsibility**: Explicit height container via `heightClass` (`relative w-full min-w-0`), `responsive: true`, `maintainAspectRatio: false`, allowing smooth resizing across viewports and admin sidebar collapse/expansion.
 - **Reusability Level**: High
 - **Important Behavior to Preserve**: `<ClientOnly>` SSR boundary with height-matched fallback, selective Chart.js registration, live theme reactivity, and safe empty/single-point rendering.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<AdminPieChart>`
+- **Exact File Location**: `/features/admin/components/AdminPieChart.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Reusable, theme-aware Chart.js doughnut chart component with an integrated `Sales Revenue` / `Units Sold` segmented control and compact ranked category legend.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**:
+  - Selectively register only required Chart.js modules (`ArcElement`, `DoughnutController`, `Tooltip`, `Legend`) without importing `chart.js/auto`.
+  - Switch immediately between `Sales Revenue` (`sales_amount`) and `Units Sold` (`units_sold`) client-side without triggering additional API calls (supports optional `v-model:metric`).
+  - Normalize category rows, calculate frontend percentage shares, decode HTML entities in category names, and format monetary/unit values via `buildCategorySalesChartData` (`/utils/chart.ts`) and `formatCurrency`.
+  - Wrap `<Doughnut>` in `<ClientOnly>` with a responsive `#fallback` skeleton and empty/single-category handling.
+  - Dynamically observe `useUIStore().themeMode` (`light` / `dark` / `system`), `.dark` class mutations, and system media queries to keep slice borders and tooltips aligned with semantic CSS tokens.
+- **What It Explicitly Does Not Own**: API fetching, period selection state, or permission checks.
+- **State Owned**: `internalMetric`, `themeRevision`, `MutationObserver` on `<html>` class attribute, `prefers-color-scheme` media listener.
+- **Calls API**: No.
+- **Related Composables/Services**: `useUIStore` (`/stores/ui.ts`), `cn` & `formatCurrency` (`/utils/index.ts`), `buildCategorySalesChartData` & `parseHslChannelsToCss` (`/utils/chart.ts`).
+- **Responsive Responsibility**: Compact centered doughnut with ranked legend below on mobile and desktop 4-column sidebar cards; side-by-side doughnut and legend on tablet viewports (`sm:flex-row lg:flex-col`).
+- **Reusability Level**: High
+- **Important Behavior to Preserve**: Single doughnut chart with two client-side metrics, selective Chart.js registration, `<ClientOnly>` SSR boundary, zero division-by-zero risks, and live theme reactivity.
 - **Known Architectural Risks**: None.
 
 ---

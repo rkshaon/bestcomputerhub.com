@@ -1,6 +1,6 @@
 // File: /utils/chart.ts
-import type { SalesPerformanceDailyPoint } from '@/types/admin';
-import { formatCalendarDate } from '@/utils/index';
+import type { CategorySalesItem, SalesPerformanceDailyPoint } from '@/types/admin';
+import { decodeHtmlEntities, formatCalendarDate } from '@/utils/index';
 import { toMoney } from '@/utils/order';
 
 export interface SalesTrendSeries {
@@ -15,6 +15,42 @@ export interface AnalyticsRevenuePoint {
   value: number;
   secondary: number;
 }
+
+export type CategorySalesMetric = 'revenue' | 'units';
+
+export interface NormalizedCategorySalesItem {
+  id: number | string;
+  name: string;
+  slug: string;
+  value: number;
+  salesAmount: number;
+  unitsSold: number;
+  percentage: number;
+  color: string;
+}
+
+export interface CategorySalesChartData {
+  labels: string[];
+  values: number[];
+  colors: string[];
+  percentages: number[];
+  items: NormalizedCategorySalesItem[];
+  total: number;
+  hasData: boolean;
+}
+
+export const CATEGORY_CHART_PALETTE = [
+  '#2563EB', // Blue
+  '#059669', // Emerald
+  '#7C3AED', // Violet
+  '#D97706', // Amber
+  '#E11D48', // Rose
+  '#0891B2', // Cyan
+  '#4F46E5', // Indigo
+  '#EA580C', // Orange
+  '#0D9488', // Teal
+  '#DB2777'  // Pink
+] as const;
 
 const DEFAULT_AXIS_DATE_FORMAT: Intl.DateTimeFormatOptions = {
   month: 'short',
@@ -142,3 +178,98 @@ export function parseHslChannelsToCss(channels: string | null | undefined, alpha
   }
   return `hsl(${normalized})`;
 }
+
+function toNonNegativeMoney(value: number | string | null | undefined): number {
+  const parsed = toMoney(value);
+  return parsed > 0 ? parsed : 0;
+}
+
+function toNonNegativeUnits(value: unknown): number {
+  if (value === null || value === undefined || typeof value === 'boolean' || value === '') {
+    return 0;
+  }
+  const parsed = typeof value === 'string' ? Number(value.trim()) : Number(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return 0;
+  }
+  return Math.round(parsed);
+}
+
+/**
+ * Normalizes backend `CategorySalesItem[]` into sorted Chart.js doughnut series,
+ * decoded category labels, theme-consistent palette colors, and safe percentages
+ * for either `revenue` (`sales_amount`) or `units` (`units_sold`).
+ */
+export function buildCategorySalesChartData(
+  categories: CategorySalesItem[] | null | undefined,
+  metric: CategorySalesMetric
+): CategorySalesChartData {
+  if (!Array.isArray(categories) || categories.length === 0) {
+    return {
+      labels: [],
+      values: [],
+      colors: [],
+      percentages: [],
+      items: [],
+      total: 0,
+      hasData: false
+    };
+  }
+
+  const sanitized = categories.map((cat, index) => {
+    const decodedName = decodeHtmlEntities(cat?.name).trim();
+    const salesAmount = toNonNegativeMoney(cat?.sales_amount);
+    const unitsSold = toNonNegativeUnits(cat?.units_sold);
+    const value = metric === 'revenue' ? salesAmount : unitsSold;
+
+    return {
+      id: cat?.id ?? index,
+      name: decodedName || 'Uncategorized',
+      slug: typeof cat?.slug === 'string' ? cat.slug : '',
+      value,
+      salesAmount,
+      unitsSold,
+      originalIndex: index
+    };
+  });
+
+  sanitized.sort((a, b) => {
+    if (b.value !== a.value) return b.value - a.value;
+    const aSecondary = metric === 'revenue' ? a.unitsSold : a.salesAmount;
+    const bSecondary = metric === 'revenue' ? b.unitsSold : b.salesAmount;
+    if (bSecondary !== aSecondary) return bSecondary - aSecondary;
+    return a.originalIndex - b.originalIndex;
+  });
+
+  const total = sanitized.reduce((sum, item) => sum + item.value, 0);
+  const safeTotal = Number.isFinite(total) && total > 0 ? total : 0;
+
+  const items: NormalizedCategorySalesItem[] = sanitized.map((item, index) => {
+    const rawPct = safeTotal > 0 ? (item.value / safeTotal) * 100 : 0;
+    const roundedPct = Number.isFinite(rawPct) ? Math.round(rawPct * 10) / 10 : 0;
+    const percentage = Object.is(roundedPct, -0) ? 0 : roundedPct;
+    const color = CATEGORY_CHART_PALETTE[index % CATEGORY_CHART_PALETTE.length]!;
+
+    return {
+      id: item.id,
+      name: item.name,
+      slug: item.slug,
+      value: item.value,
+      salesAmount: item.salesAmount,
+      unitsSold: item.unitsSold,
+      percentage,
+      color
+    };
+  });
+
+  return {
+    labels: items.map((item) => item.name),
+    values: items.map((item) => item.value),
+    colors: items.map((item) => item.color),
+    percentages: items.map((item) => item.percentage),
+    items,
+    total: safeTotal,
+    hasData: safeTotal > 0
+  };
+}
+

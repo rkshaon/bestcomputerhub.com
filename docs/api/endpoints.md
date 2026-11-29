@@ -5,8 +5,8 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 163 |
-| GET | 74 |
+| Total Unique Operations | 165 |
+| GET | 76 |
 | POST | 68 |
 | PATCH | 16 |
 | DELETE | 5 |
@@ -30,6 +30,8 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sales/{id}/` | GET | Sales | `useSalesService` |
 | `/api/v1/sales/{id}/update-status/` | POST | Sales | `useSalesService` |
 | `/api/v1/sales/{id}/mark-paid/` | POST | Sales | `useSalesService` |
+| `/api/v1/sales/reports/performance/` | GET | Sales | `useSalesService` |
+| `/api/v1/sales/reports/by-category/` | GET | Sales | `useSalesService` |
 | `/api/v1/products/` | GET | Products | `useProductService` |
 | `/api/v1/products/{id}/` | GET | Products | `useProductService` |
 | `/api/v1/product-images/` | GET | Products | `useProductService` |
@@ -212,6 +214,18 @@ This document serves as the authoritative inventory of all API operations for th
 - **Endpoint**: `/api/v1/sales/{id}/mark-paid/`
 - **Method**: `POST`
 - **Response Structure**: `Order`
+
+#### Get Sales Performance Report
+- **Endpoint**: `/api/v1/sales/reports/performance/`
+- **Method**: `GET`
+- **Query Parameters**: `days` (number, default `90`)
+- **Response Structure**: `SalesPerformanceReport` (`overview`, `comparison`, `daily_trend`, `today_orders`, `last_order`)
+
+#### Get Sales by Category Report
+- **Endpoint**: `/api/v1/sales/reports/by-category/`
+- **Method**: `GET`
+- **Query Parameters**: `days` (number, default `90`)
+- **Response Structure**: `CategorySalesReport` (`period: { days, start_date, end_date }`, `total_sales`, `categories: Array<{ id, name, slug, sales_amount, units_sold }>`)
 
 ### Domain: Cart (`useCartService`)
 
