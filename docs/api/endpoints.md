@@ -234,7 +234,7 @@ This document serves as the authoritative inventory of all API operations for th
 - **Endpoint**: `/api/v1/products/top-selling/`
 - **Method**: `GET`
 - **Query Parameters**: `days` (number, default `90`)
-- **Response Structure**: `TopSellingProductsReport` (`period: { days, start_date, end_date }`, `products: Array<{ product_name, default_image, sold_units, order_count }>`)
+- **Response Structure**: `TopSellingProductsReport` (`period: { days, start_date, end_date }`, `products: Array<{ product_name, slug, default_image, sold_units, order_count }>`)
 
 ### Domain: Cart (`useCartService`)
 

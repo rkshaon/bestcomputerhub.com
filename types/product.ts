@@ -152,6 +152,7 @@ export interface TopSellingProductsPeriod {
 
 export interface TopSellingProduct {
   product_name: string;
+  slug: string;
   default_image: string | null;
   sold_units: number;
   order_count: number;

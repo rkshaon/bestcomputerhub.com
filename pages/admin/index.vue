@@ -306,6 +306,12 @@ const formatTopSellingCount = (value: number | string | null | undefined): strin
   return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)).toLocaleString('en-US') : '0';
 };
 
+const getTopSellingProductUrl = (item: TopSellingProduct): string | null => {
+  if (typeof item?.slug !== 'string') return null;
+  const cleanSlug = item.slug.trim().replace(/^\/+|\/+$/g, '');
+  return cleanSlug ? `/product/${cleanSlug}/` : null;
+};
+
 const topSellingColumns: UiTableColumn<TopSellingProduct>[] = [
   {
     key: 'rank',
@@ -893,7 +899,17 @@ const kpiCardLayoutClasses = {
                     />
                     <Package v-else class="w-4 h-4 text-muted-foreground/70" aria-hidden="true" />
                   </div>
-                  <span class="text-xs sm:text-sm font-semibold text-foreground leading-snug line-clamp-2 break-words">
+                  <NuxtLink
+                    v-if="getTopSellingProductUrl(item)"
+                    :to="getTopSellingProductUrl(item)!"
+                    class="text-xs sm:text-sm font-semibold text-foreground leading-snug line-clamp-2 break-words hover:text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm transition-colors"
+                  >
+                    {{ decodeHtmlEntities(item.product_name) || 'Unnamed Product' }}
+                  </NuxtLink>
+                  <span
+                    v-else
+                    class="text-xs sm:text-sm font-semibold text-foreground leading-snug line-clamp-2 break-words"
+                  >
                     {{ decodeHtmlEntities(item.product_name) || 'Unnamed Product' }}
                   </span>
                 </div>

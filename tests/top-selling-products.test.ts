@@ -16,18 +16,21 @@ test('useProductService.getTopSellingProducts calls /api/v1/products/top-selling
   const mockProductsInApiOrder = [
     {
       product_name: 'RTX 4090 Gaming OC &amp; Liquid',
+      slug: 'rtx-4090-gaming-oc-liquid',
       default_image: 'https://cdn.example.com/gpu.jpg',
       sold_units: 12,
       order_count: 10
     },
     {
       product_name: 'Ryzen 9 9950X',
+      slug: 'amd-ryzen-9-9950x-processor',
       default_image: '/media/products/cpu.png',
       sold_units: 25,
       order_count: 20
     },
     {
       product_name: 'DDR5 64GB Kit',
+      slug: 'corsair-dominator-ddr5-64gb',
       default_image: null,
       sold_units: 8,
       order_count: 5
@@ -111,10 +114,14 @@ test('useProductService.getTopSellingProducts calls /api/v1/products/top-selling
     assert.deepEqual(capturedCalls[0]?.options?.query, { days: 30 });
     assert.equal(report.period?.days, 30);
     assert.equal(report.products.length, 3);
-    // API order must be preserved verbatim without frontend re-sorting
+    // API order and slugs must be preserved verbatim without frontend re-sorting
     assert.deepEqual(
       report.products.map((p: any) => p.product_name),
       mockProductsInApiOrder.map(p => p.product_name)
+    );
+    assert.deepEqual(
+      report.products.map((p: any) => p.slug),
+      mockProductsInApiOrder.map(p => p.slug)
     );
 
     mode = 'empty';
@@ -173,4 +180,30 @@ test('Admin Dashboard integrates Top Selling Products cleanly below chart row wi
   // Must not introduce frontend sorting, pagination, search, or separate period selector for top-selling
   assert.doesNotMatch(pageSource, /topSellingProducts\.value\.sort|products\.sort\(/);
   assert.doesNotMatch(pageSource, /UiPagination/);
+
+  // Product name links to public storefront /product/{slug}/ in the same tab using API-provided slug
+  assert.match(pageSource, /const getTopSellingProductUrl = \(item: TopSellingProduct\): string \| null =>/);
+  assert.match(pageSource, /`\/product\/\$\{cleanSlug\}\/`/);
+  const productCellMatch = pageSource.match(/<template #cell-product_name[\s\S]*?<\/template>/);
+  assert.ok(productCellMatch, '#cell-product_name template slot should exist');
+  const productCell = productCellMatch[0];
+  assert.match(productCell, /<NuxtLink[\s\S]*?:to="getTopSellingProductUrl\(item\)!"/);
+  assert.doesNotMatch(productCell, /target="_blank"/);
+  assert.match(productCell, /hover:text-primary/);
+  assert.match(productCell, /focus-visible:ring-2/);
 });
+
+test('Storefront product detail route /pages/product/[slug].vue resolves route.params.slug cleanly', () => {
+  const productPageSource = readFileSync(resolve('pages/product/[slug].vue'), 'utf8');
+  const parsed = parse(productPageSource);
+  assert.ok(parsed.descriptor.template, 'pages/product/[slug].vue should have a template');
+  const compiled = compileTemplate({
+    source: parsed.descriptor.template.content,
+    filename: 'pages/product/[slug].vue',
+    id: 'pages/product/[slug].vue'
+  });
+  assert.equal(compiled.errors.length, 0);
+  assert.match(productPageSource, /route\.params\.slug/);
+  assert.match(productPageSource, /productService\.getProductDetails\(slug\.value\)/);
+});
+
