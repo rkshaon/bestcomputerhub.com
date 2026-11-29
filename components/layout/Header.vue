@@ -434,6 +434,18 @@ if (process.client) {
           </button>
           -->
 
+          <!-- Admin Panel (Mobile, Super Admin Exclusive) -->
+          <NuxtLink
+            v-if="isSuperAdmin"
+            to="/admin"
+            @click="uiStore.closeMobileMenu()"
+            class="inline-flex items-center justify-center p-2 hover:bg-header-accent rounded-full transition-colors text-header-foreground shrink-0"
+            title="Admin Panel"
+            aria-label="Admin Panel"
+          >
+            <ShieldCheck class="w-5 h-5" />
+          </NuxtLink>
+
           <!-- Shopping Bag -->
           <button 
             v-if="!isAuthRoute"
