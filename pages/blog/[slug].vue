@@ -1,61 +1,111 @@
 <!-- File: /pages/blog/[slug].vue -->
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
-import { 
-  ArrowLeft, 
-  Calendar, 
-  Clock, 
-  Share2, 
-  Tag as TagIcon, 
-  ChevronRight, 
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
+import {
+  useRoute,
+  useAsyncData,
+  useRuntimeConfig,
+  useRequestEvent,
+  useSeoMeta,
+  useHead
+} from '#app';
+import { useSiteConfig } from '#imports';
+import { setResponseStatus } from 'h3';
+import {
+  ArrowLeft,
+  Calendar,
+  Clock,
+  Share2,
+  Tag as TagIcon,
+  ChevronRight,
+  ChevronDown,
   AlertCircle,
   RefreshCw,
   BookOpen,
   Copy,
   Check,
   Type,
-  ThumbsUp,
   List,
   ShoppingBag,
-  ExternalLink,
-  Laptop,
+  FolderOpen,
+  TrendingUp,
+  Eye,
+  User,
   Edit2,
   Loader2
 } from 'lucide-vue-next';
 import { decodeHtmlEntities } from '@/utils';
+import { resolveOriginFromUrl, sanitizeCmsHtml } from '@/utils/cms';
 import { useBlogService } from '@/composables/useBlogService';
+import { useProductService } from '@/composables/useProductService';
 import { useToast } from '@/composables/useToast';
-import { useAuthStore } from '@/stores/auth';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
-import type { BlogPostItem } from '@/types';
+import type {
+  BlogPostItem,
+  BlogCategory,
+  MostViewedBlogPost,
+  Product
+} from '@/types';
 import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
 import UiBadge from '@/components/ui/UiBadge.vue';
 import UiButton from '@/components/ui/Button.vue';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
+import CommerceRelatedProductCard from '@/components/commerce/RelatedProductCard.vue';
 
 const route = useRoute();
-const router = useRouter();
+const runtimeConfig = useRuntimeConfig();
+const siteConfig = useSiteConfig();
 const blogService = useBlogService();
-const { toastSuccess, toastInfo, handleApiError } = useToast();
+const productService = useProductService();
+const { toastSuccess, handleApiError } = useToast();
+const { hasPermission, canEditInModule } = useAdminPermissions();
 
-const param = computed(() => String(route.params.slug || ''));
+const param = computed(() => {
+  const raw = route.params.slug;
+  return String(Array.isArray(raw) ? raw[0] || '' : raw || '').trim();
+});
 
-// Fetch main blog post details using ID / slug
+function getHttpStatus(err: unknown): number | undefined {
+  if (!err || typeof err !== 'object') return undefined;
+  const e = err as Record<string, any>;
+  const candidate = e.status ?? e.statusCode ?? e.response?.status ?? e.data?.statusCode ?? e.data?.status;
+  return typeof candidate === 'number' ? candidate : undefined;
+}
+
+const mediaOrigin = computed(() => {
+  const publicCfg = runtimeConfig.public as Record<string, any>;
+  return resolveOriginFromUrl(publicCfg?.mediaBase || publicCfg?.apiBase);
+});
+
+const siteOrigin = computed(() => {
+  const fromSite = resolveOriginFromUrl((siteConfig as Record<string, any>)?.url);
+  if (fromSite) return fromSite;
+  const publicCfg = runtimeConfig.public as Record<string, any>;
+  const fromAppUrl = resolveOriginFromUrl(publicCfg?.appUrl);
+  if (fromAppUrl) return fromAppUrl;
+  return 'https://bestcomputerhub.com';
+});
+
+// Fetch main blog post details using ID or slug fallback
 const { data: post, pending: isLoading, error, refresh } = await useAsyncData<BlogPostItem | null>(
-  `blog-post-detail-${param.value}`,
+  () => `blog-post-detail-${param.value}`,
   async () => {
-    const val = param.value.trim();
+    const val = param.value;
     if (!val) return null;
 
     try {
       // 1. First attempt direct GET /api/v1/blog/posts/{id}/
       return await blogService.getBlogPost(val);
     } catch (firstErr: any) {
-      // 2. If param is a non-numeric slug, query post list to resolve ID
+      // 2. If param is a non-numeric slug, query published post list to resolve ID
       if (isNaN(Number(val))) {
         try {
-          const listRes = await blogService.getBlogPosts({ search: val, page_size: 50 });
+          const listRes = await blogService.getBlogPosts({
+            search: val,
+            status: 'PUBLISHED',
+            page_size: 50
+          });
           const matched = listRes.results.find(p => p.slug === val || String(p.id) === val);
           if (matched && matched.id) {
             return await blogService.getBlogPost(matched.id);
@@ -72,57 +122,269 @@ const { data: post, pending: isLoading, error, refresh } = await useAsyncData<Bl
   }
 );
 
-// Fetch recent posts for sidebar and footer recommendations
-const { data: recentPostsData } = await useAsyncData(
-  'blog-recent-posts',
+// Emit genuine HTTP 404 (or backend error status) on SSR when the post is missing
+if (import.meta.server && !isLoading.value && (error.value || !post.value)) {
+  const event = useRequestEvent();
+  if (event) {
+    const errStatus = getHttpStatus(error.value);
+    const resolvedStatus = errStatus && errStatus >= 400 ? errStatus : 404;
+    setResponseStatus(event, resolvedStatus);
+  }
+}
+
+// 1. Sidebar Widget A: Most Viewed Blog Posts (GET /api/v1/blog/posts/most-viewed/)
+const { data: mostViewedResponse } = await useAsyncData(
+  'blog-detail-most-viewed',
   async () => {
     try {
-      return await blogService.getBlogPosts({ page_size: 8 });
+      return await blogService.getMostViewedBlogPosts({ page: 1, page_size: 5 });
     } catch {
       return null;
     }
   }
 );
 
-const recentPosts = computed(() => {
-  if (!recentPostsData.value?.results) return [];
+// 2. Sidebar Widget B: Blog Categories (GET /api/v1/blog/posts/categories/)
+const { data: categoriesResponse } = await useAsyncData(
+  'blog-detail-categories',
+  async () => {
+    try {
+      return await blogService.getBlogCategories({ page: 1, page_size: 8 });
+    } catch {
+      return null;
+    }
+  }
+);
+
+// 3. Sidebar Widget C: Popular Product Suggestions (GET /api/v1/products/?page_size=2&ordering=popularity)
+const { data: productSuggestionsResponse } = await useAsyncData(
+  'blog-detail-product-suggestions',
+  async () => {
+    try {
+      return await productService.getProductsList({
+        page_size: 2,
+        ordering: 'popularity'
+      });
+    } catch {
+      return null;
+    }
+  }
+);
+
+// 4. Published fallback & category-filtered posts for bottom Related Articles (and sidebar fallback)
+const primaryCategorySlug = computed(() => post.value?.categories?.[0]?.slug?.trim() || '');
+
+const { data: relatedCategoryPostsResponse } = await useAsyncData(
+  () => `blog-detail-category-posts-${primaryCategorySlug.value || 'none'}`,
+  async () => {
+    if (!primaryCategorySlug.value) return null;
+    try {
+      return await blogService.getBlogPosts({
+        category_slug: primaryCategorySlug.value,
+        status: 'PUBLISHED',
+        page: 1,
+        page_size: 8
+      });
+    } catch {
+      return null;
+    }
+  },
+  {
+    watch: [primaryCategorySlug]
+  }
+);
+
+const { data: fallbackPublishedResponse } = await useAsyncData(
+  'blog-detail-published-fallback',
+  async () => {
+    try {
+      return await blogService.getBlogPosts({
+        status: 'PUBLISHED',
+        page: 1,
+        page_size: 10
+      });
+    } catch {
+      return null;
+    }
+  }
+);
+
+interface SidebarPostRow {
+  id: number;
+  slug: string;
+  title: string;
+  viewCount?: number;
+}
+
+const recommendedSidebarPosts = computed<SidebarPostRow[]>(() => {
   const currentId = post.value?.id;
-  return recentPostsData.value.results
-    .filter(p => p.id !== currentId)
-    .slice(0, 4);
+  const currentSlug = post.value?.slug || param.value;
+  const seenIds = new Set<number>();
+  const seenSlugs = new Set<string>();
+  const items: SidebarPostRow[] = [];
+
+  const mostViewedList: MostViewedBlogPost[] = mostViewedResponse.value?.results || [];
+  for (const item of mostViewedList) {
+    if (!item?.slug) continue;
+    if (currentId !== undefined && item.id === currentId) continue;
+    if (currentSlug && item.slug === currentSlug) continue;
+    if (seenIds.has(item.id) || seenSlugs.has(item.slug)) continue;
+
+    seenIds.add(item.id);
+    seenSlugs.add(item.slug);
+    items.push({
+      id: item.id,
+      slug: item.slug,
+      title: decodeHtmlEntities(item.name),
+      viewCount: typeof item.view_count === 'number' ? item.view_count : undefined
+    });
+    if (items.length >= 4) break;
+  }
+
+  if (items.length > 0) {
+    return items;
+  }
+
+  // Fallback to published blog listing if most-viewed returns no usable posts
+  const fallbackList: BlogPostItem[] = fallbackPublishedResponse.value?.results || [];
+  for (const item of fallbackList) {
+    if (!item?.slug) continue;
+    if (currentId !== undefined && item.id === currentId) continue;
+    if (currentSlug && item.slug === currentSlug) continue;
+    if (seenIds.has(item.id) || seenSlugs.has(item.slug)) continue;
+
+    seenIds.add(item.id);
+    seenSlugs.add(item.slug);
+    items.push({
+      id: item.id,
+      slug: item.slug,
+      title: decodeHtmlEntities(item.title)
+    });
+    if (items.length >= 4) break;
+  }
+
+  return items;
 });
 
-const footerGridPosts = computed(() => {
-  if (!recentPostsData.value?.results) return [];
+const sidebarCategories = computed<BlogCategory[]>(() => {
+  return (categoriesResponse.value?.results || []).slice(0, 8);
+});
+
+const suggestedProducts = computed<Product[]>(() => {
+  return (productSuggestionsResponse.value?.results || []).slice(0, 2);
+});
+
+const relatedBottomPosts = computed<BlogPostItem[]>(() => {
   const currentId = post.value?.id;
-  return recentPostsData.value.results
-    .filter(p => p.id !== currentId)
-    .slice(0, 3);
+  const currentSlug = post.value?.slug || param.value;
+
+  const excludedIds = new Set<number>();
+  const excludedSlugs = new Set<string>();
+
+  if (currentId !== undefined) excludedIds.add(currentId);
+  if (currentSlug) excludedSlugs.add(currentSlug);
+
+  for (const rec of recommendedSidebarPosts.value) {
+    excludedIds.add(rec.id);
+    excludedSlugs.add(rec.slug);
+  }
+
+  const collected: BlogPostItem[] = [];
+  const combinedCandidates = [
+    ...(relatedCategoryPostsResponse.value?.results || []),
+    ...(fallbackPublishedResponse.value?.results || [])
+  ];
+
+  for (const candidate of combinedCandidates) {
+    if (!candidate?.slug) continue;
+    if (excludedIds.has(candidate.id) || excludedSlugs.has(candidate.slug)) continue;
+
+    excludedIds.add(candidate.id);
+    excludedSlugs.add(candidate.slug);
+    collected.push(candidate);
+
+    if (collected.length >= 3) break;
+  }
+
+  return collected;
 });
 
 // Breadcrumbs setup
 const breadcrumbItems = computed(() => [
   { name: 'Blog', url: '/blog/' },
-  { name: post.value?.title ? decodeHtmlEntities(post.value.title) : 'Article Detail', url: `/blog/${post.value?.slug || param.value}/` }
+  {
+    name: post.value?.title ? decodeHtmlEntities(post.value.title) : 'Article Detail',
+    url: `/blog/${post.value?.slug || param.value}/`
+  }
 ]);
+
+// Author metadata (strictly from post.author)
+const authorDisplayName = computed(() => {
+  const author = post.value?.author;
+  if (!author) return '';
+  const name = (author.full_name || author.username || '').trim();
+  return name ? decodeHtmlEntities(name) : '';
+});
+
+// Visible Excerpt (post.excerpt first, fallback to post.seo_description)
+const displayExcerpt = computed(() => {
+  const rawExcerpt = post.value?.excerpt?.trim();
+  if (rawExcerpt) {
+    return decodeHtmlEntities(rawExcerpt.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim());
+  }
+  const rawSeoDesc = post.value?.seo_description?.trim();
+  if (rawSeoDesc) {
+    return decodeHtmlEntities(rawSeoDesc);
+  }
+  return '';
+});
+
+// Decoded Featured Image Alt
+const featuredImageAlt = computed(() => {
+  const rawAlt = post.value?.featured_image_alt_text?.trim();
+  if (rawAlt) return decodeHtmlEntities(rawAlt);
+  const rawTitle = post.value?.title?.trim();
+  if (rawTitle) return decodeHtmlEntities(rawTitle);
+  return 'Blog article cover image';
+});
 
 // Robots directive computation (seo_noindex, seo_nofollow)
 const robotsContent = computed(() => {
-  if (!post.value) return undefined;
+  if (error.value || !post.value) return 'noindex, follow';
   const noindex = post.value.seo_noindex ? 'noindex' : 'index';
   const nofollow = post.value.seo_nofollow ? 'nofollow' : 'follow';
   if (noindex === 'index' && nofollow === 'follow') return 'index, follow';
   return `${noindex}, ${nofollow}`;
 });
 
-const seoTitle = computed(() => post.value?.seo_title || post.value?.title || 'Blog Article | Best Computer Hub');
+const seoTitle = computed(() => {
+  if (!post.value) return 'Article Not Found';
+  const raw = post.value.seo_title?.trim() || post.value.title?.trim();
+  return raw ? decodeHtmlEntities(raw) : 'Blog Article';
+});
+
 const seoDescription = computed(() => {
-  if (post.value?.seo_description) return post.value.seo_description;
-  if (post.value?.content) {
-    const cleanText = post.value.content.replace(/<[^>]*>?/gm, '').trim();
+  if (!post.value) {
+    return 'The requested article could not be found at Best Computer Hub.';
+  }
+  if (post.value.seo_description?.trim()) {
+    return decodeHtmlEntities(post.value.seo_description.trim());
+  }
+  if (post.value.excerpt?.trim()) {
+    return decodeHtmlEntities(post.value.excerpt.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim());
+  }
+  if (post.value.content) {
+    const cleanText = decodeHtmlEntities(
+      post.value.content.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim()
+    );
     return cleanText.slice(0, 160) + (cleanText.length > 160 ? '...' : '');
   }
   return 'Read the latest technology updates and hardware reviews at Best Computer Hub.';
+});
+
+const canonicalHref = computed(() => {
+  if (!post.value?.slug) return undefined;
+  return `${siteOrigin.value}/blog/${post.value.slug}/`;
 });
 
 useSeoMeta({
@@ -130,17 +392,23 @@ useSeoMeta({
   description: seoDescription,
   ogTitle: seoTitle,
   ogDescription: seoDescription,
+  ogType: () => (post.value ? 'article' : 'website'),
+  ogUrl: () => canonicalHref.value || `${siteOrigin.value}/blog/`,
   ogImage: () => post.value?.featured_image || '/logo.png',
   robots: robotsContent
 });
 
 useHead({
-  link: [
-    {
-      rel: 'canonical',
-      href: computed(() => `https://bestcomputerhub.com${post.value?.slug ? `/blog/${post.value.slug}/` : `/blog/`}`)
-    }
-  ]
+  link: computed(() =>
+    canonicalHref.value
+      ? [
+          {
+            rel: 'canonical',
+            href: canonicalHref.value
+          }
+        ]
+      : []
+  )
 });
 
 // Safe Date Formatter
@@ -151,7 +419,7 @@ const formatDate = (dateString: string | null | undefined): string => {
     if (isNaN(date.getTime())) return 'Recently Published';
     return date.toLocaleDateString('en-US', {
       year: 'numeric',
-      month: 'long',
+      month: 'short',
       day: 'numeric'
     });
   } catch {
@@ -162,52 +430,57 @@ const formatDate = (dateString: string | null | undefined): string => {
 // Estimated Reading Time
 const readingTime = computed(() => {
   if (!post.value?.content) return '3 min read';
-  const text = post.value.content.replace(/<[^>]*>?/gm, '');
+  const text = decodeHtmlEntities(post.value.content.replace(/<[^>]*>?/gm, ' '));
   const words = text.trim().split(/\s+/).filter(Boolean).length;
   const minutes = Math.max(1, Math.ceil(words / 200));
   return `${minutes} min read`;
 });
 
-// Table of Contents Generator from Content Headings
+// Sanitized base HTML (sanitized before heading ID injection)
+const sanitizedBaseHtml = computed(() => {
+  if (!post.value?.content) return '';
+  return sanitizeCmsHtml(post.value.content, { mediaOrigin: mediaOrigin.value });
+});
+
+// Table of Contents Generator from Sanitized Content Headings
 interface TocItem {
   id: string;
   text: string;
   level: number;
 }
 
-const tableOfContents = computed<TocItem[]>(() => {
-  if (!post.value?.content) return [];
-  const headings: TocItem[] = [];
-  const headingRegex = /<h([23])[^>]*>(.*?)<\/h[23]>/gi;
-  let match: RegExpExecArray | null;
+const tocAndProcessedContent = computed<{ toc: TocItem[]; html: string }>(() => {
+  const baseHtml = sanitizedBaseHtml.value;
+  if (!baseHtml) return { toc: [], html: '' };
+
+  const toc: TocItem[] = [];
   let index = 0;
-  
-  while ((match = headingRegex.exec(post.value.content)) !== null) {
-    const group1 = match[1];
-    const group2 = match[2];
-    if (group1 && group2) {
-      const level = parseInt(group1, 10);
-      const rawText = group2.replace(/<[^>]*>?/gm, '').trim();
-      if (rawText) {
-        const id = `heading-${index++}-${rawText.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-        headings.push({ id, text: decodeHtmlEntities(rawText), level });
-      }
-    }
-  }
-  return headings;
+
+  const html = baseHtml.replace(/<h([23])([^>]*)>([\s\S]*?)<\/h\1>/gi, (fullMatch, levelStr, attrs, innerHtml) => {
+    const rawText = String(innerHtml).replace(/<[^>]*>?/gm, '').replace(/\s+/g, ' ').trim();
+    if (!rawText) return fullMatch;
+
+    const level = parseInt(levelStr, 10);
+    const slugPart = rawText.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'section';
+    const id = `heading-${index++}-${slugPart}`;
+    toc.push({ id, text: decodeHtmlEntities(rawText), level });
+
+    const cleanedAttrs = String(attrs || '')
+      .replace(/\s+id\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .trim();
+    const attrPrefix = cleanedAttrs ? ` ${cleanedAttrs}` : '';
+    return `<h${levelStr}${attrPrefix} id="${id}" class="scroll-mt-28 md:scroll-mt-32">${innerHtml}</h${levelStr}>`;
+  });
+
+  return { toc, html };
 });
 
-// Processed Content with IDs injected into H2/H3 tags for smooth navigation
-const processedContent = computed(() => {
-  if (!post.value?.content) return '';
-  let index = 0;
-  return post.value.content.replace(/<h([23])([^>]*)>(.*?)<\/h\1>/gi, (fullMatch, level, attrs, text) => {
-    const rawText = text.replace(/<[^>]*>?/gm, '').trim();
-    if (!rawText) return fullMatch;
-    const id = `heading-${index++}-${rawText.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-    return `<h${level}${attrs} id="${id}" class="scroll-mt-28">${text}</h${level}>`;
-  });
-});
+const tableOfContents = computed<TocItem[]>(() => tocAndProcessedContent.value.toc);
+
+const processedContent = computed(() => tocAndProcessedContent.value.html);
+
+// Collapsible TOC state (collapsed by default on mobile; expanded on tablet/desktop mount)
+const isTocOpen = ref(false);
 
 const scrollToHeading = (id: string) => {
   if (typeof document === 'undefined') return;
@@ -217,7 +490,7 @@ const scrollToHeading = (id: string) => {
   }
 };
 
-// Reading progress bar
+// Reading progress bar (positioned at bottom edge so it never overlaps global Header or mobile BottomNav)
 const scrollProgress = ref(0);
 const handleScroll = () => {
   if (typeof window === 'undefined') return;
@@ -225,7 +498,8 @@ const handleScroll = () => {
   const documentHeight = document.documentElement.scrollHeight;
   const scrollTop = window.scrollY;
   const maxScroll = documentHeight - windowHeight;
-  scrollProgress.value = maxScroll > 0 ? (scrollTop / maxScroll) * 100 : 0;
+  const pct = maxScroll > 0 ? (scrollTop / maxScroll) * 100 : 0;
+  scrollProgress.value = Math.min(100, Math.max(0, pct));
 };
 
 // Font size scaling state for long-form reading comfort
@@ -238,20 +512,14 @@ const toggleFontSize = () => {
 
 const fontSizeClass = computed(() => {
   switch (fontSizeMode.value) {
-    case 'large': return 'text-lg md:text-xl leading-relaxed';
-    case 'xlarge': return 'text-xl md:text-2xl leading-relaxed';
-    default: return 'text-base md:text-lg leading-relaxed';
+    case 'large':
+      return 'text-base sm:text-lg leading-relaxed';
+    case 'xlarge':
+      return 'text-lg sm:text-xl leading-relaxed';
+    default:
+      return 'text-sm sm:text-base leading-relaxed';
   }
 });
-
-// Like / Helpful Article Feedback state
-const isLiked = ref(false);
-const toggleLike = () => {
-  isLiked.value = !isLiked.value;
-  if (isLiked.value) {
-    toastSuccess('Thank you for your feedback!');
-  }
-};
 
 // Share & Copy utilities
 const isCopied = ref(false);
@@ -259,7 +527,7 @@ const shareArticle = async () => {
   if (typeof navigator !== 'undefined' && navigator.share && post.value) {
     try {
       await navigator.share({
-        title: post.value.title || 'Best Computer Hub Journal',
+        title: decodeHtmlEntities(post.value.title) || 'Best Computer Hub Journal',
         text: seoDescription.value || '',
         url: window.location.href
       });
@@ -282,17 +550,8 @@ const copyToClipboard = () => {
   }
 };
 
-// Storefront Blog Editing state & permission-checks
-const authStore = useAuthStore();
-const { hasPermission, canEditInModule } = useAdminPermissions();
-
+// Storefront Blog Editing authorization via centralized useAdminPermissions()
 const canEditBlogPostFromStorefront = computed(() => {
-  if (!authStore.isLoggedIn || !authStore.user) return false;
-  
-  const userRole = authStore.user.role;
-  const isOwnerOrStaff = userRole === 'OWNER' || userRole === 'STAFF' || authStore.user.is_staff || authStore.user.is_superuser || authStore.user.is_superadmin;
-  if (!isOwnerOrStaff) return false;
-  
   return hasPermission('blog_api.change_blogpost') || canEditInModule('/admin/blog/posts');
 });
 
@@ -332,10 +591,36 @@ const isHtmlEquivalent = (h1: string, h2: string): boolean => {
   return cleanHtmlForComparison(h1) === cleanHtmlForComparison(h2);
 };
 
-const isSaveConfirmOpen = ref(false);
-const pendingSaveField = ref<string | null>(null);
+const hasFieldChanged = (field: 'title' | 'seo_description' | 'content'): boolean => {
+  const targetPost = post.value;
+  if (!targetPost) return false;
 
-const requestSave = (field: string) => {
+  if (field === 'title') {
+    const newVal = editTitleValue.value.trim();
+    const oldVal = (targetPost.title || '').trim();
+    return Boolean(newVal && newVal !== oldVal);
+  }
+  if (field === 'seo_description') {
+    const newVal = editSeoDescValue.value.trim();
+    const oldVal = (targetPost.seo_description || '').trim();
+    return newVal !== oldVal;
+  }
+  if (field === 'content') {
+    const newVal = editContentValue.value;
+    const oldVal = targetPost.content || '';
+    return !isHtmlEquivalent(newVal, oldVal);
+  }
+  return false;
+};
+
+const isSaveConfirmOpen = ref(false);
+const pendingSaveField = ref<'title' | 'seo_description' | 'content' | null>(null);
+
+const requestSave = (field: 'title' | 'seo_description' | 'content') => {
+  if (!hasFieldChanged(field)) {
+    editingField.value = null;
+    return;
+  }
   pendingSaveField.value = field;
   isSaveConfirmOpen.value = true;
 };
@@ -345,7 +630,7 @@ const confirmSave = () => {
     const field = pendingSaveField.value;
     pendingSaveField.value = null;
     isSaveConfirmOpen.value = false;
-    saveField(field as any);
+    saveField(field);
   }
 };
 
@@ -356,9 +641,9 @@ const cancelSave = () => {
 
 const startEditing = (field: 'title' | 'seo_description' | 'content') => {
   if (!canEditBlogPostFromStorefront.value) return;
-  
+
   editingField.value = field;
-  
+
   if (field === 'title') {
     editTitleValue.value = post.value?.title || '';
     nextTick(() => {
@@ -377,51 +662,31 @@ const cancelEditing = () => {
 };
 
 const saveField = async (field: 'title' | 'seo_description' | 'content') => {
-  if (isFieldSaving.value === field) return; // Prevent duplicate submissions
-  
-  const targetPost = post.value;
-  if (!targetPost) return;
-  
-  const targetIdentifier = targetPost.id;
-  if (!targetIdentifier) return;
-  
-  let hasChanged = false;
-  const payload: any = {};
-  
-  if (field === 'title') {
-    const newVal = editTitleValue.value.trim();
-    const oldVal = (targetPost.title || '').trim();
-    if (newVal && newVal !== oldVal) {
-      payload.title = newVal;
-      hasChanged = true;
-    }
-  } else if (field === 'seo_description') {
-    const newVal = editSeoDescValue.value.trim();
-    const oldVal = (targetPost.seo_description || '').trim();
-    if (newVal !== oldVal) {
-      payload.seo_description = newVal;
-      hasChanged = true;
-    }
-  } else if (field === 'content') {
-    const newVal = editContentValue.value;
-    const oldVal = targetPost.content || '';
-    if (!isHtmlEquivalent(newVal, oldVal)) {
-      payload.content = newVal;
-      hasChanged = true;
-    }
-  }
+  if (isFieldSaving.value === field) return;
 
-  if (!hasChanged) {
+  const targetPost = post.value;
+  if (!targetPost?.id) return;
+
+  if (!hasFieldChanged(field)) {
     editingField.value = null;
     return;
+  }
+
+  const payload: Record<string, string> = {};
+  if (field === 'title') {
+    payload.title = editTitleValue.value.trim();
+  } else if (field === 'seo_description') {
+    payload.seo_description = editSeoDescValue.value.trim();
+  } else if (field === 'content') {
+    payload.content = editContentValue.value;
   }
 
   isFieldSaving.value = field;
 
   try {
-    const updated = await blogService.updateBlogPost(targetIdentifier, payload);
+    const updated = await blogService.updateBlogPost(targetPost.id, payload);
     toastSuccess('Blog post updated successfully.');
-    
+
     if (post.value) {
       if (field === 'title') {
         post.value.title = updated.title;
@@ -431,7 +696,7 @@ const saveField = async (field: 'title' | 'seo_description' | 'content') => {
         post.value.content = updated.content;
       }
     }
-    
+
     editingField.value = null;
   } catch (err: any) {
     handleApiError(err, 'Failed to update blog post.');
@@ -443,16 +708,28 @@ const saveField = async (field: 'title' | 'seo_description' | 'content') => {
 const handleFocusOut = (event: FocusEvent, field: 'content') => {
   const container = event.currentTarget as HTMLElement | null;
   const relatedTarget = event.relatedTarget as HTMLElement | null;
-  
+
   if (container && relatedTarget && container.contains(relatedTarget)) {
     return;
   }
-  
+
   requestSave(field);
 };
 
+// Reset transient editing/copy state when navigating reactively between slugs
+watch(param, () => {
+  editingField.value = null;
+  isFieldSaving.value = null;
+  isSaveConfirmOpen.value = false;
+  pendingSaveField.value = null;
+  isCopied.value = false;
+  scrollProgress.value = 0;
+});
+
 onMounted(() => {
-  window.addEventListener('scroll', handleScroll);
+  isTocOpen.value = window.innerWidth >= 768;
+  window.addEventListener('scroll', handleScroll, { passive: true });
+  handleScroll();
 });
 
 onUnmounted(() => {
@@ -461,562 +738,651 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-background text-foreground pb-24">
-    <!-- Fixed Reading Progress Indicator -->
-    <div 
-      class="fixed top-0 left-0 h-1 bg-primary z-[60] transition-all duration-150 ease-out" 
-      :style="{ width: `${scrollProgress}%` }"
-    ></div>
+  <div class="bg-background text-foreground pb-16 sm:pb-20">
+    <!-- Reading Progress Indicator (bottom-docked above mobile BottomNav to never conflict with Header) -->
+    <div
+      v-if="!isLoading && post"
+      class="fixed bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom,0px))] md:bottom-0 inset-x-0 h-[3px] bg-border/30 z-40 pointer-events-none"
+      role="progressbar"
+      aria-label="Article reading progress"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      :aria-valuenow="Math.round(scrollProgress)"
+    >
+      <div
+        class="h-full w-full bg-primary origin-left transition-transform duration-150 ease-out"
+        :style="{ transform: `scaleX(${scrollProgress / 100})` }"
+      ></div>
+    </div>
 
-    <!-- Sticky Sub-Header Navigation Bar -->
-    <div class="bg-card/80 backdrop-blur-md border-b sticky top-0 z-30 py-3 transition-colors">
-      <div class="container mx-auto px-4 flex items-center justify-between gap-4">
-        <UiBreadcrumbs :items="breadcrumbItems" />
-        
-        <div class="flex items-center gap-3 shrink-0">
-          <button 
-            class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-background hover:bg-muted text-xs font-semibold text-muted-foreground hover:text-foreground transition-all cursor-pointer"
-            title="Adjust Text Size"
+    <!-- Non-Sticky Breadcrumb & Reading Utility Strip (aligned with /product/[slug]/) -->
+    <div class="bg-muted/30 border-b">
+      <div class="container mx-auto px-4 py-2 sm:py-2.5 flex items-center justify-between gap-3">
+        <UiBreadcrumbs :items="breadcrumbItems" class="min-w-0 flex-1" />
+
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg border border-border bg-background hover:bg-muted text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            :title="`Adjust Text Size (Current: ${fontSizeMode})`"
+            :aria-label="`Adjust article font size, current size ${fontSizeMode}`"
             @click="toggleFontSize"
           >
-            <Type class="w-3.5 h-3.5 text-primary" />
-            <span class="capitalize">{{ fontSizeMode }} Font</span>
+            <Type class="w-3.5 h-3.5 text-primary shrink-0" />
+            <span class="capitalize sm:hidden">{{ fontSizeMode === 'xlarge' ? 'XL' : fontSizeMode }}</span>
+            <span class="capitalize hidden sm:inline">{{ fontSizeMode }} Font</span>
           </button>
 
-          <NuxtLink 
-            to="/blog/" 
-            class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-primary transition-colors"
+          <NuxtLink
+            to="/blog/"
+            class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-primary transition-colors py-1 px-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <ArrowLeft class="w-3.5 h-3.5" />
-            <span>All Articles</span>
+            <ArrowLeft class="w-3.5 h-3.5 shrink-0" />
+            <span class="hidden sm:inline">All Articles</span>
+            <span class="sm:hidden">Blog</span>
           </NuxtLink>
         </div>
       </div>
     </div>
 
-    <!-- Loading State Skeleton -->
-    <div v-if="isLoading" class="container mx-auto px-4 py-16 max-w-5xl space-y-10 animate-pulse">
-      <div class="space-y-6 text-center max-w-3xl mx-auto">
-        <div class="flex justify-center gap-2">
-          <div class="h-6 w-24 bg-muted rounded-full"></div>
-          <div class="h-6 w-32 bg-muted rounded-full"></div>
+    <!-- Loading State Skeleton (Matches 2-Column 8:4 / 9:3 Structure) -->
+    <div v-if="isLoading" class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-16 items-start animate-pulse">
+        <div class="lg:col-span-8 xl:col-span-9 bg-card border border-border/80 rounded-2xl p-4 sm:p-6 lg:p-8 space-y-6">
+          <div class="flex flex-wrap gap-2">
+            <div class="h-5 w-24 bg-muted rounded-full"></div>
+            <div class="h-5 w-28 bg-muted rounded-md"></div>
+            <div class="h-5 w-20 bg-muted rounded-md"></div>
+          </div>
+          <div class="space-y-2.5">
+            <div class="h-8 w-11/12 bg-muted rounded-xl"></div>
+            <div class="h-8 w-2/3 bg-muted rounded-xl"></div>
+          </div>
+          <div class="h-4 w-full bg-muted rounded"></div>
+          <div class="aspect-[16/9] w-full bg-muted rounded-xl sm:rounded-2xl"></div>
+          <div class="space-y-3 pt-2">
+            <div class="h-4 bg-muted rounded w-full"></div>
+            <div class="h-4 bg-muted rounded w-11/12"></div>
+            <div class="h-4 bg-muted rounded w-5/6"></div>
+            <div class="h-4 bg-muted rounded w-full"></div>
+          </div>
         </div>
-        <div class="h-12 w-full bg-muted rounded-2xl"></div>
-        <div class="h-10 w-3/4 bg-muted rounded-2xl mx-auto"></div>
-        <div class="h-6 w-1/2 bg-muted rounded-xl mx-auto"></div>
-      </div>
-      <div class="aspect-[21/9] w-full bg-muted rounded-[2.5rem]"></div>
-      <div class="max-w-3xl mx-auto space-y-4">
-        <div class="h-4 bg-muted rounded w-full"></div>
-        <div class="h-4 bg-muted rounded w-11/12"></div>
-        <div class="h-4 bg-muted rounded w-4/5"></div>
-        <div class="h-4 bg-muted rounded w-full"></div>
+
+        <div class="lg:col-span-4 xl:col-span-3 space-y-4 sm:space-y-6">
+          <div class="bg-card border border-border/80 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="h-5 w-40 bg-muted rounded"></div>
+            <div v-for="i in 4" :key="`sk-post-${i}`" class="h-11 bg-muted/70 rounded-xl"></div>
+          </div>
+          <div class="bg-card border border-border/80 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="h-5 w-32 bg-muted rounded"></div>
+            <div v-for="i in 4" :key="`sk-cat-${i}`" class="h-10 bg-muted/70 rounded-xl"></div>
+          </div>
+          <div class="bg-card border border-border/80 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="h-5 w-36 bg-muted rounded"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+              <div v-for="i in 2" :key="`sk-prod-${i}`" class="h-56 bg-muted/70 rounded-xl"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
     <!-- Error / Not Found State -->
-    <div v-else-if="error || !post" class="container mx-auto px-4 py-24 max-w-2xl text-center space-y-6">
-      <div class="w-20 h-20 bg-destructive/10 text-destructive rounded-3xl flex items-center justify-center mx-auto border border-destructive/20 shadow-sm">
-        <AlertCircle class="w-10 h-10" />
-      </div>
-      <div class="space-y-2">
-        <h1 class="text-3xl font-display font-bold">Article Not Found</h1>
-        <p class="text-muted-foreground text-sm max-w-md mx-auto">
-          The requested article could not be loaded or may have been updated or moved.
-        </p>
-      </div>
-      <div class="flex justify-center gap-4 pt-4">
-        <UiButton variant="outline" class="gap-2 rounded-xl" @click="refresh">
-          <RefreshCw class="w-4 h-4" /> Try Again
-        </UiButton>
-        <NuxtLink to="/blog/">
-          <UiButton class="gap-2 rounded-xl">
+    <div v-else-if="error || !post" class="container mx-auto px-4 mt-12 sm:mt-16 max-w-lg text-center">
+      <div class="p-8 sm:p-10 rounded-2xl bg-card border border-border/80 shadow-sm space-y-5">
+        <div class="w-16 h-16 bg-destructive/10 text-destructive rounded-2xl flex items-center justify-center mx-auto border border-destructive/20">
+          <AlertCircle class="w-8 h-8" />
+        </div>
+        <div class="space-y-2">
+          <h1 class="text-[26px] font-display font-bold text-foreground">Article Not Found</h1>
+          <p class="text-muted-foreground text-sm leading-relaxed">
+            The requested article could not be loaded or may have been updated or moved.
+          </p>
+        </div>
+        <div class="flex flex-col sm:flex-row justify-center gap-3 pt-2">
+          <UiButton variant="outline" class="gap-2 rounded-xl" @click="refresh">
+            <RefreshCw class="w-4 h-4" /> Try Again
+          </UiButton>
+          <UiButton to="/blog/" class="gap-2 rounded-xl">
             <ArrowLeft class="w-4 h-4" /> Return to Blog
           </UiButton>
-        </NuxtLink>
+        </div>
       </div>
     </div>
 
-    <!-- Article Content -->
+    <!-- Article Loaded Content -->
     <template v-else>
-      <!-- Main Article Editorial Layout -->
-      <div class="container mx-auto px-4 py-6 sm:py-8 space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-start">
-          
-          <!-- Desktop Floating Share Utility Bar (Left) -->
-          <aside class="hidden lg:flex lg:col-span-1 flex-col items-center gap-4 sticky top-28 h-fit py-2">
-            <div class="bg-card border rounded-2xl p-2.5 shadow-sm space-y-3 flex flex-col items-center">
-              <button 
-                class="w-10 h-10 rounded-xl border border-border bg-background flex items-center justify-center hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all cursor-pointer group"
-                title="Share Article"
-                @click="shareArticle"
-              >
-                <Share2 class="w-4 h-4 group-hover:scale-110 transition-transform" />
-              </button>
-
-              <button 
-                class="w-10 h-10 rounded-xl border border-border bg-background flex items-center justify-center hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all cursor-pointer group"
-                title="Copy Link"
-                @click="copyToClipboard"
-              >
-                <Check v-if="isCopied" class="w-4 h-4 text-success" />
-                <Copy v-else class="w-4 h-4 group-hover:scale-110 transition-transform" />
-              </button>
-
-              <button 
-                :class="[
-                  'w-10 h-10 rounded-xl border flex items-center justify-center transition-all cursor-pointer group',
-                  isLiked ? 'bg-primary text-primary-foreground border-primary' : 'border-border bg-background hover:bg-primary/10 hover:text-primary'
-                ]"
-                title="Helpful Article"
-                @click="toggleLike"
-              >
-                <ThumbsUp class="w-4 h-4 group-hover:scale-110 transition-transform" />
-              </button>
-
-              <div class="w-8 h-px bg-border"></div>
-
-              <button 
-                class="w-10 h-10 rounded-xl border border-border bg-background flex items-center justify-center hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all cursor-pointer"
-                title="Adjust Font Size"
-                @click="toggleFontSize"
-              >
-                <Type class="w-4 h-4" />
-              </button>
-            </div>
-          </aside>
-
-          <!-- Unified Primary Blog Detail Card -->
-          <div class="lg:col-span-7 xl:col-span-8 min-w-0 bg-card text-card-foreground border border-border/80 rounded-2xl p-6 sm:p-8 lg:p-10 shadow-sm space-y-6">
-            <!-- Article Header -->
-            <header class="border-b border-border pb-6 text-left space-y-6">
-              <!-- Categories & Reading Metadata Header -->
-              <div class="flex flex-wrap items-center gap-3">
-                <template v-if="post.categories && post.categories.length > 0">
-                  <UiBadge 
-                    v-for="cat in post.categories" 
-                    :key="cat.id" 
-                    variant="primary" 
-                    size="sm"
+      <div class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-16 items-start">
+          <!-- Main Article Column (Matches Product Details 8/12 -> 9/12) -->
+          <main class="lg:col-span-8 xl:col-span-9 min-w-0">
+            <div class="bg-card text-card-foreground border border-border/80 rounded-2xl p-4 sm:p-6 lg:p-8 shadow-sm space-y-6">
+              <!-- 1–4. Compact Article Header -->
+              <header class="border-b border-border pb-5 space-y-4 text-left">
+                <!-- 1. Category & Metadata -->
+                <div class="flex flex-wrap items-center gap-2">
+                  <template v-if="post.categories && post.categories.length > 0">
+                    <NuxtLink
+                      v-for="cat in post.categories"
+                      :key="cat.id"
+                      :to="`/blog/?category_slug=${encodeURIComponent(cat.slug)}`"
+                      class="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <UiBadge
+                        variant="primary"
+                        size="xs"
+                        class="hover:bg-primary/20 transition-colors"
+                      >
+                        {{ decodeHtmlEntities(cat.name) }}
+                      </UiBadge>
+                    </NuxtLink>
+                  </template>
+                  <NuxtLink
+                    v-else
+                    to="/blog/"
+                    class="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    {{ cat.name }}
-                  </UiBadge>
-                </template>
-                <UiBadge v-else variant="primary" size="sm">
-                  Hardware Insights
-                </UiBadge>
+                    <UiBadge variant="secondary" size="xs">
+                      Tech Journal
+                    </UiBadge>
+                  </NuxtLink>
 
-                <div class="flex items-center gap-4 text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1">
-                  <span class="flex items-center gap-1.5">
-                    <Calendar class="w-3.5 h-3.5 text-primary" /> {{ formatDate(post.published_at) }}
-                  </span>
-                  <span class="flex items-center gap-1.5">
-                    <Clock class="w-3.5 h-3.5 text-primary" /> {{ readingTime }}
-                  </span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-muted/40 rounded-md border border-border text-xs text-muted-foreground font-medium">
+                      <Calendar class="w-3.5 h-3.5 text-primary shrink-0" />
+                      <span>{{ formatDate(post.published_at || post.created_at) }}</span>
+                    </span>
+
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-muted/40 rounded-md border border-border text-xs text-muted-foreground font-medium">
+                      <Clock class="w-3.5 h-3.5 text-primary shrink-0" />
+                      <span>{{ readingTime }}</span>
+                    </span>
+
+                    <span
+                      v-if="authorDisplayName"
+                      class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-muted/40 rounded-md border border-border text-xs text-muted-foreground font-medium"
+                    >
+                      <User class="w-3.5 h-3.5 text-primary shrink-0" />
+                      <span>{{ authorDisplayName }}</span>
+                    </span>
+                  </div>
                 </div>
-              </div>
 
-              <!-- Main Article Title -->
-              <div class="relative group/edit">
-                <template v-if="editingField === 'title'">
-                  <div class="flex items-center gap-2">
-                    <input 
-                      v-model="editTitleValue"
-                      ref="titleInputRef"
-                      type="text"
-                      @blur="requestSave('title')"
-                      @keydown.enter="saveField('title')"
-                      @keydown.esc="cancelEditing"
-                      :disabled="isFieldSaving === 'title'"
-                      class="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-extrabold tracking-tight leading-[1.12] w-full bg-background border border-input rounded-xl px-3 py-1.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-foreground"
-                    />
-                    <div v-if="isFieldSaving === 'title'" class="shrink-0">
-                      <Loader2 class="w-5 h-5 animate-spin text-primary" />
+                <!-- 2. Balanced Article Title -->
+                <div class="relative">
+                  <template v-if="editingField === 'title'">
+                    <div class="flex items-center gap-2">
+                      <input
+                        ref="titleInputRef"
+                        v-model="editTitleValue"
+                        type="text"
+                        aria-label="Edit article title"
+                        :disabled="isFieldSaving === 'title'"
+                        class="text-[26px] sm:text-3xl font-display font-bold tracking-tight leading-snug w-full bg-background border border-input rounded-xl px-3 py-1.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-foreground"
+                        @blur="requestSave('title')"
+                        @keydown.enter="saveField('title')"
+                        @keydown.esc="cancelEditing"
+                      />
+                      <div v-if="isFieldSaving === 'title'" class="shrink-0">
+                        <Loader2 class="w-5 h-5 animate-spin text-primary" />
+                      </div>
+                    </div>
+                  </template>
+                  <template v-else>
+                    <div class="flex items-start justify-between gap-2.5">
+                      <h1 class="text-[26px] sm:text-3xl font-display font-bold tracking-tight leading-snug text-foreground break-words">
+                        {{ decodeHtmlEntities(post.title) }}
+                      </h1>
+                      <button
+                        v-if="canEditBlogPostFromStorefront"
+                        type="button"
+                        class="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0 cursor-pointer mt-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        title="Edit Blog Title"
+                        aria-label="Edit Blog Title"
+                        @click="startEditing('title')"
+                      >
+                        <Edit2 class="w-4 h-4" />
+                      </button>
+                    </div>
+                  </template>
+                </div>
+
+                <!-- 3. Editorial Excerpt (or Admin SEO Description Editor) -->
+                <div v-if="displayExcerpt || canEditBlogPostFromStorefront" class="space-y-2">
+                  <div v-if="canEditBlogPostFromStorefront" class="flex items-center gap-2">
+                    <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
+                      Excerpt / SEO Description
+                    </span>
+                    <button
+                      v-if="editingField !== 'seo_description'"
+                      type="button"
+                      class="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      title="Edit SEO Description"
+                      aria-label="Edit SEO Description"
+                      @click="startEditing('seo_description')"
+                    >
+                      <Edit2 class="w-3 h-3" />
+                    </button>
+                    <div
+                      v-else-if="isFieldSaving === 'seo_description'"
+                      class="flex items-center gap-1 text-[10px] text-amber-500 font-bold uppercase tracking-wider"
+                    >
+                      <Loader2 class="w-3 h-3 animate-spin" /> Saving...
                     </div>
                   </div>
-                </template>
-                <template v-else>
-                  <h1 class="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-extrabold tracking-tight leading-[1.12] text-foreground flex items-center gap-2.5">
-                    <span>{{ decodeHtmlEntities(post.title) }}</span>
-                    <button 
-                      v-if="canEditBlogPostFromStorefront" 
-                      @click="startEditing('title')"
-                      class="p-1 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0 cursor-pointer"
-                      title="Edit Blog Title"
-                    >
-                      <Edit2 class="w-4 h-4 sm:w-5 sm:h-5" />
-                    </button>
-                  </h1>
-                </template>
+
+                  <div v-if="editingField === 'seo_description'" class="flex gap-2">
+                    <textarea
+                      v-model="editSeoDescValue"
+                      aria-label="Edit SEO description"
+                      :disabled="isFieldSaving === 'seo_description'"
+                      rows="3"
+                      class="w-full text-sm sm:text-base bg-background border border-input rounded-xl px-3 py-2 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-foreground"
+                      placeholder="Enter excerpt / SEO description..."
+                      @keydown.esc="cancelEditing"
+                      @blur="requestSave('seo_description')"
+                    ></textarea>
+                  </div>
+                  <p v-else-if="displayExcerpt" class="text-sm sm:text-base text-muted-foreground leading-relaxed">
+                    {{ displayExcerpt }}
+                  </p>
+                </div>
+
+                <!-- 4. Compact Share / Copy Action Strip -->
+                <div class="flex flex-wrap items-center gap-2 pt-2">
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-background hover:bg-muted text-xs font-semibold text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    title="Copy Article Link"
+                    aria-label="Copy Article Link"
+                    @click="copyToClipboard"
+                  >
+                    <Check v-if="isCopied" class="w-3.5 h-3.5 text-success shrink-0" />
+                    <Copy v-else class="w-3.5 h-3.5 text-primary shrink-0" />
+                    <span>{{ isCopied ? 'Link Copied!' : 'Copy Link' }}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-primary/20 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    title="Share Article"
+                    aria-label="Share Article"
+                    @click="shareArticle"
+                  >
+                    <Share2 class="w-3.5 h-3.5 shrink-0" />
+                    <span>Share</span>
+                  </button>
+                </div>
+              </header>
+
+              <!-- 5. Featured Image -->
+              <div
+                v-if="post.featured_image"
+                class="aspect-[16/9] rounded-xl sm:rounded-2xl overflow-hidden bg-muted/30 border border-border/80"
+              >
+                <img
+                  :src="post.featured_image"
+                  :alt="featuredImageAlt"
+                  class="w-full h-full object-cover"
+                />
               </div>
 
-              <!-- Article Subtitle / Excerpt Lead -->
-              <div v-if="'seo_description' in post" class="space-y-2">
-                <div class="flex items-center gap-2" v-if="canEditBlogPostFromStorefront">
-                  <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Excerpt / SEO Description</span>
-                  <button 
-                    v-if="editingField !== 'seo_description'"
-                    @click="startEditing('seo_description')"
-                    class="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                    title="Edit SEO Description"
+              <!-- 6. Compact Collapsible Table of Contents -->
+              <section
+                v-if="tableOfContents.length > 0"
+                aria-labelledby="article-toc-heading"
+                class="bg-muted/20 border border-border rounded-xl p-4"
+              >
+                <button
+                  type="button"
+                  :aria-expanded="isTocOpen"
+                  aria-controls="article-toc-nav"
+                  class="w-full flex items-center justify-between gap-2 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  @click="isTocOpen = !isTocOpen"
+                >
+                  <span id="article-toc-heading" class="flex items-center gap-2 text-xs sm:text-sm font-bold uppercase tracking-wider text-foreground">
+                    <List class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <span>In This Article</span>
+                    <span class="text-xs font-medium text-muted-foreground normal-case tracking-normal">
+                      ({{ tableOfContents.length }})
+                    </span>
+                  </span>
+                  <ChevronDown
+                    :class="[
+                      'w-4 h-4 text-muted-foreground transition-transform duration-200 shrink-0',
+                      isTocOpen ? 'rotate-180' : ''
+                    ]"
+                    aria-hidden="true"
+                  />
+                </button>
+
+                <nav
+                  v-show="isTocOpen"
+                  id="article-toc-nav"
+                  aria-label="Table of contents"
+                  class="mt-3 pt-3 border-t border-border/70 space-y-1"
+                >
+                  <a
+                    v-for="item in tableOfContents"
+                    :key="item.id"
+                    :href="`#${item.id}`"
+                    :class="[
+                      'block text-xs sm:text-sm hover:text-primary transition-colors py-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      item.level === 3
+                        ? 'pl-4 border-l-2 border-border/70 text-muted-foreground font-normal'
+                        : 'font-semibold text-foreground'
+                    ]"
+                    @click.prevent="scrollToHeading(item.id)"
+                  >
+                    {{ item.text }}
+                  </a>
+                </nav>
+              </section>
+
+              <!-- 7. Article Body (Sanitized HTML + .cms-prose) -->
+              <div class="space-y-4">
+                <div v-if="canEditBlogPostFromStorefront" class="flex items-center gap-2">
+                  <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Body Content</span>
+                  <button
+                    v-if="editingField !== 'content'"
+                    type="button"
+                    class="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    title="Edit Body Content"
+                    aria-label="Edit Body Content"
+                    @click="startEditing('content')"
                   >
                     <Edit2 class="w-3 h-3" />
                   </button>
-                  <div v-else-if="isFieldSaving === 'seo_description'" class="flex items-center gap-1 text-[10px] text-amber-500 font-bold uppercase tracking-wider">
+                  <div
+                    v-else-if="isFieldSaving === 'content'"
+                    class="flex items-center gap-1 text-[10px] text-amber-500 font-bold uppercase tracking-wider"
+                  >
                     <Loader2 class="w-3 h-3 animate-spin" /> Saving...
                   </div>
                 </div>
 
-                <div v-if="editingField === 'seo_description'" class="flex gap-2">
-                  <textarea 
-                    v-vmodel="editSeoDescValue"
-                    v-model="editSeoDescValue"
-                    @keydown.esc="cancelEditing"
-                    @blur="requestSave('seo_description')"
-                    :disabled="isFieldSaving === 'seo_description'"
-                    rows="3"
-                    class="w-full text-base bg-background border border-input rounded-xl px-3 py-1.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-foreground"
-                    placeholder="Enter excerpt / SEO description..."
-                  ></textarea>
-                </div>
-                <div v-else>
-                  <p v-if="post.seo_description" class="text-lg md:text-xl text-muted-foreground font-normal leading-relaxed border-l-4 border-primary/80 pl-5 py-1 bg-muted/20 rounded-r-2xl">
-                    {{ post.seo_description }}
-                  </p>
-                </div>
-              </div>
-
-              <!-- Quick Share Toolbar -->
-              <div class="flex flex-wrap items-center justify-between gap-6 pt-6 border-t border-border/80">
-                <div class="flex items-center gap-2">
-                  <button 
-                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-border bg-background hover:bg-muted text-xs font-bold text-foreground transition-all cursor-pointer shadow-xs"
-                    title="Copy Article Link"
-                    @click="copyToClipboard"
-                  >
-                    <Check v-if="isCopied" class="w-4 h-4 text-success" />
-                    <Copy v-else class="w-4 h-4 text-primary" />
-                    <span>{{ isCopied ? 'Link Copied!' : 'Copy Link' }}</span>
-                  </button>
-
-                  <button 
-                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-primary/20 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground text-xs font-bold transition-all cursor-pointer shadow-xs"
-                    title="Share Article"
-                    @click="shareArticle"
-                  >
-                    <Share2 class="w-4 h-4" />
-                    <span>Share</span>
-                  </button>
-                </div>
-              </div>
-            </header>
-
-            <!-- Featured Image Container -->
-            <div v-if="post.featured_image" class="space-y-3">
-              <div class="aspect-[16/9] md:aspect-[21/9] rounded-[2rem] md:rounded-[2.5rem] overflow-hidden bg-card border shadow-md relative group">
-                <img 
-                  :src="post.featured_image" 
-                  :alt="post.featured_image_alt_text || post.title"
-                  class="w-full h-full object-cover"
-                />
-              </div>
-              <p v-if="post.featured_image_alt_text" class="text-xs text-center text-muted-foreground font-mono">
-                Photo: {{ post.featured_image_alt_text }}
-              </p>
-            </div>
-            
-            <!-- Table of Contents Callout (if article headings exist) -->
-            <div v-if="tableOfContents.length > 0" class="bg-card border rounded-2xl p-6 space-y-4 shadow-xs">
-              <div class="flex items-center gap-2 border-b border-border pb-3">
-                <List class="w-4 h-4 text-primary" />
-                <h3 class="text-sm font-bold uppercase tracking-wider text-foreground">In This Article</h3>
-              </div>
-              <nav class="space-y-2">
-                <button
-                  v-for="item in tableOfContents"
-                  :key="item.id"
-                  @click="scrollToHeading(item.id)"
-                  :class="[
-                    'block text-left text-xs font-medium hover:text-primary transition-colors cursor-pointer w-full py-1',
-                    item.level === 3 ? 'pl-4 border-l-2 border-border/60 text-muted-foreground' : 'font-semibold text-foreground'
-                  ]"
-                >
-                  {{ item.text }}
-                </button>
-              </nav>
-            </div>
-
-            <!-- Rich Content Article Body -->
-            <div class="space-y-4">
-              <div class="flex items-center gap-2" v-if="canEditBlogPostFromStorefront">
-                <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Body Content</span>
-                <button 
-                  v-if="editingField !== 'content'"
-                  @click="startEditing('content')"
-                  class="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                  title="Edit Body Content"
-                >
-                  <Edit2 class="w-3 h-3" />
-                </button>
-                <div v-else-if="isFieldSaving === 'content'" class="flex items-center gap-1 text-[10px] text-amber-500 font-bold uppercase tracking-wider">
-                  <Loader2 class="w-3 h-3 animate-spin" /> Saving...
-                </div>
-              </div>
-
-              <div v-if="editingField === 'content'">
-                <div @focusout="handleFocusOut($event, 'content')" class="w-full">
-                  <UiRichTextEditor 
-                    v-model="editContentValue"
-                    min-height="min-h-[300px]"
-                    :disabled="isFieldSaving === 'content'"
-                    placeholder="Enter article body content..."
-                  />
-                </div>
-              </div>
-              <article 
-                v-else
-                :class="[
-                  'prose prose-lg dark:prose-invert max-w-none font-sans text-foreground/90 font-normal',
-                  'prose-headings:font-display prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-foreground',
-                  'prose-h2:text-2xl md:prose-h2:text-3xl prose-h2:mt-10 prose-h2:mb-4 prose-h2:border-b prose-h2:pb-2',
-                  'prose-h3:text-xl md:prose-h3:text-2xl prose-h3:mt-8 prose-h3:mb-3',
-                  'prose-p:leading-relaxed prose-p:mb-6',
-                  'prose-a:text-primary prose-a:font-semibold prose-a:no-underline hover:prose-a:underline',
-                  'prose-blockquote:border-l-4 prose-blockquote:border-primary prose-blockquote:bg-muted/30 prose-blockquote:px-6 prose-blockquote:py-4 prose-blockquote:rounded-r-2xl prose-blockquote:not-italic prose-blockquote:font-medium',
-                  'prose-code:bg-muted prose-code:px-2 prose-code:py-0.5 prose-code:rounded-md prose-code:text-sm prose-code:font-mono',
-                  'prose-pre:bg-slate-950 prose-pre:text-slate-50 prose-pre:p-6 prose-pre:rounded-2xl prose-pre:shadow-lg',
-                  'prose-img:rounded-2xl prose-img:shadow-md prose-img:border',
-                  'prose-ul:list-disc prose-ol:list-decimal prose-li:my-1.5',
-                  fontSizeClass
-                ]"
-              >
-                <div v-if="post.content" v-html="processedContent"></div>
-                <p v-else class="text-muted-foreground italic py-8 text-center">
-                  No article content available.
-                </p>
-              </article>
-            </div>
-
-            <!-- Tags Section -->
-            <div v-if="post.tags && post.tags.length > 0" class="pt-8 border-t flex flex-wrap gap-2 items-center">
-              <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground mr-2 flex items-center gap-1.5">
-                <TagIcon class="w-3.5 h-3.5 text-primary" /> Tags:
-              </span>
-              <span 
-                v-for="tag in post.tags" 
-                :key="tag.id" 
-                class="px-3.5 py-1 bg-muted/80 hover:bg-primary/10 hover:text-primary border border-border rounded-full text-xs font-semibold text-muted-foreground transition-all cursor-pointer uppercase tracking-wider"
-              >
-                #{{ tag.name }}
-              </span>
-            </div>
-
-            <!-- Helpful Article Feedback Card -->
-            <div class="bg-card border rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
-              <div class="space-y-1 text-center sm:text-left">
-                <h4 class="font-bold text-sm text-foreground">Was this article helpful?</h4>
-                <p class="text-xs text-muted-foreground">Your feedback helps us deliver better tech hardware guides.</p>
-              </div>
-
-              <div class="flex items-center gap-3 shrink-0">
-                <UiButton 
-                  :variant="isLiked ? 'primary' : 'outline'" 
-                  size="sm" 
-                  class="rounded-xl gap-2 text-xs font-bold"
-                  @click="toggleLike"
-                >
-                  <ThumbsUp class="w-3.5 h-3.5" />
-                  <span>{{ isLiked ? 'Helpful!' : 'Yes, Helpful' }}</span>
-                </UiButton>
-              </div>
-            </div>
-
-            <!-- Article Footer Navigation & Share Bar -->
-            <div class="pt-8 border-t flex flex-wrap items-center justify-between gap-4">
-              <NuxtLink to="/blog/">
-                <UiButton variant="outline" class="gap-2 rounded-xl text-xs font-bold uppercase tracking-wider">
-                  <ArrowLeft class="w-4 h-4" /> All Articles
-                </UiButton>
-              </NuxtLink>
-
-              <div class="flex items-center gap-2">
-                <button 
-                  class="p-2.5 rounded-xl border border-border bg-card hover:bg-muted text-foreground transition-all cursor-pointer"
-                  title="Copy Article Link"
-                  aria-label="Copy Article Link"
-                  @click="copyToClipboard"
-                >
-                  <Copy class="w-4 h-4" />
-                </button>
-                <button 
-                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-primary/20 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
-                  @click="shareArticle"
-                >
-                  <Share2 class="w-4 h-4" /> Share Article
-                </button>
-              </div>
-            </div>
-
-          </div>
-
-          <!-- Right Editorial Sidebar -->
-          <aside class="lg:col-span-4 xl:col-span-3 space-y-8 sticky top-28">
-            
-            <!-- Recommended Articles Box -->
-            <div class="bg-card border rounded-[2rem] p-6 space-y-6 shadow-xs">
-              <div class="flex items-center justify-between border-b border-border pb-4">
-                <div class="flex items-center gap-2">
-                  <BookOpen class="w-4 h-4 text-primary" />
-                  <h3 class="text-base font-display font-bold text-foreground">Recommended Reads</h3>
-                </div>
-              </div>
-
-              <div v-if="recentPosts.length > 0" class="space-y-5">
-                <article v-for="item in recentPosts" :key="item.id" class="group flex gap-3.5 items-start">
-                  <NuxtLink 
-                    :to="`/blog/${item.slug}/`" 
-                    class="w-16 h-16 shrink-0 rounded-xl overflow-hidden bg-muted border block relative"
-                  >
-                    <img 
-                      :src="item.featured_image || '/logo.png'" 
-                      :alt="item.featured_image_alt_text || item.title"
-                      :class="[
-                        'w-full h-full group-hover:scale-105 transition-transform duration-500',
-                        item.featured_image ? 'object-cover' : 'object-contain p-2 opacity-50'
-                      ]" 
+                <div v-if="editingField === 'content'">
+                  <div class="w-full" @focusout="handleFocusOut($event, 'content')">
+                    <UiRichTextEditor
+                      v-model="editContentValue"
+                      min-height="min-h-[300px]"
+                      :disabled="isFieldSaving === 'content'"
+                      placeholder="Enter article body content..."
                     />
-                  </NuxtLink>
-                  <div class="space-y-1 flex-1 min-w-0">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-primary block truncate">
-                      {{ item.categories?.[0]?.name || 'Hardware' }}
-                    </span>
-                    <NuxtLink :to="`/blog/${item.slug}/`" class="block">
-                      <h4 class="font-bold text-xs leading-snug line-clamp-2 text-foreground group-hover:text-primary transition-colors">
-                        {{ decodeHtmlEntities(item.title) }}
-                      </h4>
-                    </NuxtLink>
-                    <span class="text-[10px] text-muted-foreground block">
-                      {{ formatDate(item.published_at) }}
-                    </span>
                   </div>
+                </div>
+
+                <article
+                  v-else
+                  class="cms-prose max-w-none [&_p]:max-w-3xl [&_ul]:max-w-3xl [&_ol]:max-w-3xl [&_blockquote]:max-w-3xl [&_h1]:max-w-3xl [&_h2]:max-w-3xl [&_h3]:max-w-3xl [&_h4]:max-w-3xl [&_h5]:max-w-3xl [&_h6]:max-w-3xl"
+                >
+                  <div v-if="processedContent" :class="fontSizeClass" v-html="processedContent"></div>
+                  <p v-else class="text-muted-foreground italic py-6 text-center">
+                    No article content available.
+                  </p>
                 </article>
               </div>
 
-              <div v-else class="text-xs text-muted-foreground py-2 text-center">
-                No related articles available.
-              </div>
-
-              <NuxtLink to="/blog/" class="block pt-1">
-                <UiButton variant="outline" class="w-full rounded-xl gap-2 h-10 text-xs font-bold uppercase tracking-wider">
-                  Explore Blog <ChevronRight class="w-3.5 h-3.5" />
-                </UiButton>
-              </NuxtLink>
-            </div>
-
-            <!-- Popular Hardware Categories Box -->
-            <div class="bg-card border rounded-[2rem] p-6 space-y-4 shadow-xs">
-              <div class="flex items-center gap-2 border-b border-border pb-3">
-                <Laptop class="w-4 h-4 text-primary" />
-                <h3 class="text-base font-display font-bold text-foreground">Explore Hardware</h3>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <NuxtLink 
-                  to="/product-category/gaming-component/" 
-                  class="px-3 py-1.5 bg-muted/70 hover:bg-primary/10 hover:text-primary border border-border rounded-xl text-xs font-medium text-foreground transition-all"
-                >
-                  Gaming Components
-                </NuxtLink>
-                <NuxtLink 
-                  to="/product-category/laptop/" 
-                  class="px-3 py-1.5 bg-muted/70 hover:bg-primary/10 hover:text-primary border border-border rounded-xl text-xs font-medium text-foreground transition-all"
-                >
-                  Laptops & Notebooks
-                </NuxtLink>
-                <NuxtLink 
-                  to="/products/" 
-                  class="px-3 py-1.5 bg-muted/70 hover:bg-primary/10 hover:text-primary border border-border rounded-xl text-xs font-medium text-foreground transition-all"
-                >
-                  All Tech Products
-                </NuxtLink>
-              </div>
-            </div>
-
-            <!-- Storefront Promo Banner -->
-            <div class="bg-gradient-to-br from-primary via-primary to-primary/90 rounded-[2rem] p-6 text-primary-foreground space-y-4 shadow-md relative overflow-hidden">
-              <div class="absolute -top-10 -right-10 w-32 h-32 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
-              <div class="space-y-2">
-                <span class="text-[10px] font-bold uppercase tracking-widest bg-white/20 px-2.5 py-0.5 rounded-full inline-block">
-                  Best Computer Hub
+              <!-- 8. Tags -->
+              <div
+                v-if="post.tags && post.tags.length > 0"
+                class="pt-5 border-t border-border/80 flex flex-wrap gap-2 items-center"
+              >
+                <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground mr-1 flex items-center gap-1.5">
+                  <TagIcon class="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+                  <span>Tags:</span>
                 </span>
-                <h3 class="text-xl font-display font-bold leading-tight">Authentic Hardware & Tech Warranty</h3>
+                <span
+                  v-for="tag in post.tags"
+                  :key="tag.id"
+                  class="px-2.5 py-1 bg-muted/60 border border-border rounded-lg text-xs font-medium text-muted-foreground"
+                >
+                  #{{ decodeHtmlEntities(tag.name) }}
+                </span>
               </div>
-              <p class="text-xs text-primary-foreground/90 leading-relaxed">
-                Explore official PC parts, gaming gear, laptops, and enterprise hardware with official warranty support.
-              </p>
-              <NuxtLink to="/products/" class="block pt-2">
-                <UiButton variant="secondary" class="w-full rounded-xl h-11 font-bold text-xs uppercase tracking-wider shadow-sm gap-2">
-                  <ShoppingBag class="w-4 h-4" /> Browse Catalog
+
+              <!-- 9. Footer Actions -->
+              <div class="pt-5 border-t border-border/80 flex flex-wrap items-center justify-between gap-3">
+                <UiButton
+                  to="/blog/"
+                  variant="outline"
+                  size="sm"
+                  class="gap-2 rounded-xl text-xs font-bold uppercase tracking-wider"
+                >
+                  <ArrowLeft class="w-4 h-4" /> All Articles
                 </UiButton>
-              </NuxtLink>
+
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-primary/20 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  title="Share Article"
+                  aria-label="Share Article"
+                  @click="shareArticle"
+                >
+                  <Share2 class="w-3.5 h-3.5 shrink-0" />
+                  <span>Share Article</span>
+                </button>
+              </div>
             </div>
+          </main>
 
+          <!-- Right Sidebar (Matches Product Details 4/12 -> 3/12) -->
+          <aside
+            aria-label="Blog discovery sidebar"
+            class="lg:col-span-4 xl:col-span-3 space-y-4 sm:space-y-6 lg:self-start"
+          >
+            <!-- A. Recommended Blog Posts -->
+            <section
+              aria-labelledby="sidebar-recommended-posts-heading"
+              class="bg-card border border-border/80 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm"
+            >
+              <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
+                <div class="flex items-center gap-2">
+                  <TrendingUp class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <h2 id="sidebar-recommended-posts-heading" class="text-[18px] font-display font-bold text-foreground leading-tight">
+                    Recommended Posts
+                  </h2>
+                </div>
+              </div>
+
+              <ul v-if="recommendedSidebarPosts.length > 0" class="space-y-2">
+                <li v-for="item in recommendedSidebarPosts" :key="`${item.id}-${item.slug}`">
+                  <NuxtLink
+                    :to="`/blog/${item.slug}/`"
+                    class="min-h-[44px] px-3 py-2 rounded-xl bg-muted/40 border border-border/60 hover:border-primary/50 hover:bg-muted/70 flex items-center justify-between gap-2.5 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span class="text-xs sm:text-sm font-medium text-foreground group-hover:text-primary transition-colors line-clamp-2">
+                      {{ item.title }}
+                    </span>
+                    <span
+                      v-if="item.viewCount !== undefined"
+                      class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground tabular-nums shrink-0"
+                    >
+                      <Eye class="w-3.5 h-3.5 text-muted-foreground/80" aria-hidden="true" />
+                      <span>{{ item.viewCount.toLocaleString() }}</span>
+                    </span>
+                    <ChevronRight
+                      v-else
+                      class="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary shrink-0"
+                      aria-hidden="true"
+                    />
+                  </NuxtLink>
+                </li>
+              </ul>
+
+              <p v-else class="text-xs text-muted-foreground py-2 text-center">
+                No recommended articles available.
+              </p>
+            </section>
+
+            <!-- B. Blog Categories -->
+            <section
+              aria-labelledby="sidebar-blog-categories-heading"
+              class="bg-card border border-border/80 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm"
+            >
+              <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
+                <div class="flex items-center gap-2">
+                  <FolderOpen class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <h2 id="sidebar-blog-categories-heading" class="text-[18px] font-display font-bold text-foreground leading-tight">
+                    Blog Categories
+                  </h2>
+                </div>
+              </div>
+
+              <ul v-if="sidebarCategories.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+                <li v-for="cat in sidebarCategories" :key="cat.id">
+                  <NuxtLink
+                    :to="`/blog/?category_slug=${encodeURIComponent(cat.slug)}`"
+                    class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-border/60 bg-muted/40 hover:border-primary/50 hover:bg-muted/70 flex items-center justify-between gap-2 text-left transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span class="text-xs sm:text-sm font-medium text-foreground group-hover:text-primary truncate">
+                      {{ decodeHtmlEntities(cat.name) }}
+                    </span>
+                    <UiBadge variant="secondary" size="xs" class="tabular-nums shrink-0">
+                      {{ cat.blog_post_count }}
+                    </UiBadge>
+                  </NuxtLink>
+                </li>
+              </ul>
+
+              <p v-else class="text-xs text-muted-foreground py-2 text-center">
+                No blog categories available.
+              </p>
+
+              <div class="pt-1 border-t border-border/70">
+                <NuxtLink
+                  to="/blog/categories/"
+                  class="inline-flex items-center justify-center gap-1.5 w-full min-h-[38px] px-3 py-2 rounded-xl border border-border bg-background hover:bg-primary hover:text-primary-foreground hover:border-primary text-xs font-bold uppercase tracking-wider text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span>All Categories</span>
+                  <ChevronRight class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                </NuxtLink>
+              </div>
+            </section>
+
+            <!-- C. Product Suggestions (2 Popular Products via CommerceRelatedProductCard) -->
+            <section
+              aria-labelledby="sidebar-product-suggestions-heading"
+              class="bg-card border border-border/80 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm"
+            >
+              <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
+                <div class="flex items-center gap-2">
+                  <ShoppingBag class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <h2 id="sidebar-product-suggestions-heading" class="text-[18px] font-display font-bold text-foreground leading-tight">
+                    Product Suggestions
+                  </h2>
+                </div>
+              </div>
+
+              <div
+                v-if="suggestedProducts.length > 0"
+                class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3"
+              >
+                <CommerceRelatedProductCard
+                  v-for="prod in suggestedProducts"
+                  :key="prod.id"
+                  :product="prod"
+                />
+              </div>
+
+              <div v-else class="p-4 bg-muted/20 rounded-xl border border-dashed text-center">
+                <p class="text-xs text-muted-foreground">
+                  Explore genuine PC hardware, laptops, and components in our catalog.
+                </p>
+              </div>
+
+              <UiButton
+                to="/shop-now/"
+                variant="outline"
+                size="sm"
+                class="w-full rounded-xl gap-1.5 text-xs font-bold uppercase tracking-wider"
+              >
+                <span>Browse Catalog</span>
+                <ChevronRight class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </UiButton>
+            </section>
           </aside>
-
         </div>
       </div>
 
-      <!-- Bottom Recommended Articles Grid -->
-      <section v-if="footerGridPosts.length > 0" class="bg-card/60 border-t py-16 mt-20">
-        <div class="container mx-auto px-4 space-y-10">
-          <div class="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 border-b border-border pb-6">
-            <div class="space-y-1">
-              <span class="text-xs font-bold uppercase tracking-widest text-primary">More From The Hub</span>
-              <h2 class="text-2xl sm:text-3xl font-display font-bold text-foreground">Explore Further Tech Journal Articles</h2>
+      <!-- Bottom Related Blog Posts Section (Compact Product-Page Vertical Rhythm) -->
+      <section
+        v-if="relatedBottomPosts.length > 0"
+        aria-labelledby="related-articles-heading"
+        class="container mx-auto px-4 pt-6 sm:pt-8 lg:pt-10 mt-6 sm:mt-8 lg:mt-10 border-t space-y-6"
+      >
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary">
+              <BookOpen class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Keep Reading</span>
             </div>
-            <NuxtLink to="/blog/">
-              <UiButton variant="outline" class="rounded-xl gap-2 text-xs font-bold uppercase tracking-wider">
-                View All Articles <ChevronRight class="w-4 h-4" />
-              </UiButton>
-            </NuxtLink>
+            <h2 id="related-articles-heading" class="text-[24px] font-display font-bold text-foreground">
+              Related Blog Posts
+            </h2>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <article 
-              v-for="item in footerGridPosts" 
-              :key="item.id"
-              class="bg-background border rounded-[2rem] p-5 space-y-4 flex flex-col hover:border-primary/50 transition-all duration-300 hover:shadow-lg group"
+          <UiButton
+            to="/blog/"
+            variant="outline"
+            size="sm"
+            class="rounded-xl gap-1.5 text-xs font-bold uppercase tracking-wider self-start sm:self-auto"
+          >
+            <span>View All Articles</span>
+            <ChevronRight class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          </UiButton>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          <article
+            v-for="item in relatedBottomPosts"
+            :key="item.id"
+            class="bg-card border border-border/80 rounded-2xl p-4 space-y-3 flex flex-col hover:border-primary/50 transition-all duration-300 hover:shadow-md group"
+          >
+            <NuxtLink
+              :to="`/blog/${item.slug}/`"
+              class="block aspect-[16/10] overflow-hidden rounded-xl bg-muted relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <NuxtLink :to="`/blog/${item.slug}/`" class="block aspect-[16/10] overflow-hidden rounded-2xl bg-muted relative">
-                <img 
-                  :src="item.featured_image || '/logo.png'" 
-                  :alt="item.featured_image_alt_text || item.title"
-                  :class="[
-                    'w-full h-full group-hover:scale-105 transition-transform duration-500',
-                    item.featured_image ? 'object-cover' : 'object-contain p-8 opacity-40'
-                  ]" 
-                />
+              <img
+                :src="item.featured_image || '/logo.png'"
+                :alt="decodeHtmlEntities(item.featured_image_alt_text || item.title || 'Article cover image')"
+                :class="[
+                  'w-full h-full group-hover:scale-105 transition-transform duration-500',
+                  item.featured_image ? 'object-cover' : 'object-contain p-6 opacity-40'
+                ]"
+                loading="lazy"
+              />
+            </NuxtLink>
+
+            <div class="space-y-1.5 flex-1">
+              <span class="text-[10px] font-bold uppercase tracking-widest text-primary block truncate">
+                {{ decodeHtmlEntities(item.categories?.[0]?.name || 'Tech Journal') }}
+              </span>
+              <NuxtLink
+                :to="`/blog/${item.slug}/`"
+                class="block rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <h3 class="font-display font-bold text-base leading-snug text-foreground group-hover:text-primary transition-colors line-clamp-2">
+                  {{ decodeHtmlEntities(item.title) }}
+                </h3>
               </NuxtLink>
-              <div class="space-y-2 flex-1">
-                <span class="text-[10px] font-bold uppercase tracking-widest text-primary block">
-                  {{ item.categories?.[0]?.name || 'Insights' }}
-                </span>
-                <NuxtLink :to="`/blog/${item.slug}/`" class="block">
-                  <h3 class="font-display font-bold text-base leading-snug text-foreground group-hover:text-primary transition-colors line-clamp-2">
-                    {{ decodeHtmlEntities(item.title) }}
-                  </h3>
-                </NuxtLink>
-              </div>
-              <div class="pt-3 border-t flex items-center justify-between text-xs text-muted-foreground mt-auto">
-                <span>{{ formatDate(item.published_at) }}</span>
-                <NuxtLink :to="`/blog/${item.slug}/`" class="text-primary font-bold hover:underline flex items-center gap-1">
-                  Read <ChevronRight class="w-3 h-3" />
-                </NuxtLink>
-              </div>
-            </article>
-          </div>
+            </div>
+
+            <div class="pt-3 border-t border-border/70 flex items-center justify-between text-xs text-muted-foreground mt-auto">
+              <span>{{ formatDate(item.published_at || item.created_at) }}</span>
+              <NuxtLink
+                :to="`/blog/${item.slug}/`"
+                class="text-primary font-bold hover:underline inline-flex items-center gap-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span>Read</span>
+                <ChevronRight class="w-3 h-3 shrink-0" aria-hidden="true" />
+              </NuxtLink>
+            </div>
+          </article>
         </div>
       </section>
     </template>
+
     <!-- Save Confirmation Modal -->
     <UiAdminModal
       :is-open="isSaveConfirmOpen"
@@ -1035,17 +1401,17 @@ onUnmounted(() => {
           </div>
         </div>
         <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-border">
-          <button 
-            type="button" 
-            @click="cancelSave" 
-            class="h-9 px-4 bg-muted hover:bg-muted/80 text-foreground rounded-xl text-xs font-bold transition-colors cursor-pointer"
+          <button
+            type="button"
+            class="h-9 px-4 bg-muted hover:bg-muted/80 text-foreground rounded-xl text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            @click="cancelSave"
           >
             Cancel & Continue Editing
           </button>
-          <button 
-            type="button" 
-            @click="confirmSave" 
-            class="h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+          <button
+            type="button"
+            class="h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            @click="confirmSave"
           >
             Confirm & Save
           </button>
