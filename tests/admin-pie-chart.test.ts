@@ -111,6 +111,10 @@ test('AdminPieChart.vue compiles cleanly and enforces Chart.js, theme, and segme
   assert.match(pieSource, /cutout:\s*'45%'/);
   assert.match(pieSource, /external:\s*handleExternalRevenueTooltip/);
   assert.match(pieSource, /role="tooltip"/);
+  assert.match(pieSource, /overflow-y-auto/);
+  assert.match(pieSource, /scrollbar-width:\s*none/);
+  assert.match(pieSource, /::-webkit-scrollbar\s*\{\s*display:\s*none;/);
+  assert.doesNotMatch(pieSource, /custom-submenu-scrollbar/);
   assert.doesNotMatch(pieSource, /:style=/);
 });
 

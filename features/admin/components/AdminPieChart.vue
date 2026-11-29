@@ -401,7 +401,7 @@ const chartOptions = computed<ChartOptions<'doughnut'>>(() => {
 
         <!-- Compact Ranked Legend -->
         <ul
-          :class="cn('flex-1 min-w-0 divide-y divide-border/60 overflow-y-auto pr-1 custom-submenu-scrollbar', legendMaxHeightClass)"
+          :class="cn('flex-1 min-w-0 divide-y divide-border/60 overflow-y-auto pr-1 category-legend-scroll', legendMaxHeightClass)"
           aria-label="Category sales breakdown"
         >
           <li
@@ -449,3 +449,15 @@ const chartOptions = computed<ChartOptions<'doughnut'>>(() => {
     </ClientOnly>
   </div>
 </template>
+
+<style scoped>
+.category-legend-scroll {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.category-legend-scroll::-webkit-scrollbar {
+  display: none;
+}
+</style>
+
