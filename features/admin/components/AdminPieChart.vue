@@ -196,7 +196,7 @@ const chartOptions = computed<ChartOptions<'doughnut'>>(() => {
   return {
     responsive: true,
     maintainAspectRatio: false,
-    cutout: '66%',
+    cutout: '55%',
     plugins: {
       legend: {
         display: false
