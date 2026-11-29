@@ -1,6 +1,7 @@
 <!-- File: /pages/admin/index.vue -->
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
+import { useRuntimeConfig } from '#app';
 import { useNow } from '@vueuse/core';
 import {
   DollarSign,
@@ -14,12 +15,15 @@ import {
   Clock,
   User,
   Mail,
-  RotateCw
+  RotateCw,
+  Package
 } from 'lucide-vue-next';
 import { useSalesService } from '@/composables/useSalesService';
+import { useProductService } from '@/composables/useProductService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { extractErrorMessage } from '@/composables/useToast';
-import { formatCurrency, formatDate, formatRelativeTime } from '@/utils';
+import { formatCurrency, formatDate, formatRelativeTime, decodeHtmlEntities } from '@/utils';
+import { resolveOriginFromUrl } from '@/utils/cms';
 import {
   buildCategorySalesChartData,
   buildSalesTrendSeries,
@@ -35,18 +39,23 @@ import type { ChartOptions } from 'chart.js';
 import type {
   CategorySalesReport,
   SalesPerformanceReport,
-  SalesPerformanceLastOrder
+  SalesPerformanceLastOrder,
+  TopSellingProduct,
+  TopSellingProductsReport
 } from '@/types';
 import DashboardStatCard from '@/features/admin/components/DashboardStatCard.vue';
 import AdminLineChart, { type AdminLineChartDataset } from '@/features/admin/components/AdminLineChart.vue';
 import AdminPieChart from '@/features/admin/components/AdminPieChart.vue';
 import UiCard from '@/components/ui/UiCard.vue';
+import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
 
 definePageMeta({
   layout: false
 });
 
 const salesService = useSalesService();
+const productService = useProductService();
+const runtimeConfig = useRuntimeConfig();
 const { hasPermission } = useAdminPermissions();
 const canViewSalesPerformance = computed(() => hasPermission('sale_api.view_sale'));
 
@@ -58,6 +67,11 @@ const performanceError = ref<string | null>(null);
 const categoryData = ref<CategorySalesReport | null>(null);
 const isCategoryLoading = ref(false);
 const categoryError = ref<string | null>(null);
+
+const topSellingData = ref<TopSellingProductsReport | null>(null);
+const isTopSellingLoading = ref(false);
+const topSellingError = ref<string | null>(null);
+const failedTopSellingImages = ref<Record<string, boolean>>({});
 
 const hasLoadedTodayOrders = ref(false);
 const todayOrdersSnapshot = ref<number>(0);
@@ -77,6 +91,7 @@ const periods = [
 
 let performanceRequestSeq = 0;
 let categoryRequestSeq = 0;
+let topSellingRequestSeq = 0;
 
 const fetchPerformance = async () => {
   if (!canViewSalesPerformance.value) return;
@@ -129,9 +144,36 @@ const fetchCategorySales = async () => {
   }
 };
 
+const fetchTopSellingProducts = async () => {
+  if (!canViewSalesPerformance.value) return;
+  const requestId = ++topSellingRequestSeq;
+  const requestedDays = performanceDays.value;
+  isTopSellingLoading.value = true;
+  topSellingError.value = null;
+  if (topSellingData.value && Number(topSellingData.value.period?.days) !== requestedDays) {
+    topSellingData.value = null;
+  }
+  failedTopSellingImages.value = {};
+  try {
+    const data = await productService.getTopSellingProducts(requestedDays);
+    if (requestId !== topSellingRequestSeq) return;
+    topSellingData.value = data;
+  } catch (err: any) {
+    if (requestId !== topSellingRequestSeq) return;
+    topSellingError.value = extractErrorMessage(err, 'Failed to load top selling products.');
+  } finally {
+    if (requestId === topSellingRequestSeq) {
+      isTopSellingLoading.value = false;
+    }
+  }
+};
+
 const fetchDashboardReports = async () => {
   if (!canViewSalesPerformance.value) return;
-  await Promise.allSettled([fetchPerformance(), fetchCategorySales()]);
+  await Promise.allSettled([
+    Promise.allSettled([fetchPerformance(), fetchCategorySales()]),
+    fetchTopSellingProducts()
+  ]);
 };
 
 watch(performanceDays, () => {
@@ -207,6 +249,94 @@ const categoryPeriodDays = computed(() => {
   const days = Number(categoryData.value?.period?.days);
   return Number.isFinite(days) && days > 0 ? days : performanceDays.value;
 });
+
+const topSellingProducts = computed<TopSellingProduct[]>(() =>
+  Array.isArray(topSellingData.value?.products) ? topSellingData.value.products : []
+);
+const topSellingPeriodDays = computed(() => {
+  const days = Number(topSellingData.value?.period?.days);
+  return Number.isFinite(days) && days > 0 ? days : performanceDays.value;
+});
+const topSellingDateRange = computed(() => {
+  const start = topSellingData.value?.period?.start_date;
+  const end = topSellingData.value?.period?.end_date;
+  if (!start || !end) return '';
+  const startFormatted = formatSaleDate(start);
+  const endFormatted = formatSaleDate(end);
+  if (startFormatted === 'N/A' || endFormatted === 'N/A') return '';
+  return `${startFormatted} – ${endFormatted}`;
+});
+
+const mediaBaseOrigin = computed(() => {
+  const publicCfg = runtimeConfig.public as Record<string, any> | undefined;
+  return resolveOriginFromUrl(publicCfg?.mediaBase || publicCfg?.apiBase);
+});
+
+const resolveTopSellingImageUrl = (rawImage: string | { image?: string } | null | undefined): string => {
+  const candidate = typeof rawImage === 'string'
+    ? rawImage
+    : (rawImage && typeof rawImage === 'object' && typeof rawImage.image === 'string' ? rawImage.image : '');
+  const trimmed = candidate.trim();
+  if (!trimmed) return '';
+  if (/^(https?:|data:|blob:)/i.test(trimmed) || trimmed.startsWith('//')) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('/')) {
+    return mediaBaseOrigin.value ? `${mediaBaseOrigin.value}${trimmed}` : trimmed;
+  }
+  return trimmed;
+};
+
+const getTopSellingImageKey = (index: number, url: string): string => `${index}:${url}`;
+
+const markTopSellingImageFailed = (index: number, url: string) => {
+  if (!url) return;
+  const key = getTopSellingImageKey(index, url);
+  if (!failedTopSellingImages.value[key]) {
+    failedTopSellingImages.value = {
+      ...failedTopSellingImages.value,
+      [key]: true
+    };
+  }
+};
+
+const formatTopSellingCount = (value: number | string | null | undefined): string => {
+  if (value === null || value === undefined || value === '') return '0';
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)).toLocaleString('en-US') : '0';
+};
+
+const topSellingColumns: UiTableColumn<TopSellingProduct>[] = [
+  {
+    key: 'rank',
+    label: '#',
+    align: 'center',
+    width: '52px',
+    headerClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap',
+    cellClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap'
+  },
+  {
+    key: 'product_name',
+    label: 'Product',
+    wrap: true,
+    headerClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3',
+    cellClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 min-w-[165px]'
+  },
+  {
+    key: 'sold_units',
+    label: 'Sold Units',
+    align: 'right',
+    headerClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap',
+    cellClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 text-right whitespace-nowrap'
+  },
+  {
+    key: 'order_count',
+    label: 'Orders',
+    align: 'right',
+    headerClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap',
+    cellClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 text-right whitespace-nowrap'
+  }
+];
 
 const currentNow = useNow({ interval: 60_000 });
 
@@ -684,6 +814,127 @@ const kpiCardLayoutClasses = {
             </template>
           </UiCard>
         </div>
+
+        <!-- Full-Width Top Selling Products Report -->
+        <UiCard class="min-w-0 p-4 sm:p-5 rounded-xl flex flex-col gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3.5">
+            <div>
+              <h3 class="text-base font-display font-bold">Top Selling Products</h3>
+              <p class="text-xs text-muted-foreground mt-0.5">
+                <template v-if="isTopSellingLoading">
+                  Loading top products for the last {{ performanceDays }} days...
+                </template>
+                <template v-else>
+                  Top products by units sold for the last {{ topSellingPeriodDays }} days
+                </template>
+              </p>
+            </div>
+            <span
+              v-if="!isTopSellingLoading && !topSellingError && topSellingDateRange"
+              class="text-xs text-muted-foreground tabular-nums"
+            >
+              {{ topSellingDateRange }}
+            </span>
+          </div>
+
+          <!-- Independent Top Selling Products Error State with Retry -->
+          <div
+            v-if="topSellingError"
+            class="min-h-[180px] flex flex-col items-center justify-center gap-3 rounded-xl bg-destructive/10 border border-destructive/20 p-5 text-center text-destructive text-xs font-bold"
+          >
+            <div class="flex items-center gap-2">
+              <AlertCircle class="w-4 h-4 shrink-0" />
+              <span>{{ topSellingError }}</span>
+            </div>
+            <button
+              type="button"
+              @click="fetchTopSellingProducts"
+              :disabled="isTopSellingLoading"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background/80 hover:bg-background border border-destructive/30 text-destructive text-xs font-bold transition-colors cursor-pointer"
+            >
+              <RotateCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isTopSellingLoading }" />
+              <span>Retry</span>
+            </button>
+          </div>
+
+          <!-- Top Selling Products Table (Loading Skeleton, Empty State, and Ranked Rows) -->
+          <template v-else>
+            <UiTable
+              :columns="topSellingColumns"
+              :data="topSellingProducts"
+              :loading="isTopSellingLoading"
+              :loading-rows="5"
+              :hoverable="true"
+              wrapper-class="bg-transparent dark:bg-transparent border-0 shadow-none rounded-none"
+            >
+              <template #cell-rank="{ index }">
+                <span
+                  :class="[
+                    'w-6 h-6 rounded-md text-xs font-bold inline-flex items-center justify-center tabular-nums',
+                    index === 0
+                      ? 'bg-primary/10 text-primary'
+                      : 'bg-muted text-muted-foreground'
+                  ]"
+                >
+                  {{ index + 1 }}
+                </span>
+              </template>
+
+              <template #cell-product_name="{ item, index }">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                  <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-muted/60 border border-border/70 overflow-hidden shrink-0 flex items-center justify-center">
+                    <img
+                      v-if="resolveTopSellingImageUrl(item.default_image) && !failedTopSellingImages[getTopSellingImageKey(index, resolveTopSellingImageUrl(item.default_image))]"
+                      :src="resolveTopSellingImageUrl(item.default_image)"
+                      :alt="decodeHtmlEntities(item.product_name) || 'Product image'"
+                      class="w-full h-full object-cover"
+                      loading="lazy"
+                      @error="markTopSellingImageFailed(index, resolveTopSellingImageUrl(item.default_image))"
+                    />
+                    <Package v-else class="w-4 h-4 text-muted-foreground/70" aria-hidden="true" />
+                  </div>
+                  <span class="text-xs sm:text-sm font-semibold text-foreground leading-snug line-clamp-2 break-words">
+                    {{ decodeHtmlEntities(item.product_name) || 'Unnamed Product' }}
+                  </span>
+                </div>
+              </template>
+
+              <template #cell-sold_units="{ item }">
+                <span class="text-sm sm:text-base font-display font-extrabold text-foreground tabular-nums">
+                  {{ formatTopSellingCount(item.sold_units) }}
+                </span>
+              </template>
+
+              <template #cell-order_count="{ item }">
+                <span class="text-xs sm:text-sm font-medium text-muted-foreground tabular-nums">
+                  {{ formatTopSellingCount(item.order_count) }}
+                </span>
+              </template>
+
+              <template #empty>
+                <div class="flex flex-col items-center justify-center text-center py-2">
+                  <Package class="w-8 h-8 text-muted-foreground/50 mb-2 stroke-[1.5]" aria-hidden="true" />
+                  <p class="text-xs font-bold text-foreground">No top selling products for this period.</p>
+                  <p class="text-xs text-muted-foreground mt-1">
+                    No product unit sales were recorded in the selected date range.
+                  </p>
+                </div>
+              </template>
+            </UiTable>
+
+            <div
+              v-if="!isTopSellingLoading && topSellingProducts.length > 0"
+              class="flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground pt-2.5 border-t border-border"
+            >
+              <span>
+                Showing top {{ topSellingProducts.length }} {{ topSellingProducts.length === 1 ? 'product' : 'products' }}
+              </span>
+              <span v-if="topSellingDateRange" class="tabular-nums">
+                Period: {{ topSellingDateRange }}
+              </span>
+            </div>
+          </template>
+        </UiCard>
       </div>
 
       <!-- Permission Fallback -->

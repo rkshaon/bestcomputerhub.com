@@ -5,8 +5,8 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 165 |
-| GET | 76 |
+| Total Unique Operations | 166 |
+| GET | 77 |
 | POST | 68 |
 | PATCH | 16 |
 | DELETE | 5 |
@@ -33,6 +33,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sales/reports/performance/` | GET | Sales | `useSalesService` |
 | `/api/v1/sales/reports/by-category/` | GET | Sales | `useSalesService` |
 | `/api/v1/products/` | GET | Products | `useProductService` |
+| `/api/v1/products/top-selling/` | GET | Products | `useProductService` |
 | `/api/v1/products/{id}/` | GET | Products | `useProductService` |
 | `/api/v1/product-images/` | GET | Products | `useProductService` |
 | `/api/v1/product-images/summary/` | GET | Products | `useProductService` |
@@ -226,6 +227,14 @@ This document serves as the authoritative inventory of all API operations for th
 - **Method**: `GET`
 - **Query Parameters**: `days` (number, default `90`)
 - **Response Structure**: `CategorySalesReport` (`period: { days, start_date, end_date }`, `total_sales`, `categories: Array<{ id, name, slug, sales_amount, units_sold }>`)
+
+### Domain: Products (`useProductService`)
+
+#### Get Top Selling Products Report
+- **Endpoint**: `/api/v1/products/top-selling/`
+- **Method**: `GET`
+- **Query Parameters**: `days` (number, default `90`)
+- **Response Structure**: `TopSellingProductsReport` (`period: { days, start_date, end_date }`, `products: Array<{ product_name, default_image, sold_units, order_count }>`)
 
 ### Domain: Cart (`useCartService`)
 
