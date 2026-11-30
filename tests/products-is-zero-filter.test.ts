@@ -126,12 +126,19 @@ test('/admin/products page implements three-state Is Zero filter, URL sync, pagi
   });
   assert.equal(compiled.errors.length, 0);
 
-  // Filter UI: label "Is Zero" and three options All / Yes / No
-  assert.match(pageSource, /<label[^>]*for="products-is-zero-filter"[^>]*>\s*Is Zero:\s*<\/label>/);
-  assert.match(pageSource, /<select[^>]*id="products-is-zero-filter"[^>]*v-model="isZeroFilter"/);
-  assert.match(pageSource, /<option value="all">All<\/option>/);
-  assert.match(pageSource, /<option value="true">Yes<\/option>/);
-  assert.match(pageSource, /<option value="false">No<\/option>/);
+  // Standardized boolean toggle group UI matching /admin/product-images (no native <select>)
+  assert.doesNotMatch(pageSource, /<select[^>]*id="products-is-zero-filter"/);
+  assert.match(pageSource, /<div[^>]*id="products-is-zero-filter"[^>]*role="group"[^>]*aria-label="Is Zero"/);
+  assert.match(pageSource, /Is Zero:/);
+  assert.match(pageSource, /\{ value: 'all', label: 'All'/);
+  assert.match(pageSource, /\{ value: 'true', label: 'Yes'/);
+  assert.match(pageSource, /\{ value: 'false', label: 'No'/);
+  assert.match(pageSource, /v-for="option in isZeroOptions"/);
+  assert.match(pageSource, /@click="isZeroFilter = option\.value"/);
+  assert.match(pageSource, /:aria-pressed="isZeroFilter === option\.value"/);
+  assert.match(pageSource, /bg-primary\/10 border-primary text-primary font-extrabold shadow-2xs/);
+  assert.match(pageSource, /bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted\/50/);
+  assert.match(pageSource, /w-1\.5 h-1\.5 rounded-full transition-colors/);
 
   // Default & URL query parsing/sync
   assert.match(pageSource, /const parseIsZeroFromQuery = \(queryVal: unknown\): IsZeroFilter =>/);
@@ -154,4 +161,17 @@ test('/admin/products page implements three-state Is Zero filter, URL sync, pagi
 
   // RBAC permissions preserved
   assert.match(pageSource, /useAdminPermissions\(\)/);
+
+  // Reference route /admin/product-images compiles cleanly and preserves its canonical boolean toggle filters
+  const productImagesSource = readFileSync(resolve('pages/admin/product-images/index.vue'), 'utf8');
+  const parsedImages = parse(productImagesSource);
+  assert.ok(parsedImages.descriptor.template);
+  const compiledImages = compileTemplate({
+    source: parsedImages.descriptor.template.content,
+    filename: 'pages/admin/product-images/index.vue',
+    id: 'pages/admin/product-images/index.vue'
+  });
+  assert.equal(compiledImages.errors.length, 0);
+  assert.match(productImagesSource, /:aria-pressed="isHighResolutionFilter"/);
+  assert.match(productImagesSource, /:aria-pressed="isRatioMismatchFilter"/);
 });

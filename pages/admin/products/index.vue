@@ -96,6 +96,12 @@ const parseCategoryIdsFromQuery = (queryVal: any): string[] => {
 
 type IsZeroFilter = 'all' | 'true' | 'false';
 
+const isZeroOptions: ReadonlyArray<{ value: IsZeroFilter; label: string; title: string }> = [
+  { value: 'all', label: 'All', title: 'Show all products regardless of zero price' },
+  { value: 'true', label: 'Yes', title: 'Filter to zero-price products only (is_zero=true)' },
+  { value: 'false', label: 'No', title: 'Filter to non-zero-price products only (is_zero=false)' }
+];
+
 const parseIsZeroFromQuery = (queryVal: unknown): IsZeroFilter => {
   const raw = Array.isArray(queryVal) ? queryVal[0] : queryVal;
   if (raw === 'true' || raw === 'false') return raw;
@@ -818,21 +824,32 @@ onUnmounted(() => {
           </div>
 
           <!-- Is Zero Boolean Filter -->
-          <div class="flex items-center gap-1.5">
-            <label for="products-is-zero-filter" class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground whitespace-nowrap">
+          <div id="products-is-zero-filter" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Is Zero">
+            <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground whitespace-nowrap">
               Is Zero:
-            </label>
-            <select
-              id="products-is-zero-filter"
-              v-model="isZeroFilter"
-              aria-label="Is Zero"
-              class="h-9 px-3 bg-background border border-input rounded-lg outline-none text-xs font-medium cursor-pointer text-foreground focus:ring-2 focus:ring-ring/20 transition-all"
-              :class="isZeroFilter !== 'all' ? 'border-primary/50 font-semibold' : ''"
-            >
-              <option value="all">All</option>
-              <option value="true">Yes</option>
-              <option value="false">No</option>
-            </select>
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button
+                v-for="option in isZeroOptions"
+                :key="option.value"
+                type="button"
+                @click="isZeroFilter = option.value"
+                :class="[
+                  'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
+                  isZeroFilter === option.value
+                    ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
+                    : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                ]"
+                :aria-pressed="isZeroFilter === option.value"
+                :title="option.title"
+              >
+                <span
+                  class="w-1.5 h-1.5 rounded-full transition-colors"
+                  :class="isZeroFilter === option.value ? 'bg-primary' : 'bg-muted-foreground/40'"
+                ></span>
+                <span>{{ option.label }}</span>
+              </button>
+            </div>
           </div>
         </div>
 

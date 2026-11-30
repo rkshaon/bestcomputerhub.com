@@ -1155,6 +1155,21 @@ Individual filter controls & search field
   → comfortable & readable (e.g. h-9 height, full input padding)
 ```
 
+#### Admin Boolean Filter Controls
+
+Boolean filters inside Admin list/grid filter bars use interactive `<button type="button">` toggle pills rather than native `<select>` dropdowns or bare checkboxes (canonical reference: `/pages/admin/product-images/index.vue`):
+
+- **Toggle Button Styling**:
+  - Base classes: `h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none`
+  - Selected / Active state: `bg-primary/10 border-primary text-primary font-extrabold shadow-2xs`
+  - Unselected / Inactive state: `bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50`
+  - Leading status dot: `<span class="w-1.5 h-1.5 rounded-full transition-colors" :class="isActive ? 'bg-primary' : 'bg-muted-foreground/40'"></span>`
+- **Accessibility**: Always provide `type="button"`, `:aria-pressed="isActive"`, and a descriptive `title`. Wrap multi-option boolean groups in `role="group"` with an `aria-label`.
+- **Two-State vs. Three-State Boolean Filters**:
+  - **Two-State Filters** (e.g., `High Resolution`, `Non-Square Ratio` on `/admin/product-images`): Default unselected (`false`, parameter omitted from URL and API query); clicking toggles `true` (`?param=true`) vs. omitted.
+  - **Three-State Filters** (e.g., `Is Zero` with `All` / `Yes` / `No` on `/admin/products` when the backend supports both `true` and `false` filtering): Render the three options (`All`, `Yes`, `No`) as a compact `gap-1.5` group of matching toggle buttons with an uppercase label (`text-[10px] uppercase font-bold tracking-wider text-muted-foreground`). Default to `All` (parameter omitted); serialize `Yes` as `'true'` and `No` as `'false'` explicitly.
+- **Reset & Pagination**: Changing any boolean filter resets `currentPage` to `1` in list mode (or refreshes infinite pagination in grid mode), preserves active filters across page navigation, and resets to the default unselected / `All` state in `clearAllFilters`.
+
 ---
 
 ## 42. Admin Categories Tree Sibling-Level Accordion Expansion Standard
