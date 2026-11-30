@@ -94,9 +94,24 @@ const parseCategoryIdsFromQuery = (queryVal: any): string[] => {
     .filter(s => s && /^\d+$/.test(s));
 };
 
+type IsZeroFilter = 'all' | 'true' | 'false';
+
+const parseIsZeroFromQuery = (queryVal: unknown): IsZeroFilter => {
+  const raw = Array.isArray(queryVal) ? queryVal[0] : queryVal;
+  if (raw === 'true' || raw === 'false') return raw;
+  return 'all';
+};
+
 const searchQuery = ref(route.query.search ? String(route.query.search) : '');
 const debouncedSearchQuery = refDebounced(searchQuery, 300);
 const selectedCategoryIds = ref<string[]>(parseCategoryIdsFromQuery(route.query.categories || route.query.category));
+const isZeroFilter = ref<IsZeroFilter>(parseIsZeroFromQuery(route.query.is_zero));
+
+const isZeroParam = computed<boolean | undefined>(() => {
+  if (isZeroFilter.value === 'true') return true;
+  if (isZeroFilter.value === 'false') return false;
+  return undefined;
+});
 
 const currentPage = ref(route.query.page ? parseInt(String(route.query.page)) || 1 : 1);
 const itemsPerPage = ref(route.query.pageSize ? parseInt(String(route.query.pageSize)) || 10 : 10);
@@ -128,12 +143,14 @@ const {
       page: params.page,
       page_size: 12,
       search: (params.search !== undefined ? params.search : debouncedSearchQuery.value).trim() || undefined,
-      categories: categoriesParam
+      categories: categoriesParam,
+      is_zero: isZeroParam.value
     });
   },
   search: searchQuery,
   extraParams: computed(() => ({
-    categories: selectedCategoryIds.value.join(',')
+    categories: selectedCategoryIds.value.join(','),
+    is_zero: isZeroParam.value
   })),
   pageSize: 12,
   dedupeKey: (p) => String(p.id),
@@ -303,6 +320,7 @@ const clearCategorySelection = () => {
 const clearAllFilters = () => {
   searchQuery.value = '';
   selectedCategoryIds.value = [];
+  isZeroFilter.value = 'all';
 };
 
 const activeCategoriesButtonLabel = computed(() => {
@@ -342,7 +360,8 @@ const fetchProductsPage = async () => {
       page: currentPage.value,
       page_size: itemsPerPage.value,
       search: debouncedSearchQuery.value.trim() || undefined,
-      categories: categoriesParam
+      categories: categoriesParam,
+      is_zero: isZeroParam.value
     });
 
     productsList.value = response.results || [];
@@ -367,7 +386,8 @@ const updateRouteAndFetch = () => {
       pageSize: (viewMode.value === 'list' && itemsPerPage.value !== 10) ? itemsPerPage.value : undefined,
       search: debouncedSearchQuery.value.trim() || undefined,
       categories: categoriesParam,
-      category: undefined
+      category: undefined,
+      is_zero: isZeroFilter.value !== 'all' ? isZeroFilter.value : undefined
     }
   });
   if (viewMode.value === 'list') {
@@ -398,14 +418,16 @@ watch(viewMode, async (newMode) => {
   }
 });
 
-// Reset pagination to page 1 whenever filters change in list mode
-watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), itemsPerPage], () => {
+// Reset pagination to page 1 whenever filters change in list mode and keep URL query synced
+watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), isZeroFilter, itemsPerPage], () => {
   if (viewMode.value === 'list') {
     if (currentPage.value !== 1) {
       currentPage.value = 1;
     } else {
       updateRouteAndFetch();
     }
+  } else {
+    updateRouteAndFetch();
   }
 });
 
@@ -635,8 +657,8 @@ onUnmounted(() => {
 
     <div class="space-y-4 animate-in fade-in duration-500">
       <!-- Filter Row -->
-      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card border border-border px-3.5 py-2.5 rounded-xl shadow-xs">
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-card border border-border px-3.5 py-2.5 rounded-xl shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
           <UiSearchInput
             v-model="searchQuery"
             placeholder="Search products by name, SKU..."
@@ -794,12 +816,30 @@ onUnmounted(() => {
               </div>
             </div>
           </div>
+
+          <!-- Is Zero Boolean Filter -->
+          <div class="flex items-center gap-1.5">
+            <label for="products-is-zero-filter" class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground whitespace-nowrap">
+              Is Zero:
+            </label>
+            <select
+              id="products-is-zero-filter"
+              v-model="isZeroFilter"
+              aria-label="Is Zero"
+              class="h-9 px-3 bg-background border border-input rounded-lg outline-none text-xs font-medium cursor-pointer text-foreground focus:ring-2 focus:ring-ring/20 transition-all"
+              :class="isZeroFilter !== 'all' ? 'border-primary/50 font-semibold' : ''"
+            >
+              <option value="all">All</option>
+              <option value="true">Yes</option>
+              <option value="false">No</option>
+            </select>
+          </div>
         </div>
 
-        <div class="flex items-center gap-2 self-end sm:self-center">
+        <div class="flex items-center gap-2 self-end lg:self-center shrink-0">
           <!-- Clear Filters button when any filter active -->
           <button
-            v-if="searchQuery || selectedCategoryIds.length > 0"
+            v-if="searchQuery || selectedCategoryIds.length > 0 || isZeroFilter !== 'all'"
             type="button"
             @click="clearAllFilters"
             class="h-9 px-2.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
@@ -1000,7 +1040,7 @@ onUnmounted(() => {
                 <p class="text-xs max-w-sm mx-auto mt-1">No items match your query or filter criteria. Try clearing search filters.</p>
               </div>
               <button
-                v-if="searchQuery || selectedCategoryIds.length > 0"
+                v-if="searchQuery || selectedCategoryIds.length > 0 || isZeroFilter !== 'all'"
                 type="button"
                 @click="clearAllFilters"
                 class="px-3.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:opacity-90 transition-opacity cursor-pointer"

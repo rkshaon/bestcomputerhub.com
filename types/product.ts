@@ -123,6 +123,7 @@ export interface ProductFilters {
   isFeatured?: boolean;
   isNew?: boolean;
   onSale?: boolean;
+  is_zero?: boolean;
 }
 
 export interface BulkUploadProductImageItem {

@@ -238,6 +238,12 @@ This document serves as the authoritative inventory of all API operations for th
 
 ### Domain: Products (`useProductService`)
 
+#### List Products
+- **Endpoint**: `/api/v1/products/`
+- **Method**: `GET`
+- **Query Parameters**: `page` (integer), `page_size` (integer), `search` (string), `categories` (comma-separated integer IDs), `brands` (comma-separated integer IDs), `is_zero` (boolean; omitted when unfiltered, `true` or `false` when filtered)
+- **Response Structure**: `PaginatedResponse<Product>`
+
 #### Get Top Selling Products Report
 - **Endpoint**: `/api/v1/products/top-selling/`
 - **Method**: `GET`

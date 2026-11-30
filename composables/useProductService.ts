@@ -276,6 +276,10 @@ export const useProductService = () => {
         filtered = filtered.filter(p => p.onSale === params.onSale);
       }
 
+      if (typeof params.is_zero === 'boolean') {
+        filtered = filtered.filter(p => (Number(p.current_selling_price ?? p.price ?? 0) === 0) === params.is_zero);
+      }
+
       // Ordering Sort logic
       const sortKey = ordering || sort;
       if (sortKey === 'price_low' || sortKey === 'price-low-high' || sortKey === 'price') {
@@ -358,6 +362,11 @@ export const useProductService = () => {
         else if (targetOrdering === 'newest') publicOrdering = 'latest';
 
         qParams.append('ordering', publicOrdering);
+      }
+
+      // Forward boolean is_zero filter strictly (preserve false; omit when undefined)
+      if (typeof params.is_zero === 'boolean') {
+        qParams.append('is_zero', String(params.is_zero));
       }
 
       const urlSuffix = qParams.toString() ? `?${qParams.toString()}` : '';
