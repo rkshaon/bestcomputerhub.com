@@ -315,3 +315,179 @@ export function sanitizeCmsHtml(
     activeCmsMediaOrigin = '';
   }
 }
+
+const CMS_MEANINGFUL_LEAF_TAGS = new Set([
+  'IMG',
+  'TABLE',
+  'HR',
+  'FIGURE',
+  'PRE',
+  'IFRAME',
+  'VIDEO',
+  'AUDIO',
+  'PICTURE',
+  'SVG',
+  'CANVAS'
+]);
+
+const CMS_PROTECTED_SUBTREE_TAGS = new Set([
+  'PRE',
+  'CODE',
+  'TABLE',
+  'THEAD',
+  'TBODY',
+  'TFOOT',
+  'TR',
+  'TH',
+  'TD',
+  'COLGROUP',
+  'FIGURE'
+]);
+
+const CMS_PRUNABLE_EMPTY_BLOCKS = new Set([
+  'P',
+  'DIV',
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'H5',
+  'H6',
+  'BLOCKQUOTE',
+  'UL',
+  'OL',
+  'LI'
+]);
+
+const EMPTY_TEXT_CHARS_RE = /[\s\u00A0\u200B\uFEFF]+/g;
+
+function hasMeaningfulText(text: string | null | undefined): boolean {
+  if (!text) return false;
+  return text.replace(EMPTY_TEXT_CHARS_RE, '').length > 0;
+}
+
+function isMeaningfulDomNode(node: Node): boolean {
+  if (node.nodeType === 3) {
+    return hasMeaningfulText(node.nodeValue);
+  }
+  if (node.nodeType !== 1) {
+    return false;
+  }
+  const el = node as Element;
+  const tag = el.tagName.toUpperCase();
+  if (CMS_MEANINGFUL_LEAF_TAGS.has(tag)) {
+    return true;
+  }
+  if (tag === 'BR') {
+    return false;
+  }
+  for (let i = 0; i < el.childNodes.length; i++) {
+    const child = el.childNodes[i];
+    if (child && isMeaningfulDomNode(child)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function pruneEmptyRichTextNodes(container: Element): void {
+  const children = Array.from(container.childNodes);
+
+  for (const child of children) {
+    if (child.nodeType === 1) {
+      const childEl = child as Element;
+      const tag = childEl.tagName.toUpperCase();
+
+      if (!CMS_PROTECTED_SUBTREE_TAGS.has(tag)) {
+        pruneEmptyRichTextNodes(childEl);
+      }
+
+      if (CMS_PRUNABLE_EMPTY_BLOCKS.has(tag) && !isMeaningfulDomNode(childEl)) {
+        childEl.parentNode?.removeChild(childEl);
+      }
+    } else if (child.nodeType === 3) {
+      const text = child.nodeValue || '';
+      if (!hasMeaningfulText(text) && text.includes('\u00A0') && container.tagName.toUpperCase() === 'BODY') {
+        child.parentNode?.removeChild(child);
+      }
+    }
+  }
+
+  if (container.tagName.toUpperCase() === 'BODY') {
+    while (
+      container.firstChild &&
+      container.firstChild.nodeType === 3 &&
+      !hasMeaningfulText(container.firstChild.nodeValue)
+    ) {
+      container.removeChild(container.firstChild);
+    }
+    while (
+      container.lastChild &&
+      container.lastChild.nodeType === 3 &&
+      !hasMeaningfulText(container.lastChild.nodeValue)
+    ) {
+      container.removeChild(container.lastChild);
+    }
+  }
+}
+
+function wrapResponsiveCmsTables(root: Element): void {
+  const doc = root.ownerDocument;
+  if (!doc) return;
+
+  const tables = Array.from(root.querySelectorAll('table'));
+  for (const table of tables) {
+    const parent = table.parentElement;
+    if (
+      parent &&
+      (parent.classList.contains('cms-table-wrap') || parent.classList.contains('overflow-x-auto'))
+    ) {
+      parent.classList.add('cms-table-wrap', 'w-full', 'overflow-x-auto');
+      continue;
+    }
+
+    if (table.closest('.cms-table-wrap, .overflow-x-auto')) {
+      continue;
+    }
+
+    const wrapper = doc.createElement('div');
+    wrapper.className = 'cms-table-wrap w-full overflow-x-auto';
+    table.parentNode?.insertBefore(wrapper, table);
+    wrapper.appendChild(table);
+  }
+}
+
+/**
+ * Normalizes sanitized CMS rich-text HTML for safe, clean editorial rendering:
+ * - Removes genuinely empty leading, trailing, and spacer blocks (`<p><br></p>`, `<p>&nbsp;</p>`,
+ *   whitespace-only paragraphs, empty `<div><br></div>`, empty headings/lists) without altering
+ *   legitimate line breaks, non-breaking spaces, images, media, or tables inside meaningful content.
+ * - Wraps `<table>` elements in a single `<div class="cms-table-wrap w-full overflow-x-auto">`
+ *   container so wide tables scroll horizontally on narrow viewports without double-wrapping.
+ */
+export function normalizeCmsRichTextHtml(rawHtml: string | null | undefined): string {
+  if (!rawHtml || typeof rawHtml !== 'string') {
+    return '';
+  }
+  const trimmed = rawHtml.trim();
+  if (!trimmed) {
+    return '';
+  }
+
+  ensureCmsSanitizerHooks();
+  const body = DOMPurify.sanitize(trimmed, {
+    ALLOWED_TAGS: CMS_ALLOWED_TAGS,
+    ALLOWED_ATTR: CMS_ALLOWED_ATTR,
+    ALLOW_DATA_ATTR: false,
+    RETURN_DOM: true
+  }) as unknown as Element | null;
+
+  if (!body) {
+    return '';
+  }
+
+  pruneEmptyRichTextNodes(body);
+  wrapResponsiveCmsTables(body);
+
+  return body.innerHTML.trim();
+}

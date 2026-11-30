@@ -35,7 +35,7 @@ import {
   Loader2
 } from 'lucide-vue-next';
 import { decodeHtmlEntities } from '@/utils';
-import { resolveOriginFromUrl, sanitizeCmsHtml } from '@/utils/cms';
+import { resolveOriginFromUrl, sanitizeCmsHtml, normalizeCmsRichTextHtml } from '@/utils/cms';
 import { useBlogService } from '@/composables/useBlogService';
 import { useProductService } from '@/composables/useProductService';
 import { useToast } from '@/composables/useToast';
@@ -453,10 +453,13 @@ const tocAndProcessedContent = computed<{ toc: TocItem[]; html: string }>(() => 
   const baseHtml = sanitizedBaseHtml.value;
   if (!baseHtml) return { toc: [], html: '' };
 
+  const normalizedHtml = normalizeCmsRichTextHtml(baseHtml);
+  if (!normalizedHtml) return { toc: [], html: '' };
+
   const toc: TocItem[] = [];
   let index = 0;
 
-  const html = baseHtml.replace(/<h([23])([^>]*)>([\s\S]*?)<\/h\1>/gi, (fullMatch, levelStr, attrs, innerHtml) => {
+  const html = normalizedHtml.replace(/<h([23])([^>]*)>([\s\S]*?)<\/h\1>/gi, (fullMatch, levelStr, attrs, innerHtml) => {
     const rawText = String(innerHtml).replace(/<[^>]*>?/gm, '').replace(/\s+/g, ' ').trim();
     if (!rawText) return fullMatch;
 
@@ -465,11 +468,15 @@ const tocAndProcessedContent = computed<{ toc: TocItem[]; html: string }>(() => 
     const id = `heading-${index++}-${slugPart}`;
     toc.push({ id, text: decodeHtmlEntities(rawText), level });
 
-    const cleanedAttrs = String(attrs || '')
-      .replace(/\s+id\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    const rawAttrs = String(attrs || '').replace(/\s+id\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    const classMatch = rawAttrs.match(/\sclass\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    const existingClass = (classMatch?.[1] ?? classMatch?.[2] ?? '').trim();
+    const mergedClass = existingClass ? `${existingClass} scroll-mt-28 md:scroll-mt-32` : 'scroll-mt-28 md:scroll-mt-32';
+    const cleanedAttrs = rawAttrs
+      .replace(/\s+class\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
       .trim();
     const attrPrefix = cleanedAttrs ? ` ${cleanedAttrs}` : '';
-    return `<h${levelStr}${attrPrefix} id="${id}" class="scroll-mt-28 md:scroll-mt-32">${innerHtml}</h${levelStr}>`;
+    return `<h${levelStr}${attrPrefix} id="${id}" class="${mergedClass}">${innerHtml}</h${levelStr}>`;
   });
 
   return { toc, html };
@@ -738,7 +745,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="bg-background text-foreground pb-16 sm:pb-20">
+  <div class="bg-background text-foreground pt-5 sm:pt-8 md:pt-0 pb-16 sm:pb-20">
     <!-- Reading Progress Indicator (bottom-docked above mobile BottomNav to never conflict with Header) -->
     <div
       v-if="!isLoading && post"
@@ -855,7 +862,7 @@ onUnmounted(() => {
       <div class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-16 items-start">
           <!-- Main Article Column (Matches Product Details 8/12 -> 9/12) -->
-          <main class="lg:col-span-8 xl:col-span-9 min-w-0">
+          <div class="lg:col-span-8 xl:col-span-9 min-w-0">
             <div class="bg-card text-card-foreground border border-border/80 rounded-2xl p-4 sm:p-6 lg:p-8 shadow-sm space-y-6">
               <!-- 1–4. Compact Article Header -->
               <header class="border-b border-border pb-5 space-y-4 text-left">
@@ -1116,7 +1123,7 @@ onUnmounted(() => {
                   v-else
                   class="cms-prose max-w-none [&_p]:max-w-3xl [&_ul]:max-w-3xl [&_ol]:max-w-3xl [&_blockquote]:max-w-3xl [&_h1]:max-w-3xl [&_h2]:max-w-3xl [&_h3]:max-w-3xl [&_h4]:max-w-3xl [&_h5]:max-w-3xl [&_h6]:max-w-3xl"
                 >
-                  <div v-if="processedContent" :class="fontSizeClass" v-html="processedContent"></div>
+                  <div v-if="processedContent" :class="['cms-prose-content', fontSizeClass]" v-html="processedContent"></div>
                   <p v-else class="text-muted-foreground italic py-6 text-center">
                     No article content available.
                   </p>
@@ -1164,7 +1171,7 @@ onUnmounted(() => {
                 </button>
               </div>
             </div>
-          </main>
+          </div>
 
           <!-- Right Sidebar (Matches Product Details 4/12 -> 3/12) -->
           <aside

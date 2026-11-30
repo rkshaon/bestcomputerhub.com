@@ -331,11 +331,11 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
-### `buildSectionContentBlock`, `getRichTextBlockValue`, `normalizeCmsPath`, `resolveOriginFromUrl`, `isValidNavigationTargetUrl`, `normalizeInternalNavigationPath`, `resolveNavigationLink` & `sanitizeCmsHtml`
+### `buildSectionContentBlock`, `getRichTextBlockValue`, `normalizeCmsPath`, `resolveOriginFromUrl`, `isValidNavigationTargetUrl`, `normalizeInternalNavigationPath`, `resolveNavigationLink`, `sanitizeCmsHtml` & `normalizeCmsRichTextHtml`
 - **File Location**: `/utils/cms.ts`
 - **Category**: Mapper / Security & Pure utility
-- **Scope**: Admin CMS pages, sections, navigation URL validation/resolution & storefront rich text sanitization
-- **Purpose**: `buildSectionContentBlock(type, value)` wraps a section's field values into the backend's required `CmsPageSection.content` shape — a one-item array of `{ type, value }` (DRF/Wagtail `StreamField`, validated by `SectionContentField` and rejecting anything that isn't a list). `getRichTextBlockValue(value)` normalizes a `rich_text` block's stored value (`{ body, alignment }`, tolerating the legacy `content` key) to a consistent shape for both reading and writing. `normalizeCmsPath(path)` ensures a storefront/CMS path has both leading and trailing slashes (per AGENTS.md §9). `resolveOriginFromUrl(urlStr)` safely extracts the `http:`/`https:` origin from a URL string. `isValidNavigationTargetUrl(value)` validates Admin CMS Navigation targets (root-relative internal paths `/` and `http:`/`https:` URLs while blocking `//`, `\`, control characters, and unsafe schemes). `normalizeInternalNavigationPath(rawPath)` enforces trailing slashes while preserving `?query` and `#hash` fragments. `resolveNavigationLink(item, { currentOrigin })` resolves CMS slugs, internal paths, same-origin HTTP/HTTPS URLs (converted to internal `<NuxtLink>` routes), external HTTP/HTTPS URLs, and `mailto:`/`tel:` links. `sanitizeCmsHtml(rawHtml, options)` purifies backend-expanded Wagtail HTML using isomorphic DOMPurify with strict tag/attribute allowlists (`ALLOW_DATA_ATTR: false`), rejects scriptable SVG/MathML, forms, `data:` URLs, protocol-relative `//` URLs, and unsafe URI schemes (`javascript:`, `vbscript:`), hardens external `target="_blank"` links (`rel="noopener noreferrer"`), and resolves relative `/media/` image `src` attributes against `options.mediaOrigin` when provided.
+- **Scope**: Admin CMS pages, sections, navigation URL validation/resolution & storefront rich text sanitization/normalization
+- **Purpose**: `buildSectionContentBlock(type, value)` wraps a section's field values into the backend's required `CmsPageSection.content` shape — a one-item array of `{ type, value }` (DRF/Wagtail `StreamField`, validated by `SectionContentField` and rejecting anything that isn't a list). `getRichTextBlockValue(value)` normalizes a `rich_text` block's stored value (`{ body, alignment }`, tolerating the legacy `content` key) to a consistent shape for both reading and writing. `normalizeCmsPath(path)` ensures a storefront/CMS path has both leading and trailing slashes (per AGENTS.md §9). `resolveOriginFromUrl(urlStr)` safely extracts the `http:`/`https:` origin from a URL string. `isValidNavigationTargetUrl(value)` validates Admin CMS Navigation targets (root-relative internal paths `/` and `http:`/`https:` URLs while blocking `//`, `\`, control characters, and unsafe schemes). `normalizeInternalNavigationPath(rawPath)` enforces trailing slashes while preserving `?query` and `#hash` fragments. `resolveNavigationLink(item, { currentOrigin })` resolves CMS slugs, internal paths, same-origin HTTP/HTTPS URLs (converted to internal `<NuxtLink>` routes), external HTTP/HTTPS URLs, and `mailto:`/`tel:` links. `sanitizeCmsHtml(rawHtml, options)` purifies backend-expanded Wagtail HTML using isomorphic DOMPurify with strict tag/attribute allowlists (`ALLOW_DATA_ATTR: false`), rejects scriptable SVG/MathML, forms, `data:` URLs, protocol-relative `//` URLs, and unsafe URI schemes (`javascript:`, `vbscript:`), hardens external `target="_blank"` links (`rel="noopener noreferrer"`), and resolves relative `/media/` image `src` attributes against `options.mediaOrigin` when provided. `normalizeCmsRichTextHtml(rawHtml)` strips genuinely empty leading, trailing, and spacer blocks (`<p><br></p>`, `<p>&nbsp;</p>`, whitespace-only paragraphs, empty `<div><br></div>`, empty headings/lists) while preserving meaningful paragraph separation, images, media, tables, and legitimate `<br>`/`&nbsp;` inside meaningful blocks, and wraps `<table>` elements in a non-double-wrapping `<div class="cms-table-wrap w-full overflow-x-auto">` scroll container.
 - **Parameters & Return Value**:
   - `buildSectionContentBlock(type: SectionTypeKey, value: Record<string, any>): CmsContentBlock[]`
   - `getRichTextBlockValue(value?: RichTextBlockValue | Record<string, any> | null): { body: string; alignment: string }`
@@ -345,17 +345,18 @@ When selecting or implementing helper functions, agents must respect these struc
   - `normalizeInternalNavigationPath(rawPath: string): string`
   - `resolveNavigationLink(item: NavigationLinkInput, options?: ResolveNavigationLinkOptions): ResolvedNavigationLink | null`
   - `sanitizeCmsHtml(rawHtml?: string | null, options?: SanitizeCmsHtmlOptions): string`
+  - `normalizeCmsRichTextHtml(rawHtml?: string | null): string`
 - **Example Usage**:
   ```ts
-  import { buildSectionContentBlock, getRichTextBlockValue, isValidNavigationTargetUrl, normalizeCmsPath, resolveNavigationLink, resolveOriginFromUrl, sanitizeCmsHtml } from '@/utils/cms';
+  import { buildSectionContentBlock, getRichTextBlockValue, isValidNavigationTargetUrl, normalizeCmsPath, normalizeCmsRichTextHtml, resolveNavigationLink, resolveOriginFromUrl, sanitizeCmsHtml } from '@/utils/cms';
 
   const mediaOrigin = resolveOriginFromUrl(config.public.apiBase);
-  const cleanHtml = sanitizeCmsHtml(section.value.body, { mediaOrigin });
+  const cleanHtml = normalizeCmsRichTextHtml(sanitizeCmsHtml(section.value.body, { mediaOrigin }));
   const normalized = normalizeCmsPath('about-us'); // '/about-us/'
   const isAllowed = isValidNavigationTargetUrl('/blog/'); // true
   const resolved = resolveNavigationLink({ url: 'https://bestcomputerhub.com/blog?category=news#latest' }, { currentOrigin: 'https://bestcomputerhub.com' }); // { href: '/blog/?category=news#latest', external: false }
   ```
-- **Files or Features Currently Using It**: `/pages/admin/cms/pages/index.vue`, `/pages/admin/cms/navigation/index.vue`, `/components/layout/Footer.vue`, `/components/layout/FooterNavList.vue`, `/composables/useCmsService.ts` (`getPublicPageByPath`, `getPublicPageBySlug`), `/components/cms/CmsRichTextSection.vue`, `/pages/[slug].vue`.
+- **Files or Features Currently Using It**: `/pages/admin/cms/pages/index.vue`, `/pages/admin/cms/navigation/index.vue`, `/components/layout/Footer.vue`, `/components/layout/FooterNavList.vue`, `/composables/useCmsService.ts` (`getPublicPageByPath`, `getPublicPageBySlug`), `/components/cms/CmsRichTextSection.vue`, `/pages/[slug].vue`, `/pages/blog/[slug].vue`.
 - **Side Effects**: None (Pure functions).
 - **Accesses Browser State**: No.
 - **Performs Network Work**: No.
