@@ -94,30 +94,12 @@ const parseCategoryIdsFromQuery = (queryVal: any): string[] => {
     .filter(s => s && /^\d+$/.test(s));
 };
 
-type IsZeroFilter = 'all' | 'true' | 'false';
-
-const isZeroOptions: ReadonlyArray<{ value: IsZeroFilter; label: string; title: string }> = [
-  { value: 'all', label: 'All', title: 'Show all products regardless of zero price' },
-  { value: 'true', label: 'Yes', title: 'Filter to zero-price products only (is_zero=true)' },
-  { value: 'false', label: 'No', title: 'Filter to non-zero-price products only (is_zero=false)' }
-];
-
-const parseIsZeroFromQuery = (queryVal: unknown): IsZeroFilter => {
-  const raw = Array.isArray(queryVal) ? queryVal[0] : queryVal;
-  if (raw === 'true' || raw === 'false') return raw;
-  return 'all';
-};
-
 const searchQuery = ref(route.query.search ? String(route.query.search) : '');
 const debouncedSearchQuery = refDebounced(searchQuery, 300);
 const selectedCategoryIds = ref<string[]>(parseCategoryIdsFromQuery(route.query.categories || route.query.category));
-const isZeroFilter = ref<IsZeroFilter>(parseIsZeroFromQuery(route.query.is_zero));
+const isZeroFilter = ref<boolean>(route.query.is_zero === 'true');
 
-const isZeroParam = computed<boolean | undefined>(() => {
-  if (isZeroFilter.value === 'true') return true;
-  if (isZeroFilter.value === 'false') return false;
-  return undefined;
-});
+const isZeroParam = computed<boolean | undefined>(() => (isZeroFilter.value ? true : undefined));
 
 const currentPage = ref(route.query.page ? parseInt(String(route.query.page)) || 1 : 1);
 const itemsPerPage = ref(route.query.pageSize ? parseInt(String(route.query.pageSize)) || 10 : 10);
@@ -326,7 +308,7 @@ const clearCategorySelection = () => {
 const clearAllFilters = () => {
   searchQuery.value = '';
   selectedCategoryIds.value = [];
-  isZeroFilter.value = 'all';
+  isZeroFilter.value = false;
 };
 
 const activeCategoriesButtonLabel = computed(() => {
@@ -393,7 +375,7 @@ const updateRouteAndFetch = () => {
       search: debouncedSearchQuery.value.trim() || undefined,
       categories: categoriesParam,
       category: undefined,
-      is_zero: isZeroFilter.value !== 'all' ? isZeroFilter.value : undefined
+      is_zero: isZeroFilter.value ? 'true' : undefined
     }
   });
   if (viewMode.value === 'list') {
@@ -823,40 +805,31 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <!-- Is Zero Boolean Filter -->
-          <div id="products-is-zero-filter" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Is Zero">
-            <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground whitespace-nowrap">
-              Is Zero:
-            </span>
-            <div class="flex items-center gap-1.5">
-              <button
-                v-for="option in isZeroOptions"
-                :key="option.value"
-                type="button"
-                @click="isZeroFilter = option.value"
-                :class="[
-                  'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-                  isZeroFilter === option.value
-                    ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                    : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
-                ]"
-                :aria-pressed="isZeroFilter === option.value"
-                :title="option.title"
-              >
-                <span
-                  class="w-1.5 h-1.5 rounded-full transition-colors"
-                  :class="isZeroFilter === option.value ? 'bg-primary' : 'bg-muted-foreground/40'"
-                ></span>
-                <span>{{ option.label }}</span>
-              </button>
-            </div>
+          <!-- Boolean Status Toggle Filter: ZERO price -->
+          <div class="flex items-center gap-1.5">
+            <button
+              id="products-is-zero-filter"
+              type="button"
+              @click="isZeroFilter = !isZeroFilter"
+              :class="[
+                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
+                isZeroFilter
+                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
+                  : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              ]"
+              :aria-pressed="isZeroFilter"
+              title="Filter to zero-price products only"
+            >
+              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="isZeroFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
+              <span>ZERO price</span>
+            </button>
           </div>
         </div>
 
         <div class="flex items-center gap-2 self-end lg:self-center shrink-0">
           <!-- Clear Filters button when any filter active -->
           <button
-            v-if="searchQuery || selectedCategoryIds.length > 0 || isZeroFilter !== 'all'"
+            v-if="searchQuery || selectedCategoryIds.length > 0 || isZeroFilter"
             type="button"
             @click="clearAllFilters"
             class="h-9 px-2.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
@@ -1057,7 +1030,7 @@ onUnmounted(() => {
                 <p class="text-xs max-w-sm mx-auto mt-1">No items match your query or filter criteria. Try clearing search filters.</p>
               </div>
               <button
-                v-if="searchQuery || selectedCategoryIds.length > 0 || isZeroFilter !== 'all'"
+                v-if="searchQuery || selectedCategoryIds.length > 0 || isZeroFilter"
                 type="button"
                 @click="clearAllFilters"
                 class="px-3.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:opacity-90 transition-opacity cursor-pointer"
