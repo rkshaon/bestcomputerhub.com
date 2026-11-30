@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import { extractErrorMessage } from './useToast';
-import type { CustomerQueryParams, PaginatedCustomers } from '@/types';
+import type { CustomerQueryParams, NewCustomersReport, PaginatedCustomers } from '@/types';
 
 export const useCustomerService = () => {
   const apiClient = useApiClient();
@@ -77,8 +77,31 @@ export const useCustomerService = () => {
     }
   };
 
+  /**
+   * Fetches daily new customer registrations report from GET /api/v1/customers/reports/new-customers/
+   */
+  const getNewCustomersReport = async (days: number = 90): Promise<NewCustomersReport> => {
+    if (!Number.isInteger(days) || days < 1 || days > 365) {
+      throw new Error('Reporting period must be an integer between 1 and 365 days.');
+    }
+
+    const response = await apiClient.request<
+      { success?: boolean; data?: NewCustomersReport } & NewCustomersReport
+    >('/api/v1/customers/reports/new-customers/', {
+      method: 'GET',
+      query: { days }
+    });
+
+    const payload = response?.data ?? response;
+    return {
+      period: payload?.period,
+      daily_trend: Array.isArray(payload?.daily_trend) ? payload.daily_trend : []
+    };
+  };
+
   return {
     getCustomers,
+    getNewCustomersReport,
     isLoading,
     errorMsg
   };

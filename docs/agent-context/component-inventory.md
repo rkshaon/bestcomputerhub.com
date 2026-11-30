@@ -1230,6 +1230,29 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<AdminBarChart>`
+- **Exact File Location**: `/features/admin/components/AdminBarChart.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Reusable, theme-aware Chart.js vertical bar chart wrapper powered by `vue-chartjs` with selective Chart.js registration, SSR-safe `<ClientOnly>` rendering, auto-skipped date axis ticks, zero-based integer Y-axis scaling, and bounded responsive sizing.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**:
+  - Selectively register only required Chart.js modules (`CategoryScale`, `LinearScale`, `BarElement`, `BarController`, `Tooltip`, `Legend`) without importing `chart.js/auto`.
+  - Render single or multi-series vertical bar charts with configurable axis/tooltip formatters, bounded bar thickness (`maxBarThickness`), and `ChartOptions<'bar'>` overrides.
+  - Wrap `<Bar>` in `<ClientOnly>` with a fixed-height `#fallback` container to prevent SSR canvas errors, hydration mismatches, and layout shifts.
+  - Resolve semantic CSS HSL theme tokens (`--primary`, `--border`, `--muted-foreground`, `--popover`, `--foreground`) dynamically and reactively update on `useUIStore().themeMode` (`light` / `dark` / `system`) and `.dark` class mutations without page reload.
+  - Safely handle empty datasets (clean empty state) and all-zero datasets (zero-based integer Y-axis ticks).
+- **What It Explicitly Does Not Own**: API fetching, permission checks, mock data generation, or metric calculations.
+- **State Owned**: `themeRevision` ref, `MutationObserver` on `<html>` class attribute, `prefers-color-scheme` media listener.
+- **Calls API**: No.
+- **Related Composables/Services**: `useUIStore` (`/stores/ui.ts`), `cn` (`/utils/index.ts`), `parseHslChannelsToCss` (`/utils/chart.ts`).
+- **Responsive Responsibility**: Explicit height container via `heightClass` (`relative w-full min-w-0`), `responsive: true`, `maintainAspectRatio: false`, and `autoSkip` + `autoSkipPadding` on the X-axis to keep long-period date ticks readable across mobile, tablet, and desktop.
+- **Reusability Level**: High
+- **Important Behavior to Preserve**: `<ClientOnly>` SSR boundary with height-matched fallback, selective Chart.js registration, live theme reactivity, zero-based integer Y-axis, and safe empty/zero rendering.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<AdminPieChart>`
 - **Exact File Location**: `/features/admin/components/AdminPieChart.vue`
 - **Component Type**: Data-display / Feature component

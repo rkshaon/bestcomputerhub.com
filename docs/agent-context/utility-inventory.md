@@ -177,18 +177,19 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
-### `formatChartDateLabel`, `buildSalesTrendSeries`, `buildCategorySalesChartData`, `CATEGORY_CHART_PALETTE`, `generateMockRevenueSeries` & `parseHslChannelsToCss`
+### `formatChartDateLabel`, `buildSalesTrendSeries`, `buildNewCustomersSeries`, `buildCategorySalesChartData`, `CATEGORY_CHART_PALETTE`, `generateMockRevenueSeries` & `parseHslChannelsToCss`
 - **File Location**: `/utils/chart.ts`
 - **Category**: Formatter / Data Transformer
 - **Scope**: Admin Charts
-- **Purpose**: Pure helpers for formatting chart axis date labels via native `Intl.DateTimeFormat`, mapping backend `SalesPerformanceDailyPoint[]` into Chart.js series (`buildSalesTrendSeries`), normalizing `CategorySalesItem[]` into sorted doughnut chart series with safe percentage shares and decoded names for `revenue` or `units` (`buildCategorySalesChartData`), generating Analytics mock revenue data without D3 (`generateMockRevenueSeries`), and converting space-separated Tailwind CSS HSL channels into Canvas-compatible `hsl(...)` strings (`parseHslChannelsToCss`).
+- **Purpose**: Pure helpers for formatting chart axis date labels via native `Intl.DateTimeFormat`, mapping backend `SalesPerformanceDailyPoint[]` into Chart.js series (`buildSalesTrendSeries`), mapping backend `NewCustomersDailyPoint[]` into Chart.js bar chart series (`buildNewCustomersSeries`), normalizing `CategorySalesItem[]` into sorted doughnut chart series with safe percentage shares and decoded names for `revenue` or `units` (`buildCategorySalesChartData`), generating Analytics mock revenue data without D3 (`generateMockRevenueSeries`), and converting space-separated Tailwind CSS HSL channels into Canvas-compatible `hsl(...)` strings (`parseHslChannelsToCss`).
 - **Parameters & Return Values**:
   - `formatChartDateLabel(value: string | Date | null | undefined, options?: Intl.DateTimeFormatOptions): string`
   - `buildSalesTrendSeries(dailyTrend: SalesPerformanceDailyPoint[] | null | undefined, metric: 'revenue' | 'orders'): SalesTrendSeries`
+  - `buildNewCustomersSeries(dailyTrend: NewCustomersDailyPoint[] | null | undefined): NewCustomersSeries`
   - `buildCategorySalesChartData(categories: CategorySalesItem[] | null | undefined, metric: 'revenue' | 'units'): CategorySalesChartData`
   - `generateMockRevenueSeries(days: number, referenceDate?: Date): AnalyticsRevenuePoint[]`
   - `parseHslChannelsToCss(channels: string | null | undefined, alpha?: number): string | null`
-- **Files or Features Currently Using It**: `<AdminLineChart>` (`/features/admin/components/AdminLineChart.vue`), `<AdminPieChart>` (`/features/admin/components/AdminPieChart.vue`), `/pages/admin/index.vue`, `/pages/admin/analytics/index.vue`.
+- **Files or Features Currently Using It**: `<AdminLineChart>` (`/features/admin/components/AdminLineChart.vue`), `<AdminBarChart>` (`/features/admin/components/AdminBarChart.vue`), `<AdminPieChart>` (`/features/admin/components/AdminPieChart.vue`), `/pages/admin/index.vue`, `/pages/admin/analytics/index.vue`.
 - **Side Effects**: None (Pure functions).
 - **Accesses Browser State**: No.
 - **Performs Network Work**: No.

@@ -1,9 +1,17 @@
 // File: /utils/chart.ts
 import type { CategorySalesItem, SalesPerformanceDailyPoint } from '@/types/admin';
+import type { NewCustomersDailyPoint } from '@/types/customer';
 import { decodeHtmlEntities, formatCalendarDate } from '@/utils/index';
 import { toMoney } from '@/utils/order';
 
 export interface SalesTrendSeries {
+  labels: string[];
+  fullDates: string[];
+  values: number[];
+  peak: number;
+}
+
+export interface NewCustomersSeries {
   labels: string[];
   fullDates: string[];
   values: number[];
@@ -131,6 +139,46 @@ export function buildSalesTrendSeries(
       const rawOrders = Number(point?.order_count ?? 0);
       values.push(Number.isFinite(rawOrders) ? Math.round(rawOrders) : 0);
     }
+  }
+
+  return {
+    labels,
+    fullDates,
+    values,
+    peak: values.length > 0 ? Math.max(...values) : 0
+  };
+}
+
+/**
+ * Maps backend `NewCustomersDailyPoint[]` into Chart.js-ready labels,
+ * tooltip full dates, non-negative integer customer counts, and peak daily value.
+ */
+export function buildNewCustomersSeries(
+  dailyTrend: NewCustomersDailyPoint[] | null | undefined
+): NewCustomersSeries {
+  if (!Array.isArray(dailyTrend) || dailyTrend.length === 0) {
+    return {
+      labels: [],
+      fullDates: [],
+      values: [],
+      peak: 0
+    };
+  }
+
+  const labels: string[] = [];
+  const fullDates: string[] = [];
+  const values: number[] = [];
+
+  for (const point of dailyTrend) {
+    const axisLabel = formatChartDateLabel(point?.date) || 'N/A';
+    const fullDate = formatCalendarDate(point?.date);
+    labels.push(axisLabel);
+    fullDates.push(fullDate !== 'N/A' ? fullDate : axisLabel);
+
+    const rawCount = point?.count === null || point?.count === undefined || typeof point?.count === 'boolean'
+      ? 0
+      : Number(point.count);
+    values.push(Number.isFinite(rawCount) && rawCount > 0 ? Math.round(rawCount) : 0);
   }
 
   return {

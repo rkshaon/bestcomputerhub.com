@@ -126,6 +126,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/customer-addresses/` | POST | Customers | `useCustomerAddressService` |
 | `/api/v1/customer-addresses/{id}/` | PATCH | Customers | `useCustomerAddressService` |
 | `/api/v1/customers/` | GET | Customers | `useCustomerService` |
+| `/api/v1/customers/reports/new-customers/` | GET | Customers | `useCustomerService` |
 | `/api/v1/orders/` | GET | Orders | `useOrderService` |
 | `/api/v1/orders/{id}/` | GET | Orders | `useOrderService` |
 | `/api/v1/orders/{id}/cancel/` | POST | Orders | `useOrderService` |
@@ -336,6 +337,12 @@ This document serves as the authoritative inventory of all API operations for th
 - **Method**: `GET`
 - **Request Parameters**: `page`, `page_size`, `customer_type`, `is_active`, `search`
 - **Response Structure**: `PaginatedCustomers`
+
+#### Get New Customers Daily Report
+- **Endpoint**: `/api/v1/customers/reports/new-customers/`
+- **Method**: `GET`
+- **Query Parameters**: `days` (integer between `1` and `365`, default `90`)
+- **Response Structure**: `{ success: boolean, data: NewCustomersReport }` (`period: { days, start_date, end_date }`, `daily_trend: Array<{ date: string, count: number }>`)
 
 ### Domain: Orders (`useOrderService`)
 

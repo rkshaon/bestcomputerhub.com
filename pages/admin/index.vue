@@ -21,12 +21,14 @@ import {
 } from 'lucide-vue-next';
 import { useSalesService } from '@/composables/useSalesService';
 import { useProductService } from '@/composables/useProductService';
+import { useCustomerService } from '@/composables/useCustomerService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { extractErrorMessage } from '@/composables/useToast';
 import { formatCurrency, formatDate, formatRelativeTime, decodeHtmlEntities } from '@/utils';
 import { resolveOriginFromUrl } from '@/utils/cms';
 import {
   buildCategorySalesChartData,
+  buildNewCustomersSeries,
   buildSalesTrendSeries,
   type CategorySalesMetric
 } from '@/utils/chart';
@@ -40,6 +42,7 @@ import {
 import type { ChartOptions } from 'chart.js';
 import type {
   CategorySalesReport,
+  NewCustomersReport,
   SalesPerformanceReport,
   SalesPerformanceLastOrder,
   RecentOrder,
@@ -49,6 +52,7 @@ import type {
 } from '@/types';
 import DashboardStatCard from '@/features/admin/components/DashboardStatCard.vue';
 import AdminLineChart, { type AdminLineChartDataset } from '@/features/admin/components/AdminLineChart.vue';
+import AdminBarChart, { type AdminBarChartDataset } from '@/features/admin/components/AdminBarChart.vue';
 import AdminPieChart from '@/features/admin/components/AdminPieChart.vue';
 import UiCard from '@/components/ui/UiCard.vue';
 import UiBadge from '@/components/ui/UiBadge.vue';
@@ -60,6 +64,7 @@ definePageMeta({
 
 const salesService = useSalesService();
 const productService = useProductService();
+const customerService = useCustomerService();
 const runtimeConfig = useRuntimeConfig();
 const { hasPermission } = useAdminPermissions();
 const canViewSalesPerformance = computed(() => hasPermission('sale_api.view_sale'));
@@ -77,6 +82,11 @@ const topSellingData = ref<TopSellingProductsReport | null>(null);
 const isTopSellingLoading = ref(false);
 const topSellingError = ref<string | null>(null);
 const failedTopSellingImages = ref<Record<string, boolean>>({});
+
+const newCustomersData = ref<NewCustomersReport | null>(null);
+const isNewCustomersLoading = ref(false);
+const newCustomersError = ref<string | null>(null);
+const lastLoadedNewCustomersDays = ref<number | null>(null);
 
 const recentOrders = ref<RecentOrder[]>([]);
 const isRecentOrdersLoading = ref(false);
@@ -101,6 +111,7 @@ const periods = [
 let performanceRequestSeq = 0;
 let categoryRequestSeq = 0;
 let topSellingRequestSeq = 0;
+let newCustomersRequestSeq = 0;
 let recentOrdersRequestSeq = 0;
 
 const fetchPerformance = async () => {
@@ -178,6 +189,47 @@ const fetchTopSellingProducts = async () => {
   }
 };
 
+const isValidNewCustomersPeriod = (days: number): boolean =>
+  Number.isInteger(days) && days >= 1 && days <= 365;
+
+const fetchNewCustomersReport = async () => {
+  if (!canViewSalesPerformance.value) return;
+  const requestId = ++newCustomersRequestSeq;
+  const requestedDays = performanceDays.value;
+
+  if (!isValidNewCustomersPeriod(requestedDays)) {
+    newCustomersData.value = null;
+    lastLoadedNewCustomersDays.value = null;
+    newCustomersError.value = 'Reporting period must be an integer between 1 and 365 days.';
+    isNewCustomersLoading.value = false;
+    return;
+  }
+
+  isNewCustomersLoading.value = true;
+  newCustomersError.value = null;
+  if (
+    newCustomersData.value &&
+    (lastLoadedNewCustomersDays.value !== requestedDays ||
+      (newCustomersData.value.period?.days !== undefined && Number(newCustomersData.value.period.days) !== requestedDays))
+  ) {
+    newCustomersData.value = null;
+  }
+
+  try {
+    const data = await customerService.getNewCustomersReport(requestedDays);
+    if (requestId !== newCustomersRequestSeq) return;
+    newCustomersData.value = data;
+    lastLoadedNewCustomersDays.value = requestedDays;
+  } catch (err: any) {
+    if (requestId !== newCustomersRequestSeq) return;
+    newCustomersError.value = extractErrorMessage(err, 'Failed to load new customers report.');
+  } finally {
+    if (requestId === newCustomersRequestSeq) {
+      isNewCustomersLoading.value = false;
+    }
+  }
+};
+
 const fetchRecentOrders = async () => {
   if (!canViewSalesPerformance.value) return;
   const requestId = ++recentOrdersRequestSeq;
@@ -201,7 +253,8 @@ const fetchDashboardReports = async () => {
   if (!canViewSalesPerformance.value) return;
   await Promise.allSettled([
     Promise.allSettled([fetchPerformance(), fetchCategorySales()]),
-    fetchTopSellingProducts()
+    fetchTopSellingProducts(),
+    fetchNewCustomersReport()
   ]);
 };
 
@@ -524,6 +577,62 @@ const formatTrendTooltipValue = (value: number): string => {
 
 const formatTrendTooltipTitle = (label: string, index: number): string => {
   return salesTrendSeries.value.fullDates[index] || label;
+};
+
+const newCustomersDailyTrend = computed(() =>
+  Array.isArray(newCustomersData.value?.daily_trend) ? newCustomersData.value.daily_trend : []
+);
+
+const newCustomersPeriodDays = computed(() => {
+  const days = Number(newCustomersData.value?.period?.days);
+  return Number.isFinite(days) && days > 0 ? days : performanceDays.value;
+});
+
+const newCustomersDateRange = computed(() => {
+  const start = newCustomersData.value?.period?.start_date;
+  const end = newCustomersData.value?.period?.end_date;
+  if (!start || !end) return '';
+  const startFormatted = formatSaleDate(start);
+  const endFormatted = formatSaleDate(end);
+  if (startFormatted === 'N/A' || endFormatted === 'N/A') return '';
+  return `${startFormatted} – ${endFormatted}`;
+});
+
+const newCustomersSeries = computed(() => buildNewCustomersSeries(newCustomersDailyTrend.value));
+
+const newCustomersDatasets = computed<AdminBarChartDataset[]>(() => [
+  {
+    label: 'New Customers',
+    data: newCustomersSeries.value.values,
+    themeRole: 'primary',
+    borderRadius: 6,
+    maxBarThickness: 36
+  }
+]);
+
+const newCustomersChartOptions = computed<ChartOptions<'bar'>>(() => ({
+  scales: {
+    y: {
+      beginAtZero: true,
+      suggestedMax: 1,
+      ticks: {
+        precision: 0
+      }
+    }
+  }
+}));
+
+const formatNewCustomersYAxis = (value: number): string => {
+  return Math.round(value).toLocaleString('en-US');
+};
+
+const formatNewCustomersTooltipValue = (value: number): string => {
+  const count = Math.round(value);
+  return count.toLocaleString('en-US');
+};
+
+const formatNewCustomersTooltipTitle = (label: string, index: number): string => {
+  return newCustomersSeries.value.fullDates[index] || label;
 };
 
 const kpiCardLayoutClasses = {
@@ -908,6 +1017,89 @@ const kpiCardLayoutClasses = {
             </template>
           </UiCard>
         </div>
+
+        <!-- Full-Width New Customers Daily Report -->
+        <UiCard class="min-w-0 p-4 sm:p-5 rounded-xl flex flex-col justify-between gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3.5">
+            <div>
+              <h3 class="text-base font-display font-bold">New Customers</h3>
+              <p class="text-xs text-muted-foreground mt-0.5">
+                <template v-if="isNewCustomersLoading">
+                  Loading new customer registrations for the last {{ performanceDays }} days...
+                </template>
+                <template v-else>
+                  Daily new customer registrations for the last {{ newCustomersPeriodDays }} days
+                </template>
+              </p>
+            </div>
+            <span
+              v-if="!isNewCustomersLoading && !newCustomersError && newCustomersDateRange"
+              class="text-[11px] text-muted-foreground tabular-nums shrink-0"
+            >
+              {{ newCustomersDateRange }}
+            </span>
+          </div>
+
+          <!-- Independent New Customers Loading State -->
+          <div v-if="isNewCustomersLoading" class="flex-1 min-h-[240px] flex items-center justify-center gap-3">
+            <Loader2 class="w-5 h-5 text-primary animate-spin" />
+            <span class="text-xs font-bold text-muted-foreground">Loading new customers report...</span>
+          </div>
+
+          <!-- Independent New Customers Error State with Retry -->
+          <div
+            v-else-if="newCustomersError"
+            class="flex-1 min-h-[240px] flex flex-col items-center justify-center gap-3 rounded-xl bg-destructive/10 border border-destructive/20 p-5 text-center text-destructive text-xs font-bold"
+          >
+            <div class="flex items-center gap-2">
+              <AlertCircle class="w-4 h-4 shrink-0" />
+              <span>{{ newCustomersError }}</span>
+            </div>
+            <button
+              type="button"
+              @click="fetchNewCustomersReport"
+              :disabled="isNewCustomersLoading"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background/80 hover:bg-background border border-destructive/30 text-destructive text-xs font-bold transition-colors cursor-pointer"
+            >
+              <RotateCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isNewCustomersLoading }" />
+              <span>Retry</span>
+            </button>
+          </div>
+
+          <!-- Empty State -->
+          <div
+            v-else-if="newCustomersDailyTrend.length === 0"
+            class="flex-1 min-h-[240px] flex items-center justify-center rounded-xl border border-dashed border-border/70 px-4 text-center text-xs text-muted-foreground"
+          >
+            No new customer data available for this period.
+          </div>
+
+          <!-- Bar Chart Area -->
+          <template v-else>
+            <div class="flex-1 flex flex-col justify-center min-w-0">
+              <AdminBarChart
+                :labels="newCustomersSeries.labels"
+                :datasets="newCustomersDatasets"
+                :options="newCustomersChartOptions"
+                height-class="h-56 sm:h-64 pt-1"
+                empty-message="No new customer data available for this period."
+                :y-axis-formatter="formatNewCustomersYAxis"
+                :tooltip-value-formatter="formatNewCustomersTooltipValue"
+                :tooltip-title-formatter="formatNewCustomersTooltipTitle"
+                aria-label="New customers daily bar chart"
+              />
+            </div>
+
+            <div class="flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground pt-2.5 border-t border-border">
+              <span>
+                Showing {{ newCustomersDailyTrend.length }} {{ newCustomersDailyTrend.length === 1 ? 'day' : 'days' }}
+              </span>
+              <span class="font-bold text-foreground tabular-nums">
+                Peak: {{ newCustomersSeries.peak.toLocaleString('en-US') }} {{ newCustomersSeries.peak === 1 ? 'customer' : 'customers' }} / day
+              </span>
+            </div>
+          </template>
+        </UiCard>
 
         <!-- Asymmetric 12-Column Reports Row: Recent Orders (8) + Top Selling Products (4) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
