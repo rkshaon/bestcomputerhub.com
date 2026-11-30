@@ -347,30 +347,30 @@ const topSellingColumns: UiTableColumn<TopSellingProduct>[] = [
     key: 'rank',
     label: '#',
     align: 'center',
-    width: '52px',
-    headerClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap',
-    cellClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap'
+    width: '40px',
+    headerClass: '!px-2 !py-2.5 whitespace-nowrap',
+    cellClass: '!px-2 !py-2.5 whitespace-nowrap'
   },
   {
     key: 'product_name',
     label: 'Product',
     wrap: true,
-    headerClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3',
-    cellClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 min-w-[165px]'
+    headerClass: '!px-2 !py-2.5',
+    cellClass: '!px-2 !py-2.5 min-w-[130px]'
   },
   {
     key: 'sold_units',
     label: 'Sold Units',
     align: 'right',
-    headerClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap',
-    cellClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 text-right whitespace-nowrap'
+    headerClass: '!px-2 !py-2.5 whitespace-nowrap',
+    cellClass: '!px-2 !py-2.5 text-right whitespace-nowrap'
   },
   {
     key: 'order_count',
     label: 'Orders',
     align: 'right',
-    headerClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap',
-    cellClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 text-right whitespace-nowrap'
+    headerClass: '!px-2 !py-2.5 whitespace-nowrap',
+    cellClass: '!px-2 !py-2.5 text-right whitespace-nowrap'
   }
 ];
 
@@ -401,34 +401,34 @@ const recentOrdersColumns: UiTableColumn<RecentOrder>[] = [
   {
     key: 'invoice_number',
     label: 'Invoice',
-    headerClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap',
-    cellClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap'
+    headerClass: '!px-2.5 !py-2.5 xl:!px-3 whitespace-nowrap',
+    cellClass: '!px-2.5 !py-2.5 xl:!px-3 whitespace-nowrap'
   },
   {
     key: 'customer_name',
     label: 'Customer',
-    headerClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap',
-    cellClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap'
+    headerClass: '!px-2.5 !py-2.5 xl:!px-3 whitespace-nowrap',
+    cellClass: '!px-2.5 !py-2.5 xl:!px-3 whitespace-nowrap'
   },
   {
     key: 'items',
     label: 'Items',
     wrap: true,
-    headerClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3',
-    cellClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 min-w-[200px] max-w-[360px]'
+    headerClass: '!px-2.5 !py-2.5 xl:!px-3',
+    cellClass: '!px-2.5 !py-2.5 xl:!px-3 min-w-[160px] max-w-[260px]'
   },
   {
     key: 'status',
     label: 'Status',
-    headerClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap',
-    cellClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap'
+    headerClass: '!px-2.5 !py-2.5 xl:!px-3 whitespace-nowrap',
+    cellClass: '!px-2.5 !py-2.5 xl:!px-3 whitespace-nowrap'
   },
   {
     key: 'total',
     label: 'Total',
     align: 'right',
-    headerClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap',
-    cellClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 text-right whitespace-nowrap'
+    headerClass: '!px-2.5 !py-2.5 xl:!px-3 whitespace-nowrap',
+    cellClass: '!px-2.5 !py-2.5 xl:!px-3 text-right whitespace-nowrap'
   }
 ];
 
@@ -753,220 +753,6 @@ const kpiCardLayoutClasses = {
           </UiCard>
         </div>
 
-        <!-- Full-Width Recent Orders Card -->
-        <UiCard class="min-w-0 p-4 sm:p-5 rounded-xl flex flex-col gap-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3.5">
-            <div>
-              <h3 class="text-base font-display font-bold">Recent Orders</h3>
-              <p class="text-xs text-muted-foreground mt-0.5">
-                <template v-if="isRecentOrdersLoading">
-                  Loading latest customer orders...
-                </template>
-                <template v-else>
-                  Latest orders across the store
-                </template>
-              </p>
-            </div>
-            <NuxtLink
-              to="/admin/orders/"
-              class="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline underline-offset-4 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
-            >
-              <span>View All Orders</span>
-              <ArrowRight class="w-3.5 h-3.5" aria-hidden="true" />
-            </NuxtLink>
-          </div>
-
-          <!-- Independent Recent Orders Error State with Retry -->
-          <div
-            v-if="recentOrdersError"
-            class="min-h-[160px] flex flex-col items-center justify-center gap-3 rounded-xl bg-destructive/10 border border-destructive/20 p-5 text-center text-destructive text-xs font-bold"
-          >
-            <div class="flex items-center gap-2">
-              <AlertCircle class="w-4 h-4 shrink-0" />
-              <span>{{ recentOrdersError }}</span>
-            </div>
-            <button
-              type="button"
-              @click="fetchRecentOrders"
-              :disabled="isRecentOrdersLoading"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background/80 hover:bg-background border border-destructive/30 text-destructive text-xs font-bold transition-colors cursor-pointer"
-            >
-              <RotateCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isRecentOrdersLoading }" />
-              <span>Retry</span>
-            </button>
-          </div>
-
-          <template v-else>
-            <!-- Tablet & Desktop Compact Table -->
-            <div class="hidden md:block">
-              <UiTable
-                :columns="recentOrdersColumns"
-                :data="recentOrders"
-                key-field="invoice_number"
-                :loading="isRecentOrdersLoading"
-                :loading-rows="5"
-                :hoverable="true"
-                wrapper-class="bg-transparent dark:bg-transparent border-0 shadow-none rounded-none"
-              >
-                <template #cell-invoice_number="{ item }">
-                  <span class="font-mono text-xs font-bold text-foreground tracking-tight">
-                    {{ item.invoice_number || '—' }}
-                  </span>
-                </template>
-
-                <template #cell-customer_name="{ item }">
-                  <span class="text-xs sm:text-sm font-semibold text-foreground">
-                    {{ item.customer_name?.trim() ? decodeHtmlEntities(item.customer_name.trim()) : 'Guest Customer' }}
-                  </span>
-                </template>
-
-                <template #cell-items="{ item }">
-                  <span v-if="getRecentOrderItems(item).length === 0" class="text-xs text-muted-foreground italic">
-                    No items
-                  </span>
-                  <div v-else class="flex flex-col gap-0.5 min-w-0">
-                    <template
-                      v-for="(orderItem, itemIdx) in getVisibleRecentOrderItems(item)"
-                      :key="`${item.invoice_number}-item-${orderItem.id ?? itemIdx}-${itemIdx}`"
-                    >
-                      <NuxtLink
-                        v-if="getRecentOrderItemUrl(orderItem)"
-                        :to="getRecentOrderItemUrl(orderItem)!"
-                        class="text-xs font-medium text-foreground hover:text-primary hover:underline underline-offset-4 truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm transition-colors"
-                      >
-                        {{ decodeHtmlEntities(orderItem.name) || 'Unnamed Product' }}
-                      </NuxtLink>
-                      <span
-                        v-else
-                        class="text-xs font-medium text-foreground truncate"
-                      >
-                        {{ decodeHtmlEntities(orderItem.name) || 'Unnamed Product' }}
-                      </span>
-                    </template>
-                    <span
-                      v-if="getRemainingRecentOrderItemsCount(item) > 0"
-                      class="inline-flex items-center self-start text-[11px] font-semibold text-muted-foreground"
-                      :title="getRemainingRecentOrderItemsTooltip(item)"
-                    >
-                      +{{ getRemainingRecentOrderItemsCount(item) }} more
-                    </span>
-                  </div>
-                </template>
-
-                <template #cell-status="{ item }">
-                  <UiBadge :variant="getOrderStatusBadgeMeta(item.status).variant" size="xs">
-                    {{ getOrderStatusBadgeMeta(item.status).label }}
-                  </UiBadge>
-                </template>
-
-                <template #cell-total="{ item }">
-                  <span class="text-xs sm:text-sm font-display font-extrabold text-foreground tabular-nums">
-                    {{ formatCurrency(toMoney(item.total)) }}
-                  </span>
-                </template>
-
-                <template #empty>
-                  <div class="flex flex-col items-center justify-center text-center py-2">
-                    <Receipt class="w-8 h-8 text-muted-foreground/50 mb-2 stroke-[1.5]" aria-hidden="true" />
-                    <p class="text-xs font-bold text-foreground">No recent orders yet.</p>
-                    <p class="text-xs text-muted-foreground mt-1">
-                      Latest store orders will appear here once placed.
-                    </p>
-                  </div>
-                </template>
-              </UiTable>
-            </div>
-
-            <!-- Mobile Compact Stacked List (no page-level horizontal overflow) -->
-            <div class="md:hidden">
-              <div v-if="isRecentOrdersLoading" class="divide-y divide-border/70 animate-pulse">
-                <div v-for="i in 4" :key="`recent-order-skeleton-${i}`" class="py-3 first:pt-1 last:pb-1 space-y-2">
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="h-3.5 w-32 rounded bg-muted"></div>
-                    <div class="h-5 w-16 rounded-full bg-muted"></div>
-                  </div>
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="h-3.5 w-24 rounded bg-muted"></div>
-                    <div class="h-4 w-20 rounded bg-muted"></div>
-                  </div>
-                  <div class="h-3 w-44 rounded bg-muted"></div>
-                </div>
-              </div>
-
-              <div
-                v-else-if="recentOrders.length === 0"
-                class="flex flex-col items-center justify-center text-center py-8"
-              >
-                <Receipt class="w-8 h-8 text-muted-foreground/50 mb-2 stroke-[1.5]" aria-hidden="true" />
-                <p class="text-xs font-bold text-foreground">No recent orders yet.</p>
-                <p class="text-xs text-muted-foreground mt-1">
-                  Latest store orders will appear here once placed.
-                </p>
-              </div>
-
-              <div v-else class="divide-y divide-border/70">
-                <div
-                  v-for="(order, index) in recentOrders"
-                  :key="order.invoice_number || `mobile-recent-order-${index}`"
-                  class="py-3 first:pt-1 last:pb-1 space-y-1.5"
-                >
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="font-mono text-xs font-bold text-foreground tracking-tight break-all min-w-0">
-                      {{ order.invoice_number || '—' }}
-                    </span>
-                    <UiBadge
-                      :variant="getOrderStatusBadgeMeta(order.status).variant"
-                      size="xs"
-                      class="shrink-0"
-                    >
-                      {{ getOrderStatusBadgeMeta(order.status).label }}
-                    </UiBadge>
-                  </div>
-
-                  <div class="flex items-baseline justify-between gap-3">
-                    <span class="text-xs font-semibold text-foreground truncate min-w-0">
-                      {{ order.customer_name?.trim() ? decodeHtmlEntities(order.customer_name.trim()) : 'Guest Customer' }}
-                    </span>
-                    <span class="text-sm font-display font-extrabold text-foreground tabular-nums shrink-0">
-                      {{ formatCurrency(toMoney(order.total)) }}
-                    </span>
-                  </div>
-
-                  <div class="flex flex-col gap-0.5 min-w-0">
-                    <span v-if="getRecentOrderItems(order).length === 0" class="text-xs text-muted-foreground italic">
-                      No items
-                    </span>
-                    <template v-else>
-                      <template
-                        v-for="(orderItem, itemIdx) in getVisibleRecentOrderItems(order)"
-                        :key="`mobile-${order.invoice_number}-item-${orderItem.id ?? itemIdx}-${itemIdx}`"
-                      >
-                        <NuxtLink
-                          v-if="getRecentOrderItemUrl(orderItem)"
-                          :to="getRecentOrderItemUrl(orderItem)!"
-                          class="text-xs text-muted-foreground hover:text-primary hover:underline underline-offset-4 truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm transition-colors"
-                        >
-                          {{ decodeHtmlEntities(orderItem.name) || 'Unnamed Product' }}
-                        </NuxtLink>
-                        <span v-else class="text-xs text-muted-foreground truncate">
-                          {{ decodeHtmlEntities(orderItem.name) || 'Unnamed Product' }}
-                        </span>
-                      </template>
-                      <span
-                        v-if="getRemainingRecentOrderItemsCount(order) > 0"
-                        class="inline-flex items-center self-start text-[11px] font-semibold text-muted-foreground"
-                        :title="getRemainingRecentOrderItemsTooltip(order)"
-                      >
-                        +{{ getRemainingRecentOrderItemsCount(order) }} more
-                      </span>
-                    </template>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </template>
-        </UiCard>
-
         <!-- Asymmetric 12-Column Analytics Grid: Daily Sales Trend (8) + Sales by Category (4) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           <!-- Daily Trend Visualization (8 cols) -->
@@ -1123,136 +909,365 @@ const kpiCardLayoutClasses = {
           </UiCard>
         </div>
 
-        <!-- Full-Width Top Selling Products Report -->
-        <UiCard class="min-w-0 p-4 sm:p-5 rounded-xl flex flex-col gap-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3.5">
-            <div>
-              <h3 class="text-base font-display font-bold">Top Selling Products</h3>
-              <p class="text-xs text-muted-foreground mt-0.5">
-                <template v-if="isTopSellingLoading">
-                  Loading top products for the last {{ performanceDays }} days...
-                </template>
-                <template v-else>
-                  Top products by units sold for the last {{ topSellingPeriodDays }} days
-                </template>
-              </p>
+        <!-- Asymmetric 12-Column Reports Row: Recent Orders (8) + Top Selling Products (4) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <!-- Recent Orders (8 cols) -->
+          <UiCard class="lg:col-span-8 min-w-0 p-4 sm:p-5 rounded-xl flex flex-col justify-between gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3.5">
+              <div>
+                <h3 class="text-base font-display font-bold">Recent Orders</h3>
+                <p class="text-xs text-muted-foreground mt-0.5">
+                  <template v-if="isRecentOrdersLoading">
+                    Loading latest customer orders...
+                  </template>
+                  <template v-else>
+                    Latest orders across the store
+                  </template>
+                </p>
+              </div>
+              <NuxtLink
+                to="/admin/orders/"
+                class="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline underline-offset-4 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm shrink-0"
+              >
+                <span>View All Orders</span>
+                <ArrowRight class="w-3.5 h-3.5" aria-hidden="true" />
+              </NuxtLink>
             </div>
-            <span
-              v-if="!isTopSellingLoading && !topSellingError && topSellingDateRange"
-              class="text-xs text-muted-foreground tabular-nums"
-            >
-              {{ topSellingDateRange }}
-            </span>
-          </div>
 
-          <!-- Independent Top Selling Products Error State with Retry -->
-          <div
-            v-if="topSellingError"
-            class="min-h-[180px] flex flex-col items-center justify-center gap-3 rounded-xl bg-destructive/10 border border-destructive/20 p-5 text-center text-destructive text-xs font-bold"
-          >
-            <div class="flex items-center gap-2">
-              <AlertCircle class="w-4 h-4 shrink-0" />
-              <span>{{ topSellingError }}</span>
+            <!-- Independent Recent Orders Error State with Retry -->
+            <div
+              v-if="recentOrdersError"
+              class="flex-1 min-h-[180px] flex flex-col items-center justify-center gap-3 rounded-xl bg-destructive/10 border border-destructive/20 p-5 text-center text-destructive text-xs font-bold"
+            >
+              <div class="flex items-center gap-2">
+                <AlertCircle class="w-4 h-4 shrink-0" />
+                <span>{{ recentOrdersError }}</span>
+              </div>
+              <button
+                type="button"
+                @click="fetchRecentOrders"
+                :disabled="isRecentOrdersLoading"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background/80 hover:bg-background border border-destructive/30 text-destructive text-xs font-bold transition-colors cursor-pointer"
+              >
+                <RotateCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isRecentOrdersLoading }" />
+                <span>Retry</span>
+              </button>
             </div>
-            <button
-              type="button"
-              @click="fetchTopSellingProducts"
-              :disabled="isTopSellingLoading"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background/80 hover:bg-background border border-destructive/30 text-destructive text-xs font-bold transition-colors cursor-pointer"
-            >
-              <RotateCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isTopSellingLoading }" />
-              <span>Retry</span>
-            </button>
-          </div>
 
-          <!-- Top Selling Products Table (Loading Skeleton, Empty State, and Ranked Rows) -->
-          <template v-else>
-            <UiTable
-              :columns="topSellingColumns"
-              :data="topSellingProducts"
-              :loading="isTopSellingLoading"
-              :loading-rows="5"
-              :hoverable="true"
-              wrapper-class="bg-transparent dark:bg-transparent border-0 shadow-none rounded-none"
-            >
-              <template #cell-rank="{ index }">
-                <span
-                  :class="[
-                    'w-6 h-6 rounded-md text-xs font-bold inline-flex items-center justify-center tabular-nums',
-                    index === 0
-                      ? 'bg-primary/10 text-primary'
-                      : 'bg-muted text-muted-foreground'
-                  ]"
+            <template v-else>
+              <!-- Tablet & Desktop Compact Table -->
+              <div class="hidden md:block flex-1 min-w-0">
+                <UiTable
+                  :columns="recentOrdersColumns"
+                  :data="recentOrders"
+                  key-field="invoice_number"
+                  :loading="isRecentOrdersLoading"
+                  :loading-rows="5"
+                  :hoverable="true"
+                  wrapper-class="bg-transparent dark:bg-transparent border-0 shadow-none rounded-none"
                 >
-                  {{ index + 1 }}
-                </span>
-              </template>
+                  <template #cell-invoice_number="{ item }">
+                    <span class="font-mono text-xs font-bold text-foreground tracking-tight">
+                      {{ item.invoice_number || '—' }}
+                    </span>
+                  </template>
 
-              <template #cell-product_name="{ item, index }">
-                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                  <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-muted/60 border border-border/70 overflow-hidden shrink-0 flex items-center justify-center">
-                    <img
-                      v-if="resolveTopSellingImageUrl(item.default_image) && !failedTopSellingImages[getTopSellingImageKey(index, resolveTopSellingImageUrl(item.default_image))]"
-                      :src="resolveTopSellingImageUrl(item.default_image)"
-                      :alt="decodeHtmlEntities(item.product_name) || 'Product image'"
-                      class="w-full h-full object-cover"
-                      loading="lazy"
-                      @error="markTopSellingImageFailed(index, resolveTopSellingImageUrl(item.default_image))"
-                    />
-                    <Package v-else class="w-4 h-4 text-muted-foreground/70" aria-hidden="true" />
+                  <template #cell-customer_name="{ item }">
+                    <span class="text-xs sm:text-sm font-semibold text-foreground">
+                      {{ item.customer_name?.trim() ? decodeHtmlEntities(item.customer_name.trim()) : 'Guest Customer' }}
+                    </span>
+                  </template>
+
+                  <template #cell-items="{ item }">
+                    <span v-if="getRecentOrderItems(item).length === 0" class="text-xs text-muted-foreground italic">
+                      No items
+                    </span>
+                    <div v-else class="flex flex-col gap-0.5 min-w-0">
+                      <template
+                        v-for="(orderItem, itemIdx) in getVisibleRecentOrderItems(item)"
+                        :key="`${item.invoice_number}-item-${orderItem.id ?? itemIdx}-${itemIdx}`"
+                      >
+                        <NuxtLink
+                          v-if="getRecentOrderItemUrl(orderItem)"
+                          :to="getRecentOrderItemUrl(orderItem)!"
+                          class="text-xs font-medium text-foreground hover:text-primary hover:underline underline-offset-4 truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm transition-colors"
+                        >
+                          {{ decodeHtmlEntities(orderItem.name) || 'Unnamed Product' }}
+                        </NuxtLink>
+                        <span
+                          v-else
+                          class="text-xs font-medium text-foreground truncate"
+                        >
+                          {{ decodeHtmlEntities(orderItem.name) || 'Unnamed Product' }}
+                        </span>
+                      </template>
+                      <span
+                        v-if="getRemainingRecentOrderItemsCount(item) > 0"
+                        class="inline-flex items-center self-start text-[11px] font-semibold text-muted-foreground"
+                        :title="getRemainingRecentOrderItemsTooltip(item)"
+                      >
+                        +{{ getRemainingRecentOrderItemsCount(item) }} more
+                      </span>
+                    </div>
+                  </template>
+
+                  <template #cell-status="{ item }">
+                    <UiBadge :variant="getOrderStatusBadgeMeta(item.status).variant" size="xs">
+                      {{ getOrderStatusBadgeMeta(item.status).label }}
+                    </UiBadge>
+                  </template>
+
+                  <template #cell-total="{ item }">
+                    <span class="text-xs sm:text-sm font-display font-extrabold text-foreground tabular-nums">
+                      {{ formatCurrency(toMoney(item.total)) }}
+                    </span>
+                  </template>
+
+                  <template #empty>
+                    <div class="flex flex-col items-center justify-center text-center py-2">
+                      <Receipt class="w-8 h-8 text-muted-foreground/50 mb-2 stroke-[1.5]" aria-hidden="true" />
+                      <p class="text-xs font-bold text-foreground">No recent orders yet.</p>
+                      <p class="text-xs text-muted-foreground mt-1">
+                        Latest store orders will appear here once placed.
+                      </p>
+                    </div>
+                  </template>
+                </UiTable>
+              </div>
+
+              <!-- Mobile Compact Stacked List (no page-level horizontal overflow) -->
+              <div class="md:hidden flex-1 min-w-0">
+                <div v-if="isRecentOrdersLoading" class="divide-y divide-border/70 animate-pulse">
+                  <div v-for="i in 4" :key="`recent-order-skeleton-${i}`" class="py-3 first:pt-1 last:pb-1 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="h-3.5 w-32 rounded bg-muted"></div>
+                      <div class="h-5 w-16 rounded-full bg-muted"></div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="h-3.5 w-24 rounded bg-muted"></div>
+                      <div class="h-4 w-20 rounded bg-muted"></div>
+                    </div>
+                    <div class="h-3 w-44 rounded bg-muted"></div>
                   </div>
-                  <NuxtLink
-                    v-if="getTopSellingProductUrl(item)"
-                    :to="getTopSellingProductUrl(item)!"
-                    class="text-xs sm:text-sm font-semibold text-foreground leading-snug line-clamp-2 break-words hover:text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm transition-colors"
-                  >
-                    {{ decodeHtmlEntities(item.product_name) || 'Unnamed Product' }}
-                  </NuxtLink>
-                  <span
-                    v-else
-                    class="text-xs sm:text-sm font-semibold text-foreground leading-snug line-clamp-2 break-words"
-                  >
-                    {{ decodeHtmlEntities(item.product_name) || 'Unnamed Product' }}
-                  </span>
                 </div>
-              </template>
 
-              <template #cell-sold_units="{ item }">
-                <span class="text-sm sm:text-base font-display font-extrabold text-foreground tabular-nums">
-                  {{ formatTopSellingCount(item.sold_units) }}
-                </span>
-              </template>
-
-              <template #cell-order_count="{ item }">
-                <span class="text-xs sm:text-sm font-medium text-muted-foreground tabular-nums">
-                  {{ formatTopSellingCount(item.order_count) }}
-                </span>
-              </template>
-
-              <template #empty>
-                <div class="flex flex-col items-center justify-center text-center py-2">
-                  <Package class="w-8 h-8 text-muted-foreground/50 mb-2 stroke-[1.5]" aria-hidden="true" />
-                  <p class="text-xs font-bold text-foreground">No top selling products for this period.</p>
+                <div
+                  v-else-if="recentOrders.length === 0"
+                  class="flex flex-col items-center justify-center text-center py-8"
+                >
+                  <Receipt class="w-8 h-8 text-muted-foreground/50 mb-2 stroke-[1.5]" aria-hidden="true" />
+                  <p class="text-xs font-bold text-foreground">No recent orders yet.</p>
                   <p class="text-xs text-muted-foreground mt-1">
-                    No product unit sales were recorded in the selected date range.
+                    Latest store orders will appear here once placed.
                   </p>
                 </div>
-              </template>
-            </UiTable>
 
-            <div
-              v-if="!isTopSellingLoading && topSellingProducts.length > 0"
-              class="flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground pt-2.5 border-t border-border"
-            >
-              <span>
-                Showing top {{ topSellingProducts.length }} {{ topSellingProducts.length === 1 ? 'product' : 'products' }}
-              </span>
-              <span v-if="topSellingDateRange" class="tabular-nums">
-                Period: {{ topSellingDateRange }}
+                <div v-else class="divide-y divide-border/70">
+                  <div
+                    v-for="(order, index) in recentOrders"
+                    :key="order.invoice_number || `mobile-recent-order-${index}`"
+                    class="py-3 first:pt-1 last:pb-1 space-y-1.5"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-mono text-xs font-bold text-foreground tracking-tight break-all min-w-0">
+                        {{ order.invoice_number || '—' }}
+                      </span>
+                      <UiBadge
+                        :variant="getOrderStatusBadgeMeta(order.status).variant"
+                        size="xs"
+                        class="shrink-0"
+                      >
+                        {{ getOrderStatusBadgeMeta(order.status).label }}
+                      </UiBadge>
+                    </div>
+
+                    <div class="flex items-baseline justify-between gap-3">
+                      <span class="text-xs font-semibold text-foreground truncate min-w-0">
+                        {{ order.customer_name?.trim() ? decodeHtmlEntities(order.customer_name.trim()) : 'Guest Customer' }}
+                      </span>
+                      <span class="text-sm font-display font-extrabold text-foreground tabular-nums shrink-0">
+                        {{ formatCurrency(toMoney(order.total)) }}
+                      </span>
+                    </div>
+
+                    <div class="flex flex-col gap-0.5 min-w-0">
+                      <span v-if="getRecentOrderItems(order).length === 0" class="text-xs text-muted-foreground italic">
+                        No items
+                      </span>
+                      <template v-else>
+                        <template
+                          v-for="(orderItem, itemIdx) in getVisibleRecentOrderItems(order)"
+                          :key="`mobile-${order.invoice_number}-item-${orderItem.id ?? itemIdx}-${itemIdx}`"
+                        >
+                          <NuxtLink
+                            v-if="getRecentOrderItemUrl(orderItem)"
+                            :to="getRecentOrderItemUrl(orderItem)!"
+                            class="text-xs text-muted-foreground hover:text-primary hover:underline underline-offset-4 truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm transition-colors"
+                          >
+                            {{ decodeHtmlEntities(orderItem.name) || 'Unnamed Product' }}
+                          </NuxtLink>
+                          <span v-else class="text-xs text-muted-foreground truncate">
+                            {{ decodeHtmlEntities(orderItem.name) || 'Unnamed Product' }}
+                          </span>
+                        </template>
+                        <span
+                          v-if="getRemainingRecentOrderItemsCount(order) > 0"
+                          class="inline-flex items-center self-start text-[11px] font-semibold text-muted-foreground"
+                          :title="getRemainingRecentOrderItemsTooltip(order)"
+                        >
+                          +{{ getRemainingRecentOrderItemsCount(order) }} more
+                        </span>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                v-if="!isRecentOrdersLoading && recentOrders.length > 0"
+                class="flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground pt-2.5 border-t border-border"
+              >
+                <span>
+                  Showing {{ recentOrders.length }} recent {{ recentOrders.length === 1 ? 'order' : 'orders' }}
+                </span>
+                <span>Live store snapshot</span>
+              </div>
+            </template>
+          </UiCard>
+
+          <!-- Top Selling Products (4 cols) -->
+          <UiCard class="lg:col-span-4 min-w-0 p-4 sm:p-5 rounded-xl flex flex-col justify-between gap-4">
+            <div class="flex flex-col sm:flex-row lg:flex-col 2xl:flex-row sm:items-center lg:items-start 2xl:items-center justify-between gap-1.5 border-b border-border pb-3.5">
+              <div>
+                <h3 class="text-base font-display font-bold">Top Selling Products</h3>
+                <p class="text-xs text-muted-foreground mt-0.5">
+                  <template v-if="isTopSellingLoading">
+                    Loading top products for the last {{ performanceDays }} days...
+                  </template>
+                  <template v-else>
+                    Top products by units sold for the last {{ topSellingPeriodDays }} days
+                  </template>
+                </p>
+              </div>
+              <span
+                v-if="!isTopSellingLoading && !topSellingError && topSellingDateRange"
+                class="text-[11px] text-muted-foreground tabular-nums shrink-0"
+              >
+                {{ topSellingDateRange }}
               </span>
             </div>
-          </template>
-        </UiCard>
+
+            <!-- Independent Top Selling Products Error State with Retry -->
+            <div
+              v-if="topSellingError"
+              class="flex-1 min-h-[180px] flex flex-col items-center justify-center gap-3 rounded-xl bg-destructive/10 border border-destructive/20 p-5 text-center text-destructive text-xs font-bold"
+            >
+              <div class="flex items-center gap-2">
+                <AlertCircle class="w-4 h-4 shrink-0" />
+                <span>{{ topSellingError }}</span>
+              </div>
+              <button
+                type="button"
+                @click="fetchTopSellingProducts"
+                :disabled="isTopSellingLoading"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background/80 hover:bg-background border border-destructive/30 text-destructive text-xs font-bold transition-colors cursor-pointer"
+              >
+                <RotateCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isTopSellingLoading }" />
+                <span>Retry</span>
+              </button>
+            </div>
+
+            <!-- Top Selling Products Table (Loading Skeleton, Empty State, and Ranked Rows) -->
+            <template v-else>
+              <div class="flex-1 min-w-0">
+                <UiTable
+                  :columns="topSellingColumns"
+                  :data="topSellingProducts"
+                  :loading="isTopSellingLoading"
+                  :loading-rows="5"
+                  :hoverable="true"
+                  wrapper-class="bg-transparent dark:bg-transparent border-0 shadow-none rounded-none"
+                >
+                  <template #cell-rank="{ index }">
+                    <span
+                      :class="[
+                        'w-6 h-6 rounded-md text-xs font-bold inline-flex items-center justify-center tabular-nums',
+                        index === 0
+                          ? 'bg-primary/10 text-primary'
+                          : 'bg-muted text-muted-foreground'
+                      ]"
+                    >
+                      {{ index + 1 }}
+                    </span>
+                  </template>
+
+                  <template #cell-product_name="{ item, index }">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <div class="w-8 h-8 rounded-lg bg-muted/60 border border-border/70 overflow-hidden shrink-0 flex items-center justify-center">
+                        <img
+                          v-if="resolveTopSellingImageUrl(item.default_image) && !failedTopSellingImages[getTopSellingImageKey(index, resolveTopSellingImageUrl(item.default_image))]"
+                          :src="resolveTopSellingImageUrl(item.default_image)"
+                          :alt="decodeHtmlEntities(item.product_name) || 'Product image'"
+                          class="w-full h-full object-cover"
+                          loading="lazy"
+                          @error="markTopSellingImageFailed(index, resolveTopSellingImageUrl(item.default_image))"
+                        />
+                        <Package v-else class="w-3.5 h-3.5 text-muted-foreground/70" aria-hidden="true" />
+                      </div>
+                      <NuxtLink
+                        v-if="getTopSellingProductUrl(item)"
+                        :to="getTopSellingProductUrl(item)!"
+                        class="text-xs font-semibold text-foreground leading-snug line-clamp-2 break-words hover:text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm transition-colors"
+                      >
+                        {{ decodeHtmlEntities(item.product_name) || 'Unnamed Product' }}
+                      </NuxtLink>
+                      <span
+                        v-else
+                        class="text-xs font-semibold text-foreground leading-snug line-clamp-2 break-words"
+                      >
+                        {{ decodeHtmlEntities(item.product_name) || 'Unnamed Product' }}
+                      </span>
+                    </div>
+                  </template>
+
+                  <template #cell-sold_units="{ item }">
+                    <span class="text-xs sm:text-sm font-display font-extrabold text-foreground tabular-nums">
+                      {{ formatTopSellingCount(item.sold_units) }}
+                    </span>
+                  </template>
+
+                  <template #cell-order_count="{ item }">
+                    <span class="text-xs font-medium text-muted-foreground tabular-nums">
+                      {{ formatTopSellingCount(item.order_count) }}
+                    </span>
+                  </template>
+
+                  <template #empty>
+                    <div class="flex flex-col items-center justify-center text-center py-2">
+                      <Package class="w-8 h-8 text-muted-foreground/50 mb-2 stroke-[1.5]" aria-hidden="true" />
+                      <p class="text-xs font-bold text-foreground">No top selling products for this period.</p>
+                      <p class="text-xs text-muted-foreground mt-1">
+                        No product unit sales were recorded in the selected date range.
+                      </p>
+                    </div>
+                  </template>
+                </UiTable>
+              </div>
+
+              <div
+                v-if="!isTopSellingLoading && topSellingProducts.length > 0"
+                class="flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground pt-2.5 border-t border-border"
+              >
+                <span>
+                  Showing top {{ topSellingProducts.length }} {{ topSellingProducts.length === 1 ? 'product' : 'products' }}
+                </span>
+                <span v-if="topSellingDateRange" class="tabular-nums">
+                  Period: {{ topSellingDateRange }}
+                </span>
+              </div>
+            </template>
+          </UiCard>
+        </div>
       </div>
 
       <!-- Permission Fallback -->

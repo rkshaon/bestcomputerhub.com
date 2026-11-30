@@ -137,15 +137,25 @@ test('Admin Dashboard places Recent Orders below KPI cards and above charts with
   });
   assert.equal(compiled.errors.length, 0);
 
-  // Dashboard visual order: KPI grid -> Recent Orders -> 12-col charts -> Top Selling Products
+  // Dashboard visual order: KPI grid -> 12-col charts (Daily Sales Trend & Sales by Category) -> 12-col reports row (Recent Orders 8 + Top Selling Products 4)
   const kpiGridIdx = pageSource.indexOf('<!-- Summary & Overview KPI Grid -->');
-  const recentOrdersIdx = pageSource.indexOf('Recent Orders');
-  const chartsGridIdx = pageSource.indexOf('lg:grid-cols-12');
-  const topSellingIdx = pageSource.indexOf('Top Selling Products');
+  const chartsGridIdx = pageSource.indexOf('<!-- Asymmetric 12-Column Analytics Grid: Daily Sales Trend (8) + Sales by Category (4) -->');
+  const pieChartIdx = pageSource.indexOf('<AdminPieChart');
+  const reportsRowIdx = pageSource.indexOf('<!-- Asymmetric 12-Column Reports Row: Recent Orders (8) + Top Selling Products (4) -->');
+  const recentOrdersIdx = pageSource.indexOf('<!-- Recent Orders (8 cols) -->');
+  const topSellingIdx = pageSource.indexOf('<!-- Top Selling Products (4 cols) -->');
   assert.ok(kpiGridIdx > -1);
-  assert.ok(recentOrdersIdx > kpiGridIdx, 'Recent Orders must appear below KPI cards');
-  assert.ok(chartsGridIdx > recentOrdersIdx, 'Recent Orders must appear above Daily Sales Trend & Sales by Category');
-  assert.ok(topSellingIdx > chartsGridIdx, 'Top Selling Products must appear below the chart row');
+  assert.ok(chartsGridIdx > kpiGridIdx, 'Charts row must appear below KPI cards');
+  assert.ok(pieChartIdx > chartsGridIdx, 'Sales by Category must be inside the charts row');
+  assert.ok(reportsRowIdx > pieChartIdx, 'Reports row must appear immediately below the charts row');
+  assert.ok(recentOrdersIdx > reportsRowIdx, 'Recent Orders must be the left column inside the reports row');
+  assert.ok(topSellingIdx > recentOrdersIdx, 'Top Selling Products must be the right column inside the reports row');
+
+  // Verify 12-column grid with 8:4 split for Recent Orders + Top Selling Products
+  const reportsRowSection = pageSource.slice(reportsRowIdx);
+  assert.match(reportsRowSection, /class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch"/);
+  assert.match(reportsRowSection, /<UiCard class="lg:col-span-8 min-w-0/);
+  assert.match(reportsRowSection, /<UiCard class="lg:col-span-4 min-w-0/);
 
   // Independent fetching: called onMounted, NOT inside watch(performanceDays) or fetchDashboardReports
   assert.match(pageSource, /salesService\.getRecentOrders\(\)/);
