@@ -5,8 +5,8 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 167 |
-| GET | 78 |
+| Total Unique Operations | 168 |
+| GET | 79 |
 | POST | 68 |
 | PATCH | 16 |
 | DELETE | 5 |
@@ -32,6 +32,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sales/{id}/mark-paid/` | POST | Sales | `useSalesService` |
 | `/api/v1/sales/reports/performance/` | GET | Sales | `useSalesService` |
 | `/api/v1/sales/reports/by-category/` | GET | Sales | `useSalesService` |
+| `/api/v1/sales/reports/by-brand/` | GET | Sales | `useSalesService` |
 | `/api/v1/sales/recent/` | GET | Sales | `useSalesService` |
 | `/api/v1/products/` | GET | Products | `useProductService` |
 | `/api/v1/products/top-selling/` | GET | Products | `useProductService` |
@@ -229,6 +230,12 @@ This document serves as the authoritative inventory of all API operations for th
 - **Method**: `GET`
 - **Query Parameters**: `days` (number, default `90`)
 - **Response Structure**: `CategorySalesReport` (`period: { days, start_date, end_date }`, `total_sales`, `categories: Array<{ id, name, slug, sales_amount, units_sold }>`)
+
+#### Get Sales by Brand Report
+- **Endpoint**: `/api/v1/sales/reports/by-brand/`
+- **Method**: `GET`
+- **Query Parameters**: `days` (integer between `1` and `365`, default `90`)
+- **Response Structure**: `BrandSalesReport` (`period: { days, start_date, end_date }`, `total_sales`, `brands: Array<{ id, name, slug, sales_amount, units_sold }>`)
 
 #### Get Recent Orders
 - **Endpoint**: `/api/v1/sales/recent/`

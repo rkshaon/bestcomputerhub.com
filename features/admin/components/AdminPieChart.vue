@@ -15,9 +15,10 @@ import {
 } from 'chart.js';
 import { Doughnut } from 'vue-chartjs';
 import { useUIStore } from '@/stores/ui';
-import type { CategorySalesItem } from '@/types/admin';
+import type { BrandSalesItem, CategorySalesItem } from '@/types/admin';
 import { cn, formatCurrency } from '@/utils';
 import {
+  buildBrandSalesChartData,
   buildCategorySalesChartData,
   parseHslChannelsToCss,
   type CategorySalesMetric
@@ -31,19 +32,26 @@ ChartJS.register(
 );
 
 interface Props {
-  categories: CategorySalesItem[];
+  categories?: CategorySalesItem[];
+  brands?: BrandSalesItem[];
+  variant?: 'category' | 'brand';
   metric?: CategorySalesMetric;
   emptyMessage?: string;
   ariaLabel?: string;
   legendMaxHeightClass?: string;
+  layoutClass?: string;
   class?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  categories: () => [],
+  brands: () => [],
+  variant: 'category',
   metric: undefined,
   emptyMessage: 'No category sales data available for this period.',
   ariaLabel: 'Sales by category doughnut chart',
   legendMaxHeightClass: 'max-h-48',
+  layoutClass: 'flex flex-col sm:flex-row sm:items-center lg:flex-col lg:items-stretch',
   class: ''
 });
 
@@ -81,7 +89,7 @@ const externalTooltip = ref({
 });
 
 watch(
-  () => props.categories,
+  [() => props.categories, () => props.brands],
   () => {
     externalTooltip.value.visible = false;
   }
@@ -174,7 +182,11 @@ const resolvedTokens = computed(() => {
   };
 });
 
-const normalizedChart = computed(() => buildCategorySalesChartData(props.categories, activeMetric.value));
+const normalizedChart = computed(() =>
+  props.variant === 'brand'
+    ? buildBrandSalesChartData(props.brands, activeMetric.value)
+    : buildCategorySalesChartData(props.categories, activeMetric.value)
+);
 
 const positiveSegmentCount = computed(() =>
   normalizedChart.value.items.filter((item) => item.value > 0).length
@@ -314,7 +326,7 @@ const chartOptions = computed<ChartOptions<'doughnut'>>(() => {
     <!-- Segmented Metric Switcher -->
     <div
       role="group"
-      aria-label="Category sales metric"
+      :aria-label="props.variant === 'brand' ? 'Brand sales metric' : 'Category sales metric'"
       class="grid grid-cols-2 gap-1 bg-muted/50 p-1 rounded-xl border border-border"
     >
       <button
@@ -349,7 +361,7 @@ const chartOptions = computed<ChartOptions<'doughnut'>>(() => {
       <div
         v-if="normalizedChart.hasData"
         ref="chartWrapperRef"
-        class="relative flex flex-col sm:flex-row sm:items-center lg:flex-col lg:items-stretch gap-4 min-w-0"
+        :class="cn('relative gap-4 min-w-0', props.layoutClass)"
       >
         <!-- External HTML Tooltip for Sales Revenue (unclipped by 176px canvas bounds) -->
         <div
@@ -394,7 +406,7 @@ const chartOptions = computed<ChartOptions<'doughnut'>>(() => {
               {{ normalizedChart.items.length }}
             </span>
             <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mt-1">
-              {{ normalizedChart.items.length === 1 ? 'Category' : 'Categories' }}
+              {{ normalizedChart.items.length === 1 ? (props.variant === 'brand' ? 'Brand' : 'Category') : (props.variant === 'brand' ? 'Brands' : 'Categories') }}
             </span>
           </div>
         </div>
@@ -402,7 +414,7 @@ const chartOptions = computed<ChartOptions<'doughnut'>>(() => {
         <!-- Compact Ranked Legend -->
         <ul
           :class="cn('flex-1 min-w-0 divide-y divide-border/60 overflow-y-auto pr-1 category-legend-scroll', legendMaxHeightClass)"
-          aria-label="Category sales breakdown"
+          :aria-label="props.variant === 'brand' ? 'Brand sales breakdown' : 'Category sales breakdown'"
         >
           <li
             v-for="item in normalizedChart.items"
@@ -437,7 +449,7 @@ const chartOptions = computed<ChartOptions<'doughnut'>>(() => {
       </div>
 
       <template #fallback>
-        <div class="flex flex-col sm:flex-row sm:items-center lg:flex-col lg:items-stretch gap-4">
+        <div :class="cn('gap-4', props.layoutClass)">
           <div class="w-44 h-44 mx-auto rounded-full bg-muted/30 animate-pulse shrink-0" aria-hidden="true" />
           <div class="flex-1 space-y-2" aria-hidden="true">
             <div class="h-4 rounded bg-muted/30 animate-pulse" />

@@ -196,7 +196,7 @@ test('AdminBarChart.vue compiles cleanly and enforces Chart.js, theme, axis read
   assert.match(barSource, /autoSkip:\s*true/);
 });
 
-test('Admin Dashboard integrates New Customers full-width bar chart between analytics row and operational reports row', () => {
+test('Admin Dashboard integrates New Customers beside Sales by Brand in Row 3 between analytics Row 2 and operational Row 4', () => {
   const pageSource = readFileSync(resolve('pages/admin/index.vue'), 'utf8');
   const parsed = parse(pageSource);
   assert.ok(parsed.descriptor.template, 'pages/admin/index.vue should have a template');
@@ -207,20 +207,24 @@ test('Admin Dashboard integrates New Customers full-width bar chart between anal
   });
   assert.equal(compiled.errors.length, 0);
 
-  // Exact vertical hierarchy: KPI cards -> analytics row (Daily Sales Trend & Sales by Category) -> New Customers -> operational reports (Recent Orders & Top Selling Products)
+  // Exact vertical hierarchy: KPI cards -> Row 2 (Daily Sales Trend 8 + Sales by Category 4) -> Row 3 (New Customers 6 + Sales by Brand 6) -> Row 4 (Recent Orders 8 + Top Selling Products 4)
   const kpiGridIdx = pageSource.indexOf('<!-- Summary & Overview KPI Grid -->');
   const analyticsRowIdx = pageSource.indexOf('<!-- Asymmetric 12-Column Analytics Grid: Daily Sales Trend (8) + Sales by Category (4) -->');
-  const pieChartIdx = pageSource.indexOf('<AdminPieChart');
-  const newCustomersIdx = pageSource.indexOf('<!-- Full-Width New Customers Daily Report -->');
-  const barChartIdx = pageSource.indexOf('<AdminBarChart');
+  const pieChartIdx = pageSource.indexOf('<AdminPieChart', analyticsRowIdx);
+  const secondAnalyticsRowIdx = pageSource.indexOf('<!-- Symmetric 12-Column Analytics Grid: New Customers (6) + Sales by Brand (6) -->');
+  const newCustomersIdx = pageSource.indexOf('<!-- New Customers (6 cols) -->');
+  const barChartIdx = pageSource.indexOf('<AdminBarChart', newCustomersIdx);
+  const salesByBrandIdx = pageSource.indexOf('<!-- Sales by Brand (6 cols) -->');
   const reportsRowIdx = pageSource.indexOf('<!-- Asymmetric 12-Column Reports Row: Recent Orders (8) + Top Selling Products (4) -->');
 
   assert.ok(kpiGridIdx > -1);
   assert.ok(analyticsRowIdx > kpiGridIdx);
   assert.ok(pieChartIdx > analyticsRowIdx);
-  assert.ok(newCustomersIdx > pieChartIdx, 'New Customers must appear immediately below the analytics chart row');
+  assert.ok(secondAnalyticsRowIdx > pieChartIdx, 'Second analytics row must appear below the first analytics row');
+  assert.ok(newCustomersIdx > secondAnalyticsRowIdx);
   assert.ok(barChartIdx > newCustomersIdx, 'AdminBarChart must be inside the New Customers card');
-  assert.ok(reportsRowIdx > barChartIdx, 'Recent Orders and Top Selling Products must appear below New Customers');
+  assert.ok(salesByBrandIdx > barChartIdx, 'Sales by Brand must appear beside New Customers');
+  assert.ok(reportsRowIdx > salesByBrandIdx, 'Recent Orders and Top Selling Products must appear below Row 3');
 
   // Shared period integration, validation, stale-data guard, independent loading/error/retry/empty states
   assert.match(pageSource, /customerService\.getNewCustomersReport\(requestedDays\)/);
