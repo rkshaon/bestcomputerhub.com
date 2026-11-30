@@ -5,8 +5,8 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 166 |
-| GET | 77 |
+| Total Unique Operations | 167 |
+| GET | 78 |
 | POST | 68 |
 | PATCH | 16 |
 | DELETE | 5 |
@@ -32,6 +32,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sales/{id}/mark-paid/` | POST | Sales | `useSalesService` |
 | `/api/v1/sales/reports/performance/` | GET | Sales | `useSalesService` |
 | `/api/v1/sales/reports/by-category/` | GET | Sales | `useSalesService` |
+| `/api/v1/sales/recent/` | GET | Sales | `useSalesService` |
 | `/api/v1/products/` | GET | Products | `useProductService` |
 | `/api/v1/products/top-selling/` | GET | Products | `useProductService` |
 | `/api/v1/products/{id}/` | GET | Products | `useProductService` |
@@ -227,6 +228,12 @@ This document serves as the authoritative inventory of all API operations for th
 - **Method**: `GET`
 - **Query Parameters**: `days` (number, default `90`)
 - **Response Structure**: `CategorySalesReport` (`period: { days, start_date, end_date }`, `total_sales`, `categories: Array<{ id, name, slug, sales_amount, units_sold }>`)
+
+#### Get Recent Orders
+- **Endpoint**: `/api/v1/sales/recent/`
+- **Method**: `GET`
+- **Query Parameters**: None
+- **Response Structure**: `{ success: boolean, data: RecentOrder[] }` where each `RecentOrder` contains `{ invoice_number: string, customer_name: string, items: Array<{ id: number | string, slug?: string | null, name: string }>, status: string, total: number | string }`
 
 ### Domain: Products (`useProductService`)
 

@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import type { Order, OrderStatusResponse, BackendSaleTrackingResponse, TrackedOrder } from '@/types/order';
 import type { BackendOrderDetail } from '@/types/checkout';
-import type { SalesPerformanceReport, CategorySalesReport } from '@/types/admin';
+import type { SalesPerformanceReport, CategorySalesReport, RecentOrder } from '@/types/admin';
 import { mapOrderSummary, mapOrderDetail, mapTrackedOrder } from '@/utils/order';
 
 export const pendingOrdersCount = ref<number | null>(null);
@@ -147,6 +147,23 @@ export const useSalesService = () => {
     return mapTrackedOrder(data, normalizedInvoice);
   };
 
+  const getRecentOrders = async (): Promise<RecentOrder[]> => {
+    try {
+      const response = await apiClient.request<{ success?: boolean; data?: RecentOrder[] } | RecentOrder[]>('/api/v1/sales/recent/', {
+        method: 'GET'
+      });
+      if (Array.isArray(response)) {
+        return response;
+      }
+      if (response && typeof response === 'object' && Array.isArray(response.data)) {
+        return response.data;
+      }
+      return [];
+    } catch (err: any) {
+      throw err;
+    }
+  };
+
   return {
     getSales,
     getStatuses,
@@ -157,6 +174,7 @@ export const useSalesService = () => {
     getSalesSummary,
     getSalesPerformance,
     getSalesByCategory,
+    getRecentOrders,
     trackOrderByInvoice,
     pendingOrdersCount,
     isLoading: apiClient.isLoading,

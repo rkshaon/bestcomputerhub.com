@@ -84,3 +84,16 @@ export interface CategorySalesReport {
   categories: CategorySalesItem[];
 }
 
+export interface RecentOrderItem {
+  id: number | string;
+  slug?: string | null;
+  name: string;
+}
+
+export interface RecentOrder {
+  invoice_number: string;
+  customer_name: string;
+  items: RecentOrderItem[];
+  status: string;
+  total: number | string;
+}
