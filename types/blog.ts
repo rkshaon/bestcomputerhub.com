@@ -117,6 +117,7 @@ export interface BlogTag {
 }
 
 export interface BlogTagQueryParams {
+  inappropriate?: boolean;
   is_active?: boolean;
   no_blog_post?: boolean;
   page?: number;

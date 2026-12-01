@@ -55,6 +55,15 @@ const statusFilter = ref<'all' | 'active' | 'inactive'>(
   (route.query.is_active === 'true' ? 'active' : route.query.is_active === 'false' ? 'inactive' : 'all')
 );
 const noBlogPostFilter = ref(route.query.no_blog_post === 'true');
+const inappropriateFilter = ref<boolean>(route.query.inappropriate === 'true');
+const inappropriateParam = computed<boolean | undefined>(() => (inappropriateFilter.value ? true : undefined));
+
+const clearAllFilters = () => {
+  searchQuery.value = '';
+  statusFilter.value = 'all';
+  noBlogPostFilter.value = false;
+  inappropriateFilter.value = false;
+};
 
 const currentPage = ref(route.query.page ? parseInt(String(route.query.page)) || 1 : 1);
 const itemsPerPage = ref(route.query.pageSize ? parseInt(String(route.query.pageSize)) || 10 : 10);
@@ -104,7 +113,8 @@ const fetchTags = async () => {
       page_size: itemsPerPage.value,
       search: debouncedSearchQuery.value,
       is_active: isActiveParam,
-      ...(noBlogPostFilter.value ? { no_blog_post: true } : {})
+      ...(noBlogPostFilter.value ? { no_blog_post: true } : {}),
+      inappropriate: inappropriateParam.value
     });
 
     tagsList.value = res.results || [];
@@ -261,9 +271,12 @@ const inactiveCount = computed(() => {
 });
 
 // Reset page on filter changes
-watch([debouncedSearchQuery, statusFilter, noBlogPostFilter, itemsPerPage], () => {
-  currentPage.value = 1;
-  fetchTags();
+watch([debouncedSearchQuery, statusFilter, noBlogPostFilter, inappropriateFilter, itemsPerPage], () => {
+  if (currentPage.value !== 1) {
+    currentPage.value = 1;
+  } else {
+    fetchTags();
+  }
 });
 
 // Refetch on page change
@@ -272,7 +285,7 @@ watch(currentPage, () => {
 });
 
 // Synchronize state to URL query params
-watch([searchQuery, statusFilter, noBlogPostFilter, currentPage, itemsPerPage], () => {
+watch([searchQuery, statusFilter, noBlogPostFilter, inappropriateFilter, currentPage, itemsPerPage], () => {
   const query: Record<string, any> = { ...route.query };
 
   if (searchQuery.value) query.search = searchQuery.value;
@@ -283,6 +296,9 @@ watch([searchQuery, statusFilter, noBlogPostFilter, currentPage, itemsPerPage], 
 
   if (noBlogPostFilter.value) query.no_blog_post = 'true';
   else delete query.no_blog_post;
+
+  if (inappropriateFilter.value) query.inappropriate = 'true';
+  else delete query.inappropriate;
 
   if (currentPage.value !== 1) query.page = String(currentPage.value);
   else delete query.page;
@@ -303,6 +319,9 @@ watch(() => route.query, (newQuery) => {
 
   const newNoBlogPost = newQuery.no_blog_post === 'true';
   if (noBlogPostFilter.value !== newNoBlogPost) noBlogPostFilter.value = newNoBlogPost;
+
+  const newInappropriate = newQuery.inappropriate === 'true';
+  if (inappropriateFilter.value !== newInappropriate) inappropriateFilter.value = newInappropriate;
 
   const newPage = newQuery.page ? parseInt(String(newQuery.page)) || 1 : 1;
   if (currentPage.value !== newPage) currentPage.value = newPage;
@@ -435,6 +454,24 @@ const tableColumns = computed<UiTableColumn<BlogTag>[]>(() => {
             <span>No Blog Posts</span>
           </button>
 
+          <!-- Boolean Filter: INAPPROPRIATE -->
+          <button
+            id="blog-tags-inappropriate-filter"
+            type="button"
+            @click="inappropriateFilter = !inappropriateFilter"
+            :class="[
+              'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
+              inappropriateFilter
+                ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
+                : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
+            ]"
+            :aria-pressed="inappropriateFilter"
+            title="Filter to inappropriate blog tags only"
+          >
+            <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="inappropriateFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
+            <span>INAPPROPRIATE</span>
+          </button>
+
           <!-- Status Filter -->
           <div class="flex items-center gap-2 border-l border-border pl-3">
             <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Status:</span>
@@ -447,6 +484,18 @@ const tableColumns = computed<UiTableColumn<BlogTag>[]>(() => {
               <option value="inactive">Inactive</option>
             </select>
           </div>
+
+          <!-- Clear Filters button when any filter active -->
+          <button
+            v-if="searchQuery || statusFilter !== 'all' || noBlogPostFilter || inappropriateFilter"
+            type="button"
+            @click="clearAllFilters"
+            class="h-9 px-2.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+            title="Clear all filters"
+          >
+            <X class="w-3.5 h-3.5" />
+            <span>Clear</span>
+          </button>
 
           <!-- Items Per Page Selector -->
           <div class="flex items-center gap-1.5 border-l border-border pl-2.5">

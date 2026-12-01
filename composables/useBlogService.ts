@@ -314,8 +314,9 @@ export const useBlogService = () => {
         if (params.page !== undefined && params.page !== null) queryObj.page = params.page;
         if (params.page_size !== undefined && params.page_size !== null) queryObj.page_size = params.page_size;
         if (params.search?.trim()) queryObj.search = params.search.trim();
-        if (params.is_active !== undefined && params.is_active !== null) queryObj.is_active = params.is_active;
+        if (typeof params.is_active === 'boolean') queryObj.is_active = params.is_active;
         if (params.no_blog_post === true) queryObj.no_blog_post = 'true';
+        if (typeof params.inappropriate === 'boolean') queryObj.inappropriate = params.inappropriate;
       }
 
       const data = await apiClient.request<PaginatedBlogTags | BlogTag[]>('/api/v1/blog/tags/', {

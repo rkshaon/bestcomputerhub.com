@@ -1159,6 +1159,7 @@ Individual filter controls & search field
 
 Boolean filters inside Admin list/grid filter bars use interactive `<button type="button">` toggle pills rather than native `<select>` dropdowns, segmented controls, or bare checkboxes (canonical reference: `/pages/admin/product-images/index.vue`, also used by `/pages/admin/products/index.vue`, `/pages/admin/categories/index.vue`, and `/pages/admin/blog/tags/index.vue`):
 
+- **Label & Interaction**: Display a single descriptive uppercase label with select/unselect interaction only (no `All`, `Yes`, or `No` options, dropdowns, or segmented controls).
 - **Toggle Button Styling**:
   - Base classes: `h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none`
   - Selected / Active state: `bg-primary/10 border-primary text-primary font-extrabold shadow-2xs`
