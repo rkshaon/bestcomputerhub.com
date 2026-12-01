@@ -1238,16 +1238,16 @@ onUnmounted(() => {
               <!-- 8. Tags -->
               <div
                 v-if="!isTagsLoading && postTags.length > 0"
-                class="pt-5 border-t border-border/80 flex flex-wrap gap-2 items-center"
+                class="pt-5 border-t border-border/80 flex flex-wrap gap-1.5 items-center min-w-0"
               >
-                <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground mr-1 flex items-center gap-1.5">
-                  <TagIcon class="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+                <span class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mr-0.5 inline-flex items-center gap-1 shrink-0">
+                  <TagIcon class="w-3 h-3 text-primary shrink-0" aria-hidden="true" />
                   <span>Tags:</span>
                 </span>
                 <span
                   v-for="tag in postTags"
                   :key="tag.id ?? tag.slug ?? tag.name"
-                  class="px-2.5 py-1 bg-muted/60 border border-border rounded-lg text-xs font-medium text-muted-foreground"
+                  class="inline-flex items-center max-w-full px-2 py-0.5 bg-muted/60 border border-border rounded-md text-[11px] font-medium leading-snug text-muted-foreground break-words [overflow-wrap:anywhere]"
                 >
                   #{{ decodeHtmlEntities(tag.name) }}
                 </span>
