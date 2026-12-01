@@ -56,7 +56,7 @@ export interface BlogPostItem {
   featured_image: string | null;
   featured_image_alt_text: string | null;
   categories: BlogCategory[];
-  tags: BlogTag[];
+  tags?: BlogTag[];
   created_at: string;
   updated_at?: string;
   excerpt?: string;
@@ -106,6 +106,12 @@ export interface PaginatedMostViewedBlogPosts {
   next: string | null;
   previous: string | null;
   results: MostViewedBlogPost[];
+}
+
+export interface BlogPostTag {
+  id: number;
+  name: string;
+  slug: string;
 }
 
 export interface BlogTag {

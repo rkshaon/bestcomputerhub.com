@@ -43,6 +43,7 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import type {
   BlogPostItem,
   BlogCategory,
+  BlogPostTag,
   MostViewedBlogPost,
   Product
 } from '@/types';
@@ -131,6 +132,110 @@ if (import.meta.server && !isLoading.value && (error.value || !post.value)) {
     setResponseStatus(event, resolvedStatus);
   }
 }
+
+// Fetch blog post tags separately after the post loads (GET /api/v1/blog/posts/{id}/tags/)
+const resolvePostTagsIdentifier = (
+  currentPost: BlogPostItem | null | undefined,
+  routeSlug: string
+): number | string | null => {
+  if (!currentPost) return null;
+  const rawId: unknown = currentPost.id;
+  if (typeof rawId === 'number' && Number.isFinite(rawId)) {
+    return rawId;
+  }
+  if (typeof rawId === 'string' && rawId.trim() !== '') {
+    return rawId.trim();
+  }
+  const postSlug = typeof currentPost.slug === 'string' ? currentPost.slug.trim() : '';
+  if (postSlug) return postSlug;
+  const normalizedRouteSlug = routeSlug.trim();
+  return normalizedRouteSlug || null;
+};
+
+const normalizeFetchedTags = (tags: unknown): BlogPostTag[] => {
+  if (!Array.isArray(tags)) return [];
+  return tags.filter(
+    (tag): tag is BlogPostTag =>
+      Boolean(tag && typeof tag === 'object' && typeof tag.name === 'string' && tag.name.trim().length > 0)
+  );
+};
+
+const tagsTargetId = computed<number | string | null>(() => {
+  if (isLoading.value || error.value || !post.value) return null;
+  return resolvePostTagsIdentifier(post.value, param.value);
+});
+
+const postTags = ref<BlogPostTag[]>([]);
+const isTagsLoading = ref(false);
+let activeTagsRequestId = 0;
+
+const { data: ssrPostTags } = await useAsyncData<BlogPostTag[]>(
+  () => `blog-post-tags-${tagsTargetId.value ?? 'none'}`,
+  async () => {
+    const targetId = tagsTargetId.value;
+    if (targetId === null) return [];
+    const requestId = ++activeTagsRequestId;
+    try {
+      const fetched = await blogService.getBlogPostTags(targetId);
+      const normalized = normalizeFetchedTags(fetched);
+      if (requestId !== activeTagsRequestId || tagsTargetId.value !== targetId) {
+        return postTags.value;
+      }
+      return normalized;
+    } catch {
+      return [];
+    }
+  },
+  {
+    default: () => []
+  }
+);
+
+postTags.value = normalizeFetchedTags(ssrPostTags.value);
+
+// Immediately clear stale tags when navigating between blog post routes
+watch(
+  param,
+  () => {
+    activeTagsRequestId += 1;
+    postTags.value = [];
+    isTagsLoading.value = false;
+  },
+  { flush: 'sync' }
+);
+
+// Refresh tags whenever the active post resolves or changes on client navigation/retry
+watch(
+  tagsTargetId,
+  async (targetId) => {
+    const requestId = ++activeTagsRequestId;
+    postTags.value = [];
+
+    if (targetId === null) {
+      isTagsLoading.value = false;
+      return;
+    }
+
+    isTagsLoading.value = true;
+    try {
+      const fetched = await blogService.getBlogPostTags(targetId);
+      if (requestId !== activeTagsRequestId || tagsTargetId.value !== targetId) {
+        return;
+      }
+      postTags.value = normalizeFetchedTags(fetched);
+    } catch {
+      if (requestId !== activeTagsRequestId) {
+        return;
+      }
+      postTags.value = [];
+    } finally {
+      if (requestId === activeTagsRequestId) {
+        isTagsLoading.value = false;
+      }
+    }
+  },
+  { flush: 'sync' }
+);
 
 // 1. Sidebar Widget A: Most Viewed Blog Posts (GET /api/v1/blog/posts/most-viewed/)
 const { data: mostViewedResponse } = await useAsyncData(
@@ -1132,7 +1237,7 @@ onUnmounted(() => {
 
               <!-- 8. Tags -->
               <div
-                v-if="post.tags && post.tags.length > 0"
+                v-if="!isTagsLoading && postTags.length > 0"
                 class="pt-5 border-t border-border/80 flex flex-wrap gap-2 items-center"
               >
                 <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground mr-1 flex items-center gap-1.5">
@@ -1140,8 +1245,8 @@ onUnmounted(() => {
                   <span>Tags:</span>
                 </span>
                 <span
-                  v-for="tag in post.tags"
-                  :key="tag.id"
+                  v-for="tag in postTags"
+                  :key="tag.id ?? tag.slug ?? tag.name"
                   class="px-2.5 py-1 bg-muted/60 border border-border rounded-lg text-xs font-medium text-muted-foreground"
                 >
                   #{{ decodeHtmlEntities(tag.name) }}

@@ -64,6 +64,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/placements/{id}/` | DELETE | Banners | `useBannerService` |
 | `/api/v1/blog/posts/` | GET | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/` | GET | Blog | `useBlogService` |
+| `/api/v1/blog/posts/{id}/tags/` | GET | Blog | `useBlogService` |
 | `/api/v1/blog/posts/categories/` | GET | Blog | `useBlogService` |
 | `/api/v1/blog/posts/most-viewed/` | GET | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/categories/` | POST | Blog | `useBlogService` |
@@ -485,6 +486,12 @@ This document serves as the authoritative inventory of all API operations for th
 - **Method**: `GET`
 - **Request Parameters**: `page` (number, optional), `page_size` (number, optional)
 - **Response Structure**: `PaginatedMostViewedBlogPosts` (`{ count: number, next: string | null, previous: string | null, results: MostViewedBlogPost[] }`, where `MostViewedBlogPost` has `{ id: number, slug: string, name: string, view_count: number }`)
+
+#### List Blog Post Tags
+- **Endpoint**: `/api/v1/blog/posts/{id}/tags/`
+- **Method**: `GET`
+- **Path Parameters**: `id` (number or string slug)
+- **Response Structure**: `BlogPostTag[]` (`Array<{ id: number, name: string, slug: string }>`)
 
 ## 4. Type Coverage Analysis
 - Most operations are strongly typed via interfaces in `/types/`.

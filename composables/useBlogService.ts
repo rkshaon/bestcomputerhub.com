@@ -10,6 +10,7 @@ import type {
   BlogCategoryQueryParams,
   PaginatedBlogCategories,
   BlogTag,
+  BlogPostTag,
   BlogTagQueryParams,
   CreateBlogTagPayload,
   UpdateBlogTagPayload,
@@ -145,6 +146,34 @@ export const useBlogService = () => {
     } finally {
       isLoading.value = false;
     }
+  };
+
+  /**
+   * Fetch tags for a specific blog post by ID or slug (GET /api/v1/blog/posts/{id}/tags/)
+   * Avoids module-level singleton loading/error refs so callers remain independent.
+   */
+  const getBlogPostTags = async (idOrSlug: number | string): Promise<BlogPostTag[]> => {
+    const normalizedId = String(idOrSlug ?? '').trim();
+    if (!normalizedId) {
+      return [];
+    }
+
+    const data = await apiClient.request<BlogPostTag[] | { results?: BlogPostTag[] }>(
+      `/api/v1/blog/posts/${encodeURIComponent(normalizedId)}/tags/`,
+      {
+        method: 'GET'
+      }
+    );
+
+    if (Array.isArray(data)) {
+      return data;
+    }
+
+    if (data && typeof data === 'object' && Array.isArray(data.results)) {
+      return data.results;
+    }
+
+    return [];
   };
 
   /**
@@ -525,6 +554,7 @@ export const useBlogService = () => {
     getBlogCategories,
     getMostViewedBlogPosts,
     getBlogPost,
+    getBlogPostTags,
     updateBlogPost,
     assignBlogPostCategories,
     assignBlogCategories: assignBlogPostCategories,
