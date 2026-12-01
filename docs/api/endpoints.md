@@ -493,12 +493,26 @@ This document serves as the authoritative inventory of all API operations for th
 - **Path Parameters**: `id` (number or string slug)
 - **Response Structure**: `BlogPostTag[]` (`Array<{ id: number, name: string, slug: string }>`)
 
+#### Assign Blog Post Categories
+- **Endpoint**: `/api/v1/blog/posts/{id}/categories/`
+- **Method**: `POST`
+- **Path Parameters**: `id` (number or string slug)
+- **Payload**: `AssignBlogPostCategoriesPayload` (`{ category_ids: number[] }`)
+- **Response Structure**: `AssignBlogPostCategoriesResponse` (`BlogPostItem`, including updated `categories: BlogCategory[]`)
+- **Permission**: `blog_api.change_blogpost`
+
+#### Remove Blog Post Category
+- **Endpoint**: `/api/v1/blog/posts/{id}/categories/{category_id}/`
+- **Method**: `DELETE`
+- **Path Parameters**: `id` (number or string slug), `category_id` (number or string)
+- **Response Structure**: `RemoveBlogPostCategoryResponse` (`void` / 204 No Content)
+- **Permission**: `blog_api.change_blogpost`
+
 ## 4. Type Coverage Analysis
 - Most operations are strongly typed via interfaces in `/types/`.
 - **Inadequate Type Coverage (Requires Backend Schema Verification)**:
   - `GET /api/v1/cart/items/`: Current frontend mapping requires stricter typing for complex nested product representations.
   - `GET /api/v1/sales/statuses/`: Requires exact DRF choice-field mapping verification.
-  - `POST /api/v1/blog/posts/{id}/categories/`: Payload schema needs explicit validation against the backend model to ensure all required fields are satisfied.
 
 ## 5. Route Relationships
 

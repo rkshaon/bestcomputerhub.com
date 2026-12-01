@@ -145,3 +145,17 @@ export interface CreateBlogTagPayload {
 export interface UpdateBlogTagPayload {
   name: string;
 }
+
+export interface AssignBlogPostCategoriesPayload {
+  category_ids: number[];
+}
+
+export type AssignBlogPostCategoriesResponse = BlogPostItem;
+
+export type RemoveBlogPostCategoryResponse =
+  | void
+  | {
+      message?: string;
+      categories?: BlogCategory[];
+      [key: string]: unknown;
+    };
