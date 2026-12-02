@@ -22,9 +22,9 @@ test('/pages/blog/[slug].vue compiles cleanly and matches product details 2-colu
   // Matches /pages/product/[slug].vue outer container, spacing, and 2-column 8:4 / 9:3 layout
   assert.match(source, /bg-muted\/30 border-b/);
   assert.doesNotMatch(source, /sticky top-0 z-30/);
-  assert.match(source, /grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-16 items-start/);
+  assert.match(source, /grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 xl:gap-10 items-start/);
   assert.match(source, /lg:col-span-8 xl:col-span-9/);
-  assert.match(source, /lg:col-span-4 xl:col-span-3 space-y-4 sm:space-y-6 lg:self-start/);
+  assert.match(source, /lg:col-span-4 xl:col-span-3 flex flex-col gap-4 sm:gap-6 lg:self-start/);
 
   // Reading progress bar sits cleanly above mobile BottomNav without overlapping Header
   assert.match(source, /bottom-\[calc\(3\.5rem\+1px\+env\(safe-area-inset-bottom,0px\)\)\] md:bottom-0/);
@@ -36,12 +36,18 @@ test('/pages/blog/[slug].vue compiles cleanly and matches product details 2-colu
   assert.match(source, /aria-controls="article-toc-nav"/);
   assert.match(source, /:aria-expanded="isTocOpen"/);
 
-  // Sidebar widgets in exact order: Recommended Posts -> Blog Categories -> Product Suggestions
-  const recIdx = source.indexOf('Recommended Posts');
-  const catIdx = source.indexOf('Blog Categories');
-  const prodIdx = source.indexOf('Product Suggestions');
+  // Sidebar widgets remain in exact DOM order: Recommended Posts -> Blog Categories -> Product Suggestions
+  const templateContent = parsed.descriptor.template.content;
+  const recIdx = templateContent.indexOf('Recommended Posts');
+  const catIdx = templateContent.indexOf('Blog Categories');
+  const prodIdx = templateContent.indexOf('Product Suggestions');
   assert.ok(recIdx !== -1 && catIdx !== -1 && prodIdx !== -1, 'All 3 sidebar widgets must exist');
   assert.ok(recIdx < catIdx && catIdx < prodIdx, 'Sidebar widgets must render in exact required order');
+
+  // Mobile visual ordering prioritizes Product Suggestions before Recommended Posts & Categories
+  assert.match(source, /aria-labelledby="sidebar-product-suggestions-heading"\s+class="order-1 lg:order-none/);
+  assert.match(source, /aria-labelledby="sidebar-recommended-posts-heading"\s+class="order-2 lg:order-none/);
+  assert.match(source, /aria-labelledby="sidebar-blog-categories-heading"\s+class="order-3 lg:order-none/);
 
   assert.match(source, /getMostViewedBlogPosts\(\{\s*page:\s*1,\s*page_size:\s*5\s*\}\)/);
   assert.match(source, /getBlogCategories\(\{\s*page:\s*1,\s*page_size:\s*8\s*\}\)/);
@@ -49,7 +55,34 @@ test('/pages/blog/[slug].vue compiles cleanly and matches product details 2-colu
   assert.match(source, /<CommerceRelatedProductCard/);
   assert.match(source, /to="\/shop-now\/"/);
   assert.match(source, /to="\/blog\/categories\/"/);
+  assert.match(source, /See All Categories/);
   assert.match(source, /\/blog\/\?category_slug=/);
+
+  // Responsive breadcrumb/utility strip, single footer share area, mobile category picker clearance, and UX polish
+  assert.match(source, /flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3/);
+  assert.match(source, /<UiBreadcrumbs :items="breadcrumbItems" class="w-full sm:w-auto min-w-0 sm:flex-1" \/>/);
+  assert.match(source, /aria-label="Article categories"/);
+
+  const headerStart = source.indexOf('<header');
+  const headerEnd = source.indexOf('</header>');
+  assert.ok(headerStart !== -1 && headerEnd > headerStart, 'Article header must exist');
+  const headerMarkup = source.slice(headerStart, headerEnd);
+  assert.doesNotMatch(headerMarkup, /copyToClipboard|shareArticle|Share Article/);
+  assert.match(source, /<!-- 9\. Footer Actions -->[\s\S]*@click="copyToClipboard"[\s\S]*@click="shareArticle"/);
+
+  assert.match(source, /fixed inset-0 bg-black\/40 z-\[55\] sm:hidden/);
+  assert.match(source, /fixed inset-x-4 top-32 max-h-\[calc\(100dvh-9\.5rem\)\]/);
+  assert.match(source, /border-l border-primary\/20/);
+  assert.match(source, /v-if="isTagsLoading"/);
+  assert.match(source, /focusActiveEditor\(activeField\)/);
+  assert.doesNotMatch(source, /text-amber-500/);
+  assert.match(source, /text-warning/);
+
+  // Preserved out-of-scope contracts (typography scaling, TOC hydration, anchor offset, reading progress)
+  assert.match(source, /:class="\['cms-prose-content', fontSizeClass\]"/);
+  assert.match(source, /isTocOpen\.value = window\.innerWidth >= 768/);
+  assert.match(source, /scroll-mt-28 md:scroll-mt-32/);
+  assert.match(source, /aria-label="Article reading progress"/);
 
   // Audit bug fixes & SSR 404 + centralized admin permissions
   assert.doesNotMatch(source, /v-vmodel/);
