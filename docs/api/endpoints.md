@@ -74,6 +74,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/blog/tags/` | GET | Blog | `useBlogService` |
 | `/api/v1/blog/tags/` | POST | Blog | `useBlogService` |
 | `/api/v1/blog/tags/{id}/` | PATCH | Blog | `useBlogService` |
+| `/api/v1/blog/tags/{id}/fix-name/` | POST | Blog | `useBlogService` |
 | `/api/v1/blog/tags/{id}/` | DELETE | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/` | DELETE | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/unpublish/` | POST | Blog | `useBlogService` |
