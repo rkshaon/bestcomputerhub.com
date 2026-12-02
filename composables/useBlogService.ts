@@ -95,7 +95,10 @@ export const useBlogService = () => {
         if (params.published_before) queryObj.published_before = params.published_before;
         if (params.search?.trim()) queryObj.search = params.search.trim();
         if (params.status) queryObj.status = params.status;
-        if (params.tag) queryObj.tag = params.tag;
+        if (params.tag !== undefined && params.tag !== null && String(params.tag).trim() !== '') {
+          queryObj.tag = params.tag;
+        }
+        if (params.tag_slug?.trim()) queryObj.tag_slug = params.tag_slug.trim();
       }
 
       const data = await apiClient.request<PaginatedBlogPosts>('/api/v1/blog/posts/', {

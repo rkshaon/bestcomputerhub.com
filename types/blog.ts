@@ -80,6 +80,7 @@ export interface BlogPostQueryParams {
   search?: string;
   status?: 'DRAFT' | 'PUBLISHED';
   tag?: number;
+  tag_slug?: string;
 }
 
 export interface PaginatedBlogPosts {

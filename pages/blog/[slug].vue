@@ -168,6 +168,12 @@ const normalizeFetchedTags = (tags: unknown): BlogPostTag[] => {
   );
 };
 
+const getTagBlogUrl = (slug?: string | null): string | null => {
+  const normalizedSlug = typeof slug === 'string' ? slug.trim() : '';
+  if (!normalizedSlug) return null;
+  return `/blog/?tag_slug=${encodeURIComponent(normalizedSlug)}`;
+};
+
 const tagsTargetId = computed<number | string | null>(() => {
   if (isLoading.value || error.value || !post.value) return null;
   return resolvePostTagsIdentifier(post.value, param.value);
@@ -1660,13 +1666,25 @@ onUnmounted(() => {
                   <TagIcon class="w-3 h-3 text-primary shrink-0" aria-hidden="true" />
                   <span>Tags:</span>
                 </span>
-                <span
+                <template
                   v-for="tag in postTags"
                   :key="tag.id ?? tag.slug ?? tag.name"
-                  class="inline-flex items-center max-w-full px-2 py-0.5 bg-muted/60 border border-border rounded-md text-[11px] font-medium leading-snug text-muted-foreground break-words [overflow-wrap:anywhere]"
                 >
-                  #{{ decodeHtmlEntities(tag.name) }}
-                </span>
+                  <NuxtLink
+                    v-if="getTagBlogUrl(tag.slug)"
+                    :to="getTagBlogUrl(tag.slug)!"
+                    :aria-label="`View articles tagged ${decodeHtmlEntities(tag.name)}`"
+                    class="inline-flex items-center max-w-full px-2 py-0.5 bg-muted/60 border border-border rounded-md text-[11px] font-medium leading-snug text-muted-foreground hover:border-primary/50 hover:bg-primary/10 hover:text-primary transition-colors break-words [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    #{{ decodeHtmlEntities(tag.name) }}
+                  </NuxtLink>
+                  <span
+                    v-else
+                    class="inline-flex items-center max-w-full px-2 py-0.5 bg-muted/60 border border-border rounded-md text-[11px] font-medium leading-snug text-muted-foreground break-words [overflow-wrap:anywhere]"
+                  >
+                    #{{ decodeHtmlEntities(tag.name) }}
+                  </span>
+                </template>
               </div>
 
               <!-- 9. Footer Actions -->
