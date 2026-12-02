@@ -242,6 +242,28 @@ const clearCategory = () => {
   syncRouteQuery({ push: true });
 };
 
+const selectAllCategories = () => {
+  const hasDirtySearchInput = searchQuery.value !== '';
+  const hasActiveState =
+    currentPage.value !== 1 ||
+    appliedSearch.value !== '' ||
+    selectedCategorySlug.value !== '' ||
+    selectedTagSlug.value !== '' ||
+    hasDirtySearchInput;
+
+  currentPage.value = 1;
+  searchQuery.value = '';
+  appliedSearch.value = '';
+  selectedCategorySlug.value = '';
+  selectedTagSlug.value = '';
+
+  if (route.path !== '/blog/' || Object.keys(route.query).length > 0) {
+    router.push({ path: '/blog/', query: {} });
+  } else if (hasActiveState) {
+    refreshPosts();
+  }
+};
+
 const clearTag = () => {
   if (!selectedTagSlug.value) return;
   currentPage.value = 1;
@@ -508,7 +530,7 @@ const clearSearch = () => {
                 <button
                   type="button"
                   :aria-pressed="!selectedCategorySlug"
-                  @click="clearCategory"
+                  @click="selectAllCategories"
                   :class="[
                     'w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     !selectedCategorySlug
