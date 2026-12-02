@@ -24,7 +24,7 @@ import {
   LayoutGrid,
   List
 } from 'lucide-vue-next';
-import { useProductService } from '@/composables/useProductService';
+import { useProductService, mergeProductCategories } from '@/composables/useProductService';
 import { useCategoryService } from '@/composables/useCategoryService';
 import { useInfinitePagination } from '@/composables/useInfinitePagination';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
@@ -49,7 +49,7 @@ definePageMeta({
 const tableColumns: UiTableColumn<Product>[] = [
   { key: 'name', label: 'Product Details', wrap: true, width: '320px', headerClass: 'px-6 py-4 min-w-[260px] max-w-[400px]', cellClass: 'px-6 py-4 min-w-[260px] max-w-[400px]' },
   { key: 'sku', label: 'SKU', headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 whitespace-nowrap' },
-  { key: 'category', label: 'Category', headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 whitespace-nowrap' },
+  { key: 'category', label: 'Category', wrap: true, headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 min-w-[180px] max-w-[300px] whitespace-normal' },
   { key: 'price', label: 'Price', align: 'right', headerClass: 'px-6 py-4 text-right whitespace-nowrap', cellClass: 'px-6 py-4 text-right whitespace-nowrap' },
   { key: 'stock', label: 'Inventory', headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 whitespace-nowrap' },
   { key: 'status', label: 'Status', headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 whitespace-nowrap' },
@@ -127,13 +127,19 @@ const {
       ? selectedCategoryIds.value.join(',') 
       : undefined;
 
-    return await productService.getProductsList({
+    const response = await productService.getProductsList({
       page: params.page,
       page_size: 12,
       search: (params.search !== undefined ? params.search : debouncedSearchQuery.value).trim() || undefined,
       categories: categoriesParam,
       is_zero: isZeroParam.value
     });
+
+    if (response.results && response.results.length > 0) {
+      response.results = await enrichProductsWithCategories(response.results);
+    }
+
+    return response;
   },
   search: searchQuery,
   extraParams: computed(() => ({
@@ -334,8 +340,43 @@ const refreshActiveView = async () => {
   }
 };
 
+// Enrich a non-empty product list page with assigned categories in a single bulk request
+const enrichProductsWithCategories = async (products: Product[]): Promise<Product[]> => {
+  if (!Array.isArray(products) || products.length === 0) {
+    return products;
+  }
+
+  const productIds = Array.from(
+    new Set(
+      products
+        .map((p) => Number(p.id))
+        .filter((id) => Number.isInteger(id) && id > 0)
+    )
+  );
+  const slugs = productIds.length === 0
+    ? Array.from(new Set(products.map((p) => String(p.slug || '').trim()).filter(Boolean)))
+    : [];
+
+  if (productIds.length === 0 && slugs.length === 0) {
+    return products;
+  }
+
+  try {
+    const categoryEntries = await productService.getProductsCategories(
+      productIds.length > 0 ? { product_ids: productIds } : { slugs }
+    );
+    return mergeProductCategories(products, categoryEntries);
+  } catch (err: any) {
+    handleApiError(err, 'Unable to load product categories.');
+    return products;
+  }
+};
+
+let listFetchToken = 0;
+
 // Fetch products page from API (GET /api/v1/products/) for List Mode
 const fetchProductsPage = async () => {
+  const fetchToken = ++listFetchToken;
   isLoading.value = true;
   fetchError.value = null;
 
@@ -352,12 +393,22 @@ const fetchProductsPage = async () => {
       is_zero: isZeroParam.value
     });
 
-    productsList.value = response.results || [];
+    const rawResults = response.results || [];
+    const enrichedResults = rawResults.length > 0
+      ? await enrichProductsWithCategories(rawResults)
+      : [];
+
+    if (fetchToken !== listFetchToken) return;
+
+    productsList.value = enrichedResults;
     totalCount.value = response.count || 0;
   } catch (err: any) {
+    if (fetchToken !== listFetchToken) return;
     fetchError.value = extractErrorMessage(err, 'Unable to retrieve matching catalog products.');
   } finally {
-    isLoading.value = false;
+    if (fetchToken === listFetchToken) {
+      isLoading.value = false;
+    }
   }
 };
 
@@ -523,11 +574,28 @@ const modalMainImageAlt = computed<string>(() => {
 });
 
 const getCategoryName = (product: Product): string => {
-  if (product.origin && typeof product.origin === 'object' && product.origin.name) {
-    return product.origin.name;
+  if (Array.isArray(product.categories) && product.categories.length > 0) {
+    const names = product.categories
+      .map((cat: any) => (cat && typeof cat === 'object' ? decodeHtmlEntities(cat.name).trim() : ''))
+      .filter(Boolean);
+    if (names.length > 0) {
+      return names.join(', ');
+    }
   }
-  return product.category || 'General';
+  if (product.origin && typeof product.origin === 'object' && product.origin.name) {
+    const originName = decodeHtmlEntities(product.origin.name).trim();
+    if (originName) {
+      return originName;
+    }
+  }
+  const fallbackCategory = decodeHtmlEntities(product.category).trim();
+  if (fallbackCategory && fallbackCategory !== 'General') {
+    return fallbackCategory;
+  }
+  return 'Uncategorized';
 };
+
+const isUncategorizedProduct = (product: Product): boolean => getCategoryName(product) === 'Uncategorized';
 
 const getProductPrice = (product: Product): number => {
   if (product.current_selling_price !== undefined && product.current_selling_price !== null) {
@@ -918,9 +986,13 @@ onUnmounted(() => {
                 <span class="font-semibold uppercase tracking-wider text-[10px] text-muted-foreground/80 bg-muted/60 px-2 py-0.5 rounded border border-border/50">
                   {{ decodeHtmlEntities(product.brand) }}
                 </span>
-                <span class="flex items-center gap-1 text-[11px] text-muted-foreground truncate max-w-[140px]">
+                <span
+                  class="flex items-center gap-1 text-[11px] text-muted-foreground truncate max-w-[140px]"
+                  :class="isUncategorizedProduct(product) && 'italic'"
+                  :title="getCategoryName(product)"
+                >
                   <Layers class="w-3 h-3 shrink-0" />
-                  <span class="truncate">{{ decodeHtmlEntities(getCategoryName(product)) }}</span>
+                  <span class="truncate">{{ getCategoryName(product) }}</span>
                 </span>
               </div>
 
@@ -1127,9 +1199,12 @@ onUnmounted(() => {
 
       <!-- Category Column -->
       <template #cell-category="{ item: product }">
-        <div class="flex items-center gap-1.5 text-xs font-medium text-foreground">
-          <Layers class="w-3.5 h-3.5 text-muted-foreground" />
-          <span>{{ decodeHtmlEntities(getCategoryName(product)) }}</span>
+        <div
+          class="flex items-start gap-1.5 text-xs font-medium"
+          :class="isUncategorizedProduct(product) ? 'text-muted-foreground italic' : 'text-foreground'"
+        >
+          <Layers class="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
+          <span>{{ getCategoryName(product) }}</span>
         </div>
       </template>
 

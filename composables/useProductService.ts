@@ -2,11 +2,82 @@
 import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import { products as initialProducts, categories, brands } from '@/mock/data';
-import type { Product, ProductBrandRef, ProductImage, Category, Brand, PaginatedResponse, ProductFilters, CreateProductPayload, UpdateProductPayload, BulkUploadProductImagesPayload, BulkUploadProductImageItem, ProductImageSummaryResponse, TopSellingProductsReport } from '@/types';
+import type {
+  Product,
+  ProductBrandRef,
+  ProductCategoryRef,
+  ProductImage,
+  Category,
+  Brand,
+  PaginatedResponse,
+  ProductFilters,
+  CreateProductPayload,
+  UpdateProductPayload,
+  BulkUploadProductImagesPayload,
+  BulkUploadProductImageItem,
+  ProductImageSummaryResponse,
+  TopSellingProductsReport,
+  ProductBulkCategoriesItem,
+  ProductBulkCategoriesResponse,
+  ProductBulkCategoriesQuery
+} from '@/types';
 import { isNonSquareAspect, isExceedingResolution } from '@/utils/imageValidation';
 import { useRuntimeConfig } from '#app';
 
 const PRODUCTS_STORAGE_KEY = 'techcore_mock_products_registry';
+
+/**
+ * Merges bulk category assignments returned by GET /api/v1/products/categories/
+ * onto Product records using product_id or product_slug without mutating inputs.
+ */
+export const mergeProductCategories = (
+  productsList: Product[],
+  categoryEntries: ProductBulkCategoriesItem[]
+): Product[] => {
+  if (!Array.isArray(productsList) || productsList.length === 0) {
+    return productsList;
+  }
+
+  const byId = new Map<string, ProductCategoryRef[]>();
+  const bySlug = new Map<string, ProductCategoryRef[]>();
+
+  for (const entry of categoryEntries || []) {
+    if (!entry) continue;
+    const normalizedCategories: ProductCategoryRef[] = Array.isArray(entry.categories)
+      ? entry.categories
+          .filter((c): c is ProductCategoryRef => Boolean(c && typeof c === 'object' && String(c.name || '').trim()))
+          .map((c) => ({
+            id: c.id,
+            name: String(c.name),
+            slug: String(c.slug || '')
+          }))
+      : [];
+
+    if (entry.product_id !== undefined && entry.product_id !== null) {
+      byId.set(String(entry.product_id), normalizedCategories);
+    }
+    if (entry.product_slug) {
+      bySlug.set(String(entry.product_slug).trim(), normalizedCategories);
+    }
+  }
+
+  return productsList.map((product) => {
+    const matched =
+      byId.get(String(product.id)) ??
+      (product.slug ? bySlug.get(String(product.slug).trim()) : undefined);
+
+    if (!matched) {
+      return product;
+    }
+
+    const joinedNames = matched.map((c) => c.name.trim()).filter(Boolean).join(', ');
+    return {
+      ...product,
+      categories: matched,
+      category: joinedNames
+    };
+  });
+};
 
 export const useProductService = () => {
   const apiClient = useApiClient();
@@ -76,17 +147,23 @@ export const useProductService = () => {
       primaryImgUrl = typeof p.image === 'string' ? p.image : '';
     }
 
+    const categoryNamesFromList = Array.isArray(p.categories)
+      ? p.categories
+          .map((c: any) => (c && typeof c === 'object' ? String(c.name || '').trim() : ''))
+          .filter(Boolean)
+      : [];
+
     let originObj = p.origin || null;
-    let catName = 'General';
-    if (originObj) {
+    let catName = categoryNamesFromList.join(', ');
+    if (!catName && originObj) {
       if (typeof originObj === 'object') {
-        catName = originObj.name || catName;
+        catName = originObj.name || '';
       } else if (typeof originObj === 'string') {
         catName = originObj;
       }
-    } else if (p.category) {
+    } else if (!catName && p.category && p.category !== 'General') {
       if (typeof p.category === 'object') {
-        catName = p.category.name || catName;
+        catName = p.category.name || '';
       } else if (typeof p.category === 'string') {
         catName = p.category;
       }
@@ -409,6 +486,71 @@ export const useProductService = () => {
       isLoading.value = false;
       throw err;
     }
+  };
+
+  /**
+   * Fetch assigned categories for a batch of products in one bulk request (GET /api/v1/products/categories/).
+   * Accepts either `product_ids` or `slugs` (never both); returns [] without making a request when empty.
+   */
+  const getProductsCategories = async (
+    params: ProductBulkCategoriesQuery
+  ): Promise<ProductBulkCategoriesItem[]> => {
+    const normalizedIds = Array.from(
+      new Set(
+        (params?.product_ids || [])
+          .map((id) => String(id ?? '').trim())
+          .filter((id) => /^\d+$/.test(id) && Number(id) > 0)
+      )
+    );
+    const normalizedSlugs = Array.from(
+      new Set(
+        (params?.slugs || [])
+          .map((slug) => String(slug ?? '').trim())
+          .filter(Boolean)
+      )
+    );
+
+    if (normalizedIds.length > 0 && normalizedSlugs.length > 0) {
+      throw new Error('Pass either product_ids or slugs, not both.');
+    }
+
+    if (normalizedIds.length === 0 && normalizedSlugs.length === 0) {
+      return [];
+    }
+
+    if (checkMockMode()) {
+      const mockCatalog = getMockProducts();
+      const targetProducts =
+        normalizedIds.length > 0
+          ? mockCatalog.filter((p) => normalizedIds.includes(String(p.id)))
+          : mockCatalog.filter((p) => normalizedSlugs.includes(String(p.slug)));
+
+      return targetProducts.map((p) => ({
+        product_id: Number(p.id) || 0,
+        product_slug: p.slug,
+        categories: Array.isArray(p.categories)
+          ? p.categories.filter((c): c is ProductCategoryRef => Boolean(c && typeof c === 'object' && c.name))
+          : p.category && p.category !== 'General'
+            ? [{ id: 0, name: p.category, slug: '' }]
+            : []
+      }));
+    }
+
+    const qParams = new URLSearchParams();
+    if (normalizedIds.length > 0) {
+      qParams.append('product_ids', normalizedIds.join(','));
+    } else {
+      qParams.append('slugs', normalizedSlugs.join(','));
+    }
+
+    const response = await apiClient.request<ProductBulkCategoriesResponse>(
+      `/api/v1/products/categories/?${qParams.toString()}`,
+      {
+        method: 'GET'
+      }
+    );
+
+    return Array.isArray(response?.data) ? response.data : [];
   };
 
   // Fetch detailed product layout
@@ -1397,6 +1539,7 @@ export const useProductService = () => {
     isLoading,
     errorMsg,
     getProductsList,
+    getProductsCategories,
     getProductDetails,
     getTopSellingProducts,
     getAllProductImages,
