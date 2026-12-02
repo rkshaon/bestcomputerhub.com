@@ -175,3 +175,106 @@ test('ProductCard.vue compiles cleanly and renders independent links for image, 
   assert.equal(selectCount, 0);
   assert.equal(addToCartCount, 0);
 });
+
+test('ProductCard.vue pins price and action row to card bottom across description and discount variations', async () => {
+  const cardPath = path.resolve(process.cwd(), 'components/commerce/ProductCard.vue');
+  const sectionPath = path.resolve(process.cwd(), 'components/home/ProductSection.vue');
+  const [cardSource, sectionSource] = await Promise.all([
+    fs.readFile(cardPath, 'utf8'),
+    fs.readFile(sectionPath, 'utf8')
+  ]);
+
+  const { descriptor } = parse(cardSource, { filename: cardPath });
+  assert.ok(descriptor.scriptSetup && descriptor.template);
+
+  const compiledScript = compileScript(descriptor, {
+    id: 'product-card-alignment-test',
+    inlineTemplate: false
+  });
+  const compiledTemplateFn = compileTemplate({
+    source: descriptor.template.content,
+    filename: cardPath,
+    id: 'product-card-alignment-test',
+    compilerOptions: {
+      mode: 'function',
+      bindingMetadata: compiledScript.bindings
+    }
+  });
+
+  const VueRuntime = await import('vue');
+  const compiledRenderFn = new Function('Vue', compiledTemplateFn.code)(VueRuntime);
+  const { formatCurrency, decodeHtmlEntities } = await import('../utils/index');
+  const { Star, ShoppingCart, Package } = await import('lucide-vue-next');
+
+  const renderCard = async (productOverrides: Record<string, unknown>, showDescription: boolean) => {
+    const product = {
+      id: '202',
+      name: 'Keychron K2 Wireless Keyboard',
+      slug: 'keychron-k2-wireless-keyboard',
+      brand: 'Keychron',
+      rating: 4.8,
+      price: 9500,
+      images: ['https://example.com/k2.webp'],
+      isNew: false,
+      onSale: false,
+      short_description: '',
+      ...productOverrides
+    };
+
+    const TestHost = defineComponent({
+      props: ['product', 'showDescription'],
+      setup() {
+        return {
+          productUrl: `/product/${product.slug}/`,
+          handleSelect: () => {},
+          cartStore: { addToCart: () => {} },
+          formatCurrency,
+          decodeHtmlEntities,
+          Star,
+          ShoppingCart,
+          Package
+        };
+      },
+      render: compiledRenderFn
+    });
+
+    const app = createSSRApp(TestHost, {
+      product,
+      showDescription
+    });
+    app.component('NuxtLink', defineComponent({
+      props: ['to', 'ariaLabel'],
+      setup(props, { slots }) {
+        return () => h('a', { href: props.to, 'aria-label': props.ariaLabel }, slots.default?.());
+      }
+    }));
+    app.component('UiButton', defineComponent({
+      props: ['size', 'variant', 'title', 'ariaLabel'],
+      setup(props, { slots }) {
+        return () => h('button', { type: 'button', title: props.title, 'aria-label': props.ariaLabel }, slots.default?.());
+      }
+    }));
+
+    return renderToString(app);
+  };
+
+  const [noDescHtml, longDescWithDiscountHtml] = await Promise.all([
+    renderCard({ short_description: '' }, true),
+    renderCard({
+      originalPrice: 11000,
+      onSale: true,
+      short_description: '<ul><li>Hot-swappable Gateron switches</li><li>Bluetooth 5.1 &amp; USB-C</li><li>Aluminum frame</li></ul>'
+    }, true)
+  ]);
+
+  assert.match(noDescHtml, /^<div class="[^"]*\bflex\b[^"]*\bflex-col\b[^"]*\bh-full\b/);
+  assert.match(noDescHtml, /<div class="p-2\.5 sm:p-3\.5 flex-1 flex flex-col">/);
+  assert.match(noDescHtml, /<div class="mt-auto flex items-end justify-between gap-1">/);
+  assert.ok(!noDescHtml.includes('Tk 11,000'));
+  assert.ok(noDescHtml.includes('Tk 9,500'));
+
+  assert.match(longDescWithDiscountHtml, /<div class="mt-auto flex items-end justify-between gap-1"><a[^>]*><span[^>]*>Tk 11,000<\/span><span[^>]*>Tk 9,500<\/span><\/a><button/);
+  assert.ok(!sectionSource.includes('hidden sm:block'), 'ProductSection must not override ProductCard flex layout with sm:block');
+  assert.ok(sectionSource.includes('hidden sm:flex'), 'ProductSection should preserve flex layout on desktop cards');
+});
+
