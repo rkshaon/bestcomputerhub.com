@@ -366,17 +366,6 @@ const clearSearch = () => {
                     {{ decodeHtmlEntities(post.title) }}
                   </h2>
                 </NuxtLink>
-
-                <!-- Tags -->
-                <div v-if="post.tags && post.tags.length > 0" class="flex flex-wrap gap-1.5 pt-1">
-                  <span
-                    v-for="tag in post.tags"
-                    :key="tag.id"
-                    class="text-[10px] font-medium bg-muted text-muted-foreground px-2 py-0.5 rounded-md"
-                  >
-                    #{{ decodeHtmlEntities(tag.name) }}
-                  </span>
-                </div>
               </div>
 
               <!-- Card Footer -->

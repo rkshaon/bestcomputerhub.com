@@ -96,3 +96,20 @@ export interface CreateCustomerAddressPayload {
 
 /** PATCH /api/v1/customer-addresses/{id}/ accepts any subset of the create payload. */
 export type UpdateCustomerAddressPayload = Partial<CreateCustomerAddressPayload>;
+
+export interface NewCustomersReportPeriod {
+  days: number;
+  start_date: string;
+  end_date: string;
+}
+
+export interface NewCustomersDailyPoint {
+  date: string;
+  count: number;
+}
+
+export interface NewCustomersReport {
+  period?: NewCustomersReportPeriod;
+  daily_trend: NewCustomersDailyPoint[];
+}
+

@@ -1,9 +1,17 @@
 // File: /utils/chart.ts
-import type { CategorySalesItem, SalesPerformanceDailyPoint } from '@/types/admin';
+import type { BrandSalesItem, CategorySalesItem, SalesPerformanceDailyPoint } from '@/types/admin';
+import type { NewCustomersDailyPoint } from '@/types/customer';
 import { decodeHtmlEntities, formatCalendarDate } from '@/utils/index';
 import { toMoney } from '@/utils/order';
 
 export interface SalesTrendSeries {
+  labels: string[];
+  fullDates: string[];
+  values: number[];
+  peak: number;
+}
+
+export interface NewCustomersSeries {
   labels: string[];
   fullDates: string[];
   values: number[];
@@ -142,6 +150,46 @@ export function buildSalesTrendSeries(
 }
 
 /**
+ * Maps backend `NewCustomersDailyPoint[]` into Chart.js-ready labels,
+ * tooltip full dates, non-negative integer customer counts, and peak daily value.
+ */
+export function buildNewCustomersSeries(
+  dailyTrend: NewCustomersDailyPoint[] | null | undefined
+): NewCustomersSeries {
+  if (!Array.isArray(dailyTrend) || dailyTrend.length === 0) {
+    return {
+      labels: [],
+      fullDates: [],
+      values: [],
+      peak: 0
+    };
+  }
+
+  const labels: string[] = [];
+  const fullDates: string[] = [];
+  const values: number[] = [];
+
+  for (const point of dailyTrend) {
+    const axisLabel = formatChartDateLabel(point?.date) || 'N/A';
+    const fullDate = formatCalendarDate(point?.date);
+    labels.push(axisLabel);
+    fullDates.push(fullDate !== 'N/A' ? fullDate : axisLabel);
+
+    const rawCount = point?.count === null || point?.count === undefined || typeof point?.count === 'boolean'
+      ? 0
+      : Number(point.count);
+    values.push(Number.isFinite(rawCount) && rawCount > 0 ? Math.round(rawCount) : 0);
+  }
+
+  return {
+    labels,
+    fullDates,
+    values,
+    peak: values.length > 0 ? Math.max(...values) : 0
+  };
+}
+
+/**
  * Preserves the mock analytics revenue series contract using native Date arithmetic
  * and `Intl.DateTimeFormat`.
  */
@@ -195,16 +243,14 @@ function toNonNegativeUnits(value: unknown): number {
   return Math.round(parsed);
 }
 
-/**
- * Normalizes backend `CategorySalesItem[]` into sorted Chart.js doughnut series,
- * decoded category labels, theme-consistent palette colors, and safe percentages
- * for either `revenue` (`sales_amount`) or `units` (`units_sold`).
- */
-export function buildCategorySalesChartData(
-  categories: CategorySalesItem[] | null | undefined,
-  metric: CategorySalesMetric
+type BreakdownSalesItem = CategorySalesItem | BrandSalesItem;
+
+function buildBreakdownSalesChartData(
+  rows: BreakdownSalesItem[] | null | undefined,
+  metric: CategorySalesMetric,
+  fallbackName: string
 ): CategorySalesChartData {
-  if (!Array.isArray(categories) || categories.length === 0) {
+  if (!Array.isArray(rows) || rows.length === 0) {
     return {
       labels: [],
       values: [],
@@ -216,16 +262,16 @@ export function buildCategorySalesChartData(
     };
   }
 
-  const sanitized = categories.map((cat, index) => {
-    const decodedName = decodeHtmlEntities(cat?.name).trim();
-    const salesAmount = toNonNegativeMoney(cat?.sales_amount);
-    const unitsSold = toNonNegativeUnits(cat?.units_sold);
+  const sanitized = rows.map((row, index) => {
+    const decodedName = decodeHtmlEntities(row?.name).trim();
+    const salesAmount = toNonNegativeMoney(row?.sales_amount);
+    const unitsSold = toNonNegativeUnits(row?.units_sold);
     const value = metric === 'revenue' ? salesAmount : unitsSold;
 
     return {
-      id: cat?.id ?? index,
-      name: decodedName || 'Uncategorized',
-      slug: typeof cat?.slug === 'string' ? cat.slug : '',
+      id: row?.id ?? index,
+      name: decodedName || fallbackName,
+      slug: typeof row?.slug === 'string' ? row.slug : '',
       value,
       salesAmount,
       unitsSold,
@@ -271,5 +317,29 @@ export function buildCategorySalesChartData(
     total: safeTotal,
     hasData: safeTotal > 0
   };
+}
+
+/**
+ * Normalizes backend `CategorySalesItem[]` into sorted Chart.js doughnut series,
+ * decoded category labels, theme-consistent palette colors, and safe percentages
+ * for either `revenue` (`sales_amount`) or `units` (`units_sold`).
+ */
+export function buildCategorySalesChartData(
+  categories: CategorySalesItem[] | null | undefined,
+  metric: CategorySalesMetric
+): CategorySalesChartData {
+  return buildBreakdownSalesChartData(categories, metric, 'Uncategorized');
+}
+
+/**
+ * Normalizes backend `BrandSalesItem[]` into sorted Chart.js doughnut series,
+ * decoded brand labels, theme-consistent palette colors, and safe percentages
+ * calculated strictly from the returned brands' `sales_amount` or `units_sold` sums.
+ */
+export function buildBrandSalesChartData(
+  brands: BrandSalesItem[] | null | undefined,
+  metric: CategorySalesMetric
+): CategorySalesChartData {
+  return buildBreakdownSalesChartData(brands, metric, 'Unbranded');
 }
 

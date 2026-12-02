@@ -10,6 +10,7 @@ import type {
   BlogCategoryQueryParams,
   PaginatedBlogCategories,
   BlogTag,
+  BlogPostTag,
   BlogTagQueryParams,
   CreateBlogTagPayload,
   UpdateBlogTagPayload,
@@ -17,7 +18,10 @@ import type {
   BlogPostQueryParams,
   PaginatedBlogPosts,
   MostViewedBlogPostQueryParams,
-  PaginatedMostViewedBlogPosts
+  PaginatedMostViewedBlogPosts,
+  AssignBlogPostCategoriesPayload,
+  AssignBlogPostCategoriesResponse,
+  RemoveBlogPostCategoryResponse
 } from '@/types';
 
 const isLoading = ref(false);
@@ -148,6 +152,34 @@ export const useBlogService = () => {
   };
 
   /**
+   * Fetch tags for a specific blog post by ID or slug (GET /api/v1/blog/posts/{id}/tags/)
+   * Avoids module-level singleton loading/error refs so callers remain independent.
+   */
+  const getBlogPostTags = async (idOrSlug: number | string): Promise<BlogPostTag[]> => {
+    const normalizedId = String(idOrSlug ?? '').trim();
+    if (!normalizedId) {
+      return [];
+    }
+
+    const data = await apiClient.request<BlogPostTag[] | { results?: BlogPostTag[] }>(
+      `/api/v1/blog/posts/${encodeURIComponent(normalizedId)}/tags/`,
+      {
+        method: 'GET'
+      }
+    );
+
+    if (Array.isArray(data)) {
+      return data;
+    }
+
+    if (data && typeof data === 'object' && Array.isArray(data.results)) {
+      return data.results;
+    }
+
+    return [];
+  };
+
+  /**
    * Helper to build FormData for blog post requests
    */
   const buildBlogPostFormData = (payload: any): FormData => {
@@ -204,23 +236,32 @@ export const useBlogService = () => {
   const assignBlogPostCategories = async (
     id: number | string,
     categoryIds: number[]
-  ): Promise<{ message?: string; categories: BlogCategory[]; [key: string]: any }> => {
+  ): Promise<AssignBlogPostCategoriesResponse> => {
+    const normalizedId = String(id ?? '').trim();
+    if (!normalizedId) {
+      throw new Error('Blog post identifier is required to assign categories.');
+    }
+
     isLoading.value = true;
     errorMsg.value = null;
 
     try {
-      const data = await apiClient.request<{ message?: string; categories: BlogCategory[]; [key: string]: any }>(
-        `/api/v1/blog/posts/${id}/categories/`,
+      const payload: AssignBlogPostCategoriesPayload = {
+        category_ids: (Array.isArray(categoryIds) ? categoryIds : [])
+          .map((catId) => Number(catId))
+          .filter((catId) => Number.isFinite(catId) && catId > 0)
+      };
+
+      const data = await apiClient.request<AssignBlogPostCategoriesResponse>(
+        `/api/v1/blog/posts/${encodeURIComponent(normalizedId)}/categories/`,
         {
           method: 'POST',
-          body: {
-            category_ids: categoryIds.map(Number)
-          }
+          body: payload
         }
       );
       return data;
     } catch (err: any) {
-      const msg = extractErrorMessage(err, `Failed to assign categories to blog post #${id}.`);
+      const msg = extractErrorMessage(err, `Failed to assign categories to blog post #${normalizedId}.`);
       errorMsg.value = msg;
       throw err;
     } finally {
@@ -234,20 +275,29 @@ export const useBlogService = () => {
   const removeBlogPostCategory = async (
     blogPostId: number | string,
     categoryId: number | string
-  ): Promise<{ message?: string; categories: BlogCategory[]; [key: string]: any }> => {
+  ): Promise<RemoveBlogPostCategoryResponse> => {
+    const normalizedPostId = String(blogPostId ?? '').trim();
+    const normalizedCategoryId = String(categoryId ?? '').trim();
+    if (!normalizedPostId || !normalizedCategoryId) {
+      throw new Error('Blog post and category identifiers are required.');
+    }
+
     isLoading.value = true;
     errorMsg.value = null;
 
     try {
-      const data = await apiClient.request<{ message?: string; categories: BlogCategory[]; [key: string]: any }>(
-        `/api/v1/blog/posts/${blogPostId}/categories/${categoryId}/`,
+      const data = await apiClient.request<RemoveBlogPostCategoryResponse>(
+        `/api/v1/blog/posts/${encodeURIComponent(normalizedPostId)}/categories/${encodeURIComponent(normalizedCategoryId)}/`,
         {
           method: 'DELETE'
         }
       );
       return data;
     } catch (err: any) {
-      const msg = extractErrorMessage(err, `Failed to remove category #${categoryId} from blog post #${blogPostId}.`);
+      const msg = extractErrorMessage(
+        err,
+        `Failed to remove category #${normalizedCategoryId} from blog post #${normalizedPostId}.`
+      );
       errorMsg.value = msg;
       throw err;
     } finally {
@@ -314,8 +364,9 @@ export const useBlogService = () => {
         if (params.page !== undefined && params.page !== null) queryObj.page = params.page;
         if (params.page_size !== undefined && params.page_size !== null) queryObj.page_size = params.page_size;
         if (params.search?.trim()) queryObj.search = params.search.trim();
-        if (params.is_active !== undefined && params.is_active !== null) queryObj.is_active = params.is_active;
+        if (typeof params.is_active === 'boolean') queryObj.is_active = params.is_active;
         if (params.no_blog_post === true) queryObj.no_blog_post = 'true';
+        if (typeof params.inappropriate === 'boolean') queryObj.inappropriate = params.inappropriate;
       }
 
       const data = await apiClient.request<PaginatedBlogTags | BlogTag[]>('/api/v1/blog/tags/', {
@@ -524,6 +575,7 @@ export const useBlogService = () => {
     getBlogCategories,
     getMostViewedBlogPosts,
     getBlogPost,
+    getBlogPostTags,
     updateBlogPost,
     assignBlogPostCategories,
     assignBlogCategories: assignBlogPostCategories,

@@ -1230,23 +1230,46 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<AdminBarChart>`
+- **Exact File Location**: `/features/admin/components/AdminBarChart.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Reusable, theme-aware Chart.js vertical bar chart wrapper powered by `vue-chartjs` with selective Chart.js registration, SSR-safe `<ClientOnly>` rendering, auto-skipped date axis ticks, zero-based integer Y-axis scaling, and bounded responsive sizing.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**:
+  - Selectively register only required Chart.js modules (`CategoryScale`, `LinearScale`, `BarElement`, `BarController`, `Tooltip`, `Legend`) without importing `chart.js/auto`.
+  - Render single or multi-series vertical bar charts with configurable axis/tooltip formatters, bounded bar thickness (`maxBarThickness`), and `ChartOptions<'bar'>` overrides.
+  - Wrap `<Bar>` in `<ClientOnly>` with a fixed-height `#fallback` container to prevent SSR canvas errors, hydration mismatches, and layout shifts.
+  - Resolve semantic CSS HSL theme tokens (`--primary`, `--border`, `--muted-foreground`, `--popover`, `--foreground`) dynamically and reactively update on `useUIStore().themeMode` (`light` / `dark` / `system`) and `.dark` class mutations without page reload.
+  - Safely handle empty datasets (clean empty state) and all-zero datasets (zero-based integer Y-axis ticks).
+- **What It Explicitly Does Not Own**: API fetching, permission checks, mock data generation, or metric calculations.
+- **State Owned**: `themeRevision` ref, `MutationObserver` on `<html>` class attribute, `prefers-color-scheme` media listener.
+- **Calls API**: No.
+- **Related Composables/Services**: `useUIStore` (`/stores/ui.ts`), `cn` (`/utils/index.ts`), `parseHslChannelsToCss` (`/utils/chart.ts`).
+- **Responsive Responsibility**: Explicit height container via `heightClass` (`relative w-full min-w-0`), `responsive: true`, `maintainAspectRatio: false`, and `autoSkip` + `autoSkipPadding` on the X-axis to keep long-period date ticks readable across mobile, tablet, and desktop.
+- **Reusability Level**: High
+- **Important Behavior to Preserve**: `<ClientOnly>` SSR boundary with height-matched fallback, selective Chart.js registration, live theme reactivity, zero-based integer Y-axis, and safe empty/zero rendering.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<AdminPieChart>`
 - **Exact File Location**: `/features/admin/components/AdminPieChart.vue`
 - **Component Type**: Data-display / Feature component
 - **Scope**: Admin
-- **Purpose**: Reusable, theme-aware Chart.js doughnut chart component with an integrated `Sales Revenue` / `Units Sold` segmented control and compact ranked category legend.
+- **Purpose**: Reusable, theme-aware Chart.js doughnut chart component with an integrated `Sales Revenue` / `Units Sold` segmented control and compact ranked breakdown legend for Categories (`variant="category"`) and Brands (`variant="brand"`).
 - **Routes/Pages Used**: Admin Dashboard (`/admin/`).
 - **Main Responsibilities**:
   - Selectively register only required Chart.js modules (`ArcElement`, `DoughnutController`, `Tooltip`, `Legend`) without importing `chart.js/auto`.
   - Switch immediately between `Sales Revenue` (`sales_amount`) and `Units Sold` (`units_sold`) client-side without triggering additional API calls (supports optional `v-model:metric`).
-  - Normalize category rows, calculate frontend percentage shares, decode HTML entities in category names, and format monetary/unit values via `buildCategorySalesChartData` (`/utils/chart.ts`) and `formatCurrency`.
-  - Wrap `<Doughnut>` in `<ClientOnly>` with a responsive `#fallback` skeleton and empty/single-category handling.
+  - Normalize category or brand rows, calculate frontend percentage shares strictly from returned item sums, decode HTML entities in names, and format monetary/unit values via `buildCategorySalesChartData` / `buildBrandSalesChartData` (`/utils/chart.ts`) and `formatCurrency`.
+  - Wrap `<Doughnut>` in `<ClientOnly>` with a responsive `#fallback` skeleton and empty/single-item handling.
   - Dynamically observe `useUIStore().themeMode` (`light` / `dark` / `system`), `.dark` class mutations, and system media queries to keep slice borders and tooltips aligned with semantic CSS tokens.
 - **What It Explicitly Does Not Own**: API fetching, period selection state, or permission checks.
 - **State Owned**: `internalMetric`, `themeRevision`, `MutationObserver` on `<html>` class attribute, `prefers-color-scheme` media listener.
 - **Calls API**: No.
-- **Related Composables/Services**: `useUIStore` (`/stores/ui.ts`), `cn` & `formatCurrency` (`/utils/index.ts`), `buildCategorySalesChartData` & `parseHslChannelsToCss` (`/utils/chart.ts`).
-- **Responsive Responsibility**: Compact centered doughnut with ranked legend below on mobile and desktop 4-column sidebar cards; side-by-side doughnut and legend on tablet viewports (`sm:flex-row lg:flex-col`).
+- **Related Composables/Services**: `useUIStore` (`/stores/ui.ts`), `cn` & `formatCurrency` (`/utils/index.ts`), `buildCategorySalesChartData`, `buildBrandSalesChartData` & `parseHslChannelsToCss` (`/utils/chart.ts`).
+- **Responsive Responsibility**: Compact centered doughnut with ranked legend below on mobile and desktop 4-column sidebar cards (`sm:flex-row lg:flex-col`), or customizable via `layoutClass` (e.g., side-by-side at `xl:` inside 6-column dashboard cards).
 - **Reusability Level**: High
 - **Important Behavior to Preserve**: Single doughnut chart with two client-side metrics, selective Chart.js registration, `<ClientOnly>` SSR boundary, zero division-by-zero risks, and live theme reactivity.
 - **Known Architectural Risks**: None.

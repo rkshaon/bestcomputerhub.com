@@ -16,16 +16,20 @@ import {
   User,
   Mail,
   RotateCw,
-  Package
+  Package,
+  ArrowRight
 } from 'lucide-vue-next';
 import { useSalesService } from '@/composables/useSalesService';
 import { useProductService } from '@/composables/useProductService';
+import { useCustomerService } from '@/composables/useCustomerService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { extractErrorMessage } from '@/composables/useToast';
 import { formatCurrency, formatDate, formatRelativeTime, decodeHtmlEntities } from '@/utils';
 import { resolveOriginFromUrl } from '@/utils/cms';
 import {
+  buildBrandSalesChartData,
   buildCategorySalesChartData,
+  buildNewCustomersSeries,
   buildSalesTrendSeries,
   type CategorySalesMetric
 } from '@/utils/chart';
@@ -33,20 +37,27 @@ import {
   toMoney,
   calculateDeliveredRevenuePercentage,
   formatDeliveredRevenuePercentage,
-  normalizeComparisonGrowth
+  normalizeComparisonGrowth,
+  getOrderStatusBadgeMeta
 } from '@/utils/order';
 import type { ChartOptions } from 'chart.js';
 import type {
+  BrandSalesReport,
   CategorySalesReport,
+  NewCustomersReport,
   SalesPerformanceReport,
   SalesPerformanceLastOrder,
+  RecentOrder,
+  RecentOrderItem,
   TopSellingProduct,
   TopSellingProductsReport
 } from '@/types';
 import DashboardStatCard from '@/features/admin/components/DashboardStatCard.vue';
 import AdminLineChart, { type AdminLineChartDataset } from '@/features/admin/components/AdminLineChart.vue';
+import AdminBarChart, { type AdminBarChartDataset } from '@/features/admin/components/AdminBarChart.vue';
 import AdminPieChart from '@/features/admin/components/AdminPieChart.vue';
 import UiCard from '@/components/ui/UiCard.vue';
+import UiBadge from '@/components/ui/UiBadge.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
 
 definePageMeta({
@@ -55,6 +66,7 @@ definePageMeta({
 
 const salesService = useSalesService();
 const productService = useProductService();
+const customerService = useCustomerService();
 const runtimeConfig = useRuntimeConfig();
 const { hasPermission } = useAdminPermissions();
 const canViewSalesPerformance = computed(() => hasPermission('sale_api.view_sale'));
@@ -68,10 +80,24 @@ const categoryData = ref<CategorySalesReport | null>(null);
 const isCategoryLoading = ref(false);
 const categoryError = ref<string | null>(null);
 
+const brandData = ref<BrandSalesReport | null>(null);
+const isBrandLoading = ref(false);
+const brandError = ref<string | null>(null);
+const lastLoadedBrandDays = ref<number | null>(null);
+
 const topSellingData = ref<TopSellingProductsReport | null>(null);
 const isTopSellingLoading = ref(false);
 const topSellingError = ref<string | null>(null);
 const failedTopSellingImages = ref<Record<string, boolean>>({});
+
+const newCustomersData = ref<NewCustomersReport | null>(null);
+const isNewCustomersLoading = ref(false);
+const newCustomersError = ref<string | null>(null);
+const lastLoadedNewCustomersDays = ref<number | null>(null);
+
+const recentOrders = ref<RecentOrder[]>([]);
+const isRecentOrdersLoading = ref(false);
+const recentOrdersError = ref<string | null>(null);
 
 const hasLoadedTodayOrders = ref(false);
 const todayOrdersSnapshot = ref<number>(0);
@@ -79,6 +105,7 @@ const lastOrderSnapshot = ref<SalesPerformanceLastOrder | null>(null);
 
 const activeTrendMetric = ref<'revenue' | 'orders'>('revenue');
 const activeCategoryMetric = ref<CategorySalesMetric>('revenue');
+const activeBrandMetric = ref<CategorySalesMetric>('revenue');
 
 const periods = [
   { label: '7D', value: 7 },
@@ -91,7 +118,10 @@ const periods = [
 
 let performanceRequestSeq = 0;
 let categoryRequestSeq = 0;
+let brandRequestSeq = 0;
 let topSellingRequestSeq = 0;
+let newCustomersRequestSeq = 0;
+let recentOrdersRequestSeq = 0;
 
 const fetchPerformance = async () => {
   if (!canViewSalesPerformance.value) return;
@@ -144,6 +174,47 @@ const fetchCategorySales = async () => {
   }
 };
 
+const isValidBrandSalesPeriod = (days: number): boolean =>
+  Number.isInteger(days) && days >= 1 && days <= 365;
+
+const fetchBrandSales = async () => {
+  if (!canViewSalesPerformance.value) return;
+  const requestId = ++brandRequestSeq;
+  const requestedDays = performanceDays.value;
+
+  if (!isValidBrandSalesPeriod(requestedDays)) {
+    brandData.value = null;
+    lastLoadedBrandDays.value = null;
+    brandError.value = 'Reporting period must be an integer between 1 and 365 days.';
+    isBrandLoading.value = false;
+    return;
+  }
+
+  isBrandLoading.value = true;
+  brandError.value = null;
+  if (
+    brandData.value &&
+    (lastLoadedBrandDays.value !== requestedDays ||
+      (brandData.value.period?.days !== undefined && Number(brandData.value.period.days) !== requestedDays))
+  ) {
+    brandData.value = null;
+  }
+
+  try {
+    const data = await salesService.getSalesByBrand(requestedDays);
+    if (requestId !== brandRequestSeq) return;
+    brandData.value = data;
+    lastLoadedBrandDays.value = requestedDays;
+  } catch (err: any) {
+    if (requestId !== brandRequestSeq) return;
+    brandError.value = extractErrorMessage(err, 'Failed to load brand sales report.');
+  } finally {
+    if (requestId === brandRequestSeq) {
+      isBrandLoading.value = false;
+    }
+  }
+};
+
 const fetchTopSellingProducts = async () => {
   if (!canViewSalesPerformance.value) return;
   const requestId = ++topSellingRequestSeq;
@@ -168,11 +239,73 @@ const fetchTopSellingProducts = async () => {
   }
 };
 
+const isValidNewCustomersPeriod = (days: number): boolean =>
+  Number.isInteger(days) && days >= 1 && days <= 365;
+
+const fetchNewCustomersReport = async () => {
+  if (!canViewSalesPerformance.value) return;
+  const requestId = ++newCustomersRequestSeq;
+  const requestedDays = performanceDays.value;
+
+  if (!isValidNewCustomersPeriod(requestedDays)) {
+    newCustomersData.value = null;
+    lastLoadedNewCustomersDays.value = null;
+    newCustomersError.value = 'Reporting period must be an integer between 1 and 365 days.';
+    isNewCustomersLoading.value = false;
+    return;
+  }
+
+  isNewCustomersLoading.value = true;
+  newCustomersError.value = null;
+  if (
+    newCustomersData.value &&
+    (lastLoadedNewCustomersDays.value !== requestedDays ||
+      (newCustomersData.value.period?.days !== undefined && Number(newCustomersData.value.period.days) !== requestedDays))
+  ) {
+    newCustomersData.value = null;
+  }
+
+  try {
+    const data = await customerService.getNewCustomersReport(requestedDays);
+    if (requestId !== newCustomersRequestSeq) return;
+    newCustomersData.value = data;
+    lastLoadedNewCustomersDays.value = requestedDays;
+  } catch (err: any) {
+    if (requestId !== newCustomersRequestSeq) return;
+    newCustomersError.value = extractErrorMessage(err, 'Failed to load new customers report.');
+  } finally {
+    if (requestId === newCustomersRequestSeq) {
+      isNewCustomersLoading.value = false;
+    }
+  }
+};
+
+const fetchRecentOrders = async () => {
+  if (!canViewSalesPerformance.value) return;
+  const requestId = ++recentOrdersRequestSeq;
+  isRecentOrdersLoading.value = true;
+  recentOrdersError.value = null;
+  try {
+    const data = await salesService.getRecentOrders();
+    if (requestId !== recentOrdersRequestSeq) return;
+    recentOrders.value = Array.isArray(data) ? data : [];
+  } catch (err: any) {
+    if (requestId !== recentOrdersRequestSeq) return;
+    recentOrdersError.value = extractErrorMessage(err, 'Failed to load recent orders.');
+  } finally {
+    if (requestId === recentOrdersRequestSeq) {
+      isRecentOrdersLoading.value = false;
+    }
+  }
+};
+
 const fetchDashboardReports = async () => {
   if (!canViewSalesPerformance.value) return;
   await Promise.allSettled([
     Promise.allSettled([fetchPerformance(), fetchCategorySales()]),
-    fetchTopSellingProducts()
+    fetchBrandSales(),
+    fetchTopSellingProducts(),
+    fetchNewCustomersReport()
   ]);
 };
 
@@ -185,6 +318,7 @@ watch(performanceDays, () => {
 onMounted(() => {
   if (canViewSalesPerformance.value) {
     fetchDashboardReports();
+    fetchRecentOrders();
   }
 });
 
@@ -248,6 +382,32 @@ const categoryUnitsSummary = computed(() => buildCategorySalesChartData(category
 const categoryPeriodDays = computed(() => {
   const days = Number(categoryData.value?.period?.days);
   return Number.isFinite(days) && days > 0 ? days : performanceDays.value;
+});
+
+const brandItems = computed(() =>
+  Array.isArray(brandData.value?.brands) ? brandData.value.brands : []
+);
+const brandRevenueSummary = computed(() => buildBrandSalesChartData(brandItems.value, 'revenue'));
+const brandUnitsSummary = computed(() => buildBrandSalesChartData(brandItems.value, 'units'));
+const brandTotalSales = computed(() => {
+  const rawTotal = brandData.value?.total_sales;
+  if (rawTotal !== undefined && rawTotal !== null && rawTotal !== '') {
+    return toMoney(rawTotal);
+  }
+  return brandRevenueSummary.value.total;
+});
+const brandPeriodDays = computed(() => {
+  const days = Number(brandData.value?.period?.days);
+  return Number.isFinite(days) && days > 0 ? days : performanceDays.value;
+});
+const brandDateRange = computed(() => {
+  const start = brandData.value?.period?.start_date;
+  const end = brandData.value?.period?.end_date;
+  if (!start || !end) return '';
+  const startFormatted = formatSaleDate(start);
+  const endFormatted = formatSaleDate(end);
+  if (startFormatted === 'N/A' || endFormatted === 'N/A') return '';
+  return `${startFormatted} – ${endFormatted}`;
 });
 
 const topSellingProducts = computed<TopSellingProduct[]>(() =>
@@ -317,30 +477,88 @@ const topSellingColumns: UiTableColumn<TopSellingProduct>[] = [
     key: 'rank',
     label: '#',
     align: 'center',
-    width: '52px',
-    headerClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap',
-    cellClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap'
+    width: '40px',
+    headerClass: '!px-2 !py-2.5 whitespace-nowrap',
+    cellClass: '!px-2 !py-2.5 whitespace-nowrap'
   },
   {
     key: 'product_name',
     label: 'Product',
     wrap: true,
-    headerClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3',
-    cellClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 min-w-[165px]'
+    headerClass: '!px-2 !py-2.5',
+    cellClass: '!px-2 !py-2.5 min-w-[130px]'
   },
   {
     key: 'sold_units',
     label: 'Sold Units',
     align: 'right',
-    headerClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap',
-    cellClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 text-right whitespace-nowrap'
+    headerClass: '!px-2 !py-2.5 whitespace-nowrap',
+    cellClass: '!px-2 !py-2.5 text-right whitespace-nowrap'
   },
   {
     key: 'order_count',
     label: 'Orders',
     align: 'right',
-    headerClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 whitespace-nowrap',
-    cellClass: '!px-2.5 !py-2.5 sm:!px-4 sm:!py-3 text-right whitespace-nowrap'
+    headerClass: '!px-2 !py-2.5 whitespace-nowrap',
+    cellClass: '!px-2 !py-2.5 text-right whitespace-nowrap'
+  }
+];
+
+const MAX_VISIBLE_RECENT_ORDER_ITEMS = 2;
+
+const getRecentOrderItems = (order: RecentOrder): RecentOrderItem[] =>
+  Array.isArray(order?.items) ? order.items : [];
+
+const getVisibleRecentOrderItems = (order: RecentOrder): RecentOrderItem[] =>
+  getRecentOrderItems(order).slice(0, MAX_VISIBLE_RECENT_ORDER_ITEMS);
+
+const getRemainingRecentOrderItemsCount = (order: RecentOrder): number =>
+  Math.max(0, getRecentOrderItems(order).length - MAX_VISIBLE_RECENT_ORDER_ITEMS);
+
+const getRemainingRecentOrderItemsTooltip = (order: RecentOrder): string =>
+  getRecentOrderItems(order)
+    .slice(MAX_VISIBLE_RECENT_ORDER_ITEMS)
+    .map((item) => decodeHtmlEntities(item?.name) || 'Unnamed Product')
+    .join(', ');
+
+const getRecentOrderItemUrl = (item: RecentOrderItem): string | null => {
+  if (typeof item?.slug !== 'string') return null;
+  const cleanSlug = item.slug.trim().replace(/^\/+|\/+$/g, '');
+  return cleanSlug ? `/product/${cleanSlug}/` : null;
+};
+
+const recentOrdersColumns: UiTableColumn<RecentOrder>[] = [
+  {
+    key: 'invoice_number',
+    label: 'Invoice',
+    headerClass: '!px-2.5 !py-2.5 xl:!px-3 whitespace-nowrap',
+    cellClass: '!px-2.5 !py-2.5 xl:!px-3 whitespace-nowrap'
+  },
+  {
+    key: 'customer_name',
+    label: 'Customer',
+    headerClass: '!px-2.5 !py-2.5 xl:!px-3 whitespace-nowrap',
+    cellClass: '!px-2.5 !py-2.5 xl:!px-3 whitespace-nowrap'
+  },
+  {
+    key: 'items',
+    label: 'Items',
+    wrap: true,
+    headerClass: '!px-2.5 !py-2.5 xl:!px-3',
+    cellClass: '!px-2.5 !py-2.5 xl:!px-3 min-w-[160px] max-w-[260px]'
+  },
+  {
+    key: 'status',
+    label: 'Status',
+    headerClass: '!px-2.5 !py-2.5 xl:!px-3 whitespace-nowrap',
+    cellClass: '!px-2.5 !py-2.5 xl:!px-3 whitespace-nowrap'
+  },
+  {
+    key: 'total',
+    label: 'Total',
+    align: 'right',
+    headerClass: '!px-2.5 !py-2.5 xl:!px-3 whitespace-nowrap',
+    cellClass: '!px-2.5 !py-2.5 xl:!px-3 text-right whitespace-nowrap'
   }
 ];
 
@@ -436,6 +654,62 @@ const formatTrendTooltipValue = (value: number): string => {
 
 const formatTrendTooltipTitle = (label: string, index: number): string => {
   return salesTrendSeries.value.fullDates[index] || label;
+};
+
+const newCustomersDailyTrend = computed(() =>
+  Array.isArray(newCustomersData.value?.daily_trend) ? newCustomersData.value.daily_trend : []
+);
+
+const newCustomersPeriodDays = computed(() => {
+  const days = Number(newCustomersData.value?.period?.days);
+  return Number.isFinite(days) && days > 0 ? days : performanceDays.value;
+});
+
+const newCustomersDateRange = computed(() => {
+  const start = newCustomersData.value?.period?.start_date;
+  const end = newCustomersData.value?.period?.end_date;
+  if (!start || !end) return '';
+  const startFormatted = formatSaleDate(start);
+  const endFormatted = formatSaleDate(end);
+  if (startFormatted === 'N/A' || endFormatted === 'N/A') return '';
+  return `${startFormatted} – ${endFormatted}`;
+});
+
+const newCustomersSeries = computed(() => buildNewCustomersSeries(newCustomersDailyTrend.value));
+
+const newCustomersDatasets = computed<AdminBarChartDataset[]>(() => [
+  {
+    label: 'New Customers',
+    data: newCustomersSeries.value.values,
+    themeRole: 'primary',
+    borderRadius: 6,
+    maxBarThickness: 36
+  }
+]);
+
+const newCustomersChartOptions = computed<ChartOptions<'bar'>>(() => ({
+  scales: {
+    y: {
+      beginAtZero: true,
+      suggestedMax: 1,
+      ticks: {
+        precision: 0
+      }
+    }
+  }
+}));
+
+const formatNewCustomersYAxis = (value: number): string => {
+  return Math.round(value).toLocaleString('en-US');
+};
+
+const formatNewCustomersTooltipValue = (value: number): string => {
+  const count = Math.round(value);
+  return count.toLocaleString('en-US');
+};
+
+const formatNewCustomersTooltipTitle = (label: string, index: number): string => {
+  return newCustomersSeries.value.fullDates[index] || label;
 };
 
 const kpiCardLayoutClasses = {
@@ -821,136 +1095,528 @@ const kpiCardLayoutClasses = {
           </UiCard>
         </div>
 
-        <!-- Full-Width Top Selling Products Report -->
-        <UiCard class="min-w-0 p-4 sm:p-5 rounded-xl flex flex-col gap-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3.5">
-            <div>
-              <h3 class="text-base font-display font-bold">Top Selling Products</h3>
-              <p class="text-xs text-muted-foreground mt-0.5">
-                <template v-if="isTopSellingLoading">
-                  Loading top products for the last {{ performanceDays }} days...
-                </template>
-                <template v-else>
-                  Top products by units sold for the last {{ topSellingPeriodDays }} days
-                </template>
-              </p>
+        <!-- Symmetric 12-Column Analytics Grid: New Customers (6) + Sales by Brand (6) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <!-- New Customers (6 cols) -->
+          <UiCard class="lg:col-span-6 min-w-0 p-4 sm:p-5 rounded-xl flex flex-col justify-between gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3.5">
+              <div>
+                <h3 class="text-base font-display font-bold">New Customers</h3>
+                <p class="text-xs text-muted-foreground mt-0.5">
+                  <template v-if="isNewCustomersLoading">
+                    Loading new customer registrations for the last {{ performanceDays }} days...
+                  </template>
+                  <template v-else>
+                    Daily new customer registrations for the last {{ newCustomersPeriodDays }} days
+                  </template>
+                </p>
+              </div>
+              <span
+                v-if="!isNewCustomersLoading && !newCustomersError && newCustomersDateRange"
+                class="text-[11px] text-muted-foreground tabular-nums shrink-0"
+              >
+                {{ newCustomersDateRange }}
+              </span>
             </div>
-            <span
-              v-if="!isTopSellingLoading && !topSellingError && topSellingDateRange"
-              class="text-xs text-muted-foreground tabular-nums"
-            >
-              {{ topSellingDateRange }}
-            </span>
-          </div>
 
-          <!-- Independent Top Selling Products Error State with Retry -->
-          <div
-            v-if="topSellingError"
-            class="min-h-[180px] flex flex-col items-center justify-center gap-3 rounded-xl bg-destructive/10 border border-destructive/20 p-5 text-center text-destructive text-xs font-bold"
-          >
-            <div class="flex items-center gap-2">
-              <AlertCircle class="w-4 h-4 shrink-0" />
-              <span>{{ topSellingError }}</span>
+            <!-- Independent New Customers Loading State -->
+            <div v-if="isNewCustomersLoading" class="flex-1 min-h-[240px] flex items-center justify-center gap-3">
+              <Loader2 class="w-5 h-5 text-primary animate-spin" />
+              <span class="text-xs font-bold text-muted-foreground">Loading new customers report...</span>
             </div>
-            <button
-              type="button"
-              @click="fetchTopSellingProducts"
-              :disabled="isTopSellingLoading"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background/80 hover:bg-background border border-destructive/30 text-destructive text-xs font-bold transition-colors cursor-pointer"
-            >
-              <RotateCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isTopSellingLoading }" />
-              <span>Retry</span>
-            </button>
-          </div>
 
-          <!-- Top Selling Products Table (Loading Skeleton, Empty State, and Ranked Rows) -->
-          <template v-else>
-            <UiTable
-              :columns="topSellingColumns"
-              :data="topSellingProducts"
-              :loading="isTopSellingLoading"
-              :loading-rows="5"
-              :hoverable="true"
-              wrapper-class="bg-transparent dark:bg-transparent border-0 shadow-none rounded-none"
+            <!-- Independent New Customers Error State with Retry -->
+            <div
+              v-else-if="newCustomersError"
+              class="flex-1 min-h-[240px] flex flex-col items-center justify-center gap-3 rounded-xl bg-destructive/10 border border-destructive/20 p-5 text-center text-destructive text-xs font-bold"
             >
-              <template #cell-rank="{ index }">
-                <span
-                  :class="[
-                    'w-6 h-6 rounded-md text-xs font-bold inline-flex items-center justify-center tabular-nums',
-                    index === 0
-                      ? 'bg-primary/10 text-primary'
-                      : 'bg-muted text-muted-foreground'
-                  ]"
+              <div class="flex items-center gap-2">
+                <AlertCircle class="w-4 h-4 shrink-0" />
+                <span>{{ newCustomersError }}</span>
+              </div>
+              <button
+                type="button"
+                @click="fetchNewCustomersReport"
+                :disabled="isNewCustomersLoading"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background/80 hover:bg-background border border-destructive/30 text-destructive text-xs font-bold transition-colors cursor-pointer"
+              >
+                <RotateCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isNewCustomersLoading }" />
+                <span>Retry</span>
+              </button>
+            </div>
+
+            <!-- Empty State -->
+            <div
+              v-else-if="newCustomersDailyTrend.length === 0"
+              class="flex-1 min-h-[240px] flex items-center justify-center rounded-xl border border-dashed border-border/70 px-4 text-center text-xs text-muted-foreground"
+            >
+              No new customer data available for this period.
+            </div>
+
+            <!-- Bar Chart Area -->
+            <template v-else>
+              <div class="flex-1 flex flex-col justify-center min-w-0">
+                <AdminBarChart
+                  :labels="newCustomersSeries.labels"
+                  :datasets="newCustomersDatasets"
+                  :options="newCustomersChartOptions"
+                  height-class="h-56 sm:h-64 pt-1"
+                  empty-message="No new customer data available for this period."
+                  :y-axis-formatter="formatNewCustomersYAxis"
+                  :tooltip-value-formatter="formatNewCustomersTooltipValue"
+                  :tooltip-title-formatter="formatNewCustomersTooltipTitle"
+                  aria-label="New customers daily bar chart"
+                />
+              </div>
+
+              <div class="flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground pt-2.5 border-t border-border">
+                <span>
+                  Showing {{ newCustomersDailyTrend.length }} {{ newCustomersDailyTrend.length === 1 ? 'day' : 'days' }}
+                </span>
+                <span class="font-bold text-foreground tabular-nums">
+                  Peak: {{ newCustomersSeries.peak.toLocaleString('en-US') }} {{ newCustomersSeries.peak === 1 ? 'customer' : 'customers' }} / day
+                </span>
+              </div>
+            </template>
+          </UiCard>
+
+          <!-- Sales by Brand (6 cols) -->
+          <UiCard class="lg:col-span-6 min-w-0 p-4 sm:p-5 rounded-xl flex flex-col justify-between gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3.5">
+              <div>
+                <h3 class="text-base font-display font-bold">Sales by Brand</h3>
+                <p class="text-xs text-muted-foreground mt-0.5">
+                  <template v-if="isBrandLoading">
+                    Loading brand sales for the last {{ performanceDays }} days...
+                  </template>
+                  <template v-else>
+                    Brand share for the last {{ brandPeriodDays }} days
+                  </template>
+                </p>
+              </div>
+              <span
+                v-if="!isBrandLoading && !brandError && brandDateRange"
+                class="text-[11px] text-muted-foreground tabular-nums shrink-0"
+              >
+                {{ brandDateRange }}
+              </span>
+            </div>
+
+            <!-- Independent Brand Loading State -->
+            <div v-if="isBrandLoading" class="flex-1 min-h-[240px] flex items-center justify-center gap-3">
+              <Loader2 class="w-5 h-5 text-primary animate-spin" />
+              <span class="text-xs font-bold text-muted-foreground">Loading brand sales...</span>
+            </div>
+
+            <!-- Independent Brand Error State with Retry -->
+            <div
+              v-else-if="brandError"
+              class="flex-1 min-h-[240px] flex flex-col items-center justify-center gap-3 rounded-xl bg-destructive/10 border border-destructive/20 p-5 text-center text-destructive text-xs font-bold"
+            >
+              <div class="flex items-center gap-2">
+                <AlertCircle class="w-4 h-4 shrink-0" />
+                <span>{{ brandError }}</span>
+              </div>
+              <button
+                type="button"
+                @click="fetchBrandSales"
+                :disabled="isBrandLoading"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background/80 hover:bg-background border border-destructive/30 text-destructive text-xs font-bold transition-colors cursor-pointer"
+              >
+                <RotateCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isBrandLoading }" />
+                <span>Retry</span>
+              </button>
+            </div>
+
+            <!-- Doughnut Chart & Ranked Legend -->
+            <template v-else>
+              <div class="flex-1 flex flex-col justify-between min-w-0">
+                <AdminPieChart
+                  v-model:metric="activeBrandMetric"
+                  variant="brand"
+                  :brands="brandItems"
+                  empty-message="No brand sales data available for this period."
+                  aria-label="Sales by brand doughnut chart"
+                  layout-class="flex flex-col sm:flex-row sm:items-center lg:flex-col lg:items-stretch xl:flex-row xl:items-center"
+                />
+              </div>
+
+              <div class="flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground pt-2.5 border-t border-border">
+                <span>
+                  {{ brandItems.length }} {{ brandItems.length === 1 ? 'brand' : 'brands' }}
+                </span>
+                <span class="font-bold text-foreground tabular-nums">
+                  <template v-if="activeBrandMetric === 'revenue'">
+                    Total: {{ formatCurrency(brandTotalSales) }}
+                  </template>
+                  <template v-else>
+                    Total: {{ brandUnitsSummary.total.toLocaleString('en-US') }} {{ brandUnitsSummary.total === 1 ? 'unit' : 'units' }}
+                  </template>
+                </span>
+              </div>
+            </template>
+          </UiCard>
+        </div>
+
+        <!-- Asymmetric 12-Column Reports Row: Recent Orders (8) + Top Selling Products (4) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <!-- Recent Orders (8 cols) -->
+          <UiCard class="lg:col-span-8 min-w-0 p-4 sm:p-5 rounded-xl flex flex-col justify-between gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3.5">
+              <div>
+                <h3 class="text-base font-display font-bold">Recent Orders</h3>
+                <p class="text-xs text-muted-foreground mt-0.5">
+                  <template v-if="isRecentOrdersLoading">
+                    Loading latest customer orders...
+                  </template>
+                  <template v-else>
+                    Latest orders across the store
+                  </template>
+                </p>
+              </div>
+              <NuxtLink
+                to="/admin/orders/"
+                class="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline underline-offset-4 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm shrink-0"
+              >
+                <span>View All Orders</span>
+                <ArrowRight class="w-3.5 h-3.5" aria-hidden="true" />
+              </NuxtLink>
+            </div>
+
+            <!-- Independent Recent Orders Error State with Retry -->
+            <div
+              v-if="recentOrdersError"
+              class="flex-1 min-h-[180px] flex flex-col items-center justify-center gap-3 rounded-xl bg-destructive/10 border border-destructive/20 p-5 text-center text-destructive text-xs font-bold"
+            >
+              <div class="flex items-center gap-2">
+                <AlertCircle class="w-4 h-4 shrink-0" />
+                <span>{{ recentOrdersError }}</span>
+              </div>
+              <button
+                type="button"
+                @click="fetchRecentOrders"
+                :disabled="isRecentOrdersLoading"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background/80 hover:bg-background border border-destructive/30 text-destructive text-xs font-bold transition-colors cursor-pointer"
+              >
+                <RotateCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isRecentOrdersLoading }" />
+                <span>Retry</span>
+              </button>
+            </div>
+
+            <template v-else>
+              <!-- Tablet & Desktop Compact Table -->
+              <div class="hidden md:block flex-1 min-w-0">
+                <UiTable
+                  :columns="recentOrdersColumns"
+                  :data="recentOrders"
+                  key-field="invoice_number"
+                  :loading="isRecentOrdersLoading"
+                  :loading-rows="5"
+                  :hoverable="true"
+                  wrapper-class="bg-transparent dark:bg-transparent border-0 shadow-none rounded-none"
                 >
-                  {{ index + 1 }}
-                </span>
-              </template>
+                  <template #cell-invoice_number="{ item }">
+                    <span class="font-mono text-xs font-bold text-foreground tracking-tight">
+                      {{ item.invoice_number || '—' }}
+                    </span>
+                  </template>
 
-              <template #cell-product_name="{ item, index }">
-                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                  <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-muted/60 border border-border/70 overflow-hidden shrink-0 flex items-center justify-center">
-                    <img
-                      v-if="resolveTopSellingImageUrl(item.default_image) && !failedTopSellingImages[getTopSellingImageKey(index, resolveTopSellingImageUrl(item.default_image))]"
-                      :src="resolveTopSellingImageUrl(item.default_image)"
-                      :alt="decodeHtmlEntities(item.product_name) || 'Product image'"
-                      class="w-full h-full object-cover"
-                      loading="lazy"
-                      @error="markTopSellingImageFailed(index, resolveTopSellingImageUrl(item.default_image))"
-                    />
-                    <Package v-else class="w-4 h-4 text-muted-foreground/70" aria-hidden="true" />
+                  <template #cell-customer_name="{ item }">
+                    <span class="text-xs sm:text-sm font-semibold text-foreground">
+                      {{ item.customer_name?.trim() ? decodeHtmlEntities(item.customer_name.trim()) : 'Guest Customer' }}
+                    </span>
+                  </template>
+
+                  <template #cell-items="{ item }">
+                    <span v-if="getRecentOrderItems(item).length === 0" class="text-xs text-muted-foreground italic">
+                      No items
+                    </span>
+                    <div v-else class="flex flex-col gap-0.5 min-w-0">
+                      <template
+                        v-for="(orderItem, itemIdx) in getVisibleRecentOrderItems(item)"
+                        :key="`${item.invoice_number}-item-${orderItem.id ?? itemIdx}-${itemIdx}`"
+                      >
+                        <NuxtLink
+                          v-if="getRecentOrderItemUrl(orderItem)"
+                          :to="getRecentOrderItemUrl(orderItem)!"
+                          class="text-xs font-medium text-foreground hover:text-primary hover:underline underline-offset-4 truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm transition-colors"
+                        >
+                          {{ decodeHtmlEntities(orderItem.name) || 'Unnamed Product' }}
+                        </NuxtLink>
+                        <span
+                          v-else
+                          class="text-xs font-medium text-foreground truncate"
+                        >
+                          {{ decodeHtmlEntities(orderItem.name) || 'Unnamed Product' }}
+                        </span>
+                      </template>
+                      <span
+                        v-if="getRemainingRecentOrderItemsCount(item) > 0"
+                        class="inline-flex items-center self-start text-[11px] font-semibold text-muted-foreground"
+                        :title="getRemainingRecentOrderItemsTooltip(item)"
+                      >
+                        +{{ getRemainingRecentOrderItemsCount(item) }} more
+                      </span>
+                    </div>
+                  </template>
+
+                  <template #cell-status="{ item }">
+                    <UiBadge :variant="getOrderStatusBadgeMeta(item.status).variant" size="xs">
+                      {{ getOrderStatusBadgeMeta(item.status).label }}
+                    </UiBadge>
+                  </template>
+
+                  <template #cell-total="{ item }">
+                    <span class="text-xs sm:text-sm font-display font-extrabold text-foreground tabular-nums">
+                      {{ formatCurrency(toMoney(item.total)) }}
+                    </span>
+                  </template>
+
+                  <template #empty>
+                    <div class="flex flex-col items-center justify-center text-center py-2">
+                      <Receipt class="w-8 h-8 text-muted-foreground/50 mb-2 stroke-[1.5]" aria-hidden="true" />
+                      <p class="text-xs font-bold text-foreground">No recent orders yet.</p>
+                      <p class="text-xs text-muted-foreground mt-1">
+                        Latest store orders will appear here once placed.
+                      </p>
+                    </div>
+                  </template>
+                </UiTable>
+              </div>
+
+              <!-- Mobile Compact Stacked List (no page-level horizontal overflow) -->
+              <div class="md:hidden flex-1 min-w-0">
+                <div v-if="isRecentOrdersLoading" class="divide-y divide-border/70 animate-pulse">
+                  <div v-for="i in 4" :key="`recent-order-skeleton-${i}`" class="py-3 first:pt-1 last:pb-1 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="h-3.5 w-32 rounded bg-muted"></div>
+                      <div class="h-5 w-16 rounded-full bg-muted"></div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="h-3.5 w-24 rounded bg-muted"></div>
+                      <div class="h-4 w-20 rounded bg-muted"></div>
+                    </div>
+                    <div class="h-3 w-44 rounded bg-muted"></div>
                   </div>
-                  <NuxtLink
-                    v-if="getTopSellingProductUrl(item)"
-                    :to="getTopSellingProductUrl(item)!"
-                    class="text-xs sm:text-sm font-semibold text-foreground leading-snug line-clamp-2 break-words hover:text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm transition-colors"
-                  >
-                    {{ decodeHtmlEntities(item.product_name) || 'Unnamed Product' }}
-                  </NuxtLink>
-                  <span
-                    v-else
-                    class="text-xs sm:text-sm font-semibold text-foreground leading-snug line-clamp-2 break-words"
-                  >
-                    {{ decodeHtmlEntities(item.product_name) || 'Unnamed Product' }}
-                  </span>
                 </div>
-              </template>
 
-              <template #cell-sold_units="{ item }">
-                <span class="text-sm sm:text-base font-display font-extrabold text-foreground tabular-nums">
-                  {{ formatTopSellingCount(item.sold_units) }}
-                </span>
-              </template>
-
-              <template #cell-order_count="{ item }">
-                <span class="text-xs sm:text-sm font-medium text-muted-foreground tabular-nums">
-                  {{ formatTopSellingCount(item.order_count) }}
-                </span>
-              </template>
-
-              <template #empty>
-                <div class="flex flex-col items-center justify-center text-center py-2">
-                  <Package class="w-8 h-8 text-muted-foreground/50 mb-2 stroke-[1.5]" aria-hidden="true" />
-                  <p class="text-xs font-bold text-foreground">No top selling products for this period.</p>
+                <div
+                  v-else-if="recentOrders.length === 0"
+                  class="flex flex-col items-center justify-center text-center py-8"
+                >
+                  <Receipt class="w-8 h-8 text-muted-foreground/50 mb-2 stroke-[1.5]" aria-hidden="true" />
+                  <p class="text-xs font-bold text-foreground">No recent orders yet.</p>
                   <p class="text-xs text-muted-foreground mt-1">
-                    No product unit sales were recorded in the selected date range.
+                    Latest store orders will appear here once placed.
                   </p>
                 </div>
-              </template>
-            </UiTable>
 
-            <div
-              v-if="!isTopSellingLoading && topSellingProducts.length > 0"
-              class="flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground pt-2.5 border-t border-border"
-            >
-              <span>
-                Showing top {{ topSellingProducts.length }} {{ topSellingProducts.length === 1 ? 'product' : 'products' }}
-              </span>
-              <span v-if="topSellingDateRange" class="tabular-nums">
-                Period: {{ topSellingDateRange }}
+                <div v-else class="divide-y divide-border/70">
+                  <div
+                    v-for="(order, index) in recentOrders"
+                    :key="order.invoice_number || `mobile-recent-order-${index}`"
+                    class="py-3 first:pt-1 last:pb-1 space-y-1.5"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-mono text-xs font-bold text-foreground tracking-tight break-all min-w-0">
+                        {{ order.invoice_number || '—' }}
+                      </span>
+                      <UiBadge
+                        :variant="getOrderStatusBadgeMeta(order.status).variant"
+                        size="xs"
+                        class="shrink-0"
+                      >
+                        {{ getOrderStatusBadgeMeta(order.status).label }}
+                      </UiBadge>
+                    </div>
+
+                    <div class="flex items-baseline justify-between gap-3">
+                      <span class="text-xs font-semibold text-foreground truncate min-w-0">
+                        {{ order.customer_name?.trim() ? decodeHtmlEntities(order.customer_name.trim()) : 'Guest Customer' }}
+                      </span>
+                      <span class="text-sm font-display font-extrabold text-foreground tabular-nums shrink-0">
+                        {{ formatCurrency(toMoney(order.total)) }}
+                      </span>
+                    </div>
+
+                    <div class="flex flex-col gap-0.5 min-w-0">
+                      <span v-if="getRecentOrderItems(order).length === 0" class="text-xs text-muted-foreground italic">
+                        No items
+                      </span>
+                      <template v-else>
+                        <template
+                          v-for="(orderItem, itemIdx) in getVisibleRecentOrderItems(order)"
+                          :key="`mobile-${order.invoice_number}-item-${orderItem.id ?? itemIdx}-${itemIdx}`"
+                        >
+                          <NuxtLink
+                            v-if="getRecentOrderItemUrl(orderItem)"
+                            :to="getRecentOrderItemUrl(orderItem)!"
+                            class="text-xs text-muted-foreground hover:text-primary hover:underline underline-offset-4 truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm transition-colors"
+                          >
+                            {{ decodeHtmlEntities(orderItem.name) || 'Unnamed Product' }}
+                          </NuxtLink>
+                          <span v-else class="text-xs text-muted-foreground truncate">
+                            {{ decodeHtmlEntities(orderItem.name) || 'Unnamed Product' }}
+                          </span>
+                        </template>
+                        <span
+                          v-if="getRemainingRecentOrderItemsCount(order) > 0"
+                          class="inline-flex items-center self-start text-[11px] font-semibold text-muted-foreground"
+                          :title="getRemainingRecentOrderItemsTooltip(order)"
+                        >
+                          +{{ getRemainingRecentOrderItemsCount(order) }} more
+                        </span>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                v-if="!isRecentOrdersLoading && recentOrders.length > 0"
+                class="flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground pt-2.5 border-t border-border"
+              >
+                <span>
+                  Showing {{ recentOrders.length }} recent {{ recentOrders.length === 1 ? 'order' : 'orders' }}
+                </span>
+                <span>Live store snapshot</span>
+              </div>
+            </template>
+          </UiCard>
+
+          <!-- Top Selling Products (4 cols) -->
+          <UiCard class="lg:col-span-4 min-w-0 p-4 sm:p-5 rounded-xl flex flex-col justify-between gap-4">
+            <div class="flex flex-col sm:flex-row lg:flex-col 2xl:flex-row sm:items-center lg:items-start 2xl:items-center justify-between gap-1.5 border-b border-border pb-3.5">
+              <div>
+                <h3 class="text-base font-display font-bold">Top Selling Products</h3>
+                <p class="text-xs text-muted-foreground mt-0.5">
+                  <template v-if="isTopSellingLoading">
+                    Loading top products for the last {{ performanceDays }} days...
+                  </template>
+                  <template v-else>
+                    Top products by units sold for the last {{ topSellingPeriodDays }} days
+                  </template>
+                </p>
+              </div>
+              <span
+                v-if="!isTopSellingLoading && !topSellingError && topSellingDateRange"
+                class="text-[11px] text-muted-foreground tabular-nums shrink-0"
+              >
+                {{ topSellingDateRange }}
               </span>
             </div>
-          </template>
-        </UiCard>
+
+            <!-- Independent Top Selling Products Error State with Retry -->
+            <div
+              v-if="topSellingError"
+              class="flex-1 min-h-[180px] flex flex-col items-center justify-center gap-3 rounded-xl bg-destructive/10 border border-destructive/20 p-5 text-center text-destructive text-xs font-bold"
+            >
+              <div class="flex items-center gap-2">
+                <AlertCircle class="w-4 h-4 shrink-0" />
+                <span>{{ topSellingError }}</span>
+              </div>
+              <button
+                type="button"
+                @click="fetchTopSellingProducts"
+                :disabled="isTopSellingLoading"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background/80 hover:bg-background border border-destructive/30 text-destructive text-xs font-bold transition-colors cursor-pointer"
+              >
+                <RotateCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isTopSellingLoading }" />
+                <span>Retry</span>
+              </button>
+            </div>
+
+            <!-- Top Selling Products Table (Loading Skeleton, Empty State, and Ranked Rows) -->
+            <template v-else>
+              <div class="flex-1 min-w-0">
+                <UiTable
+                  :columns="topSellingColumns"
+                  :data="topSellingProducts"
+                  :loading="isTopSellingLoading"
+                  :loading-rows="5"
+                  :hoverable="true"
+                  wrapper-class="bg-transparent dark:bg-transparent border-0 shadow-none rounded-none"
+                >
+                  <template #cell-rank="{ index }">
+                    <span
+                      :class="[
+                        'w-6 h-6 rounded-md text-xs font-bold inline-flex items-center justify-center tabular-nums',
+                        index === 0
+                          ? 'bg-primary/10 text-primary'
+                          : 'bg-muted text-muted-foreground'
+                      ]"
+                    >
+                      {{ index + 1 }}
+                    </span>
+                  </template>
+
+                  <template #cell-product_name="{ item, index }">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <div class="w-8 h-8 rounded-lg bg-muted/60 border border-border/70 overflow-hidden shrink-0 flex items-center justify-center">
+                        <img
+                          v-if="resolveTopSellingImageUrl(item.default_image) && !failedTopSellingImages[getTopSellingImageKey(index, resolveTopSellingImageUrl(item.default_image))]"
+                          :src="resolveTopSellingImageUrl(item.default_image)"
+                          :alt="decodeHtmlEntities(item.product_name) || 'Product image'"
+                          class="w-full h-full object-cover"
+                          loading="lazy"
+                          @error="markTopSellingImageFailed(index, resolveTopSellingImageUrl(item.default_image))"
+                        />
+                        <Package v-else class="w-3.5 h-3.5 text-muted-foreground/70" aria-hidden="true" />
+                      </div>
+                      <NuxtLink
+                        v-if="getTopSellingProductUrl(item)"
+                        :to="getTopSellingProductUrl(item)!"
+                        class="text-xs font-semibold text-foreground leading-snug line-clamp-2 break-words hover:text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm transition-colors"
+                      >
+                        {{ decodeHtmlEntities(item.product_name) || 'Unnamed Product' }}
+                      </NuxtLink>
+                      <span
+                        v-else
+                        class="text-xs font-semibold text-foreground leading-snug line-clamp-2 break-words"
+                      >
+                        {{ decodeHtmlEntities(item.product_name) || 'Unnamed Product' }}
+                      </span>
+                    </div>
+                  </template>
+
+                  <template #cell-sold_units="{ item }">
+                    <span class="text-xs sm:text-sm font-display font-extrabold text-foreground tabular-nums">
+                      {{ formatTopSellingCount(item.sold_units) }}
+                    </span>
+                  </template>
+
+                  <template #cell-order_count="{ item }">
+                    <span class="text-xs font-medium text-muted-foreground tabular-nums">
+                      {{ formatTopSellingCount(item.order_count) }}
+                    </span>
+                  </template>
+
+                  <template #empty>
+                    <div class="flex flex-col items-center justify-center text-center py-2">
+                      <Package class="w-8 h-8 text-muted-foreground/50 mb-2 stroke-[1.5]" aria-hidden="true" />
+                      <p class="text-xs font-bold text-foreground">No top selling products for this period.</p>
+                      <p class="text-xs text-muted-foreground mt-1">
+                        No product unit sales were recorded in the selected date range.
+                      </p>
+                    </div>
+                  </template>
+                </UiTable>
+              </div>
+
+              <div
+                v-if="!isTopSellingLoading && topSellingProducts.length > 0"
+                class="flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground pt-2.5 border-t border-border"
+              >
+                <span>
+                  Showing top {{ topSellingProducts.length }} {{ topSellingProducts.length === 1 ? 'product' : 'products' }}
+                </span>
+                <span v-if="topSellingDateRange" class="tabular-nums">
+                  Period: {{ topSellingDateRange }}
+                </span>
+              </div>
+            </template>
+          </UiCard>
+        </div>
       </div>
 
       <!-- Permission Fallback -->

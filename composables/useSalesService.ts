@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import type { Order, OrderStatusResponse, BackendSaleTrackingResponse, TrackedOrder } from '@/types/order';
 import type { BackendOrderDetail } from '@/types/checkout';
-import type { SalesPerformanceReport, CategorySalesReport } from '@/types/admin';
+import type { SalesPerformanceReport, CategorySalesReport, BrandSalesReport, RecentOrder } from '@/types/admin';
 import { mapOrderSummary, mapOrderDetail, mapTrackedOrder } from '@/utils/order';
 
 export const pendingOrdersCount = ref<number | null>(null);
@@ -126,6 +126,26 @@ export const useSalesService = () => {
     }
   };
 
+  const getSalesByBrand = async (days: number = 90): Promise<BrandSalesReport> => {
+    if (!Number.isInteger(days) || days < 1 || days > 365) {
+      throw new Error('Reporting period must be an integer between 1 and 365 days.');
+    }
+
+    const response = await apiClient.request<
+      { success?: boolean; data?: BrandSalesReport } & BrandSalesReport
+    >('/api/v1/sales/reports/by-brand/', {
+      method: 'GET',
+      query: { days }
+    });
+
+    const payload = response?.data ?? response;
+    return {
+      period: payload?.period,
+      total_sales: payload?.total_sales ?? 0,
+      brands: Array.isArray(payload?.brands) ? payload.brands : []
+    };
+  };
+
   const trackOrderByInvoice = async (
     invoiceNumber: string,
     options: { signal?: AbortSignal } = {}
@@ -147,6 +167,23 @@ export const useSalesService = () => {
     return mapTrackedOrder(data, normalizedInvoice);
   };
 
+  const getRecentOrders = async (): Promise<RecentOrder[]> => {
+    try {
+      const response = await apiClient.request<{ success?: boolean; data?: RecentOrder[] } | RecentOrder[]>('/api/v1/sales/recent/', {
+        method: 'GET'
+      });
+      if (Array.isArray(response)) {
+        return response;
+      }
+      if (response && typeof response === 'object' && Array.isArray(response.data)) {
+        return response.data;
+      }
+      return [];
+    } catch (err: any) {
+      throw err;
+    }
+  };
+
   return {
     getSales,
     getStatuses,
@@ -157,6 +194,8 @@ export const useSalesService = () => {
     getSalesSummary,
     getSalesPerformance,
     getSalesByCategory,
+    getSalesByBrand,
+    getRecentOrders,
     trackOrderByInvoice,
     pendingOrdersCount,
     isLoading: apiClient.isLoading,

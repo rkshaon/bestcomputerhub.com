@@ -271,6 +271,12 @@ test('/pages/blog/index.vue compiles cleanly and enforces two-column layout, Top
   assert.match(source, /clearCategory/);
   assert.match(source, /isCategorySelected\(cat\.slug\)/);
   assert.match(source, /route\.query\.category_slug/);
+
+  // Blog listing cards must display categories but omit post tags
+  assert.match(source, /v-if="post\.categories && post\.categories\.length > 0"/);
+  assert.doesNotMatch(source, /post\.tags/);
+  assert.doesNotMatch(source, /#\{\{\s*decodeHtmlEntities\(tag\.name\)\s*\}\}/);
+  assert.match(source, /Read Article/);
 });
 
 test('useBlogService.getBlogPosts forwards category_slug without injecting category or categories', async () => {

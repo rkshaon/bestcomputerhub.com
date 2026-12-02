@@ -5,8 +5,8 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 166 |
-| GET | 77 |
+| Total Unique Operations | 168 |
+| GET | 79 |
 | POST | 68 |
 | PATCH | 16 |
 | DELETE | 5 |
@@ -32,6 +32,8 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sales/{id}/mark-paid/` | POST | Sales | `useSalesService` |
 | `/api/v1/sales/reports/performance/` | GET | Sales | `useSalesService` |
 | `/api/v1/sales/reports/by-category/` | GET | Sales | `useSalesService` |
+| `/api/v1/sales/reports/by-brand/` | GET | Sales | `useSalesService` |
+| `/api/v1/sales/recent/` | GET | Sales | `useSalesService` |
 | `/api/v1/products/` | GET | Products | `useProductService` |
 | `/api/v1/products/top-selling/` | GET | Products | `useProductService` |
 | `/api/v1/products/{id}/` | GET | Products | `useProductService` |
@@ -62,6 +64,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/placements/{id}/` | DELETE | Banners | `useBannerService` |
 | `/api/v1/blog/posts/` | GET | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/` | GET | Blog | `useBlogService` |
+| `/api/v1/blog/posts/{id}/tags/` | GET | Blog | `useBlogService` |
 | `/api/v1/blog/posts/categories/` | GET | Blog | `useBlogService` |
 | `/api/v1/blog/posts/most-viewed/` | GET | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/categories/` | POST | Blog | `useBlogService` |
@@ -125,6 +128,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/customer-addresses/` | POST | Customers | `useCustomerAddressService` |
 | `/api/v1/customer-addresses/{id}/` | PATCH | Customers | `useCustomerAddressService` |
 | `/api/v1/customers/` | GET | Customers | `useCustomerService` |
+| `/api/v1/customers/reports/new-customers/` | GET | Customers | `useCustomerService` |
 | `/api/v1/orders/` | GET | Orders | `useOrderService` |
 | `/api/v1/orders/{id}/` | GET | Orders | `useOrderService` |
 | `/api/v1/orders/{id}/cancel/` | POST | Orders | `useOrderService` |
@@ -228,7 +232,25 @@ This document serves as the authoritative inventory of all API operations for th
 - **Query Parameters**: `days` (number, default `90`)
 - **Response Structure**: `CategorySalesReport` (`period: { days, start_date, end_date }`, `total_sales`, `categories: Array<{ id, name, slug, sales_amount, units_sold }>`)
 
+#### Get Sales by Brand Report
+- **Endpoint**: `/api/v1/sales/reports/by-brand/`
+- **Method**: `GET`
+- **Query Parameters**: `days` (integer between `1` and `365`, default `90`)
+- **Response Structure**: `BrandSalesReport` (`period: { days, start_date, end_date }`, `total_sales`, `brands: Array<{ id, name, slug, sales_amount, units_sold }>`)
+
+#### Get Recent Orders
+- **Endpoint**: `/api/v1/sales/recent/`
+- **Method**: `GET`
+- **Query Parameters**: None
+- **Response Structure**: `{ success: boolean, data: RecentOrder[] }` where each `RecentOrder` contains `{ invoice_number: string, customer_name: string, items: Array<{ id: number | string, slug?: string | null, name: string }>, status: string, total: number | string }`
+
 ### Domain: Products (`useProductService`)
+
+#### List Products
+- **Endpoint**: `/api/v1/products/`
+- **Method**: `GET`
+- **Query Parameters**: `page` (integer), `page_size` (integer), `search` (string), `categories` (comma-separated integer IDs), `brands` (comma-separated integer IDs), `is_zero` (boolean; omitted when unfiltered, `true` or `false` when filtered)
+- **Response Structure**: `PaginatedResponse<Product>`
 
 #### Get Top Selling Products Report
 - **Endpoint**: `/api/v1/products/top-selling/`
@@ -329,6 +351,12 @@ This document serves as the authoritative inventory of all API operations for th
 - **Method**: `GET`
 - **Request Parameters**: `page`, `page_size`, `customer_type`, `is_active`, `search`
 - **Response Structure**: `PaginatedCustomers`
+
+#### Get New Customers Daily Report
+- **Endpoint**: `/api/v1/customers/reports/new-customers/`
+- **Method**: `GET`
+- **Query Parameters**: `days` (integer between `1` and `365`, default `90`)
+- **Response Structure**: `{ success: boolean, data: NewCustomersReport }` (`period: { days, start_date, end_date }`, `daily_trend: Array<{ date: string, count: number }>`)
 
 ### Domain: Orders (`useOrderService`)
 
@@ -459,12 +487,32 @@ This document serves as the authoritative inventory of all API operations for th
 - **Request Parameters**: `page` (number, optional), `page_size` (number, optional)
 - **Response Structure**: `PaginatedMostViewedBlogPosts` (`{ count: number, next: string | null, previous: string | null, results: MostViewedBlogPost[] }`, where `MostViewedBlogPost` has `{ id: number, slug: string, name: string, view_count: number }`)
 
+#### List Blog Post Tags
+- **Endpoint**: `/api/v1/blog/posts/{id}/tags/`
+- **Method**: `GET`
+- **Path Parameters**: `id` (number or string slug)
+- **Response Structure**: `BlogPostTag[]` (`Array<{ id: number, name: string, slug: string }>`)
+
+#### Assign Blog Post Categories
+- **Endpoint**: `/api/v1/blog/posts/{id}/categories/`
+- **Method**: `POST`
+- **Path Parameters**: `id` (number or string slug)
+- **Payload**: `AssignBlogPostCategoriesPayload` (`{ category_ids: number[] }`)
+- **Response Structure**: `AssignBlogPostCategoriesResponse` (`BlogPostItem`, including updated `categories: BlogCategory[]`)
+- **Permission**: `blog_api.change_blogpost`
+
+#### Remove Blog Post Category
+- **Endpoint**: `/api/v1/blog/posts/{id}/categories/{category_id}/`
+- **Method**: `DELETE`
+- **Path Parameters**: `id` (number or string slug), `category_id` (number or string)
+- **Response Structure**: `RemoveBlogPostCategoryResponse` (`void` / 204 No Content)
+- **Permission**: `blog_api.change_blogpost`
+
 ## 4. Type Coverage Analysis
 - Most operations are strongly typed via interfaces in `/types/`.
 - **Inadequate Type Coverage (Requires Backend Schema Verification)**:
   - `GET /api/v1/cart/items/`: Current frontend mapping requires stricter typing for complex nested product representations.
   - `GET /api/v1/sales/statuses/`: Requires exact DRF choice-field mapping verification.
-  - `POST /api/v1/blog/posts/{id}/categories/`: Payload schema needs explicit validation against the backend model to ensure all required fields are satisfied.
 
 ## 5. Route Relationships
 

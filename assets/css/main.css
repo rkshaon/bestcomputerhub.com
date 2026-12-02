@@ -147,11 +147,17 @@
     line-height: 1.75;
   }
 
-  .cms-prose > :first-child {
+  .cms-prose > :first-child,
+  .cms-prose > .cms-prose-content > :first-child,
+  .cms-prose > :first-child > img:only-child,
+  .cms-prose > .cms-prose-content > :first-child > img:only-child {
     margin-top: 0 !important;
   }
 
-  .cms-prose > :last-child {
+  .cms-prose > :last-child,
+  .cms-prose > .cms-prose-content > :last-child,
+  .cms-prose > :last-child > img:only-child,
+  .cms-prose > .cms-prose-content > :last-child > img:only-child {
     margin-bottom: 0 !important;
   }
 
@@ -284,6 +290,19 @@
   }
 
   /* Tables */
+  .cms-prose .cms-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 1.5rem;
+    margin-bottom: 1.5rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cms-prose .cms-table-wrap > table {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
   .cms-prose table {
     width: 100%;
     border-collapse: collapse;

@@ -56,7 +56,7 @@ export interface BlogPostItem {
   featured_image: string | null;
   featured_image_alt_text: string | null;
   categories: BlogCategory[];
-  tags: BlogTag[];
+  tags?: BlogTag[];
   created_at: string;
   updated_at?: string;
   excerpt?: string;
@@ -108,6 +108,12 @@ export interface PaginatedMostViewedBlogPosts {
   results: MostViewedBlogPost[];
 }
 
+export interface BlogPostTag {
+  id: number;
+  name: string;
+  slug: string;
+}
+
 export interface BlogTag {
   id: number;
   name: string;
@@ -117,6 +123,7 @@ export interface BlogTag {
 }
 
 export interface BlogTagQueryParams {
+  inappropriate?: boolean;
   is_active?: boolean;
   no_blog_post?: boolean;
   page?: number;
@@ -138,3 +145,17 @@ export interface CreateBlogTagPayload {
 export interface UpdateBlogTagPayload {
   name: string;
 }
+
+export interface AssignBlogPostCategoriesPayload {
+  category_ids: number[];
+}
+
+export type AssignBlogPostCategoriesResponse = BlogPostItem;
+
+export type RemoveBlogPostCategoryResponse =
+  | void
+  | {
+      message?: string;
+      categories?: BlogCategory[];
+      [key: string]: unknown;
+    };

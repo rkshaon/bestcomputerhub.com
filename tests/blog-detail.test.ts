@@ -55,6 +55,9 @@ test('/pages/blog/[slug].vue compiles cleanly and matches product details 2-colu
   assert.doesNotMatch(source, /v-vmodel/);
   assert.doesNotMatch(source, /Was this article helpful/i);
   assert.doesNotMatch(source, /\/blog\/category\//);
+  assert.doesNotMatch(source, /post\.tags/);
+  assert.match(source, /getBlogPostTags/);
+  assert.match(source, /v-for="tag in postTags"/);
   assert.match(source, /setResponseStatus/);
   assert.match(source, /useAdminPermissions/);
   assert.match(source, /useSiteConfig/);

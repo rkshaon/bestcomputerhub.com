@@ -32,17 +32,24 @@ import {
   Eye,
   User,
   Edit2,
-  Loader2
+  Loader2,
+  Plus,
+  X,
+  Search
 } from 'lucide-vue-next';
-import { decodeHtmlEntities } from '@/utils';
-import { resolveOriginFromUrl, sanitizeCmsHtml } from '@/utils/cms';
+import { decodeHtmlEntities, cn } from '@/utils';
+import { resolveOriginFromUrl, sanitizeCmsHtml, normalizeCmsRichTextHtml } from '@/utils/cms';
 import { useBlogService } from '@/composables/useBlogService';
+import { useCategoryService } from '@/composables/useCategoryService';
 import { useProductService } from '@/composables/useProductService';
+import { useInfinitePagination } from '@/composables/useInfinitePagination';
 import { useToast } from '@/composables/useToast';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import type {
   BlogPostItem,
   BlogCategory,
+  BlogPostTag,
+  Category,
   MostViewedBlogPost,
   Product
 } from '@/types';
@@ -51,12 +58,14 @@ import UiBadge from '@/components/ui/UiBadge.vue';
 import UiButton from '@/components/ui/Button.vue';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
+import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import CommerceRelatedProductCard from '@/components/commerce/RelatedProductCard.vue';
 
 const route = useRoute();
 const runtimeConfig = useRuntimeConfig();
 const siteConfig = useSiteConfig();
 const blogService = useBlogService();
+const categoryService = useCategoryService();
 const productService = useProductService();
 const { toastSuccess, handleApiError } = useToast();
 const { hasPermission, canEditInModule } = useAdminPermissions();
@@ -131,6 +140,110 @@ if (import.meta.server && !isLoading.value && (error.value || !post.value)) {
     setResponseStatus(event, resolvedStatus);
   }
 }
+
+// Fetch blog post tags separately after the post loads (GET /api/v1/blog/posts/{id}/tags/)
+const resolvePostTagsIdentifier = (
+  currentPost: BlogPostItem | null | undefined,
+  routeSlug: string
+): number | string | null => {
+  if (!currentPost) return null;
+  const rawId: unknown = currentPost.id;
+  if (typeof rawId === 'number' && Number.isFinite(rawId)) {
+    return rawId;
+  }
+  if (typeof rawId === 'string' && rawId.trim() !== '') {
+    return rawId.trim();
+  }
+  const postSlug = typeof currentPost.slug === 'string' ? currentPost.slug.trim() : '';
+  if (postSlug) return postSlug;
+  const normalizedRouteSlug = routeSlug.trim();
+  return normalizedRouteSlug || null;
+};
+
+const normalizeFetchedTags = (tags: unknown): BlogPostTag[] => {
+  if (!Array.isArray(tags)) return [];
+  return tags.filter(
+    (tag): tag is BlogPostTag =>
+      Boolean(tag && typeof tag === 'object' && typeof tag.name === 'string' && tag.name.trim().length > 0)
+  );
+};
+
+const tagsTargetId = computed<number | string | null>(() => {
+  if (isLoading.value || error.value || !post.value) return null;
+  return resolvePostTagsIdentifier(post.value, param.value);
+});
+
+const postTags = ref<BlogPostTag[]>([]);
+const isTagsLoading = ref(false);
+let activeTagsRequestId = 0;
+
+const { data: ssrPostTags } = await useAsyncData<BlogPostTag[]>(
+  () => `blog-post-tags-${tagsTargetId.value ?? 'none'}`,
+  async () => {
+    const targetId = tagsTargetId.value;
+    if (targetId === null) return [];
+    const requestId = ++activeTagsRequestId;
+    try {
+      const fetched = await blogService.getBlogPostTags(targetId);
+      const normalized = normalizeFetchedTags(fetched);
+      if (requestId !== activeTagsRequestId || tagsTargetId.value !== targetId) {
+        return postTags.value;
+      }
+      return normalized;
+    } catch {
+      return [];
+    }
+  },
+  {
+    default: () => []
+  }
+);
+
+postTags.value = normalizeFetchedTags(ssrPostTags.value);
+
+// Immediately clear stale tags when navigating between blog post routes
+watch(
+  param,
+  () => {
+    activeTagsRequestId += 1;
+    postTags.value = [];
+    isTagsLoading.value = false;
+  },
+  { flush: 'sync' }
+);
+
+// Refresh tags whenever the active post resolves or changes on client navigation/retry
+watch(
+  tagsTargetId,
+  async (targetId) => {
+    const requestId = ++activeTagsRequestId;
+    postTags.value = [];
+
+    if (targetId === null) {
+      isTagsLoading.value = false;
+      return;
+    }
+
+    isTagsLoading.value = true;
+    try {
+      const fetched = await blogService.getBlogPostTags(targetId);
+      if (requestId !== activeTagsRequestId || tagsTargetId.value !== targetId) {
+        return;
+      }
+      postTags.value = normalizeFetchedTags(fetched);
+    } catch {
+      if (requestId !== activeTagsRequestId) {
+        return;
+      }
+      postTags.value = [];
+    } finally {
+      if (requestId === activeTagsRequestId) {
+        isTagsLoading.value = false;
+      }
+    }
+  },
+  { flush: 'sync' }
+);
 
 // 1. Sidebar Widget A: Most Viewed Blog Posts (GET /api/v1/blog/posts/most-viewed/)
 const { data: mostViewedResponse } = await useAsyncData(
@@ -453,10 +566,13 @@ const tocAndProcessedContent = computed<{ toc: TocItem[]; html: string }>(() => 
   const baseHtml = sanitizedBaseHtml.value;
   if (!baseHtml) return { toc: [], html: '' };
 
+  const normalizedHtml = normalizeCmsRichTextHtml(baseHtml);
+  if (!normalizedHtml) return { toc: [], html: '' };
+
   const toc: TocItem[] = [];
   let index = 0;
 
-  const html = baseHtml.replace(/<h([23])([^>]*)>([\s\S]*?)<\/h\1>/gi, (fullMatch, levelStr, attrs, innerHtml) => {
+  const html = normalizedHtml.replace(/<h([23])([^>]*)>([\s\S]*?)<\/h\1>/gi, (fullMatch, levelStr, attrs, innerHtml) => {
     const rawText = String(innerHtml).replace(/<[^>]*>?/gm, '').replace(/\s+/g, ' ').trim();
     if (!rawText) return fullMatch;
 
@@ -465,11 +581,15 @@ const tocAndProcessedContent = computed<{ toc: TocItem[]; html: string }>(() => 
     const id = `heading-${index++}-${slugPart}`;
     toc.push({ id, text: decodeHtmlEntities(rawText), level });
 
-    const cleanedAttrs = String(attrs || '')
-      .replace(/\s+id\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    const rawAttrs = String(attrs || '').replace(/\s+id\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    const classMatch = rawAttrs.match(/\sclass\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    const existingClass = (classMatch?.[1] ?? classMatch?.[2] ?? '').trim();
+    const mergedClass = existingClass ? `${existingClass} scroll-mt-28 md:scroll-mt-32` : 'scroll-mt-28 md:scroll-mt-32';
+    const cleanedAttrs = rawAttrs
+      .replace(/\s+class\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
       .trim();
     const attrPrefix = cleanedAttrs ? ` ${cleanedAttrs}` : '';
-    return `<h${levelStr}${attrPrefix} id="${id}" class="scroll-mt-28 md:scroll-mt-32">${innerHtml}</h${levelStr}>`;
+    return `<h${levelStr}${attrPrefix} id="${id}" class="${mergedClass}">${innerHtml}</h${levelStr}>`;
   });
 
   return { toc, html };
@@ -716,7 +836,202 @@ const handleFocusOut = (event: FocusEvent, field: 'content') => {
   requestSave(field);
 };
 
-// Reset transient editing/copy state when navigating reactively between slugs
+// Storefront Category Management state & handlers (guarded by change_blogpost permission)
+const getPostIdentityKey = (
+  currentPost: BlogPostItem | null | undefined,
+  routeSlug: string
+): string => {
+  const resolved = resolvePostTagsIdentifier(currentPost, routeSlug);
+  return resolved !== null ? String(resolved) : '';
+};
+
+const isCategoryPickerOpen = ref(false);
+const categoryPickerContainerRef = ref<HTMLElement | null>(null);
+const categoryPickerTriggerRef = ref<HTMLButtonElement | null>(null);
+const categoryPickerSearchInputRef = ref<HTMLInputElement | null>(null);
+const categoryPickerSearchQuery = ref('');
+const selectedCategoryIdsToAdd = ref<number[]>([]);
+const isAddingCategories = ref(false);
+const removingCategoryIds = ref<number[]>([]);
+let categoryNavigationEpoch = 0;
+
+const assignedCategoryIds = computed<Set<number>>(() => {
+  const set = new Set<number>();
+  for (const cat of post.value?.categories || []) {
+    const idNum = Number(cat?.id);
+    if (Number.isInteger(idNum) && idNum > 0) {
+      set.add(idNum);
+    }
+  }
+  return set;
+});
+
+const categoryPickerPagination = useInfinitePagination<Category>({
+  fetcher: async (params) => {
+    return await categoryService.getCategoriesList({
+      page: params.page,
+      page_size: 10,
+      search: params.search
+    });
+  },
+  search: categoryPickerSearchQuery,
+  pageSize: 10,
+  dedupeKey: (cat) => String(cat.id),
+  autoFetch: false
+});
+
+const closeCategoryPicker = (restoreFocus = false) => {
+  if (isAddingCategories.value) return;
+  if (isCategoryPickerOpen.value) {
+    isCategoryPickerOpen.value = false;
+    selectedCategoryIdsToAdd.value = [];
+    if (restoreFocus) {
+      nextTick(() => {
+        categoryPickerTriggerRef.value?.focus();
+      });
+    }
+  }
+};
+
+const toggleCategoryPicker = async () => {
+  if (!canEditBlogPostFromStorefront.value || isAddingCategories.value) return;
+  if (isCategoryPickerOpen.value) {
+    closeCategoryPicker(false);
+    return;
+  }
+
+  selectedCategoryIdsToAdd.value = [];
+  isCategoryPickerOpen.value = true;
+  if (categoryPickerPagination.items.value.length === 0 && !categoryPickerPagination.isLoading.value) {
+    categoryPickerPagination.refresh();
+  }
+  await nextTick();
+  categoryPickerSearchInputRef.value?.focus();
+};
+
+const toggleCategoryToAdd = (catId: string | number) => {
+  if (isAddingCategories.value) return;
+  const numericId = Number(catId);
+  if (!Number.isInteger(numericId) || numericId <= 0) return;
+  if (assignedCategoryIds.value.has(numericId)) return;
+
+  const idx = selectedCategoryIdsToAdd.value.indexOf(numericId);
+  if (idx === -1) {
+    selectedCategoryIdsToAdd.value = [...selectedCategoryIdsToAdd.value, numericId];
+  } else {
+    selectedCategoryIdsToAdd.value = selectedCategoryIdsToAdd.value.filter((id) => id !== numericId);
+  }
+};
+
+const handleAddCategories = async () => {
+  if (!canEditBlogPostFromStorefront.value) return;
+  if (isAddingCategories.value || removingCategoryIds.value.length > 0) return;
+
+  const targetPost = post.value;
+  const targetIdentifier = resolvePostTagsIdentifier(targetPost, param.value);
+  if (!targetPost || targetIdentifier === null) return;
+
+  const categoryIdsToSubmit = Array.from(
+    new Set(
+      selectedCategoryIdsToAdd.value
+        .map((id) => Number(id))
+        .filter((id) => Number.isInteger(id) && id > 0 && !assignedCategoryIds.value.has(id))
+    )
+  );
+  if (categoryIdsToSubmit.length === 0) return;
+
+  const requestEpoch = categoryNavigationEpoch;
+  const requestPostKey = getPostIdentityKey(targetPost, param.value);
+  isAddingCategories.value = true;
+
+  try {
+    const updatedPost = await blogService.assignBlogPostCategories(targetIdentifier, categoryIdsToSubmit);
+    if (requestEpoch !== categoryNavigationEpoch || getPostIdentityKey(post.value, param.value) !== requestPostKey) {
+      return;
+    }
+
+    if (post.value && updatedPost && Array.isArray(updatedPost.categories)) {
+      post.value = {
+        ...post.value,
+        categories: updatedPost.categories
+      };
+    }
+
+    selectedCategoryIdsToAdd.value = [];
+    isCategoryPickerOpen.value = false;
+    toastSuccess(categoryIdsToSubmit.length === 1 ? 'Category added to blog post.' : 'Categories added to blog post.');
+  } catch (err: any) {
+    if (requestEpoch !== categoryNavigationEpoch || getPostIdentityKey(post.value, param.value) !== requestPostKey) {
+      return;
+    }
+    handleApiError(err, 'Failed to add categories to blog post.');
+  } finally {
+    if (requestEpoch === categoryNavigationEpoch) {
+      isAddingCategories.value = false;
+    }
+  }
+};
+
+const handleRemoveCategory = async (categoryId: number | string) => {
+  if (!canEditBlogPostFromStorefront.value) return;
+  const numericId = Number(categoryId);
+  if (!Number.isInteger(numericId) || numericId <= 0) return;
+  if (isAddingCategories.value || removingCategoryIds.value.includes(numericId)) return;
+
+  const targetPost = post.value;
+  const targetIdentifier = resolvePostTagsIdentifier(targetPost, param.value);
+  if (!targetPost || targetIdentifier === null) return;
+
+  const requestEpoch = categoryNavigationEpoch;
+  const requestPostKey = getPostIdentityKey(targetPost, param.value);
+  removingCategoryIds.value = [...removingCategoryIds.value, numericId];
+
+  try {
+    const res = await blogService.removeBlogPostCategory(targetIdentifier, numericId);
+    if (requestEpoch !== categoryNavigationEpoch || getPostIdentityKey(post.value, param.value) !== requestPostKey) {
+      return;
+    }
+
+    if (post.value) {
+      const nextCategories =
+        res && typeof res === 'object' && Array.isArray(res.categories)
+          ? res.categories
+          : (post.value.categories || []).filter((cat) => Number(cat.id) !== numericId);
+
+      post.value = {
+        ...post.value,
+        categories: nextCategories
+      };
+    }
+
+    toastSuccess('Category removed from blog post.');
+  } catch (err: any) {
+    if (requestEpoch !== categoryNavigationEpoch || getPostIdentityKey(post.value, param.value) !== requestPostKey) {
+      return;
+    }
+    handleApiError(err, 'Failed to remove category from blog post.');
+  } finally {
+    if (requestEpoch === categoryNavigationEpoch) {
+      removingCategoryIds.value = removingCategoryIds.value.filter((id) => id !== numericId);
+    }
+  }
+};
+
+const handleCategoryPickerClickOutside = (event: MouseEvent) => {
+  if (!isCategoryPickerOpen.value || isAddingCategories.value) return;
+  const target = event.target as Node | null;
+  if (categoryPickerContainerRef.value && target && !categoryPickerContainerRef.value.contains(target)) {
+    closeCategoryPicker(false);
+  }
+};
+
+const handleCategoryPickerKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && isCategoryPickerOpen.value && !isAddingCategories.value) {
+    closeCategoryPicker(true);
+  }
+};
+
+// Reset transient editing/copy/category-management state when navigating reactively between slugs
 watch(param, () => {
   editingField.value = null;
   isFieldSaving.value = null;
@@ -724,21 +1039,31 @@ watch(param, () => {
   pendingSaveField.value = null;
   isCopied.value = false;
   scrollProgress.value = 0;
+
+  categoryNavigationEpoch += 1;
+  isCategoryPickerOpen.value = false;
+  selectedCategoryIdsToAdd.value = [];
+  isAddingCategories.value = false;
+  removingCategoryIds.value = [];
 });
 
 onMounted(() => {
   isTocOpen.value = window.innerWidth >= 768;
   window.addEventListener('scroll', handleScroll, { passive: true });
+  document.addEventListener('mousedown', handleCategoryPickerClickOutside);
+  document.addEventListener('keydown', handleCategoryPickerKeydown);
   handleScroll();
 });
 
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll);
+  document.removeEventListener('mousedown', handleCategoryPickerClickOutside);
+  document.removeEventListener('keydown', handleCategoryPickerKeydown);
 });
 </script>
 
 <template>
-  <div class="bg-background text-foreground pb-16 sm:pb-20">
+  <div class="bg-background text-foreground pt-5 sm:pt-8 md:pt-0 pb-16 sm:pb-20">
     <!-- Reading Progress Indicator (bottom-docked above mobile BottomNav to never conflict with Header) -->
     <div
       v-if="!isLoading && post"
@@ -855,27 +1180,58 @@ onUnmounted(() => {
       <div class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-16 items-start">
           <!-- Main Article Column (Matches Product Details 8/12 -> 9/12) -->
-          <main class="lg:col-span-8 xl:col-span-9 min-w-0">
+          <div class="lg:col-span-8 xl:col-span-9 min-w-0">
             <div class="bg-card text-card-foreground border border-border/80 rounded-2xl p-4 sm:p-6 lg:p-8 shadow-sm space-y-6">
               <!-- 1–4. Compact Article Header -->
               <header class="border-b border-border pb-5 space-y-4 text-left">
                 <!-- 1. Category & Metadata -->
                 <div class="flex flex-wrap items-center gap-2">
                   <template v-if="post.categories && post.categories.length > 0">
-                    <NuxtLink
-                      v-for="cat in post.categories"
-                      :key="cat.id"
-                      :to="`/blog/?category_slug=${encodeURIComponent(cat.slug)}`"
-                      class="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <UiBadge
-                        variant="primary"
-                        size="xs"
-                        class="hover:bg-primary/20 transition-colors"
+                    <template v-if="canEditBlogPostFromStorefront">
+                      <span
+                        v-for="cat in post.categories"
+                        :key="cat.id"
+                        class="inline-flex items-center max-w-full rounded-full bg-primary/10 border border-primary/20 transition-colors"
                       >
-                        {{ decodeHtmlEntities(cat.name) }}
-                      </UiBadge>
-                    </NuxtLink>
+                        <NuxtLink
+                          :to="`/blog/?category_slug=${encodeURIComponent(cat.slug)}`"
+                          class="pl-2.5 pr-1 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary hover:text-primary-hover rounded-l-full truncate max-w-[200px] sm:max-w-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {{ decodeHtmlEntities(cat.name) }}
+                        </NuxtLink>
+                        <button
+                          type="button"
+                          :disabled="isAddingCategories || removingCategoryIds.includes(Number(cat.id))"
+                          :aria-label="`Remove category ${decodeHtmlEntities(cat.name)}`"
+                          :title="`Remove ${decodeHtmlEntities(cat.name)}`"
+                          class="inline-flex items-center justify-center p-0.5 mr-1 rounded-full text-primary/70 hover:text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          @click="handleRemoveCategory(cat.id)"
+                        >
+                          <Loader2
+                            v-if="removingCategoryIds.includes(Number(cat.id))"
+                            class="w-3 h-3 animate-spin"
+                            aria-hidden="true"
+                          />
+                          <X v-else class="w-3 h-3" aria-hidden="true" />
+                        </button>
+                      </span>
+                    </template>
+                    <template v-else>
+                      <NuxtLink
+                        v-for="cat in post.categories"
+                        :key="cat.id"
+                        :to="`/blog/?category_slug=${encodeURIComponent(cat.slug)}`"
+                        class="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <UiBadge
+                          variant="primary"
+                          size="xs"
+                          class="hover:bg-primary/20 transition-colors"
+                        >
+                          {{ decodeHtmlEntities(cat.name) }}
+                        </UiBadge>
+                      </NuxtLink>
+                    </template>
                   </template>
                   <NuxtLink
                     v-else
@@ -886,6 +1242,178 @@ onUnmounted(() => {
                       Tech Journal
                     </UiBadge>
                   </NuxtLink>
+
+                  <!-- Storefront Category Management Picker (Visible only with blog_api.change_blogpost) -->
+                  <div
+                    v-if="canEditBlogPostFromStorefront"
+                    ref="categoryPickerContainerRef"
+                    class="relative inline-flex items-center"
+                  >
+                    <button
+                      ref="categoryPickerTriggerRef"
+                      type="button"
+                      :aria-expanded="isCategoryPickerOpen"
+                      aria-haspopup="dialog"
+                      aria-label="Add categories"
+                      :disabled="isAddingCategories"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-dashed border-primary/40 bg-background hover:bg-primary/10 hover:border-primary text-[10px] font-bold uppercase tracking-wider text-primary transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      @click="toggleCategoryPicker"
+                    >
+                      <Plus class="w-3 h-3 shrink-0" aria-hidden="true" />
+                      <span>Add Category</span>
+                    </button>
+
+                    <div
+                      v-if="isCategoryPickerOpen"
+                      role="dialog"
+                      aria-label="Add categories to blog post"
+                      class="fixed inset-x-4 top-24 sm:inset-auto sm:absolute sm:left-0 sm:top-full sm:mt-1.5 sm:w-80 z-50 bg-card text-card-foreground border border-border rounded-xl shadow-lg p-3 space-y-2.5"
+                    >
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-foreground">
+                          Add Categories
+                        </span>
+                        <button
+                          type="button"
+                          :disabled="isAddingCategories"
+                          aria-label="Close category picker"
+                          class="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-50"
+                          @click="closeCategoryPicker(true)"
+                        >
+                          <X class="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+
+                      <div class="relative">
+                        <Search
+                          class="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                          aria-hidden="true"
+                        />
+                        <input
+                          ref="categoryPickerSearchInputRef"
+                          v-model="categoryPickerSearchQuery"
+                          type="text"
+                          placeholder="Search categories..."
+                          aria-label="Search available categories"
+                          :disabled="isAddingCategories"
+                          class="w-full h-8 pl-8 pr-2.5 bg-background border border-input rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-primary"
+                        />
+                      </div>
+
+                      <div class="max-h-48 overflow-y-auto pr-1 space-y-1">
+                        <button
+                          v-for="cat in categoryPickerPagination.items.value"
+                          :key="cat.id"
+                          type="button"
+                          :disabled="isAddingCategories || assignedCategoryIds.has(Number(cat.id))"
+                          :aria-pressed="selectedCategoryIdsToAdd.includes(Number(cat.id))"
+                          :class="cn(
+                            'w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs text-left transition-colors',
+                            assignedCategoryIds.has(Number(cat.id))
+                              ? 'opacity-60 bg-muted/40 text-muted-foreground cursor-not-allowed'
+                              : selectedCategoryIdsToAdd.includes(Number(cat.id))
+                                ? 'bg-primary/10 text-primary font-semibold cursor-pointer'
+                                : 'hover:bg-muted text-foreground cursor-pointer'
+                          )"
+                          @click="toggleCategoryToAdd(cat.id)"
+                        >
+                          <span class="flex items-center gap-2 min-w-0">
+                            <span
+                              :class="cn(
+                                'w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 transition-colors',
+                                assignedCategoryIds.has(Number(cat.id))
+                                  ? 'border-border bg-muted text-muted-foreground'
+                                  : selectedCategoryIdsToAdd.includes(Number(cat.id))
+                                    ? 'border-primary bg-primary text-primary-foreground'
+                                    : 'border-muted-foreground/40 bg-background'
+                              )"
+                            >
+                              <Check
+                                v-if="assignedCategoryIds.has(Number(cat.id)) || selectedCategoryIdsToAdd.includes(Number(cat.id))"
+                                class="w-2.5 h-2.5 stroke-[3]"
+                                aria-hidden="true"
+                              />
+                            </span>
+                            <span class="truncate">{{ decodeHtmlEntities(cat.name) }}</span>
+                          </span>
+                          <span
+                            v-if="assignedCategoryIds.has(Number(cat.id))"
+                            class="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0"
+                          >
+                            Assigned
+                          </span>
+                        </button>
+
+                        <div
+                          v-if="categoryPickerPagination.isLoading.value && categoryPickerPagination.items.value.length === 0"
+                          class="py-4 flex items-center justify-center gap-2 text-xs text-muted-foreground"
+                        >
+                          <Loader2 class="w-3.5 h-3.5 animate-spin text-primary" aria-hidden="true" />
+                          <span>Loading categories...</span>
+                        </div>
+
+                        <div
+                          v-else-if="categoryPickerPagination.error.value && categoryPickerPagination.items.value.length === 0"
+                          class="py-3 text-center space-y-1.5"
+                        >
+                          <p class="text-xs text-destructive">{{ categoryPickerPagination.error.value }}</p>
+                          <button
+                            type="button"
+                            class="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                            @click="categoryPickerPagination.refresh()"
+                          >
+                            Try Again
+                          </button>
+                        </div>
+
+                        <div
+                          v-else-if="categoryPickerPagination.items.value.length === 0 && !categoryPickerPagination.isLoading.value"
+                          class="py-4 text-center text-xs text-muted-foreground"
+                        >
+                          No categories found.
+                        </div>
+
+                        <UiInfiniteScroll
+                          v-if="categoryPickerPagination.items.value.length > 0"
+                          :has-more="categoryPickerPagination.hasMore.value"
+                          :is-loading="categoryPickerPagination.isFetchingNextPage.value"
+                          :error="categoryPickerPagination.error.value"
+                          :show-end-text="false"
+                          @load-more="categoryPickerPagination.loadNextPage"
+                          @retry="categoryPickerPagination.loadNextPage"
+                        />
+                      </div>
+
+                      <div class="pt-2 border-t border-border/70 flex items-center justify-between gap-2">
+                        <span class="text-[11px] text-muted-foreground">
+                          {{
+                            selectedCategoryIdsToAdd.length > 0
+                              ? `${selectedCategoryIdsToAdd.length} selected`
+                              : 'Select categories'
+                          }}
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            :disabled="isAddingCategories"
+                            class="px-2.5 py-1 rounded-lg border border-border bg-background hover:bg-muted text-xs font-medium text-foreground transition-colors cursor-pointer disabled:opacity-50"
+                            @click="closeCategoryPicker(true)"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            :disabled="isAddingCategories || removingCategoryIds.length > 0 || selectedCategoryIdsToAdd.length === 0"
+                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            @click="handleAddCategories"
+                          >
+                            <Loader2 v-if="isAddingCategories" class="w-3 h-3 animate-spin" aria-hidden="true" />
+                            <span>{{ isAddingCategories ? 'Adding...' : 'Add' }}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
 
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-muted/40 rounded-md border border-border text-xs text-muted-foreground font-medium">
@@ -1116,7 +1644,7 @@ onUnmounted(() => {
                   v-else
                   class="cms-prose max-w-none [&_p]:max-w-3xl [&_ul]:max-w-3xl [&_ol]:max-w-3xl [&_blockquote]:max-w-3xl [&_h1]:max-w-3xl [&_h2]:max-w-3xl [&_h3]:max-w-3xl [&_h4]:max-w-3xl [&_h5]:max-w-3xl [&_h6]:max-w-3xl"
                 >
-                  <div v-if="processedContent" :class="fontSizeClass" v-html="processedContent"></div>
+                  <div v-if="processedContent" :class="['cms-prose-content', fontSizeClass]" v-html="processedContent"></div>
                   <p v-else class="text-muted-foreground italic py-6 text-center">
                     No article content available.
                   </p>
@@ -1125,17 +1653,17 @@ onUnmounted(() => {
 
               <!-- 8. Tags -->
               <div
-                v-if="post.tags && post.tags.length > 0"
-                class="pt-5 border-t border-border/80 flex flex-wrap gap-2 items-center"
+                v-if="!isTagsLoading && postTags.length > 0"
+                class="pt-5 border-t border-border/80 flex flex-wrap gap-1.5 items-center min-w-0"
               >
-                <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground mr-1 flex items-center gap-1.5">
-                  <TagIcon class="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+                <span class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mr-0.5 inline-flex items-center gap-1 shrink-0">
+                  <TagIcon class="w-3 h-3 text-primary shrink-0" aria-hidden="true" />
                   <span>Tags:</span>
                 </span>
                 <span
-                  v-for="tag in post.tags"
-                  :key="tag.id"
-                  class="px-2.5 py-1 bg-muted/60 border border-border rounded-lg text-xs font-medium text-muted-foreground"
+                  v-for="tag in postTags"
+                  :key="tag.id ?? tag.slug ?? tag.name"
+                  class="inline-flex items-center max-w-full px-2 py-0.5 bg-muted/60 border border-border rounded-md text-[11px] font-medium leading-snug text-muted-foreground break-words [overflow-wrap:anywhere]"
                 >
                   #{{ decodeHtmlEntities(tag.name) }}
                 </span>
@@ -1164,7 +1692,7 @@ onUnmounted(() => {
                 </button>
               </div>
             </div>
-          </main>
+          </div>
 
           <!-- Right Sidebar (Matches Product Details 4/12 -> 3/12) -->
           <aside

@@ -86,6 +86,52 @@ export function normalizePaymentStatus(status: string | null | undefined): Order
   return String(status || 'UNPAID').toLowerCase() as OrderPaymentStatus;
 }
 
+export type OrderStatusBadgeVariant = 'primary' | 'secondary' | 'success' | 'warning' | 'error' | 'info';
+
+export interface OrderStatusBadgeMeta {
+  key: string;
+  label: string;
+  variant: OrderStatusBadgeVariant;
+}
+
+const ORDER_STATUS_BADGE_MAP: Record<OrderStatus, Omit<OrderStatusBadgeMeta, 'key'>> = {
+  pending: { label: 'Pending', variant: 'warning' },
+  confirmed: { label: 'Confirmed', variant: 'info' },
+  processing: { label: 'Processing', variant: 'primary' },
+  packaged: { label: 'Packaged', variant: 'primary' },
+  shipped: { label: 'Shipped', variant: 'info' },
+  out_of_delivery: { label: 'Out for Delivery', variant: 'info' },
+  delivered: { label: 'Delivered', variant: 'success' },
+  returned: { label: 'Returned', variant: 'warning' },
+  cancelled: { label: 'Cancelled', variant: 'error' },
+  refunded: { label: 'Refunded', variant: 'secondary' }
+};
+
+/**
+ * Resolves a human-readable label and semantic UiBadge variant for any order status,
+ * falling back gracefully when an unexpected or empty status is returned by the backend.
+ */
+export function getOrderStatusBadgeMeta(status: string | null | undefined): OrderStatusBadgeMeta {
+  const normalized = String(status ?? '').trim().toLowerCase();
+  if (!normalized) {
+    return { key: 'unknown', label: 'Unknown', variant: 'secondary' };
+  }
+  const known = ORDER_STATUS_BADGE_MAP[normalized as OrderStatus];
+  if (known) {
+    return { key: normalized, ...known };
+  }
+  const readableLabel = normalized
+    .split(/[_-\s]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+  return {
+    key: normalized,
+    label: readableLabel || 'Unknown',
+    variant: 'secondary'
+  };
+}
+
 function normalizeSlug(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const cleaned = value.trim().replace(/^\/+|\/+$/g, '');

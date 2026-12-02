@@ -1155,6 +1155,20 @@ Individual filter controls & search field
   → comfortable & readable (e.g. h-9 height, full input padding)
 ```
 
+#### Admin Boolean Filter Controls
+
+Boolean filters inside Admin list/grid filter bars use interactive `<button type="button">` toggle pills rather than native `<select>` dropdowns, segmented controls, or bare checkboxes (canonical reference: `/pages/admin/product-images/index.vue`, also used by `/pages/admin/products/index.vue`, `/pages/admin/categories/index.vue`, and `/pages/admin/blog/tags/index.vue`):
+
+- **Label & Interaction**: Display a single descriptive uppercase label with select/unselect interaction only (no `All`, `Yes`, or `No` options, dropdowns, or segmented controls).
+- **Toggle Button Styling**:
+  - Base classes: `h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none`
+  - Selected / Active state: `bg-primary/10 border-primary text-primary font-extrabold shadow-2xs`
+  - Unselected / Inactive state: `bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50`
+  - Leading status dot: `<span class="w-1.5 h-1.5 rounded-full transition-colors" :class="isActive ? 'bg-primary' : 'bg-muted-foreground/40'"></span>`
+- **Accessibility**: Always provide `type="button"`, `:aria-pressed="isActive"`, and a descriptive `title`.
+- **State & Query Serialization**: Default unselected (`false`, parameter omitted from URL query and API request); clicking toggles the boolean state (`true` serializes `?param=true` and `param=true` in the API request; `false` omits the parameter).
+- **Reset & Pagination**: Changing a boolean filter resets `currentPage` to `1` in list mode (or refreshes infinite pagination in grid mode), preserves active filters across page navigation, and resets to unselected (`false`) in `clearAllFilters`.
+
 ---
 
 ## 42. Admin Categories Tree Sibling-Level Accordion Expansion Standard

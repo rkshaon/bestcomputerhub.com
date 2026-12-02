@@ -84,3 +84,36 @@ export interface CategorySalesReport {
   categories: CategorySalesItem[];
 }
 
+export interface BrandSalesPeriod {
+  days: number;
+  start_date: string;
+  end_date: string;
+}
+
+export interface BrandSalesItem {
+  id: number | string;
+  name: string;
+  slug: string;
+  sales_amount: number | string;
+  units_sold: number;
+}
+
+export interface BrandSalesReport {
+  period?: BrandSalesPeriod;
+  total_sales: number | string;
+  brands: BrandSalesItem[];
+}
+
+export interface RecentOrderItem {
+  id: number | string;
+  slug?: string | null;
+  name: string;
+}
+
+export interface RecentOrder {
+  invoice_number: string;
+  customer_name: string;
+  items: RecentOrderItem[];
+  status: string;
+  total: number | string;
+}
