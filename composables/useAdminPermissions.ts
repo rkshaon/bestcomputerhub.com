@@ -114,6 +114,36 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     viewPermission: ['store.view_product', 'view_product', 'inventory.view_inventory'],
     editPermission: ['store.change_product', 'change_product', 'inventory.change_inventory']
   },
+  systemBuilders: {
+    key: 'systemBuilders',
+    route: '/admin/system-builder/builders',
+    name: 'Builders',
+    iconKey: 'Cpu',
+    viewPermission: 'system_builder_api.view_builder',
+    createPermission: 'system_builder_api.add_builder',
+    editPermission: 'system_builder_api.change_builder',
+    deletePermission: 'system_builder_api.delete_builder'
+  },
+  systemBuilderSteps: {
+    key: 'systemBuilderSteps',
+    route: '/admin/system-builder/steps',
+    name: 'Builder Steps',
+    iconKey: 'Layers',
+    viewPermission: 'system_builder_api.view_builderstep',
+    createPermission: 'system_builder_api.add_builderstep',
+    editPermission: 'system_builder_api.change_builderstep',
+    deletePermission: 'system_builder_api.delete_builderstep'
+  },
+  systemBuilderStepCategories: {
+    key: 'systemBuilderStepCategories',
+    route: '/admin/system-builder/step-categories',
+    name: 'Step Categories',
+    iconKey: 'FolderTree',
+    viewPermission: 'system_builder_api.view_builderstepcategory',
+    createPermission: 'system_builder_api.add_builderstepcategory',
+    editPermission: 'system_builder_api.change_builderstepcategory',
+    deletePermission: 'system_builder_api.delete_builderstepcategory'
+  },
   orders: {
     key: 'orders',
     route: '/admin/orders',
