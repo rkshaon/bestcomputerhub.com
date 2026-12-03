@@ -26,7 +26,7 @@ export interface SystemBuilderQueryParams {
 
 export interface CreateSystemBuilderPayload {
   name: string;
-  slug: string;
+  slug?: string;
   description?: string | null;
 }
 
