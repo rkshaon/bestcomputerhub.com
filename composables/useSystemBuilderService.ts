@@ -21,56 +21,17 @@ import type {
   CreateBuilderStepCategoryPayload,
   UpdateBuilderStepCategoryPayload,
   PaginatedBuilderStepCategoriesResponse,
-  SystemBuilderReorderPayload,
-  SystemBuilderReorderResponse
+  SystemBuilderReorderPayload
 } from '@/types';
 
 const BUILDERS_ENDPOINT = '/api/v1/system-builder/builders/';
 const BUILDER_STEPS_ENDPOINT = '/api/v1/system-builder/builder-steps/';
 const BUILDER_STEP_CATEGORIES_ENDPOINT = '/api/v1/system-builder/builder-step-categories/';
 
-interface DrfPaginatedPayload<T> {
-  count?: number;
-  next?: string | null;
-  previous?: string | null;
-  results?: T[];
-  page?: number;
-  pages?: number;
-}
-
 export const useSystemBuilderService = () => {
   const apiClient = useApiClient();
   const isLoading = ref(false);
   const errorMsg = ref<string | null>(null);
-
-  const normalizePaginatedResponse = <T>(
-    response: DrfPaginatedPayload<T> | null | undefined,
-    requestedPage = 1,
-    requestedPageSize?: number
-  ) => {
-    const results = Array.isArray(response?.results) ? response.results : [];
-    const count = typeof response?.count === 'number' ? response.count : results.length;
-    const page = typeof response?.page === 'number' ? response.page : requestedPage;
-    const effectivePageSize =
-      requestedPageSize && requestedPageSize > 0
-        ? requestedPageSize
-        : results.length > 0
-          ? results.length
-          : 10;
-    const pages =
-      typeof response?.pages === 'number'
-        ? response.pages
-        : Math.max(1, Math.ceil(count / effectivePageSize));
-
-    return {
-      results,
-      count,
-      page,
-      pages,
-      next: response?.next ?? null,
-      previous: response?.previous ?? null
-    };
-  };
 
   // ==========================================
   // 1. BUILDERS (/api/v1/system-builder/builders/)
@@ -94,16 +55,17 @@ export const useSystemBuilderService = () => {
         query.page_size = params.page_size;
       }
 
-      const data = await apiClient.request<DrfPaginatedPayload<SystemBuilder>>(BUILDERS_ENDPOINT, {
+      const data = await apiClient.request<PaginatedSystemBuildersResponse>(BUILDERS_ENDPOINT, {
         method: 'GET',
         params: Object.keys(query).length > 0 ? query : undefined
       });
 
-      return normalizePaginatedResponse<SystemBuilder>(
-        data,
-        params.page && params.page > 0 ? params.page : 1,
-        params.page_size
-      );
+      return {
+        count: data?.count ?? 0,
+        next: data?.next ?? null,
+        previous: data?.previous ?? null,
+        results: Array.isArray(data?.results) ? data.results : []
+      };
     } catch (err: unknown) {
       errorMsg.value = extractErrorMessage(err, 'Failed to retrieve builders.');
       throw err;
@@ -227,7 +189,7 @@ export const useSystemBuilderService = () => {
         query.is_active = params.is_active;
       }
 
-      const data = await apiClient.request<DrfPaginatedPayload<BuilderStep>>(
+      const data = await apiClient.request<PaginatedBuilderStepsResponse>(
         BUILDER_STEPS_ENDPOINT,
         {
           method: 'GET',
@@ -235,11 +197,12 @@ export const useSystemBuilderService = () => {
         }
       );
 
-      return normalizePaginatedResponse<BuilderStep>(
-        data,
-        params.page && params.page > 0 ? params.page : 1,
-        params.page_size
-      );
+      return {
+        count: data?.count ?? 0,
+        next: data?.next ?? null,
+        previous: data?.previous ?? null,
+        results: Array.isArray(data?.results) ? data.results : []
+      };
     } catch (err: unknown) {
       errorMsg.value = extractErrorMessage(err, 'Failed to retrieve builder steps.');
       throw err;
@@ -341,20 +304,19 @@ export const useSystemBuilderService = () => {
   const reorderBuilderStep = async (
     id: number | string,
     payload: SystemBuilderReorderPayload
-  ): Promise<SystemBuilderReorderResponse> => {
+  ): Promise<void> => {
     isLoading.value = true;
     errorMsg.value = null;
 
     try {
       const encodedId = encodeURIComponent(String(id));
-      const response = await apiClient.request<SystemBuilderReorderResponse | null | undefined>(
+      await apiClient.request<void>(
         `${BUILDER_STEPS_ENDPOINT}${encodedId}/reorder/`,
         {
           method: 'POST',
           body: payload
         }
       );
-      return response || { id: Number(id), display_order: payload.display_order };
     } catch (err: unknown) {
       errorMsg.value = extractErrorMessage(err, `Failed to reorder builder step #${id}.`);
       throw err;
@@ -391,7 +353,7 @@ export const useSystemBuilderService = () => {
         query.is_active = params.is_active;
       }
 
-      const data = await apiClient.request<DrfPaginatedPayload<BuilderStepCategory>>(
+      const data = await apiClient.request<PaginatedBuilderStepCategoriesResponse>(
         BUILDER_STEP_CATEGORIES_ENDPOINT,
         {
           method: 'GET',
@@ -399,11 +361,12 @@ export const useSystemBuilderService = () => {
         }
       );
 
-      return normalizePaginatedResponse<BuilderStepCategory>(
-        data,
-        params.page && params.page > 0 ? params.page : 1,
-        params.page_size
-      );
+      return {
+        count: data?.count ?? 0,
+        next: data?.next ?? null,
+        previous: data?.previous ?? null,
+        results: Array.isArray(data?.results) ? data.results : []
+      };
     } catch (err: unknown) {
       errorMsg.value = extractErrorMessage(err, 'Failed to retrieve builder step categories.');
       throw err;
@@ -525,20 +488,19 @@ export const useSystemBuilderService = () => {
   const reorderBuilderStepCategory = async (
     id: number | string,
     payload: SystemBuilderReorderPayload
-  ): Promise<SystemBuilderReorderResponse> => {
+  ): Promise<void> => {
     isLoading.value = true;
     errorMsg.value = null;
 
     try {
       const encodedId = encodeURIComponent(String(id));
-      const response = await apiClient.request<SystemBuilderReorderResponse | null | undefined>(
+      await apiClient.request<void>(
         `${BUILDER_STEP_CATEGORIES_ENDPOINT}${encodedId}/reorder/`,
         {
           method: 'POST',
           body: payload
         }
       );
-      return response || { id: Number(id), display_order: payload.display_order };
     } catch (err: unknown) {
       errorMsg.value = extractErrorMessage(
         err,

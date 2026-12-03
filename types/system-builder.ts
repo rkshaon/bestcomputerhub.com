@@ -1,5 +1,4 @@
 // File: /types/system-builder.ts
-import type { PaginatedResponse } from './api';
 
 // ==========================================
 // 1. Builders (/api/v1/system-builder/builders/)
@@ -29,12 +28,18 @@ export interface CreateSystemBuilderPayload {
   name: string;
   slug: string;
   description?: string | null;
-  is_active: boolean;
 }
 
-export type UpdateSystemBuilderPayload = Partial<CreateSystemBuilderPayload>;
+export interface UpdateSystemBuilderPayload extends Partial<CreateSystemBuilderPayload> {
+  is_active?: boolean;
+}
 
-export type PaginatedSystemBuildersResponse = PaginatedResponse<SystemBuilder>;
+export interface PaginatedSystemBuildersResponse {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: SystemBuilder[];
+}
 
 // ==========================================
 // 2. Builder Steps (/api/v1/system-builder/builder-steps/)
@@ -72,16 +77,23 @@ export interface CreateBuilderStepPayload {
   name: string;
   slug: string;
   description?: string | null;
-  display_order: number;
-  is_required: boolean;
-  minimum_quantity: number;
-  maximum_quantity: number;
-  is_active: boolean;
+  display_order?: number;
+  is_required?: boolean;
+  minimum_quantity?: number;
+  maximum_quantity?: number;
 }
 
-export type UpdateBuilderStepPayload = Partial<Omit<CreateBuilderStepPayload, 'builder'>>;
+export interface UpdateBuilderStepPayload
+  extends Partial<Omit<CreateBuilderStepPayload, 'builder'>> {
+  is_active?: boolean;
+}
 
-export type PaginatedBuilderStepsResponse = PaginatedResponse<BuilderStep>;
+export interface PaginatedBuilderStepsResponse {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: BuilderStep[];
+}
 
 // ==========================================
 // 3. Builder Step Categories (/api/v1/system-builder/builder-step-categories/)
@@ -118,13 +130,20 @@ export interface BuilderStepCategoryQueryParams {
 export interface CreateBuilderStepCategoryPayload {
   builder_step: number;
   category: number;
-  include_descendants: boolean;
-  display_order: number;
+  include_descendants?: boolean;
+  display_order?: number;
 }
 
-export type UpdateBuilderStepCategoryPayload = Partial<Omit<CreateBuilderStepCategoryPayload, 'builder_step'>>;
+export type UpdateBuilderStepCategoryPayload = Partial<
+  Omit<CreateBuilderStepCategoryPayload, 'builder_step'>
+>;
 
-export type PaginatedBuilderStepCategoriesResponse = PaginatedResponse<BuilderStepCategory>;
+export interface PaginatedBuilderStepCategoriesResponse {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: BuilderStepCategory[];
+}
 
 // ==========================================
 // 4. Reorder Contracts
@@ -132,11 +151,4 @@ export type PaginatedBuilderStepCategoriesResponse = PaginatedResponse<BuilderSt
 
 export interface SystemBuilderReorderPayload {
   display_order: number;
-}
-
-export interface SystemBuilderReorderResponse {
-  detail?: string;
-  message?: string;
-  id?: number;
-  display_order?: number;
 }
