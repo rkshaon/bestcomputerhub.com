@@ -36,6 +36,7 @@ const debouncedSearch = refDebounced(searchQuery, 300);
 const appliedSearch = ref(searchQuery.value.trim());
 
 const selectedCategorySlug = ref(readQueryString(route.query.category_slug).trim());
+const selectedTagSlug = ref(readQueryString(route.query.tag_slug).trim());
 const currentPage = ref(parsePositiveInt(route.query.page, 1));
 const pageSize = ref(9);
 
@@ -88,6 +89,12 @@ const syncRouteQuery = (options?: { push?: boolean }) => {
     delete nextQuery.category_slug;
   }
 
+  if (selectedTagSlug.value) {
+    nextQuery.tag_slug = selectedTagSlug.value;
+  } else {
+    delete nextQuery.tag_slug;
+  }
+
   if (options?.push) {
     router.push({ query: nextQuery });
   } else {
@@ -103,13 +110,14 @@ const {
   refresh: refreshPosts
 } = await useAsyncData<PaginatedBlogPosts>(
   () =>
-    `blog-posts-list-${currentPage.value}-${encodeURIComponent(appliedSearch.value)}-${encodeURIComponent(selectedCategorySlug.value)}`,
+    `blog-posts-list-${currentPage.value}-${encodeURIComponent(appliedSearch.value)}-${encodeURIComponent(selectedCategorySlug.value)}-${encodeURIComponent(selectedTagSlug.value)}`,
   () =>
     blogService.getBlogPosts({
       page: currentPage.value,
       page_size: pageSize.value,
       search: appliedSearch.value || undefined,
       category_slug: selectedCategorySlug.value || undefined,
+      tag_slug: selectedTagSlug.value || undefined,
       status: 'PUBLISHED'
     })
 );
@@ -179,13 +187,19 @@ watch(debouncedSearch, (nextVal) => {
 });
 
 watch(
-  () => [route.query.page, route.query.search, route.query.category_slug],
-  ([newPageQuery, newSearchQuery, newCategorySlugQuery]) => {
+  () => [route.query.page, route.query.search, route.query.category_slug, route.query.tag_slug],
+  ([newPageQuery, newSearchQuery, newCategorySlugQuery, newTagSlugQuery]) => {
     const nextPage = parsePositiveInt(newPageQuery, 1);
     const nextSearch = readQueryString(newSearchQuery).trim();
     const nextCategorySlug = readQueryString(newCategorySlugQuery).trim();
-    if (nextPage !== currentPage.value) {
-      currentPage.value = nextPage;
+    const nextTagSlug = readQueryString(newTagSlugQuery).trim();
+    const tagChanged = nextTagSlug !== selectedTagSlug.value;
+    if (tagChanged) {
+      selectedTagSlug.value = nextTagSlug;
+    }
+    const resolvedPage = tagChanged && newPageQuery === undefined ? 1 : nextPage;
+    if (resolvedPage !== currentPage.value) {
+      currentPage.value = resolvedPage;
     }
     if (nextSearch !== appliedSearch.value) {
       appliedSearch.value = nextSearch;
@@ -225,6 +239,35 @@ const clearCategory = () => {
   if (!selectedCategorySlug.value) return;
   currentPage.value = 1;
   selectedCategorySlug.value = '';
+  syncRouteQuery({ push: true });
+};
+
+const selectAllCategories = () => {
+  const hasDirtySearchInput = searchQuery.value !== '';
+  const hasActiveState =
+    currentPage.value !== 1 ||
+    appliedSearch.value !== '' ||
+    selectedCategorySlug.value !== '' ||
+    selectedTagSlug.value !== '' ||
+    hasDirtySearchInput;
+
+  currentPage.value = 1;
+  searchQuery.value = '';
+  appliedSearch.value = '';
+  selectedCategorySlug.value = '';
+  selectedTagSlug.value = '';
+
+  if (route.path !== '/blog/' || Object.keys(route.query).length > 0) {
+    router.push({ path: '/blog/', query: {} });
+  } else if (hasActiveState) {
+    refreshPosts();
+  }
+};
+
+const clearTag = () => {
+  if (!selectedTagSlug.value) return;
+  currentPage.value = 1;
+  selectedTagSlug.value = '';
   syncRouteQuery({ push: true });
 };
 
@@ -389,8 +432,17 @@ const clearSearch = () => {
             <div class="space-y-2">
               <h2 class="text-2xl font-bold">No articles found</h2>
               <p class="text-muted-foreground max-w-sm text-sm">
-                <template v-if="searchQuery && selectedCategorySlug">
+                <template v-if="searchQuery && selectedCategorySlug && selectedTagSlug">
+                  We couldn't find any articles matching "{{ searchQuery }}" for this category and tag.
+                </template>
+                <template v-else-if="searchQuery && selectedCategorySlug">
                   We couldn't find any articles matching "{{ searchQuery }}" in this category.
+                </template>
+                <template v-else-if="searchQuery && selectedTagSlug">
+                  We couldn't find any articles matching "{{ searchQuery }}" with this tag.
+                </template>
+                <template v-else-if="selectedCategorySlug && selectedTagSlug">
+                  There are currently no published blog articles matching this category and tag.
                 </template>
                 <template v-else-if="searchQuery">
                   We couldn't find any articles matching "{{ searchQuery }}". Try clearing your search filter.
@@ -398,17 +450,23 @@ const clearSearch = () => {
                 <template v-else-if="selectedCategorySlug">
                   There are currently no published blog articles in this category.
                 </template>
+                <template v-else-if="selectedTagSlug">
+                  There are currently no published blog articles with this tag.
+                </template>
                 <template v-else>
                   There are currently no published blog articles available.
                 </template>
               </p>
             </div>
-            <div v-if="searchQuery || selectedCategorySlug" class="flex flex-wrap items-center justify-center gap-3">
+            <div v-if="searchQuery || selectedCategorySlug || selectedTagSlug" class="flex flex-wrap items-center justify-center gap-3">
               <UiButton v-if="searchQuery" variant="outline" class="rounded-full" @click="clearSearch">
                 Clear Search
               </UiButton>
               <UiButton v-if="selectedCategorySlug" variant="outline" class="rounded-full" @click="clearCategory">
                 All Categories
+              </UiButton>
+              <UiButton v-if="selectedTagSlug" variant="outline" class="rounded-full" @click="clearTag">
+                Clear Tag
               </UiButton>
             </div>
           </div>
@@ -472,7 +530,7 @@ const clearSearch = () => {
                 <button
                   type="button"
                   :aria-pressed="!selectedCategorySlug"
-                  @click="clearCategory"
+                  @click="selectAllCategories"
                   :class="[
                     'w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     !selectedCategorySlug

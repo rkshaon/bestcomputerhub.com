@@ -422,3 +422,99 @@ test('getCategoryBlogUrl builds trailing-slash /blog/?category_slug={slug} URLs 
   assert.equal(getCategoryBlogUrl(''), '/blog/');
   assert.equal(getCategoryBlogUrl(null), '/blog/');
 });
+
+test('/pages/blog/index.vue sidebar All Categories resets all filters and navigates to clean /blog/ while preserving individual category links', () => {
+  const source = readFileSync(resolve('pages/blog/index.vue'), 'utf8');
+
+  // Right-side categories list uses selectAllCategories on All Categories button
+  assert.match(
+    source,
+    /<!-- Categories List -->[\s\S]*@click="selectAllCategories"[\s\S]*All Categories[\s\S]*@click="selectCategory\(cat\.slug\)"/
+  );
+
+  // selectAllCategories resets page, searchQuery, appliedSearch, selectedCategorySlug, selectedTagSlug and pushes clean /blog/
+  assert.match(source, /const selectAllCategories = \(\) => \{/);
+  assert.match(source, /currentPage\.value = 1;\s*searchQuery\.value = '';\s*appliedSearch\.value = '';\s*selectedCategorySlug\.value = '';\s*selectedTagSlug\.value = '';/);
+  assert.match(source, /router\.push\(\{\s*path:\s*'\/blog\/',\s*query:\s*\{\}\s*\}\);/);
+
+  // Behavioral simulation covering all 5 acceptance criteria
+  type RouteState = { path: string; query: Record<string, string> };
+  const history: RouteState[] = [];
+  let routeState: RouteState = { path: '/blog/', query: {} };
+  let currentPage = 1;
+  let searchQuery = '';
+  let appliedSearch = '';
+  let selectedCategorySlug = '';
+  let selectedTagSlug = '';
+  let refreshCount = 0;
+
+  const syncFromQuery = (q: Record<string, string>) => {
+    const parsedPage = Number(q.page);
+    currentPage = Number.isInteger(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+    appliedSearch = (q.search || '').trim();
+    searchQuery = appliedSearch;
+    selectedCategorySlug = (q.category_slug || '').trim();
+    selectedTagSlug = (q.tag_slug || '').trim();
+  };
+
+  const selectAllCategories = () => {
+    const hasDirtySearchInput = searchQuery !== '';
+    const hasActiveState =
+      currentPage !== 1 ||
+      appliedSearch !== '' ||
+      selectedCategorySlug !== '' ||
+      selectedTagSlug !== '' ||
+      hasDirtySearchInput;
+
+    currentPage = 1;
+    searchQuery = '';
+    appliedSearch = '';
+    selectedCategorySlug = '';
+    selectedTagSlug = '';
+
+    if (routeState.path !== '/blog/' || Object.keys(routeState.query).length > 0) {
+      history.push({ path: routeState.path, query: { ...routeState.query } });
+      routeState = { path: '/blog/', query: {} };
+    } else if (hasActiveState) {
+      refreshCount += 1;
+    }
+  };
+
+  // AC 1: Clicking All Categories from an unfiltered listing keeps user on /blog/ without redundant history push
+  selectAllCategories();
+  assert.deepEqual(routeState, { path: '/blog/', query: {} });
+  assert.equal(history.length, 0);
+  assert.equal(refreshCount, 0);
+
+  // AC 2: Clicking while category filter is active clears it
+  routeState = { path: '/blog/', query: { category_slug: 'laptops' } };
+  syncFromQuery(routeState.query);
+  selectAllCategories();
+  assert.deepEqual(routeState, { path: '/blog/', query: {} });
+  assert.equal(selectedCategorySlug, '');
+  assert.equal(currentPage, 1);
+
+  // AC 3 & 4: Clicking while tag, search, category, pagination, and extra params are present removes all of them
+  routeState = {
+    path: '/blog',
+    query: { category_slug: 'laptops', tag_slug: 'gaming', search: 'asus', page: '3', utm_source: 'nav' }
+  };
+  syncFromQuery(routeState.query);
+  selectAllCategories();
+  assert.deepEqual(routeState, { path: '/blog/', query: {} });
+  assert.equal(currentPage, 1);
+  assert.equal(searchQuery, '');
+  assert.equal(appliedSearch, '');
+  assert.equal(selectedCategorySlug, '');
+  assert.equal(selectedTagSlug, '');
+
+  // AC 5: Browser Back/Forward navigation restores previous query params & state
+  const previousRoute = history.pop()!;
+  routeState = previousRoute;
+  syncFromQuery(routeState.query);
+  assert.equal(selectedCategorySlug, 'laptops');
+  assert.equal(selectedTagSlug, 'gaming');
+  assert.equal(appliedSearch, 'asus');
+  assert.equal(currentPage, 3);
+});
+

@@ -24,7 +24,7 @@ import {
   LayoutGrid,
   List
 } from 'lucide-vue-next';
-import { useProductService } from '@/composables/useProductService';
+import { useProductService, mergeProductCategories } from '@/composables/useProductService';
 import { useCategoryService } from '@/composables/useCategoryService';
 import { useInfinitePagination } from '@/composables/useInfinitePagination';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
@@ -49,7 +49,7 @@ definePageMeta({
 const tableColumns: UiTableColumn<Product>[] = [
   { key: 'name', label: 'Product Details', wrap: true, width: '320px', headerClass: 'px-6 py-4 min-w-[260px] max-w-[400px]', cellClass: 'px-6 py-4 min-w-[260px] max-w-[400px]' },
   { key: 'sku', label: 'SKU', headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 whitespace-nowrap' },
-  { key: 'category', label: 'Category', headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 whitespace-nowrap' },
+  { key: 'category', label: 'Category', wrap: true, headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 min-w-[180px] max-w-[300px] whitespace-normal' },
   { key: 'price', label: 'Price', align: 'right', headerClass: 'px-6 py-4 text-right whitespace-nowrap', cellClass: 'px-6 py-4 text-right whitespace-nowrap' },
   { key: 'stock', label: 'Inventory', headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 whitespace-nowrap' },
   { key: 'status', label: 'Status', headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 whitespace-nowrap' },
@@ -127,13 +127,19 @@ const {
       ? selectedCategoryIds.value.join(',') 
       : undefined;
 
-    return await productService.getProductsList({
+    const response = await productService.getProductsList({
       page: params.page,
       page_size: 12,
       search: (params.search !== undefined ? params.search : debouncedSearchQuery.value).trim() || undefined,
       categories: categoriesParam,
       is_zero: isZeroParam.value
     });
+
+    if (response.results && response.results.length > 0) {
+      response.results = await enrichProductsWithCategories(response.results);
+    }
+
+    return response;
   },
   search: searchQuery,
   extraParams: computed(() => ({
@@ -311,6 +317,40 @@ const clearAllFilters = () => {
   isZeroFilter.value = false;
 };
 
+const knownCategoryNames = ref<Record<string, string>>({});
+
+const recordKnownCategoryNames = (products: Product[]) => {
+  if (!Array.isArray(products) || products.length === 0) return;
+  let nextMap: Record<string, string> | null = null;
+
+  const registerCategory = (id: unknown, name: unknown) => {
+    const idStr = String(id ?? '').trim();
+    const decoded = decodeHtmlEntities(typeof name === 'string' ? name : String(name ?? '')).trim();
+    if (!idStr || idStr === '0' || !decoded) return;
+    if (knownCategoryNames.value[idStr] !== decoded) {
+      if (!nextMap) nextMap = { ...knownCategoryNames.value };
+      nextMap[idStr] = decoded;
+    }
+  };
+
+  for (const product of products) {
+    if (Array.isArray(product.categories)) {
+      for (const cat of product.categories) {
+        if (cat && typeof cat === 'object') {
+          registerCategory(cat.id, cat.name);
+        }
+      }
+    }
+    if (product.origin && typeof product.origin === 'object') {
+      registerCategory(product.origin.id, product.origin.name);
+    }
+  }
+
+  if (nextMap) {
+    knownCategoryNames.value = nextMap;
+  }
+};
+
 const activeCategoriesButtonLabel = computed(() => {
   if (selectedCategoryIds.value.length === 0) {
     return 'All Categories';
@@ -318,7 +358,13 @@ const activeCategoriesButtonLabel = computed(() => {
   if (selectedCategoryIds.value.length === 1) {
     const singleId = selectedCategoryIds.value[0];
     const found = categoryPagination.items.value.find(c => String(c.id) === singleId);
-    return found ? found.name : `Category #${singleId}`;
+    if (found?.name) {
+      return decodeHtmlEntities(found.name);
+    }
+    if (singleId && knownCategoryNames.value[singleId]) {
+      return knownCategoryNames.value[singleId];
+    }
+    return `Category #${singleId}`;
   }
   return `${selectedCategoryIds.value.length} Categories`;
 });
@@ -334,8 +380,46 @@ const refreshActiveView = async () => {
   }
 };
 
+// Enrich a non-empty product list page with assigned categories in a single bulk request
+const enrichProductsWithCategories = async (products: Product[]): Promise<Product[]> => {
+  if (!Array.isArray(products) || products.length === 0) {
+    return products;
+  }
+
+  const productIds = Array.from(
+    new Set(
+      products
+        .map((p) => Number(p.id))
+        .filter((id) => Number.isInteger(id) && id > 0)
+    )
+  );
+  const slugs = productIds.length === 0
+    ? Array.from(new Set(products.map((p) => String(p.slug || '').trim()).filter(Boolean)))
+    : [];
+
+  if (productIds.length === 0 && slugs.length === 0) {
+    return products;
+  }
+
+  try {
+    const categoryEntries = await productService.getProductsCategories(
+      productIds.length > 0 ? { product_ids: productIds } : { slugs }
+    );
+    const merged = mergeProductCategories(products, categoryEntries);
+    recordKnownCategoryNames(merged);
+    return merged;
+  } catch (err: any) {
+    handleApiError(err, 'Unable to load product categories.');
+    recordKnownCategoryNames(products);
+    return products;
+  }
+};
+
+let listFetchToken = 0;
+
 // Fetch products page from API (GET /api/v1/products/) for List Mode
 const fetchProductsPage = async () => {
+  const fetchToken = ++listFetchToken;
   isLoading.value = true;
   fetchError.value = null;
 
@@ -352,12 +436,22 @@ const fetchProductsPage = async () => {
       is_zero: isZeroParam.value
     });
 
-    productsList.value = response.results || [];
+    const rawResults = response.results || [];
+    const enrichedResults = rawResults.length > 0
+      ? await enrichProductsWithCategories(rawResults)
+      : [];
+
+    if (fetchToken !== listFetchToken) return;
+
+    productsList.value = enrichedResults;
     totalCount.value = response.count || 0;
   } catch (err: any) {
+    if (fetchToken !== listFetchToken) return;
     fetchError.value = extractErrorMessage(err, 'Unable to retrieve matching catalog products.');
   } finally {
-    isLoading.value = false;
+    if (fetchToken === listFetchToken) {
+      isLoading.value = false;
+    }
   }
 };
 
@@ -523,11 +617,95 @@ const modalMainImageAlt = computed<string>(() => {
 });
 
 const getCategoryName = (product: Product): string => {
-  if (product.origin && typeof product.origin === 'object' && product.origin.name) {
-    return product.origin.name;
+  if (Array.isArray(product.categories) && product.categories.length > 0) {
+    const names = product.categories
+      .map((cat: any) => (cat && typeof cat === 'object' ? decodeHtmlEntities(cat.name).trim() : ''))
+      .filter(Boolean);
+    if (names.length > 0) {
+      return names.join(', ');
+    }
   }
-  return product.category || 'General';
+  if (product.origin && typeof product.origin === 'object' && product.origin.name) {
+    const originName = decodeHtmlEntities(product.origin.name).trim();
+    if (originName) {
+      return originName;
+    }
+  }
+  const fallbackCategory = decodeHtmlEntities(product.category).trim();
+  if (fallbackCategory && fallbackCategory !== 'General') {
+    return fallbackCategory;
+  }
+  return 'Uncategorized';
 };
+
+const getClickableCategories = (product: Product): ProductCategoryRef[] => {
+  if (Array.isArray(product.categories) && product.categories.length > 0) {
+    const seen = new Set<string>();
+    const items: ProductCategoryRef[] = [];
+
+    for (const cat of product.categories) {
+      if (!cat || typeof cat !== 'object') continue;
+      const idStr = String(cat.id ?? '').trim();
+      const name = decodeHtmlEntities(cat.name).trim();
+      if (!idStr || idStr === '0' || !name || seen.has(idStr)) continue;
+      seen.add(idStr);
+      items.push({
+        id: cat.id,
+        name,
+        slug: String(cat.slug || '')
+      });
+    }
+
+    if (items.length > 0) {
+      return items;
+    }
+  }
+
+  if (product.origin && typeof product.origin === 'object' && product.origin.name) {
+    const originId = String(product.origin.id ?? '').trim();
+    const originName = decodeHtmlEntities(product.origin.name).trim();
+    if (originId && originId !== '0' && originName) {
+      return [{
+        id: product.origin.id ?? originId,
+        name: originName,
+        slug: String(product.origin.slug || '')
+      }];
+    }
+  }
+
+  return [];
+};
+
+const applyCategoryFilterFromTable = (category: ProductCategoryRef) => {
+  const idStr = String(category.id ?? '').trim();
+  if (!idStr || idStr === '0') return;
+
+  const decodedName = decodeHtmlEntities(category.name).trim();
+  if (decodedName) {
+    knownCategoryNames.value = {
+      ...knownCategoryNames.value,
+      [idStr]: decodedName
+    };
+  }
+
+  closeCategoryDropdown();
+
+  const isAlreadyOnlySelected =
+    selectedCategoryIds.value.length === 1 && selectedCategoryIds.value[0] === idStr;
+
+  if (isAlreadyOnlySelected) {
+    if (viewMode.value === 'list' && currentPage.value !== 1) {
+      currentPage.value = 1;
+    } else {
+      refreshActiveView();
+    }
+    return;
+  }
+
+  selectedCategoryIds.value = [idStr];
+};
+
+const isUncategorizedProduct = (product: Product): boolean => getCategoryName(product) === 'Uncategorized';
 
 const getProductPrice = (product: Product): number => {
   if (product.current_selling_price !== undefined && product.current_selling_price !== null) {
@@ -918,9 +1096,13 @@ onUnmounted(() => {
                 <span class="font-semibold uppercase tracking-wider text-[10px] text-muted-foreground/80 bg-muted/60 px-2 py-0.5 rounded border border-border/50">
                   {{ decodeHtmlEntities(product.brand) }}
                 </span>
-                <span class="flex items-center gap-1 text-[11px] text-muted-foreground truncate max-w-[140px]">
+                <span
+                  class="flex items-center gap-1 text-[11px] text-muted-foreground truncate max-w-[140px]"
+                  :class="isUncategorizedProduct(product) && 'italic'"
+                  :title="getCategoryName(product)"
+                >
                   <Layers class="w-3 h-3 shrink-0" />
-                  <span class="truncate">{{ decodeHtmlEntities(getCategoryName(product)) }}</span>
+                  <span class="truncate">{{ getCategoryName(product) }}</span>
                 </span>
               </div>
 
@@ -1127,9 +1309,37 @@ onUnmounted(() => {
 
       <!-- Category Column -->
       <template #cell-category="{ item: product }">
-        <div class="flex items-center gap-1.5 text-xs font-medium text-foreground">
-          <Layers class="w-3.5 h-3.5 text-muted-foreground" />
-          <span>{{ decodeHtmlEntities(getCategoryName(product)) }}</span>
+        <div
+          class="flex items-start gap-1.5 text-xs font-medium"
+          :class="isUncategorizedProduct(product) ? 'text-muted-foreground italic' : 'text-foreground'"
+        >
+          <Layers class="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
+          <div
+            v-if="getClickableCategories(product).length > 0"
+            class="flex flex-wrap items-baseline gap-x-1 gap-y-0.5 min-w-0 leading-snug"
+          >
+            <span
+              v-for="(cat, idx) in getClickableCategories(product)"
+              :key="`${product.id}-cat-${cat.id}`"
+              class="inline-flex items-baseline max-w-full"
+            >
+              <button
+                type="button"
+                @click.stop="applyCategoryFilterFromTable(cat)"
+                :aria-pressed="isCategorySelected(cat.id)"
+                :title="`Filter by ${cat.name}`"
+                :class="[
+                  'inline text-left cursor-pointer rounded-sm transition-colors hover:text-primary hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+                  isCategorySelected(cat.id) ? 'text-primary font-semibold' : 'text-foreground'
+                ]"
+              >{{ cat.name }}</button><span
+                v-if="idx < getClickableCategories(product).length - 1"
+                class="text-muted-foreground select-none"
+                aria-hidden="true"
+              >,</span>
+            </span>
+          </div>
+          <span v-else>{{ getCategoryName(product) }}</span>
         </div>
       </template>
 

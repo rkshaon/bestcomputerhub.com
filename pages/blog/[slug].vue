@@ -168,6 +168,12 @@ const normalizeFetchedTags = (tags: unknown): BlogPostTag[] => {
   );
 };
 
+const getTagBlogUrl = (slug?: string | null): string | null => {
+  const normalizedSlug = typeof slug === 'string' ? slug.trim() : '';
+  if (!normalizedSlug) return null;
+  return `/blog/?tag_slug=${encodeURIComponent(normalizedSlug)}`;
+};
+
 const tagsTargetId = computed<number | string | null>(() => {
   if (isLoading.value || error.value || !post.value) return null;
   return resolvePostTagsIdentifier(post.value, param.value);
@@ -684,6 +690,24 @@ const editSeoDescValue = ref('');
 const editContentValue = ref('');
 
 const titleInputRef = ref<HTMLInputElement | null>(null);
+const seoDescTextareaRef = ref<HTMLTextAreaElement | null>(null);
+const contentEditorContainerRef = ref<HTMLElement | null>(null);
+
+const focusActiveEditor = (field: 'title' | 'seo_description' | 'content' | null) => {
+  if (!field) return;
+  nextTick(() => {
+    if (field === 'title') {
+      titleInputRef.value?.focus();
+    } else if (field === 'seo_description') {
+      seoDescTextareaRef.value?.focus();
+    } else if (field === 'content') {
+      const editable = contentEditorContainerRef.value?.querySelector<HTMLElement>(
+        '[contenteditable="true"], textarea'
+      );
+      editable?.focus();
+    }
+  });
+};
 
 const cleanHtmlForComparison = (html: string): string => {
   if (!html) return '';
@@ -755,8 +779,10 @@ const confirmSave = () => {
 };
 
 const cancelSave = () => {
+  const activeField = pendingSaveField.value || editingField.value;
   pendingSaveField.value = null;
   isSaveConfirmOpen.value = false;
+  focusActiveEditor(activeField);
 };
 
 const startEditing = (field: 'title' | 'seo_description' | 'content') => {
@@ -766,13 +792,13 @@ const startEditing = (field: 'title' | 'seo_description' | 'content') => {
 
   if (field === 'title') {
     editTitleValue.value = post.value?.title || '';
-    nextTick(() => {
-      titleInputRef.value?.focus();
-    });
+    focusActiveEditor('title');
   } else if (field === 'seo_description') {
     editSeoDescValue.value = post.value?.seo_description || '';
+    focusActiveEditor('seo_description');
   } else if (field === 'content') {
     editContentValue.value = post.value?.content || '';
+    focusActiveEditor('content');
   }
 };
 
@@ -1082,37 +1108,39 @@ onUnmounted(() => {
 
     <!-- Non-Sticky Breadcrumb & Reading Utility Strip (aligned with /product/[slug]/) -->
     <div class="bg-muted/30 border-b">
-      <div class="container mx-auto px-4 py-2 sm:py-2.5 flex items-center justify-between gap-3">
-        <UiBreadcrumbs :items="breadcrumbItems" class="min-w-0 flex-1" />
+      <div class="container mx-auto px-4 py-2 sm:py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
+        <UiBreadcrumbs :items="breadcrumbItems" class="w-full sm:w-auto min-w-0 sm:flex-1" />
 
-        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-          <button
+        <div class="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 shrink-0">
+          <UiButton
             type="button"
-            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg border border-border bg-background hover:bg-muted text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            variant="outline"
+            size="sm"
+            class="min-h-[36px] sm:min-h-[32px] h-9 sm:h-8 px-3 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground gap-1.5"
             :title="`Adjust Text Size (Current: ${fontSizeMode})`"
             :aria-label="`Adjust article font size, current size ${fontSizeMode}`"
             @click="toggleFontSize"
           >
             <Type class="w-3.5 h-3.5 text-primary shrink-0" />
-            <span class="capitalize sm:hidden">{{ fontSizeMode === 'xlarge' ? 'XL' : fontSizeMode }}</span>
-            <span class="capitalize hidden sm:inline">{{ fontSizeMode }} Font</span>
-          </button>
+            <span class="capitalize">{{ fontSizeMode === 'xlarge' ? 'XL' : fontSizeMode }} Font</span>
+          </UiButton>
 
-          <NuxtLink
+          <UiButton
             to="/blog/"
-            class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-primary transition-colors py-1 px-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            variant="ghost"
+            size="sm"
+            class="min-h-[36px] sm:min-h-[32px] h-9 sm:h-8 px-2.5 rounded-lg text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-primary gap-1.5"
           >
             <ArrowLeft class="w-3.5 h-3.5 shrink-0" />
-            <span class="hidden sm:inline">All Articles</span>
-            <span class="sm:hidden">Blog</span>
-          </NuxtLink>
+            <span>All Articles</span>
+          </UiButton>
         </div>
       </div>
     </div>
 
     <!-- Loading State Skeleton (Matches 2-Column 8:4 / 9:3 Structure) -->
     <div v-if="isLoading" class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-16 items-start animate-pulse">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 xl:gap-10 items-start animate-pulse">
         <div class="lg:col-span-8 xl:col-span-9 bg-card border border-border/80 rounded-2xl p-4 sm:p-6 lg:p-8 space-y-6">
           <div class="flex flex-wrap gap-2">
             <div class="h-5 w-24 bg-muted rounded-full"></div>
@@ -1178,24 +1206,24 @@ onUnmounted(() => {
     <!-- Article Loaded Content -->
     <template v-else>
       <div class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-16 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 xl:gap-10 items-start">
           <!-- Main Article Column (Matches Product Details 8/12 -> 9/12) -->
           <div class="lg:col-span-8 xl:col-span-9 min-w-0">
-            <div class="bg-card text-card-foreground border border-border/80 rounded-2xl p-4 sm:p-6 lg:p-8 shadow-sm space-y-6">
-              <!-- 1–4. Compact Article Header -->
-              <header class="border-b border-border pb-5 space-y-4 text-left">
-                <!-- 1. Category & Metadata -->
-                <div class="flex flex-wrap items-center gap-2">
+            <div class="bg-card text-card-foreground border border-border/80 rounded-2xl p-4 sm:p-6 lg:p-8 shadow-sm space-y-5 sm:space-y-6">
+              <!-- 1–3. Structured Article Header -->
+              <header class="border-b border-border pb-4 sm:pb-5 space-y-3 sm:space-y-3.5 text-left">
+                <!-- 1. Category Navigation Row -->
+                <div class="flex flex-wrap items-center gap-2" aria-label="Article categories">
                   <template v-if="post.categories && post.categories.length > 0">
                     <template v-if="canEditBlogPostFromStorefront">
                       <span
                         v-for="cat in post.categories"
                         :key="cat.id"
-                        class="inline-flex items-center max-w-full rounded-full bg-primary/10 border border-primary/20 transition-colors"
+                        class="inline-flex items-stretch max-w-full rounded-full bg-primary/10 border border-primary/20 overflow-hidden transition-colors"
                       >
                         <NuxtLink
                           :to="`/blog/?category_slug=${encodeURIComponent(cat.slug)}`"
-                          class="pl-2.5 pr-1 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary hover:text-primary-hover rounded-l-full truncate max-w-[200px] sm:max-w-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          class="inline-flex items-center pl-3 pr-2 py-1 text-[10px] font-bold uppercase tracking-widest text-primary hover:text-primary-hover hover:bg-primary/5 truncate max-w-[190px] sm:max-w-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                         >
                           {{ decodeHtmlEntities(cat.name) }}
                         </NuxtLink>
@@ -1204,7 +1232,7 @@ onUnmounted(() => {
                           :disabled="isAddingCategories || removingCategoryIds.includes(Number(cat.id))"
                           :aria-label="`Remove category ${decodeHtmlEntities(cat.name)}`"
                           :title="`Remove ${decodeHtmlEntities(cat.name)}`"
-                          class="inline-flex items-center justify-center p-0.5 mr-1 rounded-full text-primary/70 hover:text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          class="inline-flex items-center justify-center min-w-[30px] min-h-[30px] sm:min-w-[26px] sm:min-h-[26px] px-1.5 border-l border-primary/20 text-primary/75 hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                           @click="handleRemoveCategory(cat.id)"
                         >
                           <Loader2
@@ -1256,7 +1284,7 @@ onUnmounted(() => {
                       aria-haspopup="dialog"
                       aria-label="Add categories"
                       :disabled="isAddingCategories"
-                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-dashed border-primary/40 bg-background hover:bg-primary/10 hover:border-primary text-[10px] font-bold uppercase tracking-wider text-primary transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      class="inline-flex items-center gap-1 min-h-[30px] sm:min-h-[26px] px-2.5 py-1 rounded-full border border-dashed border-primary/40 bg-background hover:bg-primary/10 hover:border-primary text-[10px] font-bold uppercase tracking-wider text-primary transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       @click="toggleCategoryPicker"
                     >
                       <Plus class="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -1265,9 +1293,16 @@ onUnmounted(() => {
 
                     <div
                       v-if="isCategoryPickerOpen"
+                      class="fixed inset-0 bg-black/40 z-[55] sm:hidden"
+                      aria-hidden="true"
+                      @click="closeCategoryPicker(true)"
+                    ></div>
+
+                    <div
+                      v-if="isCategoryPickerOpen"
                       role="dialog"
                       aria-label="Add categories to blog post"
-                      class="fixed inset-x-4 top-24 sm:inset-auto sm:absolute sm:left-0 sm:top-full sm:mt-1.5 sm:w-80 z-50 bg-card text-card-foreground border border-border rounded-xl shadow-lg p-3 space-y-2.5"
+                      class="fixed inset-x-4 top-32 max-h-[calc(100dvh-9.5rem)] overflow-y-auto sm:overflow-visible sm:max-h-none sm:inset-auto sm:absolute sm:left-0 sm:top-full sm:mt-1.5 sm:w-80 z-[60] bg-card text-card-foreground border border-border rounded-xl shadow-lg p-3 space-y-2.5"
                     >
                       <div class="flex items-center justify-between gap-2">
                         <span class="text-[11px] font-bold uppercase tracking-wider text-foreground">
@@ -1277,7 +1312,7 @@ onUnmounted(() => {
                           type="button"
                           :disabled="isAddingCategories"
                           aria-label="Close category picker"
-                          class="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-50"
+                          class="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           @click="closeCategoryPicker(true)"
                         >
                           <X class="w-3.5 h-3.5" aria-hidden="true" />
@@ -1393,50 +1428,34 @@ onUnmounted(() => {
                           }}
                         </span>
                         <div class="flex items-center gap-1.5">
-                          <button
+                          <UiButton
                             type="button"
+                            variant="outline"
+                            size="sm"
                             :disabled="isAddingCategories"
-                            class="px-2.5 py-1 rounded-lg border border-border bg-background hover:bg-muted text-xs font-medium text-foreground transition-colors cursor-pointer disabled:opacity-50"
+                            class="h-8 px-2.5 rounded-lg text-xs font-medium"
                             @click="closeCategoryPicker(true)"
                           >
                             Cancel
-                          </button>
-                          <button
+                          </UiButton>
+                          <UiButton
                             type="button"
+                            variant="primary"
+                            size="sm"
                             :disabled="isAddingCategories || removingCategoryIds.length > 0 || selectedCategoryIdsToAdd.length === 0"
-                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            class="h-8 px-2.5 rounded-lg text-xs font-semibold gap-1"
                             @click="handleAddCategories"
                           >
                             <Loader2 v-if="isAddingCategories" class="w-3 h-3 animate-spin" aria-hidden="true" />
                             <span>{{ isAddingCategories ? 'Adding...' : 'Add' }}</span>
-                          </button>
+                          </UiButton>
                         </div>
                       </div>
                     </div>
                   </div>
-
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-muted/40 rounded-md border border-border text-xs text-muted-foreground font-medium">
-                      <Calendar class="w-3.5 h-3.5 text-primary shrink-0" />
-                      <span>{{ formatDate(post.published_at || post.created_at) }}</span>
-                    </span>
-
-                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-muted/40 rounded-md border border-border text-xs text-muted-foreground font-medium">
-                      <Clock class="w-3.5 h-3.5 text-primary shrink-0" />
-                      <span>{{ readingTime }}</span>
-                    </span>
-
-                    <span
-                      v-if="authorDisplayName"
-                      class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-muted/40 rounded-md border border-border text-xs text-muted-foreground font-medium"
-                    >
-                      <User class="w-3.5 h-3.5 text-primary shrink-0" />
-                      <span>{{ authorDisplayName }}</span>
-                    </span>
-                  </div>
                 </div>
 
-                <!-- 2. Balanced Article Title -->
+                <!-- 2. Article Title -->
                 <div class="relative">
                   <template v-if="editingField === 'title'">
                     <div class="flex items-center gap-2">
@@ -1475,32 +1494,40 @@ onUnmounted(() => {
                   </template>
                 </div>
 
-                <!-- 3. Editorial Excerpt (or Admin SEO Description Editor) -->
-                <div v-if="displayExcerpt || canEditBlogPostFromStorefront" class="space-y-2">
-                  <div v-if="canEditBlogPostFromStorefront" class="flex items-center gap-2">
-                    <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
-                      Excerpt / SEO Description
-                    </span>
-                    <button
-                      v-if="editingField !== 'seo_description'"
-                      type="button"
-                      class="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      title="Edit SEO Description"
-                      aria-label="Edit SEO Description"
-                      @click="startEditing('seo_description')"
-                    >
-                      <Edit2 class="w-3 h-3" />
-                    </button>
-                    <div
-                      v-else-if="isFieldSaving === 'seo_description'"
-                      class="flex items-center gap-1 text-[10px] text-amber-500 font-bold uppercase tracking-wider"
-                    >
-                      <Loader2 class="w-3 h-3 animate-spin" /> Saving...
-                    </div>
-                  </div>
+                <!-- 3. Publication Metadata -->
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground font-medium">
+                  <span class="inline-flex items-center gap-1.5">
+                    <Calendar class="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+                    <span>{{ formatDate(post.published_at || post.created_at) }}</span>
+                  </span>
 
-                  <div v-if="editingField === 'seo_description'" class="flex gap-2">
+                  <span class="inline-flex items-center gap-1.5">
+                    <Clock class="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+                    <span>{{ readingTime }}</span>
+                  </span>
+
+                  <span v-if="authorDisplayName" class="inline-flex items-center gap-1.5">
+                    <User class="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+                    <span>{{ authorDisplayName }}</span>
+                  </span>
+                </div>
+
+                <!-- 4. Editorial Excerpt (or Admin SEO Description Editor) -->
+                <div v-if="displayExcerpt || canEditBlogPostFromStorefront">
+                  <div v-if="editingField === 'seo_description'" class="space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
+                        Editing Excerpt / SEO Description
+                      </span>
+                      <div
+                        v-if="isFieldSaving === 'seo_description'"
+                        class="flex items-center gap-1 text-[10px] text-warning font-bold uppercase tracking-wider"
+                      >
+                        <Loader2 class="w-3 h-3 animate-spin" /> Saving...
+                      </div>
+                    </div>
                     <textarea
+                      ref="seoDescTextareaRef"
                       v-model="editSeoDescValue"
                       aria-label="Edit SEO description"
                       :disabled="isFieldSaving === 'seo_description'"
@@ -1511,35 +1538,33 @@ onUnmounted(() => {
                       @blur="requestSave('seo_description')"
                     ></textarea>
                   </div>
-                  <p v-else-if="displayExcerpt" class="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                    {{ displayExcerpt }}
-                  </p>
-                </div>
-
-                <!-- 4. Compact Share / Copy Action Strip -->
-                <div class="flex flex-wrap items-center gap-2 pt-2">
-                  <button
-                    type="button"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-background hover:bg-muted text-xs font-semibold text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    title="Copy Article Link"
-                    aria-label="Copy Article Link"
-                    @click="copyToClipboard"
-                  >
-                    <Check v-if="isCopied" class="w-3.5 h-3.5 text-success shrink-0" />
-                    <Copy v-else class="w-3.5 h-3.5 text-primary shrink-0" />
-                    <span>{{ isCopied ? 'Link Copied!' : 'Copy Link' }}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-primary/20 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    title="Share Article"
-                    aria-label="Share Article"
-                    @click="shareArticle"
-                  >
-                    <Share2 class="w-3.5 h-3.5 shrink-0" />
-                    <span>Share</span>
-                  </button>
+                  <div v-else-if="displayExcerpt" class="flex items-start justify-between gap-2.5">
+                    <p class="text-sm sm:text-base text-muted-foreground leading-relaxed">
+                      {{ displayExcerpt }}
+                    </p>
+                    <button
+                      v-if="canEditBlogPostFromStorefront"
+                      type="button"
+                      class="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      title="Edit SEO Description"
+                      aria-label="Edit SEO Description"
+                      @click="startEditing('seo_description')"
+                    >
+                      <Edit2 class="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div v-else-if="canEditBlogPostFromStorefront" class="flex items-center">
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-1.5 p-1.5 -ml-1.5 rounded-lg hover:bg-muted text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      title="Edit SEO Description"
+                      aria-label="Edit SEO Description"
+                      @click="startEditing('seo_description')"
+                    >
+                      <Edit2 class="w-3.5 h-3.5" />
+                      <span>Add excerpt</span>
+                    </button>
+                  </div>
                 </div>
               </header>
 
@@ -1608,29 +1633,20 @@ onUnmounted(() => {
               </section>
 
               <!-- 7. Article Body (Sanitized HTML + .cms-prose) -->
-              <div class="space-y-4">
-                <div v-if="canEditBlogPostFromStorefront" class="flex items-center gap-2">
-                  <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Body Content</span>
-                  <button
-                    v-if="editingField !== 'content'"
-                    type="button"
-                    class="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    title="Edit Body Content"
-                    aria-label="Edit Body Content"
-                    @click="startEditing('content')"
-                  >
-                    <Edit2 class="w-3 h-3" />
-                  </button>
-                  <div
-                    v-else-if="isFieldSaving === 'content'"
-                    class="flex items-center gap-1 text-[10px] text-amber-500 font-bold uppercase tracking-wider"
-                  >
-                    <Loader2 class="w-3 h-3 animate-spin" /> Saving...
-                  </div>
-                </div>
-
+              <div class="space-y-3">
                 <div v-if="editingField === 'content'">
-                  <div class="w-full" @focusout="handleFocusOut($event, 'content')">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
+                      Editing Body Content
+                    </span>
+                    <div
+                      v-if="isFieldSaving === 'content'"
+                      class="flex items-center gap-1 text-[10px] text-warning font-bold uppercase tracking-wider"
+                    >
+                      <Loader2 class="w-3 h-3 animate-spin" /> Saving...
+                    </div>
+                  </div>
+                  <div ref="contentEditorContainerRef" class="w-full" @focusout="handleFocusOut($event, 'content')">
                     <UiRichTextEditor
                       v-model="editContentValue"
                       min-height="min-h-[300px]"
@@ -1640,33 +1656,67 @@ onUnmounted(() => {
                   </div>
                 </div>
 
-                <article
-                  v-else
-                  class="cms-prose max-w-none [&_p]:max-w-3xl [&_ul]:max-w-3xl [&_ol]:max-w-3xl [&_blockquote]:max-w-3xl [&_h1]:max-w-3xl [&_h2]:max-w-3xl [&_h3]:max-w-3xl [&_h4]:max-w-3xl [&_h5]:max-w-3xl [&_h6]:max-w-3xl"
-                >
-                  <div v-if="processedContent" :class="['cms-prose-content', fontSizeClass]" v-html="processedContent"></div>
-                  <p v-else class="text-muted-foreground italic py-6 text-center">
-                    No article content available.
-                  </p>
-                </article>
+                <div v-else class="flex items-start gap-2">
+                  <article
+                    class="cms-prose max-w-none flex-1 min-w-0 [&_p]:max-w-3xl [&_ul]:max-w-3xl [&_ol]:max-w-3xl [&_blockquote]:max-w-3xl [&_h1]:max-w-3xl [&_h2]:max-w-3xl [&_h3]:max-w-3xl [&_h4]:max-w-3xl [&_h5]:max-w-3xl [&_h6]:max-w-3xl"
+                  >
+                    <div v-if="processedContent" :class="['cms-prose-content', fontSizeClass]" v-html="processedContent"></div>
+                    <p v-else class="text-muted-foreground italic py-6 text-center">
+                      No article content available.
+                    </p>
+                  </article>
+                  <button
+                    v-if="canEditBlogPostFromStorefront"
+                    type="button"
+                    class="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    title="Edit Body Content"
+                    aria-label="Edit Body Content"
+                    @click="startEditing('content')"
+                  >
+                    <Edit2 class="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
 
               <!-- 8. Tags -->
               <div
+                v-if="isTagsLoading"
+                class="pt-5 border-t border-border/80 flex flex-wrap gap-2 items-center animate-pulse"
+                aria-hidden="true"
+              >
+                <div class="h-4 w-12 bg-muted rounded"></div>
+                <div class="h-7 w-20 bg-muted rounded-md"></div>
+                <div class="h-7 w-24 bg-muted rounded-md"></div>
+                <div class="h-7 w-16 bg-muted rounded-md"></div>
+              </div>
+
+              <div
                 v-if="!isTagsLoading && postTags.length > 0"
-                class="pt-5 border-t border-border/80 flex flex-wrap gap-1.5 items-center min-w-0"
+                class="pt-5 border-t border-border/80 flex flex-wrap gap-2 items-center min-w-0"
               >
                 <span class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mr-0.5 inline-flex items-center gap-1 shrink-0">
                   <TagIcon class="w-3 h-3 text-primary shrink-0" aria-hidden="true" />
                   <span>Tags:</span>
                 </span>
-                <span
+                <template
                   v-for="tag in postTags"
                   :key="tag.id ?? tag.slug ?? tag.name"
-                  class="inline-flex items-center max-w-full px-2 py-0.5 bg-muted/60 border border-border rounded-md text-[11px] font-medium leading-snug text-muted-foreground break-words [overflow-wrap:anywhere]"
                 >
-                  #{{ decodeHtmlEntities(tag.name) }}
-                </span>
+                  <NuxtLink
+                    v-if="getTagBlogUrl(tag.slug)"
+                    :to="getTagBlogUrl(tag.slug)!"
+                    :aria-label="`View articles tagged ${decodeHtmlEntities(tag.name)}`"
+                    class="inline-flex items-center max-w-full min-h-[30px] sm:min-h-[26px] px-2.5 py-1 bg-muted/60 border border-border rounded-md text-[11px] font-medium leading-snug text-muted-foreground hover:border-primary/50 hover:bg-primary/10 hover:text-primary transition-colors break-words [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    #{{ decodeHtmlEntities(tag.name) }}
+                  </NuxtLink>
+                  <span
+                    v-else
+                    class="inline-flex items-center max-w-full min-h-[30px] sm:min-h-[26px] px-2.5 py-1 bg-muted/60 border border-border rounded-md text-[11px] font-medium leading-snug text-muted-foreground break-words [overflow-wrap:anywhere]"
+                  >
+                    #{{ decodeHtmlEntities(tag.name) }}
+                  </span>
+                </template>
               </div>
 
               <!-- 9. Footer Actions -->
@@ -1675,21 +1725,40 @@ onUnmounted(() => {
                   to="/blog/"
                   variant="outline"
                   size="sm"
-                  class="gap-2 rounded-xl text-xs font-bold uppercase tracking-wider"
+                  class="min-h-[36px] gap-2 rounded-xl text-xs font-bold uppercase tracking-wider"
                 >
-                  <ArrowLeft class="w-4 h-4" /> All Articles
+                  <ArrowLeft class="w-4 h-4 shrink-0" />
+                  <span>All Articles</span>
                 </UiButton>
 
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-primary/20 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  title="Share Article"
-                  aria-label="Share Article"
-                  @click="shareArticle"
-                >
-                  <Share2 class="w-3.5 h-3.5 shrink-0" />
-                  <span>Share Article</span>
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                  <UiButton
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    class="min-h-[36px] gap-1.5 rounded-xl text-xs font-semibold"
+                    title="Copy Article Link"
+                    aria-label="Copy Article Link"
+                    @click="copyToClipboard"
+                  >
+                    <Check v-if="isCopied" class="w-3.5 h-3.5 text-success shrink-0" />
+                    <Copy v-else class="w-3.5 h-3.5 text-primary shrink-0" />
+                    <span>{{ isCopied ? 'Link Copied!' : 'Copy Link' }}</span>
+                  </UiButton>
+
+                  <UiButton
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    class="min-h-[36px] gap-1.5 rounded-xl text-xs font-bold uppercase tracking-wider"
+                    title="Share Article"
+                    aria-label="Share Article"
+                    @click="shareArticle"
+                  >
+                    <Share2 class="w-3.5 h-3.5 shrink-0" />
+                    <span>Share Article</span>
+                  </UiButton>
+                </div>
               </div>
             </div>
           </div>
@@ -1697,12 +1766,12 @@ onUnmounted(() => {
           <!-- Right Sidebar (Matches Product Details 4/12 -> 3/12) -->
           <aside
             aria-label="Blog discovery sidebar"
-            class="lg:col-span-4 xl:col-span-3 space-y-4 sm:space-y-6 lg:self-start"
+            class="lg:col-span-4 xl:col-span-3 flex flex-col gap-4 sm:gap-6 lg:self-start"
           >
             <!-- A. Recommended Blog Posts -->
             <section
               aria-labelledby="sidebar-recommended-posts-heading"
-              class="bg-card border border-border/80 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm"
+              class="order-2 lg:order-none bg-card border border-border/80 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm"
             >
               <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
                 <div class="flex items-center gap-2">
@@ -1746,7 +1815,7 @@ onUnmounted(() => {
             <!-- B. Blog Categories -->
             <section
               aria-labelledby="sidebar-blog-categories-heading"
-              class="bg-card border border-border/80 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm"
+              class="order-3 lg:order-none bg-card border border-border/80 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm"
             >
               <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
                 <div class="flex items-center gap-2">
@@ -1778,20 +1847,22 @@ onUnmounted(() => {
               </p>
 
               <div class="pt-1 border-t border-border/70">
-                <NuxtLink
+                <UiButton
                   to="/blog/categories/"
-                  class="inline-flex items-center justify-center gap-1.5 w-full min-h-[38px] px-3 py-2 rounded-xl border border-border bg-background hover:bg-primary hover:text-primary-foreground hover:border-primary text-xs font-bold uppercase tracking-wider text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  variant="outline"
+                  size="sm"
+                  class="w-full min-h-[40px] rounded-xl gap-1.5 text-xs font-bold uppercase tracking-wider hover:bg-primary hover:text-primary-foreground hover:border-primary"
                 >
-                  <span>All Categories</span>
+                  <span>See All Categories</span>
                   <ChevronRight class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                </NuxtLink>
+                </UiButton>
               </div>
             </section>
 
             <!-- C. Product Suggestions (2 Popular Products via CommerceRelatedProductCard) -->
             <section
               aria-labelledby="sidebar-product-suggestions-heading"
-              class="bg-card border border-border/80 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm"
+              class="order-1 lg:order-none bg-card border border-border/80 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm"
             >
               <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
                 <div class="flex items-center gap-2">
@@ -1896,14 +1967,14 @@ onUnmounted(() => {
               </NuxtLink>
             </div>
 
-            <div class="pt-3 border-t border-border/70 flex items-center justify-between text-xs text-muted-foreground mt-auto">
+            <div class="pt-2 border-t border-border/70 flex items-center justify-between text-xs text-muted-foreground mt-auto">
               <span>{{ formatDate(item.published_at || item.created_at) }}</span>
               <NuxtLink
                 :to="`/blog/${item.slug}/`"
-                class="text-primary font-bold hover:underline inline-flex items-center gap-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                class="min-h-[36px] px-2.5 py-1.5 -mr-2.5 text-primary font-bold hover:underline inline-flex items-center gap-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span>Read</span>
-                <ChevronRight class="w-3 h-3 shrink-0" aria-hidden="true" />
+                <ChevronRight class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               </NuxtLink>
             </div>
           </article>
@@ -1929,20 +2000,24 @@ onUnmounted(() => {
           </div>
         </div>
         <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-border">
-          <button
+          <UiButton
             type="button"
-            class="h-9 px-4 bg-muted hover:bg-muted/80 text-foreground rounded-xl text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            variant="secondary"
+            size="sm"
+            class="h-9 px-4 rounded-xl text-xs font-bold"
             @click="cancelSave"
           >
             Cancel & Continue Editing
-          </button>
-          <button
+          </UiButton>
+          <UiButton
             type="button"
-            class="h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            variant="primary"
+            size="sm"
+            class="h-9 px-4 rounded-xl text-xs font-bold"
             @click="confirmSave"
           >
             Confirm & Save
-          </button>
+          </UiButton>
         </div>
       </div>
     </UiAdminModal>

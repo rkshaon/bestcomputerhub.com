@@ -35,12 +35,12 @@ const handleSelect = () => {
 </script>
 
 <template>
-  <div class="group relative bg-card border rounded-2xl overflow-hidden hover:shadow-2xl hover:border-primary/20 transition-all duration-300">
+  <div class="group relative bg-card border rounded-2xl overflow-hidden hover:shadow-2xl hover:border-primary/20 transition-all duration-300 flex flex-col h-full">
     <!-- Image -->
     <NuxtLink
       :to="productUrl"
       :aria-label="decodeHtmlEntities(product.name)"
-      class="aspect-square overflow-hidden bg-muted/30 relative flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      class="aspect-square shrink-0 w-full overflow-hidden bg-muted/30 relative flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       @click="handleSelect"
     >
       <img 
@@ -63,7 +63,7 @@ const handleSelect = () => {
     </NuxtLink>
 
     <!-- Content -->
-    <div class="p-2.5 sm:p-3.5">
+    <div class="p-2.5 sm:p-3.5 flex-1 flex flex-col">
       <div class="flex items-center justify-between mb-1.5 sm:mb-2">
         <span class="text-[10px] sm:text-xs font-medium text-muted-foreground uppercase tracking-wider truncate max-w-[100px] sm:max-w-none">{{ decodeHtmlEntities(product.brand) }}</span>
         <div class="flex items-center gap-1 text-yellow-500 shrink-0">
@@ -84,7 +84,7 @@ const handleSelect = () => {
         v-html="product.short_description"
       />
 
-      <div class="flex items-center justify-between gap-1">
+      <div class="mt-auto flex items-end justify-between gap-1">
         <NuxtLink
           :to="productUrl"
           class="flex flex-col min-w-0 group/price focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"

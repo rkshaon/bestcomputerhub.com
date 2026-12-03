@@ -80,6 +80,7 @@ export interface BlogPostQueryParams {
   search?: string;
   status?: 'DRAFT' | 'PUBLISHED';
   tag?: number;
+  tag_slug?: string;
 }
 
 export interface PaginatedBlogPosts {
@@ -120,6 +121,18 @@ export interface BlogTag {
   slug: string;
   is_active: boolean;
   created_at: string;
+  inappropriate?: boolean;
+  legacy_id?: number | null;
+  updated_at?: string;
+  created_by?: string | null;
+  updated_by?: string | null;
+}
+
+export interface BlogTagDetail extends BlogTag {
+  legacy_id: number | null;
+  updated_at: string;
+  created_by: string | null;
+  updated_by: string | null;
 }
 
 export interface BlogTagQueryParams {

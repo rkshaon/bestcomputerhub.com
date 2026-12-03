@@ -35,6 +35,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sales/reports/by-brand/` | GET | Sales | `useSalesService` |
 | `/api/v1/sales/recent/` | GET | Sales | `useSalesService` |
 | `/api/v1/products/` | GET | Products | `useProductService` |
+| `/api/v1/products/categories/` | GET | Products | `useProductService` |
 | `/api/v1/products/top-selling/` | GET | Products | `useProductService` |
 | `/api/v1/products/{id}/` | GET | Products | `useProductService` |
 | `/api/v1/product-images/` | GET | Products | `useProductService` |
@@ -74,6 +75,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/blog/tags/` | GET | Blog | `useBlogService` |
 | `/api/v1/blog/tags/` | POST | Blog | `useBlogService` |
 | `/api/v1/blog/tags/{id}/` | PATCH | Blog | `useBlogService` |
+| `/api/v1/blog/tags/{id}/fix-name/` | POST | Blog | `useBlogService` |
 | `/api/v1/blog/tags/{id}/` | DELETE | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/` | DELETE | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/unpublish/` | POST | Blog | `useBlogService` |
@@ -251,6 +253,12 @@ This document serves as the authoritative inventory of all API operations for th
 - **Method**: `GET`
 - **Query Parameters**: `page` (integer), `page_size` (integer), `search` (string), `categories` (comma-separated integer IDs), `brands` (comma-separated integer IDs), `is_zero` (boolean; omitted when unfiltered, `true` or `false` when filtered)
 - **Response Structure**: `PaginatedResponse<Product>`
+
+#### Bulk Product Categories Lookup
+- **Endpoint**: `/api/v1/products/categories/`
+- **Method**: `GET`
+- **Query Parameters**: `product_ids` (comma-separated integer IDs) OR `slugs` (comma-separated product slugs); exactly one is required.
+- **Response Structure**: `ProductBulkCategoriesResponse` (`{ success: boolean, data: Array<{ product_id: number, product_slug: string, categories: ProductCategoryRef[] }> }`)
 
 #### Get Top Selling Products Report
 - **Endpoint**: `/api/v1/products/top-selling/`

@@ -1,9 +1,9 @@
 <!-- File: /pages/admin/blog/tags/index.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
-import { Tag, Search, RefreshCw, AlertCircle, Plus, X, Loader2, Pencil, Trash2 } from 'lucide-vue-next';
+import { Tag, Search, RefreshCw, AlertCircle, Plus, X, Loader2, Pencil, Trash2, Wand2 } from 'lucide-vue-next';
 import { refDebounced } from '@vueuse/core';
-import { useBlogService } from '@/composables/useBlogService';
+import { useBlogService, isBlogTagInappropriate } from '@/composables/useBlogService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import { useToast } from '@/composables/useToast';
@@ -24,7 +24,7 @@ definePageMeta({
 const blogService = useBlogService();
 const tagsList = ref<BlogTag[]>([]);
 const modalState = useAdminModalState<BlogTag>({ getItems: tagsList });
-const { toastSuccess, handleApiError, extractErrorMessage } = useToast();
+const { toastSuccess, toastError, handleApiError, extractErrorMessage } = useToast();
 const route = useRoute();
 const router = useRouter();
 
@@ -46,6 +46,11 @@ const isEditSubmitting = ref(false);
 // Delete state
 const deleteFormError = ref<string | null>(null);
 const isDeleteSubmitting = ref(false);
+
+// Fix Name row action state
+const fixingTagIds = ref<Record<number, boolean>>({});
+const isFixingTag = (id: number): boolean => Boolean(fixingTagIds.value[id]);
+const isTagInappropriate = (tag: BlogTag): boolean => isBlogTagInappropriate(tag);
 
 const searchQuery = ref(route.query.search ? String(route.query.search) : '');
 const debouncedSearchQuery = refDebounced(searchQuery, 300);
@@ -254,6 +259,35 @@ const handleDeleteTag = async () => {
     handleApiError(err, 'Failed to delete blog tag.');
   } finally {
     isDeleteSubmitting.value = false;
+  }
+};
+
+const handleFixTagName = async (tag: BlogTag) => {
+  if (!hasPermission('blog_api.change_blogtag')) {
+    toastError('Access denied. The blog_api.change_blogtag permission is required to fix blog tag names.');
+    return;
+  }
+
+  if (fixingTagIds.value[tag.id]) return;
+
+  fixingTagIds.value = { ...fixingTagIds.value, [tag.id]: true };
+
+  try {
+    const updatedTag = await blogService.fixBlogTagName(tag.id);
+    const targetIndex = tagsList.value.findIndex((item) => item.id === tag.id);
+    if (targetIndex !== -1) {
+      tagsList.value[targetIndex] = {
+        ...tagsList.value[targetIndex],
+        ...updatedTag,
+        inappropriate: typeof updatedTag?.inappropriate === 'boolean' ? updatedTag.inappropriate : undefined
+      };
+    }
+    toastSuccess('Blog tag name fixed successfully.');
+  } catch (err: any) {
+    handleApiError(err, 'Failed to fix blog tag name.');
+  } finally {
+    const { [tag.id]: _removed, ...rest } = fixingTagIds.value;
+    fixingTagIds.value = rest;
   }
 };
 
@@ -543,8 +577,15 @@ const tableColumns = computed<UiTableColumn<BlogTag>[]>(() => {
             <div class="w-8 h-8 bg-primary/10 text-primary border border-primary/20 rounded-lg flex items-center justify-center shrink-0">
               <Tag class="w-4 h-4" />
             </div>
-            <div>
+            <div class="flex items-center gap-2">
               <h4 class="text-xs font-bold text-foreground leading-tight">{{ decodeHtmlEntities(tag.name) }}</h4>
+              <span
+                v-if="isFixingTag(tag.id)"
+                class="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-600 dark:text-amber-400"
+              >
+                <Loader2 class="w-3 h-3 animate-spin" />
+                <span>Fixing...</span>
+              </span>
             </div>
           </div>
         </template>
@@ -581,6 +622,19 @@ const tableColumns = computed<UiTableColumn<BlogTag>[]>(() => {
         <!-- Actions Column -->
         <template #cell-actions="{ item: tag }">
           <div class="flex items-center justify-end gap-1.5">
+            <button
+              v-if="canEditTag && isTagInappropriate(tag)"
+              type="button"
+              @click="handleFixTagName(tag)"
+              :disabled="isFixingTag(tag.id)"
+              class="p-1.5 rounded-lg text-amber-600 dark:text-amber-400 hover:text-amber-700 hover:bg-amber-500/10 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Fix Name"
+              aria-label="Fix Name"
+            >
+              <Loader2 v-if="isFixingTag(tag.id)" class="w-4 h-4 animate-spin" />
+              <Wand2 v-else class="w-4 h-4" />
+              <span class="sr-only">Fix Name</span>
+            </button>
             <button
               v-if="canEditTag"
               type="button"

@@ -184,7 +184,7 @@ const handleRetry = () => {
         :list-id="listId"
         :list-name="title"
         :list-index="index"
-        :class="index >= 6 ? 'hidden sm:block' : ''"
+        :class="index >= 6 ? 'hidden sm:flex' : ''"
       />
     </div>
   </section>

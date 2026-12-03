@@ -3,10 +3,19 @@ import { defineNuxtConfig } from 'nuxt/config'
 
 export default defineNuxtConfig({
   srcDir: '.',
+  telemetry: false,
+  devtools: { enabled: false },
   devServer: {
     port: 3000,
     host: '0.0.0.0'
   },
+  ignore: [
+    'docs/**',
+    'skills/**',
+    'tests/**',
+    '.aistudio/**',
+    '.data/**'
+  ],
   app: {
     head: {
       titleTemplate: '%s | Best Computer Hub',
@@ -50,6 +59,9 @@ export default defineNuxtConfig({
     '@vueuse/nuxt',
     '@nuxtjs/sitemap'
   ],
+  tailwindcss: {
+    viewer: false
+  },
   // Canonical origin for sitemap <loc> values and the sitemap viewer heading.
   // Override per deployment at runtime with NUXT_PUBLIC_SITE_URL and
   // NUXT_PUBLIC_SITE_NAME (no rebuild needed; empty values are ignored).
@@ -99,8 +111,12 @@ export default defineNuxtConfig({
   },
   vite: {
     server: {
-      hmr: process.env.DISABLE_HMR !== 'true',
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      hmr: process.env.DISABLE_HMR !== 'true' && !process.env.CONTROL_PLANE_PORT,
+      watch: (process.env.DISABLE_HMR === 'true' || Boolean(process.env.CONTROL_PLANE_PORT))
+        ? null
+        : {
+            ignored: ['**/docs/**', '**/skills/**', '**/tests/**', '**/.aistudio/**', '**/.data/**']
+          },
     },
     optimizeDeps: {
       include: [

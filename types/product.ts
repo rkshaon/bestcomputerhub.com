@@ -163,3 +163,20 @@ export interface TopSellingProductsReport {
   period?: TopSellingProductsPeriod;
   products: TopSellingProduct[];
 }
+
+export interface ProductBulkCategoriesItem {
+  product_id: number;
+  product_slug: string;
+  categories: ProductCategoryRef[];
+}
+
+export interface ProductBulkCategoriesResponse {
+  success: boolean;
+  data: ProductBulkCategoriesItem[];
+}
+
+export interface ProductBulkCategoriesQuery {
+  product_ids?: (number | string)[];
+  slugs?: string[];
+}
+

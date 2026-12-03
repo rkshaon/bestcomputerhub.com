@@ -10,6 +10,7 @@ import type {
   BlogCategoryQueryParams,
   PaginatedBlogCategories,
   BlogTag,
+  BlogTagDetail,
   BlogPostTag,
   BlogTagQueryParams,
   CreateBlogTagPayload,
@@ -26,6 +27,44 @@ import type {
 
 const isLoading = ref(false);
 const errorMsg = ref<string | null>(null);
+
+/**
+ * Evaluates whether a blog tag fails backend naming rules when the API omits a per-item boolean flag.
+ * Uses the raw stored tag name (before HTML entity decoding) so migrated entities like &amp; are detected.
+ */
+export const isBlogTagInappropriate = (tag: Pick<BlogTag, 'name' | 'inappropriate'>): boolean => {
+  if (typeof tag?.inappropriate === 'boolean') {
+    return tag.inappropriate;
+  }
+
+  const rawName = typeof tag?.name === 'string' ? tag.name : '';
+  const trimmed = rawName.trim();
+  if (!trimmed || rawName !== trimmed) {
+    return true;
+  }
+
+  // Disallow non-regular whitespace (e.g. NBSP) and repeated spaces
+  if (/[^\S ]/.test(rawName) || / {2,}/.test(rawName)) {
+    return true;
+  }
+
+  // Must contain at least one ASCII letter or digit
+  if (!/[A-Za-z0-9]/.test(rawName)) {
+    return true;
+  }
+
+  // Only allow ASCII letters, digits, spaces, hyphens, '&', and '.'
+  if (/[^A-Za-z0-9 .&-]/.test(rawName)) {
+    return true;
+  }
+
+  // Disallow repeated punctuation
+  if (/(?:\.\.|--|&&|\.\s*\.|-\s*-|&\s*&)/.test(rawName)) {
+    return true;
+  }
+
+  return false;
+};
 
 export const useBlogService = () => {
   const apiClient = useApiClient();
@@ -56,7 +95,10 @@ export const useBlogService = () => {
         if (params.published_before) queryObj.published_before = params.published_before;
         if (params.search?.trim()) queryObj.search = params.search.trim();
         if (params.status) queryObj.status = params.status;
-        if (params.tag) queryObj.tag = params.tag;
+        if (params.tag !== undefined && params.tag !== null && String(params.tag).trim() !== '') {
+          queryObj.tag = params.tag;
+        }
+        if (params.tag_slug?.trim()) queryObj.tag_slug = params.tag_slug.trim();
       }
 
       const data = await apiClient.request<PaginatedBlogPosts>('/api/v1/blog/posts/', {
@@ -469,6 +511,26 @@ export const useBlogService = () => {
   };
 
   /**
+   * Fix an inappropriate blog tag name on the backend (POST /api/v1/blog/tags/{id}/fix-name/)
+   * Avoids module-level singleton loading/error refs so row actions remain independent.
+   */
+  const fixBlogTagName = async (id: number | string): Promise<BlogTagDetail> => {
+    const normalizedId = String(id ?? '').trim();
+    if (!normalizedId) {
+      throw new Error('Blog tag ID is required to fix tag name.');
+    }
+
+    const data = await apiClient.request<BlogTagDetail>(
+      `/api/v1/blog/tags/${encodeURIComponent(normalizedId)}/fix-name/`,
+      {
+        method: 'POST'
+      }
+    );
+
+    return data;
+  };
+
+  /**
    * Delete an existing blog post (DELETE /api/v1/blog/posts/{id}/)
    */
   const deleteBlogPost = async (id: number | string): Promise<void> => {
@@ -589,6 +651,7 @@ export const useBlogService = () => {
     createBlogTag,
     updateBlogTag,
     deleteBlogTag,
+    fixBlogTagName,
     getPosts,
     getPostBySlug,
     getRecentPosts,
