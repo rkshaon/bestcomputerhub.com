@@ -273,7 +273,11 @@ test('/pages/blog/index.vue compiles cleanly and enforces two-column layout, Top
   assert.match(source, /isCategorySelected\(cat\.slug\)/);
   assert.match(source, /route\.query\.category_slug/);
 
-  // Blog listing cards must display categories but omit post tags
+  // Blog listing cards must render 16:9 landscape images with object-cover, fallback, and categories while omitting post tags
+  assert.match(source, /aspect-\[16\/9\][\s\S]*loading="lazy"/);
+  assert.match(source, /class="block w-full aspect-\[16\/9\] overflow-hidden rounded-2xl bg-muted relative"/);
+  assert.doesNotMatch(source, /aspect-\[16\/10\]/);
+  assert.match(source, /post\.featured_image \? 'object-cover' : 'object-contain p-8 opacity-40'/);
   assert.match(source, /v-if="post\.categories && post\.categories\.length > 0"/);
   assert.doesNotMatch(source, /post\.tags/);
   assert.doesNotMatch(source, /#\{\{\s*decodeHtmlEntities\(tag\.name\)\s*\}\}/);

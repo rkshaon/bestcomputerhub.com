@@ -353,7 +353,7 @@ const clearSearch = () => {
           <!-- Loading Skeleton Grid -->
           <div v-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
             <div v-for="i in 6" :key="i" class="bg-card border rounded-3xl p-5 space-y-4 animate-pulse">
-              <div class="aspect-[16/10] bg-muted rounded-2xl w-full"></div>
+              <div class="aspect-[16/9] bg-muted rounded-2xl w-full"></div>
               <div class="space-y-2">
                 <div class="h-4 bg-muted rounded-full w-1/3"></div>
                 <div class="h-6 bg-muted rounded-full w-5/6"></div>
@@ -374,7 +374,7 @@ const clearSearch = () => {
               class="bg-card border rounded-[2rem] p-5 space-y-5 flex flex-col hover:border-primary/50 transition-all duration-300 hover:shadow-lg group min-w-0"
             >
               <!-- Thumbnail & Categories -->
-              <NuxtLink :to="`/blog/${post.slug}/`" class="block aspect-[16/10] overflow-hidden rounded-2xl bg-muted relative">
+              <NuxtLink :to="`/blog/${post.slug}/`" class="block w-full aspect-[16/9] overflow-hidden rounded-2xl bg-muted relative">
                 <img
                   :src="post.featured_image || '/logo.png'"
                   :alt="post.featured_image_alt_text || decodeHtmlEntities(post.title)"
