@@ -232,13 +232,14 @@ test('/pages/blog/index.vue compiles cleanly and enforces two-column layout, Top
   assert.match(source, /useAsyncData<PaginatedMostViewedBlogPosts>/);
   assert.doesNotMatch(source, /\bonMounted\b/);
 
-  // Main blog listing preservation + 2-column grid alongside sidebar
-  assert.match(source, /pageSize\s*=\s*ref\(9\)/);
+  // Main blog listing preservation + 12 posts per page in a 2-column (6-row) grid alongside sidebar
+  assert.match(source, /pageSize\s*=\s*ref\(12\)/);
+  assert.match(source, /page_size:\s*pageSize\.value/);
   assert.match(source, /status:\s*'PUBLISHED'/);
   assert.match(source, /refDebounced\(searchQuery,\s*300\)/);
-  assert.match(source, /md:grid-cols-2/);
+  assert.match(source, /grid-cols-1 md:grid-cols-2/);
   assert.doesNotMatch(source, /lg:grid-cols-3/);
-  assert.match(source, /<UiPagination[\s\S]*variant="card"/);
+  assert.match(source, /<UiPagination[\s\S]*:items-per-page="pageSize"[\s\S]*variant="card"/);
 
   // Sidebar Widget 1: Top Categories (page=1, page_size=10) before Widget 2: Most Viewed Blogs (page=1, page_size=5)
   assert.match(source, /getBlogCategories\(\{\s*page:\s*1,\s*page_size:\s*10\s*\}\)/);
@@ -517,4 +518,108 @@ test('/pages/blog/index.vue sidebar All Categories resets all filters and naviga
   assert.equal(appliedSearch, 'asus');
   assert.equal(currentPage, 3);
 });
+
+test('/blog/ pagination uses page_size=12 without duplicate or missing posts across pages', async () => {
+  const allPosts = Array.from({ length: 25 }, (_, idx) => ({
+    id: idx + 1,
+    title: `Post ${idx + 1}`,
+    slug: `post-${idx + 1}`,
+    author: null,
+    status: 'PUBLISHED',
+    published_at: '2026-12-01T00:00:00Z',
+    featured_image: null,
+    featured_image_alt_text: null,
+    categories: [],
+    created_at: '2026-12-01T00:00:00Z'
+  }));
+  const requests: Array<{ url: string; options: Record<string, any> }> = [];
+
+  (globalThis as any).__mockBlogPaginationApiClient = () => ({
+    request: async (url: string, options: Record<string, any>) => {
+      requests.push({ url, options });
+      const page = Number(options.params?.page ?? 1);
+      const size = Number(options.params?.page_size ?? 12);
+      const start = (page - 1) * size;
+      return {
+        count: allPosts.length,
+        next: start + size < allPosts.length ? `/api/v1/blog/posts/?page=${page + 1}&page_size=${size}` : null,
+        previous: page > 1 ? `/api/v1/blog/posts/?page=${page - 1}&page_size=${size}` : null,
+        results: allPosts.slice(start, start + size)
+      };
+    }
+  });
+
+  const hooks = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      if (context.parentURL?.includes('/composables/useBlogService.ts')) {
+        if (specifier === './useApiClient') {
+          return { url: 'mock:blogPagApiClient', shortCircuit: true };
+        }
+        if (specifier === './useToast') {
+          return { url: 'mock:blogPagToast', shortCircuit: true };
+        }
+        if (specifier === '@/mock/data') {
+          return { url: 'mock:blogPagMockData', shortCircuit: true };
+        }
+      }
+      return nextResolve(specifier, context);
+    },
+    load(url, context, nextLoad) {
+      if (url === 'mock:blogPagApiClient') {
+        return {
+          format: 'module',
+          source: 'export const useApiClient = () => globalThis.__mockBlogPaginationApiClient();',
+          shortCircuit: true
+        };
+      }
+      if (url === 'mock:blogPagToast') {
+        return {
+          format: 'module',
+          source: 'export const extractErrorMessage = (err, fallback) => err?.message || fallback;',
+          shortCircuit: true
+        };
+      }
+      if (url === 'mock:blogPagMockData') {
+        return {
+          format: 'module',
+          source: 'export const blogPosts = [];',
+          shortCircuit: true
+        };
+      }
+      return nextLoad(url, context);
+    }
+  });
+
+  try {
+    const blogServiceUrl = pathToFileURL(resolve(process.cwd(), 'composables/useBlogService.ts')).href;
+    const { useBlogService } = await import(`${blogServiceUrl}?t=${Date.now()}`);
+    const service = useBlogService();
+
+    const pageSize = 12;
+    const p1 = await service.getBlogPosts({ page: 1, page_size: pageSize, status: 'PUBLISHED' });
+    const p2 = await service.getBlogPosts({ page: 2, page_size: pageSize, status: 'PUBLISHED' });
+    const p3 = await service.getBlogPosts({ page: 3, page_size: pageSize, status: 'PUBLISHED' });
+
+    assert.equal(requests.length, 3);
+    assert.deepEqual(requests[0]?.options.params, { page: 1, page_size: 12, status: 'PUBLISHED' });
+    assert.deepEqual(requests[1]?.options.params, { page: 2, page_size: 12, status: 'PUBLISHED' });
+    assert.deepEqual(requests[2]?.options.params, { page: 3, page_size: 12, status: 'PUBLISHED' });
+
+    assert.equal(p1.results.length, 12);
+    assert.equal(p2.results.length, 12);
+    assert.equal(p3.results.length, 1);
+
+    const collectedIds = [...p1.results, ...p2.results, ...p3.results].map((p) => p.id);
+    assert.equal(collectedIds.length, 25);
+    assert.equal(new Set(collectedIds).size, 25);
+    assert.deepEqual(collectedIds, allPosts.map((p) => p.id));
+
+    const totalPages = Math.max(1, Math.ceil(p1.count / pageSize));
+    assert.equal(totalPages, 3);
+  } finally {
+    hooks.deregister();
+    delete (globalThis as any).__mockBlogPaginationApiClient;
+  }
+});
+
 

@@ -38,7 +38,7 @@ const appliedSearch = ref(searchQuery.value.trim());
 const selectedCategorySlug = ref(readQueryString(route.query.category_slug).trim());
 const selectedTagSlug = ref(readQueryString(route.query.tag_slug).trim());
 const currentPage = ref(parsePositiveInt(route.query.page, 1));
-const pageSize = ref(9);
+const pageSize = ref(12);
 
 const siteOrigin = computed(() => {
   const fromSite = resolveOriginFromUrl((siteConfig as Record<string, any>)?.url);
@@ -371,7 +371,7 @@ const clearSearch = () => {
             <article
               v-for="post in posts"
               :key="post.id"
-              class="bg-card border rounded-[2rem] p-5 space-y-5 flex flex-col hover:border-primary/50 transition-all duration-300 hover:shadow-lg group"
+              class="bg-card border rounded-[2rem] p-5 space-y-5 flex flex-col hover:border-primary/50 transition-all duration-300 hover:shadow-lg group min-w-0"
             >
               <!-- Thumbnail & Categories -->
               <NuxtLink :to="`/blog/${post.slug}/`" class="block aspect-[16/10] overflow-hidden rounded-2xl bg-muted relative">
