@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parse, compileTemplate } from '@vue/compiler-sfc';
+import * as lucideIcons from 'lucide-vue-next';
 
 const EXPECTED_GROUPS: Array<{
   id: string;
@@ -134,8 +135,14 @@ test('/layouts/admin.vue compiles cleanly and organizes all 33 menu items into t
       .map((entry) => entry.trim())
       .filter(Boolean)
       .map((entry) => {
-        const aliasMatch = entry.match(/^[A-Za-z0-9_]+\s+as\s+([A-Za-z0-9_]+)$/);
-        return aliasMatch ? aliasMatch[1]! : entry;
+        const aliasMatch = entry.match(/^([A-Za-z0-9_]+)\s+as\s+([A-Za-z0-9_]+)$/);
+        const exportedName = aliasMatch ? aliasMatch[1]! : entry;
+        const localName = aliasMatch ? aliasMatch[2]! : entry;
+        assert.ok(
+          exportedName in lucideIcons,
+          `Imported Lucide icon "${exportedName}" is not exported by lucide-vue-next`
+        );
+        return localName;
       })
   );
 
@@ -176,8 +183,14 @@ test('/layouts/admin.vue compiles cleanly and organizes all 33 menu items into t
   assert.ok(navGroupsMatch, 'Expected navigationGroups definition in /layouts/admin.vue');
   const navGroupsBlock = navGroupsMatch[1]!;
 
-  const declaredGroupIds = [...navGroupsBlock.matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1]!);
+  const declaredGroupMatches = [...navGroupsBlock.matchAll(/id:\s*'([^']+)'/g)];
+  const declaredGroupIds = declaredGroupMatches.map((m) => m[1]!);
   assert.equal(declaredGroupIds.length, 10, 'Expected exact total of 10 navigation groups');
+  assert.deepEqual(
+    declaredGroupIds,
+    EXPECTED_GROUPS.map((g) => g.id),
+    'Expected exact 10 navigation groups in exact order'
+  );
 
   const declaredItemHrefs = [...navGroupsBlock.matchAll(/\{\s*name:\s*'[^']+',\s*iconKey:\s*'[^']+',\s*href:\s*'([^']+)'/g)].map(
     (m) => m[1]!
@@ -187,30 +200,44 @@ test('/layouts/admin.vue compiles cleanly and organizes all 33 menu items into t
     assert.ok(href.startsWith('/admin/'), `Navigation item href "${href}" must reside under /admin/`);
   }
 
-  // Verify all 10 groups and 32 grouped items appear in exact expected order and structure
-  let lastGroupIndex = -1;
+  // Verify all 10 groups and 32 grouped items appear in exact expected order and group placement
   const iconKeys: string[] = ['LayoutDashboard'];
 
-  for (const group of EXPECTED_GROUPS) {
+  for (let groupIndex = 0; groupIndex < EXPECTED_GROUPS.length; groupIndex++) {
+    const group = EXPECTED_GROUPS[groupIndex]!;
+    const groupStart = declaredGroupMatches[groupIndex]!.index ?? 0;
+    const groupEnd =
+      groupIndex + 1 < declaredGroupMatches.length
+        ? (declaredGroupMatches[groupIndex + 1]!.index ?? navGroupsBlock.length)
+        : navGroupsBlock.length;
+    const groupSlice = navGroupsBlock.slice(groupStart, groupEnd);
+
     const groupPattern = new RegExp(
       `id:\\s*'${group.id}',\\s*label:\\s*'${group.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}',\\s*defaultExpanded:\\s*${group.defaultExpanded}`
     );
-    const groupMatch = navGroupsBlock.slice(Math.max(0, lastGroupIndex)).match(groupPattern);
+    const groupMatch = groupSlice.match(groupPattern);
     assert.ok(
       groupMatch,
-      `Group "${group.label}" (id: "${group.id}", defaultExpanded: ${group.defaultExpanded}) missing or out of order`
+      `Group "${group.label}" (id: "${group.id}", defaultExpanded: ${group.defaultExpanded}) missing or misconfigured`
     );
-    const groupIdx = Math.max(0, lastGroupIndex) + (groupMatch.index || 0);
-    lastGroupIndex = groupIdx + groupMatch[0].length;
 
-    let lastItemIndex = lastGroupIndex;
+    const groupDeclaredItems = [
+      ...groupSlice.matchAll(/\{\s*name:\s*'[^']+',\s*iconKey:\s*'[^']+',\s*href:\s*'[^']+'/g)
+    ];
+    assert.equal(
+      groupDeclaredItems.length,
+      group.items.length,
+      `Group "${group.label}" should contain exact count of ${group.items.length} items`
+    );
+
+    let lastItemIndex = (groupMatch.index || 0) + groupMatch[0].length;
     for (const item of group.items) {
       const escapedName = item.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const escapedHref = item.href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const itemRegex = new RegExp(
         `\\{\\s*name:\\s*'${escapedName}',\\s*iconKey:\\s*'([^']+)',\\s*href:\\s*'${escapedHref}'`
       );
-      const match = navGroupsBlock.slice(lastItemIndex).match(itemRegex);
+      const match = groupSlice.slice(lastItemIndex).match(itemRegex);
       assert.ok(match, `Item "${item.name}" (${item.href}) missing or out of order in group "${group.label}"`);
       const iconKey = match[1]!;
       if (item.iconKey) {
@@ -225,7 +252,7 @@ test('/layouts/admin.vue compiles cleanly and organizes all 33 menu items into t
     }
   }
 
-  // Verify total 33 items and every item references a valid registered icon in iconMap
+  // Verify total 33 items and every item references a valid registered icon in iconMap (sharing icons like FolderTree is allowed)
   assert.equal(iconKeys.length, 33, 'Expected exact total of 33 sidebar menu items');
   for (const iconKey of iconKeys) {
     assert.ok(
