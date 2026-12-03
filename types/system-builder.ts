@@ -75,7 +75,7 @@ export interface BuilderStepQueryParams {
 export interface CreateBuilderStepPayload {
   builder: number;
   name: string;
-  slug: string;
+  slug?: string;
   description?: string | null;
   display_order?: number;
   is_required?: boolean;
