@@ -195,9 +195,22 @@ const modalBuilderContainerRef = ref<HTMLElement | null>(null);
 const toolbarBuilderSearchRef = ref<HTMLInputElement | null>(null);
 const modalBuilderSearchRef = ref<HTMLInputElement | null>(null);
 
+// Every builder, loaded once for the Builder labels; the dropdown's list is paged and loads lazily.
+const allBuilders = ref<SystemBuilder[]>([]);
+
+const fetchAllBuilders = async () => {
+  if (!canViewBuilders.value) return;
+  try {
+    const res = await builderService.getBuilders({ page: 1, page_size: 1000 });
+    allBuilders.value = res.results ?? [];
+  } catch {
+    allBuilders.value = [];
+  }
+};
+
 const buildersById = computed<Map<number, SystemBuilder>>(() => {
   const map = new Map<number, SystemBuilder>();
-  for (const b of builderPagination.items.value) {
+  for (const b of [...allBuilders.value, ...builderPagination.items.value]) {
     map.set(Number(b.id), b);
   }
   return map;
@@ -1161,6 +1174,7 @@ onMounted(() => {
   if (canViewSteps.value) {
     fetchSteps();
     fetchAllGroups();
+    fetchAllBuilders();
     if (canViewBuilders.value && selectedBuilderId.value !== null) {
       ensureBuildersFirstPageLoaded();
     }
