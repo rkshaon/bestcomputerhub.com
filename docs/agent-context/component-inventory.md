@@ -953,6 +953,28 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<BuilderStepCategoriesPanel>`
+- **Exact File Location**: `/components/admin/BuilderStepCategoriesPanel.vue`
+- **Component Type**: Domain / Feature component / Admin inline panel
+- **Scope**: Admin
+- **Purpose**: Inline management of one builder step's product-category mappings: list, add one or more categories at once, toggle "include descendants", reorder (drag/arrows, then save), and delete.
+- **Routes/Pages Used**: Builder details modal on `/admin/system-builder/builders?modal=view&slug=…` (inside each expanded step of `<BuilderStepsAccordion>`); Builder Steps View modal on `/admin/system-builder/steps?modal=view&id=…`.
+- **Props**: `step: BuilderStep` (required). Key it by `step.id` when the step can change while mounted.
+- **Main Responsibilities**:
+  - Fetch the step's mappings (`getBuilderStepCategories({ builder_step, page_size: 1000 })`).
+  - Multi-select category picker (`useInfinitePagination` + `<UiInfiniteScroll>`, debounced search) that disables already-mapped categories and submits through `createBuilderStepCategories`.
+  - Per-mapping include-descendants toggle, reorder and URL-driven delete confirmation.
+- **State Owned**: Mappings list, add-form selection, reorder snapshot, delete modal state.
+- **Calls API**: Yes (`useSystemBuilderService` step-category CRUD/reorder, `useCategoryService.getCategoriesList`).
+- **Related Composables/Services**: `useSystemBuilderService`, `useCategoryService`, `useAdminPermissions`, `useAdminModalState`, `useInfinitePagination`, `useToast`.
+- **Reusability Level**: Medium (system builder admin only).
+- **Important Behavior to Preserve**:
+  - Each action is gated by its own permission (`system_builder_api.view/add/change/delete_builderstepcategory`, `category_api.category_view`).
+  - The delete dialog uses per-step namespaced query keys, so it can live inside another URL-driven modal without clashing with that modal's `modal`/`id` params.
+  - The category dropdown stays in normal flow (never `absolute`/`fixed`); an overlay previously covered the submit button (regression test: `/tests/admin-builder-step-categories-panel.test.ts`).
+
+---
+
 ### `<CategoryTreeNode>`
 - **Exact File Location**: `/components/admin/CategoryTreeNode.vue`
 - **Component Type**: Domain / Feature component
