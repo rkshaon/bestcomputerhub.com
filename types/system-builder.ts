@@ -111,6 +111,7 @@ export interface BuilderStepCategory {
   category: BuilderStepCategorySummary;
   include_descendants: boolean;
   display_order: number;
+  is_active: boolean;
   created_at?: string;
   updated_at?: string;
 }
@@ -137,6 +138,7 @@ export interface UpdateBuilderStepCategoryPayload {
   category?: number;
   include_descendants?: boolean;
   display_order?: number;
+  is_active?: boolean;
 }
 
 export interface PaginatedBuilderStepCategoriesResponse {

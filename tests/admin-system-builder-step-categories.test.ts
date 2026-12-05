@@ -127,12 +127,18 @@ test('/pages/admin/system-builder/step-categories/index.vue compiles cleanly and
   );
 });
 
-test('BuilderStepCategory types keep is_active strictly as a query filter and omit it from entity & mutation payloads', () => {
+test('BuilderStepCategory types expose is_active on the entity and update payload (#204), never on create', () => {
   const typesSource = readFileSync(resolve('types/system-builder.ts'), 'utf8');
 
   const entityMatch = typesSource.match(/export interface BuilderStepCategory\s*\{([\s\S]*?)\}/);
   assert.ok(entityMatch && entityMatch[1]);
-  assert.doesNotMatch(entityMatch[1], /\bis_active\b/);
+  assert.match(entityMatch[1], /\bis_active:\s*boolean;/);
+
+  const updateMatch = typesSource.match(
+    /export interface UpdateBuilderStepCategoryPayload\s*\{([\s\S]*?)\}/
+  );
+  assert.ok(updateMatch && updateMatch[1]);
+  assert.match(updateMatch[1], /\bis_active\?:\s*boolean;/);
 
   const createMatch = typesSource.match(
     /export interface CreateBuilderStepCategoriesPayload\s*\{([\s\S]*?)\}/

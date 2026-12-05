@@ -963,7 +963,8 @@ Components are classified using four standard metadata properties:
 - **Main Responsibilities**:
   - Fetch the step's mappings (`getBuilderStepCategories({ builder_step, page_size: 1000 })`).
   - Multi-select category picker (`useInfinitePagination` + `<UiInfiniteScroll>`, debounced search) that disables already-mapped categories and submits through `createBuilderStepCategories`.
-  - Per-mapping include-descendants toggle, reorder and URL-driven delete confirmation.
+  - Per-mapping include-descendants toggle, Active/Inactive toggle (`is_active`; an inactive mapping contributes no products), reorder and URL-driven delete confirmation.
+  - Per-mapping View/Edit links to the existing Step Category modals (`/admin/system-builder/step-categories?modal=view|edit&id=…`) rather than duplicating them.
 - **State Owned**: Mappings list, add-form selection, reorder snapshot, delete modal state.
 - **Calls API**: Yes (`useSystemBuilderService` step-category CRUD/reorder, `useCategoryService.getCategoriesList`).
 - **Related Composables/Services**: `useSystemBuilderService`, `useCategoryService`, `useAdminPermissions`, `useAdminModalState`, `useInfinitePagination`, `useToast`.
