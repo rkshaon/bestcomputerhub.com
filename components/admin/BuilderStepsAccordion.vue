@@ -4,6 +4,7 @@ import { ref, computed, onMounted } from 'vue';
 import {
   Plus,
   Pencil,
+  Eye,
   Trash2,
   AlertCircle,
   Loader2,
@@ -719,6 +720,9 @@ const getRowClass = (item: BuilderStep) => {
                 {{ step.is_active ? 'Active' : 'Inactive' }}
               </span>
 
+              <NuxtLink v-if="canViewSteps" :to="{ path: '/admin/system-builder/steps', query: { modal: 'view', id: step.id } }" class="shrink-0 p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer" title="View step" aria-label="View step">
+                <Eye class="w-3.5 h-3.5" />
+              </NuxtLink>
               <button v-if="canChangeStep" type="button" class="shrink-0 p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer" title="Edit step" aria-label="Edit step" @click="openEditStepForm(step)">
                 <Pencil class="w-3.5 h-3.5" />
               </button>
