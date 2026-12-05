@@ -86,9 +86,6 @@
   --header-border: 217 25% 24%;
   --header-input: 217 33% 15%;
   --header-ring: 199 89% 60%;
-  /* System Builder header button: gold label, green outline (#214) */
-  --header-builder: 48 96% 53%;
-  --header-builder-border: 142 71% 45%;
 }
 
 @layer base {

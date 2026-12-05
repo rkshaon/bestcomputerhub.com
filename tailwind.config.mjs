@@ -94,10 +94,6 @@ export default {
           border: 'hsl(var(--header-border) / <alpha-value>)',
           input: 'hsl(var(--header-input) / <alpha-value>)',
           ring: 'hsl(var(--header-ring) / <alpha-value>)',
-          builder: {
-            DEFAULT: 'hsl(var(--header-builder) / <alpha-value>)',
-            border: 'hsl(var(--header-builder-border) / <alpha-value>)'
-          },
         },
       },
     },
