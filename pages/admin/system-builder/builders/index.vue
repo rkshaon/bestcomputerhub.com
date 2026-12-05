@@ -20,7 +20,7 @@ import { useSystemBuilderService } from '@/composables/useSystemBuilderService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import { useToast } from '@/composables/useToast';
-import { cn, decodeHtmlEntities, formatDate, formatDateTime, getSlugValidationError } from '@/utils';
+import { cn, decodeHtmlEntities, formatDate, formatDateTime, getSlugValidationError, lowercaseInputValue } from '@/utils';
 import type {
   SystemBuilder,
   CreateSystemBuilderPayload,
@@ -841,7 +841,7 @@ const tableColumns = computed<UiTableColumn<SystemBuilder>[]>(() => {
             </label>
             <input
               id="builder-slug"
-              v-model="formSlug"
+              :value="formSlug"
               type="text"
               :placeholder="modalState.isEdit.value ? 'e.g. custom-gaming-pc' : 'Optional — auto-generated from name if omitted'"
               :class="cn(
@@ -851,7 +851,7 @@ const tableColumns = computed<UiTableColumn<SystemBuilder>[]>(() => {
               :aria-invalid="liveSlugError ? 'true' : 'false'"
               :disabled="isSubmitting"
               :required="modalState.isEdit.value"
-              @input="clearFieldError('slug')"
+              @input="formSlug = lowercaseInputValue($event); clearFieldError('slug')"
             />
             <p v-if="liveSlugError" class="text-[11px] font-medium text-destructive mt-1">
               {{ liveSlugError }}

@@ -29,7 +29,7 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import { useInfinitePagination } from '@/composables/useInfinitePagination';
 import { useToast } from '@/composables/useToast';
-import { cn, decodeHtmlEntities, formatDateTime, getSlugValidationError } from '@/utils';
+import { cn, decodeHtmlEntities, formatDateTime, getSlugValidationError, lowercaseInputValue } from '@/utils';
 import type {
   SystemBuilder,
   BuilderStep,
@@ -1933,7 +1933,7 @@ const tableColumns = computed<UiTableColumn<BuilderStep>[]>(() => {
             </label>
             <input
               id="step-slug"
-              v-model="formSlug"
+              :value="formSlug"
               type="text"
               :placeholder="modalState.isEdit.value ? 'e.g. processor-cpu' : 'Optional — auto-generated from name if omitted'"
               :class="cn(
@@ -1943,7 +1943,7 @@ const tableColumns = computed<UiTableColumn<BuilderStep>[]>(() => {
               :aria-invalid="liveSlugError ? 'true' : 'false'"
               :disabled="isSubmitting"
               :required="modalState.isEdit.value"
-              @input="clearFieldError('slug')"
+              @input="formSlug = lowercaseInputValue($event); clearFieldError('slug')"
             />
             <p v-if="liveSlugError" class="text-[11px] font-medium text-destructive mt-1">
               {{ liveSlugError }}
