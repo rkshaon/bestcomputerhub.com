@@ -153,7 +153,9 @@ const openAddStepForm = async () => {
   createStepFieldsRef.value?.focusName();
 };
 
-const openEditStepForm = (step: BuilderStep) => {
+const editStepFieldsRefs = ref<InstanceType<typeof StepFormFields>[]>([]);
+
+const openEditStepForm = async (step: BuilderStep) => {
   stepFormMode.value = 'edit';
   editingStepId.value = step.id;
   formName.value = decodeHtmlEntities(step.name || '');
@@ -167,6 +169,9 @@ const openEditStepForm = (step: BuilderStep) => {
   formError.value = null;
   fieldErrors.value = {};
   isStepFormOpen.value = true;
+  await nextTick();
+  // Rendered inside the step v-for, so the ref is an array; only the step being edited renders it.
+  editStepFieldsRefs.value[0]?.focusName();
 };
 
 const closeStepForm = () => {
@@ -634,6 +639,7 @@ const getRowClass = (item: BuilderStep) => {
                 </button>
               </div>
               <StepFormFields
+                ref="editStepFieldsRefs"
                 v-model:name="formName"
                 v-model:slug="formSlug"
                 v-model:description="formDescription"
