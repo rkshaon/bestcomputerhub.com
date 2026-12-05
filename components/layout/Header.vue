@@ -3,7 +3,7 @@
 import { navigateTo } from '#app';
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue';
 // TEMPORARILY DISABLED: Storefront Theme Mode Icons (Sun, Moon, Monitor)
-import { Handbag, Search, User, Menu, X, /* Sun, Moon, Monitor, */ PackageSearch, Grid2X2, ShieldCheck, Cpu, ArrowLeftRight, ChevronRight, ChevronDown, Tag, Sparkles, Zap, Clock, MapPin, BookOpen } from 'lucide-vue-next';
+import { Handbag, Search, User, Menu, X, /* Sun, Moon, Monitor, */ PackageSearch, Grid2X2, ShieldCheck, ArrowLeftRight, Triangle, ChevronRight, ChevronDown, Tag, Sparkles, Zap, Clock, MapPin, BookOpen } from 'lucide-vue-next';
 import { cn, decodeHtmlEntities } from '@/utils';
 import { useUIStore } from '@/stores/ui';
 import { useCartStore } from '@/stores/cart';
@@ -13,7 +13,7 @@ import { useCategoryService } from '@/composables/useCategoryService';
 import { useToast } from '@/composables/useToast';
 import { useAnalytics } from '@/composables/useAnalytics';
 import type { Category, Product } from '@/types';
-import { SYSTEM_BUILDER_BASE_PATH, getBuilderIcon, getBuilderPath, useStorefrontBuilders } from '@/composables/useStorefrontBuilders';
+import { SYSTEM_BUILDER_BASE_PATH, getBuilderPath, useStorefrontBuilders } from '@/composables/useStorefrontBuilders';
 import HeaderMegaMenu from '@/components/layout/HeaderMegaMenu.vue';
 import HeaderSearchOverlay from '@/components/layout/HeaderSearchOverlay.vue';
 import HeaderMobileDrawer from '@/components/layout/HeaderMobileDrawer.vue';
@@ -650,8 +650,8 @@ if (process.client) {
             <NuxtLink
               :to="SYSTEM_BUILDER_BASE_PATH"
               :class="cn(
-                'inline-flex items-center gap-1.5 h-[30px] px-3 rounded-xl border border-header-primary/40 bg-header-accent text-header-foreground text-xs font-semibold leading-none shrink-0 hover:bg-header-primary/10 transition-colors',
-                (isBuilderMenuOpen || isBuilderRoute) && 'bg-header-primary/10'
+                'inline-flex items-center gap-1.5 h-[30px] px-3 rounded-lg border-2 border-header-builder-border text-header-builder text-xs font-bold uppercase tracking-wide leading-none shrink-0 hover:bg-header-builder-border/10 transition-colors',
+                (isBuilderMenuOpen || isBuilderRoute) && 'bg-header-builder-border/10'
               )"
               title="System Builder"
               aria-label="System Builder"
@@ -659,44 +659,33 @@ if (process.client) {
               :aria-expanded="isBuilderMenuOpen && storefrontBuilders.length > 0"
               @click="closeBuilderMenuNow"
             >
-              <Cpu class="w-4 h-4 text-header-foreground shrink-0" />
               <span>System Builder</span>
-              <ChevronDown
+              <Triangle
                 v-if="storefrontBuilders.length > 0"
-                :class="cn('w-3.5 h-3.5 transition-transform duration-200', isBuilderMenuOpen ? 'rotate-180 text-header-primary' : 'text-header-muted-foreground')"
+                :class="cn('w-2 h-2 fill-current shrink-0 transition-transform duration-200', !isBuilderMenuOpen && 'rotate-180')"
               />
             </NuxtLink>
 
-            <transition
-              enter-active-class="transition duration-150 ease-out"
-              enter-from-class="transform scale-95 opacity-0"
-              enter-to-class="transform scale-100 opacity-100"
-              leave-active-class="transition duration-100 ease-in"
-              leave-from-class="transform scale-100 opacity-100"
-              leave-to-class="transform scale-95 opacity-0"
-            >
-              <!-- pt-1 (not mt-1) keeps the gap under the button hoverable, so the menu does not close while moving onto it -->
-              <div v-if="isBuilderMenuOpen && storefrontBuilders.length > 0" class="absolute top-full right-0 pt-1 z-50">
-                <ul
-                  class="min-w-[220px] max-w-[280px] bg-header-card/98 backdrop-blur-xl border border-header-border/80 shadow-2xl rounded-xl p-1.5 flex flex-col gap-0.5 text-header-card-foreground"
-                  aria-label="Builders"
-                >
-                  <li v-for="builder in storefrontBuilders" :key="builder.id">
-                    <NuxtLink
-                      :to="getBuilderPath(builder.slug)"
-                      :class="cn(
-                        'flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs font-semibold leading-none transition-all cursor-pointer',
-                        route.path === getBuilderPath(builder.slug) ? 'bg-header-primary/10 text-header-primary' : 'hover:bg-header-muted/80 text-header-card-foreground/90 hover:text-header-primary'
-                      )"
-                      @click="closeBuilderMenuNow"
-                    >
-                      <component :is="getBuilderIcon(builder.slug)" class="w-3.5 h-3.5 shrink-0" />
-                      <span class="truncate">{{ decodeHtmlEntities(builder.name) }}</span>
-                    </NuxtLink>
-                  </li>
-                </ul>
-              </div>
-            </transition>
+            <!-- pt-1 (not mt-1) keeps the gap under the button hoverable, so the menu does not close while moving onto it -->
+            <div v-if="isBuilderMenuOpen && storefrontBuilders.length > 0" class="absolute top-full left-0 pt-1 z-50 min-w-full">
+              <ul
+                class="min-w-full w-max max-w-[280px] bg-card text-card-foreground border border-border rounded-md shadow-lg overflow-hidden divide-y divide-border"
+                aria-label="Builders"
+              >
+                <li v-for="builder in storefrontBuilders" :key="builder.id">
+                  <NuxtLink
+                    :to="getBuilderPath(builder.slug)"
+                    :class="cn(
+                      'block w-full px-4 py-2 text-sm font-medium leading-snug truncate transition-colors',
+                      route.path === getBuilderPath(builder.slug) ? 'bg-muted text-primary' : 'hover:bg-muted hover:text-primary'
+                    )"
+                    @click="closeBuilderMenuNow"
+                  >
+                    {{ decodeHtmlEntities(builder.name) }}
+                  </NuxtLink>
+                </li>
+              </ul>
+            </div>
           </div>
 
           <!-- TEMPORARILY HIDDEN: Compare Header Action -->
