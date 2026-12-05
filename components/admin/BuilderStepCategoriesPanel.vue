@@ -608,7 +608,7 @@ onBeforeUnmount(() => {
             {{ addCategoriesError }}
           </div>
 
-          <div v-if="canViewCategories" ref="categoryDropdownContainerRef" class="relative space-y-2">
+          <div v-if="canViewCategories" ref="categoryDropdownContainerRef" class="space-y-2">
             <button
               type="button"
               class="w-full h-9 px-3 bg-background border border-input rounded-lg text-xs font-medium text-left flex items-center justify-between gap-2 cursor-pointer"
@@ -621,16 +621,9 @@ onBeforeUnmount(() => {
               <ChevronDown :class="['w-3.5 h-3.5 text-muted-foreground shrink-0 transition-transform', isCategoryDropdownOpen && 'rotate-180']" />
             </button>
 
-            <div v-if="formCategoryIds.length" class="flex flex-wrap gap-1.5">
-              <span v-for="id in formCategoryIds" :key="id" class="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-bold">
-                <span class="truncate max-w-[160px]">{{ getCategoryDisplayLabel(Number(id)) }}</span>
-                <button type="button" class="p-0.5 rounded hover:bg-primary/20 cursor-pointer" :disabled="isSubmittingCategories" title="Remove" aria-label="Remove category" @click="removeCreateCategorySelection(Number(id))">
-                  <X class="w-2.5 h-2.5" />
-                </button>
-              </span>
-            </div>
-
-            <div v-if="isCategoryDropdownOpen" class="absolute left-0 right-0 top-full mt-1.5 z-50 bg-card border border-border rounded-xl shadow-lg overflow-hidden">
+            <!-- In normal flow (not absolute): the step card in BuilderStepsAccordion is
+                 overflow-hidden, which clipped an absolute panel to ~one row. -->
+            <div v-if="isCategoryDropdownOpen" class="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
               <div class="p-2 border-b border-border bg-muted/20">
                 <div class="relative">
                   <Search class="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -681,6 +674,15 @@ onBeforeUnmount(() => {
                   @retry="categoryPagination.loadNextPage"
                 />
               </div>
+            </div>
+
+            <div v-if="formCategoryIds.length" class="flex flex-wrap gap-1.5">
+              <span v-for="id in formCategoryIds" :key="id" class="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-bold">
+                <span class="truncate max-w-[160px]">{{ getCategoryDisplayLabel(Number(id)) }}</span>
+                <button type="button" class="p-0.5 rounded hover:bg-primary/20 cursor-pointer" :disabled="isSubmittingCategories" title="Remove" aria-label="Remove category" @click="removeCreateCategorySelection(Number(id))">
+                  <X class="w-2.5 h-2.5" />
+                </button>
+              </span>
             </div>
           </div>
           <p v-else class="text-[11px] text-muted-foreground">
