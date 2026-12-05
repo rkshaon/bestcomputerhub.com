@@ -977,6 +977,26 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<BuilderStepGroupsPanel>`
+- **Exact File Location**: `/components/admin/BuilderStepGroupsPanel.vue`
+- **Component Type**: Domain / Feature component / Admin inline panel
+- **Scope**: Admin
+- **Purpose**: Manage one builder's step groups (e.g. "Core Components", "Peripherals & Others"): add, rename, set order, delete.
+- **Routes/Pages Used**: Builder details modal on `/admin/system-builder/builders?modal=view&slug=…`, above the steps list of `<BuilderStepsAccordion>`.
+- **Main Responsibilities**:
+  - Inline add form, inline name/order edit, and inline delete confirmation (no native dialogs).
+  - Emits `changed` after every write; the parent `<BuilderStepsAccordion>` owns the group list, refetches groups and steps (a deleted group's steps become ungrouped), and feeds the same list to the step forms' Group select (`<StepFormFields :groups>`).
+- **State Owned**: Add/edit/delete-confirmation form state only; not the group list.
+- **Calls API**: Yes (`useSystemBuilderService` `createBuilderStepGroup`/`updateBuilderStepGroup`/`deleteBuilderStepGroup`).
+- **Related Composables/Services**: `useSystemBuilderService`, `useAdminPermissions`, `useToast`.
+- **Reusability Level**: Low (system builder admin only).
+- **Important Behavior to Preserve**:
+  - Each action is gated by its own permission (`system_builder_api.add/change/delete_builderstepgroup`); the panel and the Group selects only render with `view_builderstepgroup`.
+  - Step edit forms send `group` only when the Group select was shown, so a user without group permission never clears a step's group.
+  - Step ordering stays builder-wide; grouping does not renumber steps.
+
+---
+
 ### `<CategoryTreeNode>`
 - **Exact File Location**: `/components/admin/CategoryTreeNode.vue`
 - **Component Type**: Domain / Feature component

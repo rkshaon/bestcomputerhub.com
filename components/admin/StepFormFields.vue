@@ -1,9 +1,11 @@
 <!-- File: /components/admin/StepFormFields.vue -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { cn, getSlugValidationError, lowercaseInputValue } from '@/utils';
+import { cn, decodeHtmlEntities, getSlugValidationError, lowercaseInputValue } from '@/utils';
+import type { BuilderStepGroup } from '@/types';
 
 interface StepFieldErrors {
+  group?: string;
   name?: string;
   slug?: string;
   description?: string;
@@ -23,6 +25,10 @@ const props = defineProps<{
   minQty: string;
   maxQty: string;
   isActive?: boolean;
+  /** Selected group id as a string ('' = no group). Only used when `groups` is given. */
+  groupId?: string;
+  /** The builder's step groups; the Group select is shown only when this is provided. */
+  groups?: BuilderStepGroup[];
   mode: 'create' | 'edit';
   fieldErrors: StepFieldErrors;
   formError: string | null;
@@ -38,6 +44,7 @@ defineEmits<{
   'update:minQty': [value: string];
   'update:maxQty': [value: string];
   'update:isActive': [value: boolean];
+  'update:groupId': [value: string];
   'clear-field-error': [field: keyof StepFieldErrors];
 }>();
 
@@ -97,6 +104,25 @@ defineExpose({ focusName });
         />
         <p v-if="slugError" class="text-[10px] font-medium text-destructive mt-1">{{ slugError }}</p>
       </div>
+    </div>
+
+    <div v-if="groups">
+      <label class="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">Group</label>
+      <select
+        :value="groupId ?? ''"
+        :class="cn(
+          'w-full h-9 px-3 bg-background border rounded-lg text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all cursor-pointer',
+          fieldErrors.group ? 'border-destructive' : 'border-input'
+        )"
+        :disabled="isSubmitting"
+        @change="$emit('update:groupId', ($event.target as HTMLSelectElement).value); $emit('clear-field-error', 'group')"
+      >
+        <option value="">No group</option>
+        <option v-for="group in groups" :key="group.id" :value="String(group.id)">
+          {{ decodeHtmlEntities(group.name) }}{{ group.is_active ? '' : ' (inactive)' }}
+        </option>
+      </select>
+      <p v-if="fieldErrors.group" class="text-[10px] font-medium text-destructive mt-1">{{ fieldErrors.group }}</p>
     </div>
 
     <div>

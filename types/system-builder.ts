@@ -42,12 +42,48 @@ export interface PaginatedSystemBuildersResponse {
 }
 
 // ==========================================
+// 2a. Builder Step Groups (/api/v1/system-builder/builder-step-groups/)
+// ==========================================
+
+/** An ordered heading a builder's steps are shown under (e.g. "Core Components"). */
+export interface BuilderStepGroup {
+  id: number;
+  builder: number;
+  name: string;
+  display_order: number;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface CreateBuilderStepGroupPayload {
+  builder: number;
+  name: string;
+  display_order?: number;
+}
+
+export interface UpdateBuilderStepGroupPayload {
+  name?: string;
+  display_order?: number;
+  is_active?: boolean;
+}
+
+export interface PaginatedBuilderStepGroupsResponse {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: BuilderStepGroup[];
+}
+
+// ==========================================
 // 2. Builder Steps (/api/v1/system-builder/builder-steps/)
 // ==========================================
 
 export interface BuilderStep {
   id: number;
   builder: number;
+  /** Step group id of the same builder; null when the step is ungrouped. */
+  group: number | null;
   name: string;
   slug: string;
   description?: string | null;
@@ -74,6 +110,7 @@ export interface BuilderStepQueryParams {
 
 export interface CreateBuilderStepPayload {
   builder: number;
+  group?: number | null;
   name: string;
   slug?: string;
   description?: string | null;
