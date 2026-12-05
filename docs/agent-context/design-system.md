@@ -805,17 +805,6 @@ Header transitions should remain smooth without causing distracting layout jumps
 
 Mobile header behavior may differ from desktop behavior where necessary.
 
-### System Builder button
-
-The header's `System Builder` action has its own look, set by two header tokens (`assets/css/main.css`, mapped in the Tailwind config as `header.builder`):
-
-| Token | Utility | Use |
-| :--- | :--- | :--- |
-| `--header-builder` (gold) | `text-header-builder` | Uppercase bold label and caret |
-| `--header-builder-border` (green) | `border-header-builder-border`, `bg-header-builder-border/10` | 2px outline; tinted background on hover/open/active route |
-
-Its hover menu is a plain light dropdown (`bg-card`, `border-border`, `divide-y divide-border`), left-aligned under the button, listing builder names only, with no icons.
-
 ---
 
 ## 26. Search
