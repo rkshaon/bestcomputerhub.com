@@ -192,13 +192,19 @@ const toggleCategoryDropdown = async () => {
   }
 };
 
-const openAddCategories = () => {
+const openAddCategories = async () => {
   formCategoryIds.value = [];
   formIncludeDescendants.value = true;
   categorySearchQuery.value = '';
   selectedCategorySummariesMap.value = new Map();
   addCategoriesError.value = null;
   isAddingCategories.value = true;
+  if (!canViewCategories.value) return;
+  // Open the picker straight away and focus its search box, so the admin can type immediately.
+  isCategoryDropdownOpen.value = true;
+  await nextTick();
+  categoryDropdownSearchRef.value?.focus();
+  await ensureCategoriesFirstPageLoaded();
 };
 
 const closeAddCategories = () => {
@@ -496,7 +502,10 @@ const getRowClass = (item: BuilderStepCategory) => {
 
 const onDocumentClick = (event: MouseEvent) => {
   const target = event.target as Node | null;
-  if (isCategoryDropdownOpen.value && categoryDropdownContainerRef.value && target && !categoryDropdownContainerRef.value.contains(target)) {
+  // A detached target was removed by the click itself (e.g. the "Add Categories" button that
+  // opens the picker), so it is not an outside click.
+  if (!target?.isConnected) return;
+  if (isCategoryDropdownOpen.value && categoryDropdownContainerRef.value && !categoryDropdownContainerRef.value.contains(target)) {
     isCategoryDropdownOpen.value = false;
   }
 };
