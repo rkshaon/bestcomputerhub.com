@@ -367,7 +367,11 @@ onUnmounted(() => {
     navResizeObserver.disconnect();
     navResizeObserver = null;
   }
+  if (builderMenuTimer) clearTimeout(builderMenuTimer);
 });
+
+// Any navigation (a builder link, back/forward, search) closes the System Builder menu.
+watch(() => route.fullPath, closeBuilderMenuNow);
 
 watch(categories, () => {
   nextTick(() => {
