@@ -516,6 +516,35 @@ const clearFieldError = (field: keyof StepCategoryFieldErrors) => {
   }
 };
 
+// Declared before the immediate watchers below that use it (TDZ).
+// Create mode: category IDs already mapped to the step being edited, fetched
+// fresh whenever that step changes, so the picker can block re-selecting a
+// category the backend would reject as a duplicate mapping.
+const existingMappedCategoryIds = ref<Set<number>>(new Set());
+
+const isCategoryAlreadyMapped = (categoryId: number): boolean =>
+  existingMappedCategoryIds.value.has(categoryId);
+
+const fetchExistingMappedCategoryIds = async (stepId: number | null) => {
+  if (stepId === null || !canViewMappings.value) {
+    existingMappedCategoryIds.value = new Set();
+    return;
+  }
+  try {
+    const res = await builderService.getBuilderStepCategories({
+      builder_step: stepId,
+      page_size: 1000
+    });
+    existingMappedCategoryIds.value = new Set(
+      res.results
+        .map((m) => parsePositiveIntOrNull(m.category?.id))
+        .filter((id): id is number => id !== null)
+    );
+  } catch {
+    existingMappedCategoryIds.value = new Set();
+  }
+};
+
 watch(
   () => modalState.isCreate.value,
   (isOpen) => {
@@ -702,34 +731,6 @@ const removeCreateCategorySelection = (categoryId: number) => {
   formCategoryIds.value = formCategoryIds.value.filter(
     (id) => id !== String(categoryId)
   );
-};
-
-// Create mode: category IDs already mapped to the step being edited, fetched
-// fresh whenever that step changes, so the picker can block re-selecting a
-// category the backend would reject as a duplicate mapping.
-const existingMappedCategoryIds = ref<Set<number>>(new Set());
-
-const isCategoryAlreadyMapped = (categoryId: number): boolean =>
-  existingMappedCategoryIds.value.has(categoryId);
-
-const fetchExistingMappedCategoryIds = async (stepId: number | null) => {
-  if (stepId === null || !canViewMappings.value) {
-    existingMappedCategoryIds.value = new Set();
-    return;
-  }
-  try {
-    const res = await builderService.getBuilderStepCategories({
-      builder_step: stepId,
-      page_size: 1000
-    });
-    existingMappedCategoryIds.value = new Set(
-      res.results
-        .map((m) => parsePositiveIntOrNull(m.category?.id))
-        .filter((id): id is number => id !== null)
-    );
-  } catch {
-    existingMappedCategoryIds.value = new Set();
-  }
 };
 
 const parseOptionalNonNegativeInt = (
