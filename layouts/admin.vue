@@ -46,7 +46,8 @@ import {
   KeyRound,
   ScanSearch,
   Cpu,
-  Layers
+  Layers,
+  LayoutList
 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useUIStore } from '@/stores/ui';
@@ -119,7 +120,8 @@ const iconMap = {
   ArrowRightLeft,
   Menu,
   Cpu,
-  Layers
+  Layers,
+  LayoutList
 };
 
 type IconKey = keyof typeof iconMap;
@@ -181,6 +183,7 @@ const navigationGroups: AdminNavGroup[] = [
     defaultExpanded: false,
     items: [
       { name: 'Builders', iconKey: 'Cpu', href: '/admin/system-builder/builders' },
+      { name: 'Step Groups', iconKey: 'LayoutList', href: '/admin/system-builder/step-groups' },
       { name: 'Builder Steps', iconKey: 'Layers', href: '/admin/system-builder/steps' },
       { name: 'Step Categories', iconKey: 'FolderTree', href: '/admin/system-builder/step-categories' }
     ]

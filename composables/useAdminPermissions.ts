@@ -124,6 +124,16 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     editPermission: 'system_builder_api.change_builder',
     deletePermission: 'system_builder_api.delete_builder'
   },
+  systemBuilderStepGroups: {
+    key: 'systemBuilderStepGroups',
+    route: '/admin/system-builder/step-groups',
+    name: 'Step Groups',
+    iconKey: 'LayoutList',
+    viewPermission: 'system_builder_api.view_builderstepgroup',
+    createPermission: 'system_builder_api.add_builderstepgroup',
+    editPermission: 'system_builder_api.change_builderstepgroup',
+    deletePermission: 'system_builder_api.delete_builderstepgroup'
+  },
   systemBuilderSteps: {
     key: 'systemBuilderSteps',
     route: '/admin/system-builder/steps',
