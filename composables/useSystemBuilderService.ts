@@ -1,6 +1,7 @@
 // File: /composables/useSystemBuilderService.ts
 import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
+import { useProductService } from './useProductService';
 import { extractErrorMessage } from './useToast';
 import type {
   SystemBuilder,
@@ -21,7 +22,10 @@ import type {
   CreateBuilderStepCategoryPayload,
   UpdateBuilderStepCategoryPayload,
   PaginatedBuilderStepCategoriesResponse,
-  SystemBuilderReorderPayload
+  SystemBuilderReorderPayload,
+  BuilderStepProductsQueryParams,
+  Product,
+  PaginatedResponse
 } from '@/types';
 
 const BUILDERS_ENDPOINT = '/api/v1/system-builder/builders/';
@@ -155,6 +159,102 @@ export const useSystemBuilderService = () => {
       });
     } catch (err: unknown) {
       errorMsg.value = extractErrorMessage(err, `Failed to delete builder "${slug}".`);
+      throw err;
+    } finally {
+      isLoading.value = false;
+    }
+  };
+
+  // ==========================================
+  // 1a. PUBLIC STOREFRONT READS (nested under a builder)
+  // ==========================================
+
+  /**
+   * GET /api/v1/system-builder/builders/{slug}/steps/
+   * Public: active, ordered steps of a builder. Not paginated.
+   */
+  const getPublicBuilderSteps = async (builderSlug: string): Promise<BuilderStep[]> => {
+    isLoading.value = true;
+    errorMsg.value = null;
+
+    try {
+      const encodedSlug = encodeURIComponent(builderSlug.trim());
+      const data = await apiClient.request<BuilderStep[]>(
+        `${BUILDERS_ENDPOINT}${encodedSlug}/steps/`,
+        { method: 'GET' }
+      );
+      return Array.isArray(data) ? data : [];
+    } catch (err: unknown) {
+      errorMsg.value = extractErrorMessage(
+        err,
+        `Failed to retrieve steps for builder "${builderSlug}".`
+      );
+      throw err;
+    } finally {
+      isLoading.value = false;
+    }
+  };
+
+  /**
+   * GET /api/v1/system-builder/builders/{builder_slug}/steps/{step_slug}/products/
+   * Public: storefront-visible, purchasable products eligible for a
+   * builder step, resolved by the backend from the step's mapped
+   * categories. Reuses useProductService's mapProductResponse since the
+   * backend returns the same ProductListSerializer shape as /products/.
+   */
+  const getStepProducts = async (
+    builderSlug: string,
+    stepSlug: string,
+    params: BuilderStepProductsQueryParams = {}
+  ): Promise<PaginatedResponse<Product>> => {
+    isLoading.value = true;
+    errorMsg.value = null;
+
+    try {
+      const query: Record<string, string | number> = {};
+      if (params.page !== undefined && params.page > 0) {
+        query.page = params.page;
+      }
+      if (params.page_size !== undefined && params.page_size > 0) {
+        query.page_size = params.page_size;
+      }
+      if (params.search !== undefined && params.search.trim() !== '') {
+        query.search = params.search.trim();
+      }
+      if (params.ordering) {
+        query.ordering = params.ordering;
+      }
+
+      const encodedBuilderSlug = encodeURIComponent(builderSlug.trim());
+      const encodedStepSlug = encodeURIComponent(stepSlug.trim());
+      const data = await apiClient.request<any>(
+        `${BUILDERS_ENDPOINT}${encodedBuilderSlug}/steps/${encodedStepSlug}/products/`,
+        {
+          method: 'GET',
+          params: Object.keys(query).length > 0 ? query : undefined
+        }
+      );
+
+      const { mapProductResponse } = useProductService();
+      const results: Product[] = Array.isArray(data?.results)
+        ? data.results.map(mapProductResponse)
+        : [];
+      const count = data?.count ?? 0;
+      const pageSize = params.page_size && params.page_size > 0 ? params.page_size : 10;
+
+      return {
+        results,
+        count,
+        page: params.page && params.page > 0 ? params.page : 1,
+        pages: data?.total_pages ?? Math.ceil(count / pageSize) ?? 1,
+        next: data?.next ?? null,
+        previous: data?.previous ?? null
+      };
+    } catch (err: unknown) {
+      errorMsg.value = extractErrorMessage(
+        err,
+        `Failed to retrieve eligible products for step "${stepSlug}".`
+      );
       throw err;
     } finally {
       isLoading.value = false;
@@ -521,6 +621,9 @@ export const useSystemBuilderService = () => {
     createBuilder,
     updateBuilder,
     deleteBuilder,
+    // Public storefront reads
+    getPublicBuilderSteps,
+    getStepProducts,
     // Builder Steps
     getBuilderSteps,
     getBuilderStep,

@@ -1538,6 +1538,12 @@ export const useProductService = () => {
   return {
     isLoading,
     errorMsg,
+    // Maps a raw backend product payload (ProductListSerializer /
+    // ProductDetailSerializer shape) onto the frontend Product contract.
+    // Exported so other domain services consuming the same product
+    // serializer (e.g. useSystemBuilderService's step products) reuse
+    // this mapping instead of duplicating it.
+    mapProductResponse,
     getProductsList,
     getProductsCategories,
     getProductDetails,

@@ -152,3 +152,26 @@ export interface PaginatedBuilderStepCategoriesResponse {
 export interface SystemBuilderReorderPayload {
   display_order: number;
 }
+
+// ==========================================
+// 5. Public Storefront Contracts
+// ==========================================
+
+/**
+ * GET /api/v1/system-builder/builders/{builder_slug}/steps/{step_slug}/products/
+ * query params. The backend resolves the step's mapped categories itself;
+ * only generic listing controls are exposed here.
+ */
+export interface BuilderStepProductsQueryParams {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  ordering?:
+    | 'price_low'
+    | 'price_high'
+    | 'popularity'
+    | 'rating'
+    | 'latest'
+    | 'name_asc'
+    | 'name_desc';
+}
