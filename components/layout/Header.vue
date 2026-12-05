@@ -525,7 +525,9 @@ if (process.client) {
         />
 
         <!-- Normal Header Actions -->
-        <div class="flex items-center gap-1 sm:gap-1.5 lg:gap-2 shrink-0 transition-opacity duration-200 md:translate-y-0.5">
+        <!-- relative z-20: md:translate-y-0.5 makes this group its own stacking context, which capped the
+             System Builder menu's z-50 and let the later Category Navigation Row paint over it and take its clicks. -->
+        <div class="relative z-20 flex items-center gap-1 sm:gap-1.5 lg:gap-2 shrink-0 transition-opacity duration-200 md:translate-y-0.5">
           <!-- TEMPORARILY DISABLED: Storefront Theme Mode Selection (Desktop) -->
           <!-- Restore when storefront theme selection is required again. -->
           <!--
