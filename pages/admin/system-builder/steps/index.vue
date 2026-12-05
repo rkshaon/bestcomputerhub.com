@@ -46,6 +46,7 @@ import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import UiButton from '@/components/ui/Button.vue';
 import BuilderStepCategoriesPanel from '@/components/admin/BuilderStepCategoriesPanel.vue';
+import StepGroupQuickAdd from '@/components/admin/StepGroupQuickAdd.vue';
 
 definePageMeta({
   layout: false
@@ -379,6 +380,13 @@ const groupNameById = computed(() => new Map(allGroups.value.map((group) => [gro
 
 const getGroupLabel = (groupId: number | null | undefined): string =>
   groupId !== null && groupId !== undefined ? (groupNameById.value.get(groupId) ?? `Group #${groupId}`) : '—';
+
+// "New group" under the Group select: add the created group and select it.
+const handleGroupCreated = (group: BuilderStepGroup) => {
+  allGroups.value = [...allGroups.value, group];
+  formGroupId.value = String(group.id);
+  clearFieldError('group');
+};
 
 const formGroups = computed(() => {
   const builderId = Number(formBuilderId.value);
@@ -2115,6 +2123,11 @@ const tableColumns = computed<UiTableColumn<BuilderStep>[]>(() => {
             <p v-if="fieldErrors.group" class="text-[11px] font-medium text-destructive mt-1">
               {{ fieldErrors.group }}
             </p>
+            <StepGroupQuickAdd
+              :builder-id="formBuilderId ? Number(formBuilderId) : null"
+              :disabled="isSubmitting"
+              @created="handleGroupCreated"
+            />
           </div>
 
           <div>

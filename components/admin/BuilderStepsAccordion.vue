@@ -105,6 +105,12 @@ const handleGroupsChanged = async () => {
   await Promise.all([fetchGroups(), fetchSteps()]);
 };
 
+// A group created from a step form ("New group") is appended right away so the form can select it;
+// new groups take the next display order, so appending keeps the list ordered.
+const handleGroupCreated = (group: BuilderStepGroup) => {
+  groups.value = [...groups.value, group];
+};
+
 onMounted(() => {
   fetchSteps();
   fetchGroups();
@@ -656,6 +662,8 @@ const getRowClass = (item: BuilderStep) => {
             v-model:is-required="formIsRequired"
             v-model:group-id="formGroupId"
             :groups="canViewGroups ? groups : undefined"
+            :builder-id="builderId"
+            @group-created="handleGroupCreated"
             v-model:min-qty="formMinQty"
             v-model:max-qty="formMaxQty"
             :mode="stepFormMode"
@@ -697,6 +705,8 @@ const getRowClass = (item: BuilderStep) => {
                 v-model:is-required="formIsRequired"
                 v-model:group-id="formGroupId"
                 :groups="canViewGroups ? groups : undefined"
+                :builder-id="builderId"
+                @group-created="handleGroupCreated"
                 v-model:min-qty="formMinQty"
                 v-model:max-qty="formMaxQty"
                 v-model:is-active="formIsActive"
