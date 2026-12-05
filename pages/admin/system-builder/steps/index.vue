@@ -34,6 +34,7 @@ import { cn, decodeHtmlEntities, formatDateTime, getSlugValidationError, lowerca
 import type {
   SystemBuilder,
   BuilderStep,
+  BuilderStepGroup,
   BuilderStepQueryParams,
   CreateBuilderStepPayload,
   UpdateBuilderStepPayload
@@ -60,6 +61,7 @@ const PERM_ADD = 'system_builder_api.add_builderstep';
 const PERM_CHANGE = 'system_builder_api.change_builderstep';
 const PERM_DELETE = 'system_builder_api.delete_builderstep';
 const PERM_VIEW_BUILDER = 'system_builder_api.view_builder';
+const PERM_VIEW_GROUPS = 'system_builder_api.view_builderstepgroup';
 
 const ALLOWED_PAGE_SIZES = [5, 10, 25, 50, 100, 1000] as const;
 type StatusFilter = 'all' | 'active' | 'inactive';
@@ -90,6 +92,7 @@ const parseStatusFilter = (query: Record<string, unknown>): StatusFilter => {
 
 interface StepFieldErrors {
   builder?: string;
+  group?: string;
   name?: string;
   slug?: string;
   description?: string;
@@ -102,6 +105,7 @@ interface StepFieldErrors {
 
 const STEP_ERROR_FIELDS: Array<keyof StepFieldErrors> = [
   'builder',
+  'group',
   'name',
   'slug',
   'description',
@@ -148,6 +152,7 @@ const router = useRouter();
 
 // Independent RBAC gates
 const canViewSteps = computed(() => hasPermission(PERM_VIEW));
+const canViewGroups = computed(() => hasPermission(PERM_VIEW_GROUPS));
 const canCreateStep = computed(() => hasPermission(PERM_ADD));
 const canEditStep = computed(() => hasPermission(PERM_CHANGE));
 const canDeleteStep = computed(() => hasPermission(PERM_DELETE));
@@ -339,10 +344,40 @@ const formIsRequired = ref(true);
 const formMinQty = ref<string>('1');
 const formMaxQty = ref<string>('1');
 const formIsActive = ref(true);
+const formGroupId = ref('');
 const formError = ref<string | null>(null);
 const fieldErrors = ref<StepFieldErrors>({});
 const isSubmitting = ref(false);
 const liveSlugError = computed(() => fieldErrors.value.slug || getSlugValidationError(formSlug.value));
+
+// Step groups (e.g. "Core Components") of every builder: names for the Group column, options for the form.
+const allGroups = ref<BuilderStepGroup[]>([]);
+
+const fetchAllGroups = async () => {
+  if (!canViewGroups.value) return;
+  try {
+    allGroups.value = await builderService.getBuilderStepGroups();
+  } catch {
+    allGroups.value = [];
+  }
+};
+
+const groupNameById = computed(() => new Map(allGroups.value.map((group) => [group.id, decodeHtmlEntities(group.name)])));
+
+const getGroupLabel = (groupId: number | null | undefined): string =>
+  groupId !== null && groupId !== undefined ? (groupNameById.value.get(groupId) ?? `Group #${groupId}`) : '—';
+
+const formGroups = computed(() => {
+  const builderId = Number(formBuilderId.value);
+  return Number.isFinite(builderId) && builderId > 0 ? allGroups.value.filter((group) => group.builder === builderId) : [];
+});
+
+// A group belongs to one builder, so changing the create form's builder drops a group from another builder.
+watch(formGroups, (options) => {
+  if (formGroupId.value && !options.some((group) => String(group.id) === formGroupId.value)) {
+    formGroupId.value = '';
+  }
+});
 
 // Delete modal state
 const deleteError = ref<string | null>(null);
@@ -392,6 +427,7 @@ const resetForm = (entity?: BuilderStep | null) => {
     formMinQty.value = String(entity.minimum_quantity ?? 1);
     formMaxQty.value = String(entity.maximum_quantity ?? 1);
     formIsActive.value = Boolean(entity.is_active);
+    formGroupId.value = entity.group !== null && entity.group !== undefined ? String(entity.group) : '';
   } else {
     formBuilderId.value = selectedBuilderId.value !== null ? String(selectedBuilderId.value) : '';
     formName.value = '';
@@ -402,6 +438,7 @@ const resetForm = (entity?: BuilderStep | null) => {
     formMinQty.value = '1';
     formMaxQty.value = '1';
     formIsActive.value = true;
+    formGroupId.value = '';
   }
   formError.value = null;
   fieldErrors.value = {};
@@ -680,6 +717,10 @@ const handleSubmit = async () => {
         is_required: formIsRequired.value,
         is_active: formIsActive.value
       };
+      // Only sent when the Group select was shown, so a user who cannot see groups never clears one.
+      if (canViewGroups.value) {
+        payload.group = formGroupId.value ? Number(formGroupId.value) : null;
+      }
       if (parsedOrder.provided && parsedOrder.value !== undefined) {
         payload.display_order = parsedOrder.value;
       }
@@ -698,6 +739,9 @@ const handleSubmit = async () => {
         name: trimmedName,
         is_required: formIsRequired.value
       };
+      if (formGroupId.value) {
+        payload.group = Number(formGroupId.value);
+      }
       if (trimmedSlug) {
         payload.slug = trimmedSlug;
       }
@@ -1116,6 +1160,7 @@ onMounted(() => {
   }
   if (canViewSteps.value) {
     fetchSteps();
+    fetchAllGroups();
     if (canViewBuilders.value && selectedBuilderId.value !== null) {
       ensureBuildersFirstPageLoaded();
     }
@@ -1155,6 +1200,7 @@ const tableColumns = computed<UiTableColumn<BuilderStep>[]>(() => {
     { key: 'name', label: 'Step', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
     { key: 'slug', label: 'Slug', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
     { key: 'builder', label: 'Builder', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
+    ...(canViewGroups.value ? [{ key: 'group', label: 'Group', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' }] : []),
     { key: 'is_required', label: 'Rule', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
     { key: 'quantity', label: 'Qty (Min–Max)', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
     { key: 'is_active', label: 'Status', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' }
@@ -1669,6 +1715,13 @@ const tableColumns = computed<UiTableColumn<BuilderStep>[]>(() => {
               </span>
             </template>
 
+            <!-- Group Column -->
+            <template #cell-group="{ item }">
+              <span class="text-xs font-semibold" :class="item.group !== null ? 'text-foreground' : 'text-muted-foreground'">
+                {{ getGroupLabel(item.group) }}
+              </span>
+            </template>
+
             <!-- Min / Max Quantity Column -->
             <template #cell-quantity="{ item }">
               <span class="font-mono tabular-nums text-xs text-foreground">
@@ -2026,6 +2079,30 @@ const tableColumns = computed<UiTableColumn<BuilderStep>[]>(() => {
             </p>
           </div>
 
+          <div v-if="canViewGroups">
+            <label for="step-group" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+              Group
+            </label>
+            <select
+              id="step-group"
+              v-model="formGroupId"
+              :class="cn(
+                'w-full h-10 px-3.5 bg-background border rounded-xl text-sm font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all cursor-pointer disabled:opacity-60',
+                fieldErrors.group ? 'border-destructive' : 'border-input'
+              )"
+              :disabled="isSubmitting || !formBuilderId"
+              @change="clearFieldError('group')"
+            >
+              <option value="">{{ formBuilderId ? 'No group' : 'Select a builder first' }}</option>
+              <option v-for="group in formGroups" :key="group.id" :value="String(group.id)">
+                {{ decodeHtmlEntities(group.name) }}{{ group.is_active ? '' : ' (inactive)' }}
+              </option>
+            </select>
+            <p v-if="fieldErrors.group" class="text-[11px] font-medium text-destructive mt-1">
+              {{ fieldErrors.group }}
+            </p>
+          </div>
+
           <div>
             <label for="step-description" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
               Description
@@ -2221,6 +2298,11 @@ const tableColumns = computed<UiTableColumn<BuilderStep>[]>(() => {
             <div class="flex items-center gap-2">
               <span class="text-muted-foreground font-semibold">Builder:</span>
               <span class="font-bold text-foreground">{{ getBuilderDisplayLabel(modalState.activeEntity.value.builder) }}</span>
+              <template v-if="canViewGroups">
+                <span class="text-muted-foreground/50">·</span>
+                <span class="text-muted-foreground font-semibold">Group:</span>
+                <span class="font-bold text-foreground">{{ getGroupLabel(modalState.activeEntity.value.group) }}</span>
+              </template>
             </div>
             <div class="flex items-center gap-2 text-xs">
               <button

@@ -271,17 +271,17 @@ export const useSystemBuilderService = () => {
   // ==========================================
 
   /**
-   * GET /api/v1/system-builder/builder-step-groups/?builder={id}
-   * A builder has a handful of groups, so they are fetched in one page, in display order.
+   * GET /api/v1/system-builder/builder-step-groups/[?builder={id}]
+   * Groups are few, so they are fetched in one page, in display order; omit builderId for every builder's groups.
    */
-  const getBuilderStepGroups = async (builderId: number): Promise<BuilderStepGroup[]> => {
+  const getBuilderStepGroups = async (builderId?: number): Promise<BuilderStepGroup[]> => {
     isLoading.value = true;
     errorMsg.value = null;
 
     try {
       const data = await apiClient.request<PaginatedBuilderStepGroupsResponse>(BUILDER_STEP_GROUPS_ENDPOINT, {
         method: 'GET',
-        params: { builder: builderId, page_size: 1000 }
+        params: builderId !== undefined ? { builder: builderId, page_size: 1000 } : { page_size: 1000 }
       });
       return Array.isArray(data?.results) ? data.results : [];
     } catch (err: unknown) {
