@@ -997,6 +997,25 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<StepGroupQuickAdd>`
+- **Exact File Location**: `/components/admin/StepGroupQuickAdd.vue`
+- **Component Type**: Domain / Feature component / Admin inline control
+- **Scope**: Admin
+- **Purpose**: "+ New group" under a step form's Group select: creates a step group for the step's builder without leaving the form.
+- **Routes/Pages Used**: `<StepFormFields>` (builder details modal's Add/Edit Step) and the Create/Edit modal on `/admin/system-builder/steps`.
+- **Main Responsibilities**:
+  - Inline name input with Add/Cancel; Enter adds, Escape cancels (no nested `<form>`, so the step form is never submitted).
+  - Emits `created` with the new group; the parent appends it to its group list and selects it.
+- **State Owned**: The inline input only.
+- **Calls API**: Yes (`useSystemBuilderService.createBuilderStepGroup`).
+- **Related Composables/Services**: `useSystemBuilderService`, `useAdminPermissions`, `useToast`.
+- **Reusability Level**: Low (system builder admin only).
+- **Important Behavior to Preserve**:
+  - Renders only with `system_builder_api.add_builderstepgroup` and a builder id.
+  - The create response has no `is_active`; the emitted group is marked active (a new group always is).
+
+---
+
 ### `<CategoryTreeNode>`
 - **Exact File Location**: `/components/admin/CategoryTreeNode.vue`
 - **Component Type**: Domain / Feature component
