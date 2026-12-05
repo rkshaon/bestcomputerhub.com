@@ -1571,12 +1571,12 @@ onUnmounted(() => {
               <!-- 5. Featured Image -->
               <div
                 v-if="post.featured_image"
-                class="aspect-[16/9] rounded-xl sm:rounded-2xl overflow-hidden bg-muted/30 border border-border/80"
+                class="w-full aspect-[16/9] rounded-xl sm:rounded-2xl overflow-hidden bg-muted/30 border border-border/80"
               >
                 <img
                   :src="post.featured_image"
                   :alt="featuredImageAlt"
-                  class="w-full h-full object-cover"
+                  class="w-full h-full object-cover object-center"
                 />
               </div>
 

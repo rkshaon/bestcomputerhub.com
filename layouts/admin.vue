@@ -44,7 +44,9 @@ import {
   LayoutTemplate,
   ArrowRightLeft,
   KeyRound,
-  ScanSearch
+  ScanSearch,
+  Cpu,
+  Layers
 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useUIStore } from '@/stores/ui';
@@ -115,7 +117,9 @@ const iconMap = {
   FileCode,
   LayoutTemplate,
   ArrowRightLeft,
-  Menu
+  Menu,
+  Cpu,
+  Layers
 };
 
 type IconKey = keyof typeof iconMap;
@@ -169,6 +173,16 @@ const navigationGroups: AdminNavGroup[] = [
       { name: 'Categories', iconKey: 'FolderTree', href: '/admin/categories' },
       { name: 'Brands', iconKey: 'Award', href: '/admin/brands' },
       { name: 'Inventory', iconKey: 'Boxes', href: '/admin/inventory' }
+    ]
+  },
+  {
+    id: 'system-builder',
+    label: 'System Builder',
+    defaultExpanded: false,
+    items: [
+      { name: 'Builders', iconKey: 'Cpu', href: '/admin/system-builder/builders' },
+      { name: 'Builder Steps', iconKey: 'Layers', href: '/admin/system-builder/steps' },
+      { name: 'Step Categories', iconKey: 'FolderTree', href: '/admin/system-builder/step-categories' }
     ]
   },
   {

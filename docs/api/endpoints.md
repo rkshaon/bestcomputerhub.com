@@ -5,11 +5,12 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 168 |
-| GET | 79 |
-| POST | 68 |
-| PATCH | 16 |
-| DELETE | 5 |
+| Total Unique Operations | 181 |
+| GET | 74 |
+| POST | 57 |
+| PATCH | 25 |
+| DELETE | 22 |
+| PUT | 3 |
 
 ## 1. API Architecture
 
@@ -188,6 +189,25 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/request-logs/` | GET | System | `useRequestLogService` |
 | `/api/v1/request-logs/{id}/` | GET | System | `useRequestLogService` |
 | `/api/v1/categories/children/` | GET | Categories | `useMegaMenu` |
+| `/api/v1/system-builder/builders/` | GET | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builders/{slug}/` | GET | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builders/{slug}/steps/` | GET | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builders/{builder_slug}/steps/{step_slug}/products/` | GET | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builders/` | POST | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builders/{slug}/` | PATCH | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builders/{slug}/` | DELETE | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builder-steps/` | GET | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builder-steps/{id}/` | GET | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builder-steps/` | POST | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builder-steps/{id}/` | PATCH | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builder-steps/{id}/` | DELETE | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builder-steps/{id}/reorder/` | POST | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builder-step-categories/` | GET | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builder-step-categories/{id}/` | GET | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builder-step-categories/` | POST | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builder-step-categories/{id}/` | PATCH | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builder-step-categories/{id}/` | DELETE | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builder-step-categories/{id}/reorder/` | POST | System Builder | `useSystemBuilderService` |
 
 ## 3. Detailed Endpoint Contracts
 
@@ -515,6 +535,38 @@ This document serves as the authoritative inventory of all API operations for th
 - **Path Parameters**: `id` (number or string slug), `category_id` (number or string)
 - **Response Structure**: `RemoveBlogPostCategoryResponse` (`void` / 204 No Content)
 - **Permission**: `blog_api.change_blogpost`
+
+### Domain: System Builder (`useSystemBuilderService`)
+
+#### List / Get Builders
+- **Endpoint**: `/api/v1/system-builder/builders/`, `/api/v1/system-builder/builders/{slug}/`
+- **Method**: `GET`
+- **Query Parameters** (list): `page`, `page_size`
+- **Path Parameters** (detail): `slug` (numeric ID or slug)
+- **Response Structure**: `PaginatedSystemBuildersResponse` (list) / `SystemBuilderDetail` (detail)
+- **Permission**: Public read of active builders (`AllowAny`); a user with `system_builder_api.view_builder` also sees inactive builders. Create/update/delete require `add_builder`/`change_builder`/`delete_builder`.
+
+#### Get Builder's Public Steps
+- **Endpoint**: `/api/v1/system-builder/builders/{slug}/steps/`
+- **Method**: `GET`
+- **Path Parameters**: `slug` (numeric ID or slug)
+- **Response Structure**: `BuilderStep[]` (unpaginated; active steps only, ordered by `display_order`)
+- **Permission**: Public (`AllowAny`).
+
+#### Get Builder Step's Eligible Products
+- **Endpoint**: `/api/v1/system-builder/builders/{builder_slug}/steps/{step_slug}/products/`
+- **Method**: `GET`
+- **Path Parameters**: `builder_slug`, `step_slug` (numeric ID or slug)
+- **Query Parameters**: `page`, `page_size`, `search`, `ordering` (`price_low` | `price_high` | `popularity` | `rating` | `latest` | `name_asc` | `name_desc`)
+- **Response Structure**: `PaginatedResponse<Product>` — raw results are `ProductListSerializer` rows, mapped through `useProductService().mapProductResponse`. The backend resolves the step's mapped categories (including descendants where opted in) and excludes zero-priced and multi-variant products; no category/brand filter is accepted here.
+- **Permission**: Public (`AllowAny`).
+
+#### Builder Steps & Step Categories (Admin)
+- **Endpoints**: `/api/v1/system-builder/builder-steps/`, `/api/v1/system-builder/builder-steps/{id}/`, `/api/v1/system-builder/builder-steps/{id}/reorder/`, `/api/v1/system-builder/builder-step-categories/`, `/api/v1/system-builder/builder-step-categories/{id}/`, `/api/v1/system-builder/builder-step-categories/{id}/reorder/`
+- **Methods**: `GET`, `POST`, `PATCH`, `DELETE`
+- **Response Structure**: `PaginatedBuilderStepsResponse` / `BuilderStepDetail`; `PaginatedBuilderStepCategoriesResponse` / `BuilderStepCategoryDetail`
+- **Permission**: Admin-only (`IsAuthenticated` + the matching `view_*`/`add_*`/`change_*`/`delete_*` codename per action; `reorder` requires `change_*`). Never called by the storefront — customers only ever see a builder's active steps and a step's eligible products through the public endpoints above.
+- **Bulk category mapping**: `POST /api/v1/system-builder/builder-step-categories/` takes `CreateBuilderStepCategoriesPayload` (`builder_step`, `categories: number[]`, optional `include_descendants`) and creates one mapping per category atomically, returning `BuilderStepCategoryDetail[]` in the order submitted. It does not accept `display_order` — reorder afterwards via the `reorder` action. The admin create form at `/admin/system-builder/step-categories` always uses this multi-select form, even for a single category.
 
 ## 4. Type Coverage Analysis
 - Most operations are strongly typed via interfaces in `/types/`.

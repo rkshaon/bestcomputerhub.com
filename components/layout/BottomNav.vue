@@ -33,6 +33,7 @@ const isHomeActive = computed(() => route.path === '/');
 const isAccountActive = computed(() => route.path.startsWith('/my-account') || route.path.startsWith('/login'));
 const isCartActive = computed(() => uiStore.isCartOpen || route.path.startsWith('/cart'));
 const isTrackActive = computed(() => route.path.startsWith('/track-order'));
+const isPcBuilderActive = computed(() => route.path.startsWith('/pc-builder') || route.path.startsWith('/cc-builder'));
 
 const accountLink = computed(() => {
   return authStore.isLoggedIn ? '/my-account/' : '/login/';
@@ -74,19 +75,17 @@ const handleMenuClick = () => {
         <span class="text-[9px] tracking-tight leading-none text-center truncate w-full">Home</span>
       </NuxtLink>
 
-      <!-- 2. PC Builder (Disabled) -->
-      <button
-        type="button"
-        disabled
-        aria-disabled="true"
-        class="flex flex-col items-center justify-center h-full w-full py-1 px-0.5 rounded-lg text-header-muted-foreground/50 cursor-not-allowed select-none opacity-40 focus:outline-none"
-        title="PC Builder coming soon"
-        aria-label="PC Builder (coming soon)"
-        @click.prevent
+      <!-- 2. PC Builder -->
+      <NuxtLink
+        to="/pc-builder/"
+        class="flex flex-col items-center justify-center h-full w-full py-1 px-0.5 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-header-primary"
+        :class="isPcBuilderActive ? 'text-header-primary font-semibold' : 'text-header-muted-foreground hover:text-header-foreground'"
+        title="PC Builder"
+        aria-label="PC Builder"
       >
         <Cpu class="w-4 h-4 shrink-0 mb-1" />
         <span class="text-[9px] tracking-tight leading-none text-center truncate w-full">Builder</span>
-      </button>
+      </NuxtLink>
 
       <!-- 3. Account / Login -->
       <NuxtLink

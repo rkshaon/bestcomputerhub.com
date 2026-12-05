@@ -1,0 +1,183 @@
+<!-- File: /components/admin/StepFormFields.vue -->
+<script setup lang="ts">
+import { cn } from '@/utils';
+
+interface StepFieldErrors {
+  name?: string;
+  slug?: string;
+  description?: string;
+  display_order?: string;
+  is_required?: string;
+  minimum_quantity?: string;
+  maximum_quantity?: string;
+  is_active?: string;
+}
+
+defineProps<{
+  name: string;
+  slug: string;
+  description: string;
+  displayOrder: string;
+  isRequired: boolean;
+  minQty: string;
+  maxQty: string;
+  isActive?: boolean;
+  mode: 'create' | 'edit';
+  fieldErrors: StepFieldErrors;
+  formError: string | null;
+  isSubmitting: boolean;
+}>();
+
+defineEmits<{
+  'update:name': [value: string];
+  'update:slug': [value: string];
+  'update:description': [value: string];
+  'update:displayOrder': [value: string];
+  'update:isRequired': [value: boolean];
+  'update:minQty': [value: string];
+  'update:maxQty': [value: string];
+  'update:isActive': [value: boolean];
+  'clear-field-error': [field: keyof StepFieldErrors];
+}>();
+</script>
+
+<template>
+  <div class="space-y-3">
+    <div v-if="formError" role="alert" class="p-2.5 bg-destructive/10 border border-destructive/20 flex items-start gap-2.5 rounded-lg text-destructive">
+      <p class="text-[11px] font-semibold leading-relaxed">{{ formError }}</p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
+          Name <span class="text-destructive">*</span>
+        </label>
+        <input
+          :value="name"
+          type="text"
+          placeholder="e.g. Processor"
+          :class="cn(
+            'w-full h-9 px-3 bg-background border rounded-lg text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all',
+            fieldErrors.name ? 'border-destructive' : 'border-input'
+          )"
+          :disabled="isSubmitting"
+          @input="$emit('update:name', ($event.target as HTMLInputElement).value); $emit('clear-field-error', 'name')"
+        />
+        <p v-if="fieldErrors.name" class="text-[10px] font-medium text-destructive mt-1">{{ fieldErrors.name }}</p>
+      </div>
+
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
+          Slug <span v-if="mode === 'edit'" class="text-destructive">*</span>
+        </label>
+        <input
+          :value="slug"
+          type="text"
+          :placeholder="mode === 'edit' ? 'e.g. processor' : 'Auto-generated if omitted'"
+          :class="cn(
+            'w-full h-9 px-3 bg-background border rounded-lg text-xs font-mono text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all',
+            fieldErrors.slug ? 'border-destructive' : 'border-input'
+          )"
+          :disabled="isSubmitting"
+          @input="$emit('update:slug', ($event.target as HTMLInputElement).value); $emit('clear-field-error', 'slug')"
+        />
+        <p v-if="fieldErrors.slug" class="text-[10px] font-medium text-destructive mt-1">{{ fieldErrors.slug }}</p>
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">Description</label>
+      <textarea
+        :value="description"
+        rows="2"
+        placeholder="Instructions or component guidance for this step..."
+        :class="cn(
+          'w-full px-3 py-2 bg-background border rounded-lg text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all resize-y',
+          fieldErrors.description ? 'border-destructive' : 'border-input'
+        )"
+        :disabled="isSubmitting"
+        @input="$emit('update:description', ($event.target as HTMLTextAreaElement).value); $emit('clear-field-error', 'description')"
+      />
+      <p v-if="fieldErrors.description" class="text-[10px] font-medium text-destructive mt-1">{{ fieldErrors.description }}</p>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2.5">
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">Order</label>
+        <input
+          :value="displayOrder"
+          type="number"
+          min="0"
+          step="1"
+          :placeholder="mode === 'create' ? 'Auto' : '1'"
+          :class="cn(
+            'w-full h-9 px-2.5 bg-background border rounded-lg text-xs font-mono text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all',
+            fieldErrors.display_order ? 'border-destructive' : 'border-input'
+          )"
+          :disabled="isSubmitting"
+          @input="$emit('update:displayOrder', ($event.target as HTMLInputElement).value); $emit('clear-field-error', 'display_order')"
+        />
+        <p v-if="fieldErrors.display_order" class="text-[10px] font-medium text-destructive mt-1">{{ fieldErrors.display_order }}</p>
+      </div>
+
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">Min Qty</label>
+        <input
+          :value="minQty"
+          type="number"
+          min="0"
+          step="1"
+          placeholder="1"
+          :class="cn(
+            'w-full h-9 px-2.5 bg-background border rounded-lg text-xs font-mono text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all',
+            fieldErrors.minimum_quantity ? 'border-destructive' : 'border-input'
+          )"
+          :disabled="isSubmitting"
+          @input="$emit('update:minQty', ($event.target as HTMLInputElement).value); $emit('clear-field-error', 'minimum_quantity')"
+        />
+        <p v-if="fieldErrors.minimum_quantity" class="text-[10px] font-medium text-destructive mt-1">{{ fieldErrors.minimum_quantity }}</p>
+      </div>
+
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">Max Qty</label>
+        <input
+          :value="maxQty"
+          type="number"
+          min="0"
+          step="1"
+          placeholder="1"
+          :class="cn(
+            'w-full h-9 px-2.5 bg-background border rounded-lg text-xs font-mono text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all',
+            fieldErrors.maximum_quantity ? 'border-destructive' : 'border-input'
+          )"
+          :disabled="isSubmitting"
+          @input="$emit('update:maxQty', ($event.target as HTMLInputElement).value); $emit('clear-field-error', 'maximum_quantity')"
+        />
+        <p v-if="fieldErrors.maximum_quantity" class="text-[10px] font-medium text-destructive mt-1">{{ fieldErrors.maximum_quantity }}</p>
+      </div>
+    </div>
+
+    <label class="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-border bg-background cursor-pointer">
+      <span class="text-[11px] font-semibold text-foreground">Required Step</span>
+      <input
+        :checked="isRequired"
+        type="checkbox"
+        class="rounded border-input text-primary focus:ring-ring w-4 h-4 cursor-pointer"
+        :disabled="isSubmitting"
+        @change="$emit('update:isRequired', ($event.target as HTMLInputElement).checked); $emit('clear-field-error', 'is_required')"
+      />
+    </label>
+
+    <label v-if="mode === 'edit'" class="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-border bg-background cursor-pointer">
+      <span class="text-[11px] font-semibold text-foreground">Active Status</span>
+      <input
+        :checked="isActive"
+        type="checkbox"
+        class="rounded border-input text-primary focus:ring-ring w-4 h-4 cursor-pointer"
+        :disabled="isSubmitting"
+        @change="$emit('update:isActive', ($event.target as HTMLInputElement).checked); $emit('clear-field-error', 'is_active')"
+      />
+    </label>
+    <p v-if="mode === 'edit' && fieldErrors.is_active" class="text-[10px] font-medium text-destructive mt-1">{{ fieldErrors.is_active }}</p>
+  </div>
+</template>
