@@ -78,8 +78,9 @@ test('System Builder menu sits above the category nav row and closes on navigati
   // positioned Category Navigation Row painted over the menu and swallowed its clicks.
   const actions = source.match(/<div class="([^"]*md:translate-y-0\.5[^"]*)">/);
   assert.ok(actions, 'header actions group must exist');
-  assert.match(actions[1], /\brelative\b/);
-  assert.match(actions[1], /\bz-20\b/);
+  const actionsClass = actions[1] ?? '';
+  assert.match(actionsClass, /\brelative\b/);
+  assert.match(actionsClass, /\bz-20\b/);
   assert.ok(
     source.indexOf('class="group/builders') > source.indexOf(actions[0]) &&
       source.indexOf('class="group/builders') < source.indexOf('<!-- Category Navigation Row -->'),
