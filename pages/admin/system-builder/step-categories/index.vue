@@ -885,6 +885,36 @@ const handleDelete = async () => {
 };
 
 // Drag & drop + accessible Up/Down Reordering handlers
+// Active / inactive toggle (an inactive mapping contributes no products)
+const togglingActiveMappingId = ref<number | null>(null);
+
+const handleToggleMappingActive = async (mapping: BuilderStepCategory) => {
+  if (!canEditMapping.value || togglingActiveMappingId.value !== null || isSavingOrder.value) return;
+  togglingActiveMappingId.value = mapping.id;
+  try {
+    const updated = await builderService.updateBuilderStepCategory(
+      mapping.id,
+      { is_active: !mapping.is_active },
+      true
+    );
+    const idx = mappings.value.findIndex((m) => m.id === mapping.id);
+    if (idx !== -1) {
+      mappings.value[idx] = { ...mappings.value[idx], ...updated };
+    }
+    if (modalState.activeEntity.value?.id === mapping.id) {
+      modalState.activeEntity.value = { ...modalState.activeEntity.value, ...updated };
+    }
+    toastSuccess(updated.is_active ? 'Step category mapping activated.' : 'Step category mapping deactivated.');
+    if (statusFilter.value !== 'all') {
+      await fetchMappings();
+    }
+  } catch (err: unknown) {
+    handleApiError(err, 'Failed to update step category mapping status.');
+  } finally {
+    togglingActiveMappingId.value = null;
+  }
+};
+
 const applyLocalMappingReorder = (fromIndex: number, toIndex: number) => {
   if (!canReorderMappings.value || isSavingOrder.value) return;
   if (
@@ -1236,7 +1266,8 @@ const tableColumns = computed<UiTableColumn<BuilderStepCategory>[]>(() => {
     },
     { key: 'category', label: 'Product Category', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
     { key: 'builder_step', label: 'Builder Step', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
-    { key: 'include_descendants', label: 'Descendants', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' }
+    { key: 'include_descendants', label: 'Descendants', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
+    { key: 'is_active', label: 'Status', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' }
   );
 
   if (canViewMappings.value || canEditMapping.value || canDeleteMapping.value) {
@@ -1738,6 +1769,50 @@ const tableColumns = computed<UiTableColumn<BuilderStepCategory>[]>(() => {
                 "
               >
                 {{ item.include_descendants ? 'Included' : 'Direct only' }}
+              </span>
+            </template>
+
+            <!-- Status Column -->
+            <template #cell-is_active="{ item }">
+              <button
+                v-if="canEditMapping"
+                type="button"
+                role="switch"
+                :aria-checked="item.is_active"
+                :aria-label="item.is_active ? 'Deactivate mapping' : 'Activate mapping'"
+                :title="item.is_active ? 'Deactivate mapping' : 'Activate mapping'"
+                :disabled="togglingActiveMappingId !== null || isSavingOrder"
+                class="inline-flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-muted/60 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                @click="handleToggleMappingActive(item)"
+              >
+                <span
+                  :class="cn(
+                    'relative inline-flex h-5 w-9 shrink-0 rounded-full border border-border transition-colors',
+                    item.is_active ? 'bg-primary' : 'bg-muted'
+                  )"
+                >
+                  <span
+                    :class="cn(
+                      'absolute top-0.5 h-3.5 w-3.5 rounded-full bg-background shadow transition-transform',
+                      item.is_active ? 'translate-x-[18px]' : 'translate-x-0.5'
+                    )"
+                  />
+                </span>
+                <Loader2 v-if="togglingActiveMappingId === item.id" class="w-3.5 h-3.5 animate-spin text-muted-foreground" />
+                <span
+                  v-else
+                  class="text-[11px] font-semibold"
+                  :class="item.is_active ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'"
+                >
+                  {{ item.is_active ? 'Active' : 'Inactive' }}
+                </span>
+              </button>
+              <span
+                v-else
+                class="text-[11px] font-semibold"
+                :class="item.is_active ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'"
+              >
+                {{ item.is_active ? 'Active' : 'Inactive' }}
               </span>
             </template>
 
