@@ -84,6 +84,13 @@ test('/pages/blog/[slug].vue compiles cleanly and matches product details 2-colu
   assert.match(source, /scroll-mt-28 md:scroll-mt-32/);
   assert.match(source, /aria-label="Article reading progress"/);
 
+  // Featured blog image uses a responsive 16:9 landscape container with centered object-cover and matching skeleton
+  assert.match(source, /<div class="aspect-\[16\/9\] w-full bg-muted rounded-xl sm:rounded-2xl"><\/div>/);
+  assert.match(
+    source,
+    /<!-- 5\. Featured Image -->[\s\S]*v-if="post\.featured_image"[\s\S]*class="w-full aspect-\[16\/9\] rounded-xl sm:rounded-2xl overflow-hidden[\s\S]*:src="post\.featured_image"[\s\S]*:alt="featuredImageAlt"[\s\S]*class="w-full h-full object-cover object-center"/
+  );
+
   // Audit bug fixes & SSR 404 + centralized admin permissions
   assert.doesNotMatch(source, /v-vmodel/);
   assert.doesNotMatch(source, /Was this article helpful/i);
