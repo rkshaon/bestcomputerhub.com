@@ -30,3 +30,23 @@ test('/components/admin/BuilderStepCategoriesPanel.vue add-categories form submi
   assert.ok(dropdownTag, 'Category dropdown panel must exist');
   assert.doesNotMatch(dropdownTag[0], /\b(absolute|fixed)\b/, 'Category dropdown must not be absolutely/fixed positioned');
 });
+
+// #208: "Add Categories" opens the picker and focuses its search box in one click.
+test('/components/admin/BuilderStepCategoriesPanel.vue Add Categories opens the dropdown and focuses the search input', () => {
+  const source = readFileSync(resolve('components/admin/BuilderStepCategoriesPanel.vue'), 'utf8');
+
+  const open = source.slice(
+    source.indexOf('const openAddCategories = async'),
+    source.indexOf('const closeAddCategories =')
+  );
+  assert.ok(open.length > 0, 'openAddCategories must be async');
+  assert.match(open, /isCategoryDropdownOpen\.value = true;\s*await nextTick\(\);\s*categoryDropdownSearchRef\.value\?\.focus\(\);/);
+  assert.match(source, /<input ref="categoryDropdownSearchRef"/);
+
+  // The same click removes the "Add Categories" button; the outside-click handler
+  // must not treat that detached target as an outside click and close the picker.
+  const start = source.indexOf('const onDocumentClick =');
+  assert.ok(start !== -1, 'onDocumentClick must exist');
+  const onDocClick = source.slice(start, start + 600);
+  assert.match(onDocClick, /if \(!target\?\.isConnected\) return;/);
+});
