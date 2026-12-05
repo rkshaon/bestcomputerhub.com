@@ -256,3 +256,21 @@ test('Reorder guards, sequential reorder range, and quantity/builder validation 
     ]
   );
 });
+
+test('Step View modal toggles Required/Optional through the shared handler, gated on change permission (#206)', () => {
+  const source = readFileSync(resolve('pages/admin/system-builder/steps/index.vue'), 'utf8');
+  const template = parse(source).descriptor.template?.content ?? '';
+
+  assert.match(
+    template,
+    /<button\s+v-if="canEditStep"[\s\S]*?role="switch"[\s\S]*?:aria-checked="modalState\.activeEntity\.value\.is_required"[\s\S]*?@click="handleToggleRequired\(modalState\.activeEntity\.value\)"/
+  );
+  // The handler keeps the table row and the open modal in sync.
+  const handler = source.slice(
+    source.indexOf('const handleToggleRequired = async'),
+    source.indexOf('const handleDelete = async')
+  );
+  assert.match(handler, /if \(!canEditStep\.value/);
+  assert.match(handler, /updateBuilderStep\(step\.id, \{ is_required: !step\.is_required \}, true\)/);
+  assert.match(handler, /modalState\.activeEntity\.value = \{/);
+});
