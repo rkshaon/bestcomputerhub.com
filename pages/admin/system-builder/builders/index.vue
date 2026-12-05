@@ -1039,6 +1039,16 @@ const tableColumns = computed<UiTableColumn<SystemBuilder>[]>(() => {
             Close
           </UiButton>
           <UiButton
+            v-if="canDelete"
+            type="button"
+            variant="destructive"
+            class="rounded-xl h-9 px-4 gap-1.5 font-bold text-xs"
+            @click="modalState.openDelete(modalState.activeEntity.value.slug)"
+          >
+            <Trash2 class="w-3.5 h-3.5" />
+            <span>Delete Builder</span>
+          </UiButton>
+          <UiButton
             v-if="canEdit"
             type="button"
             variant="primary"

@@ -2456,6 +2456,16 @@ const tableColumns = computed<UiTableColumn<BuilderStepCategory>[]>(() => {
             Close
           </UiButton>
           <UiButton
+            v-if="canDeleteMapping"
+            type="button"
+            variant="destructive"
+            class="rounded-xl h-9 px-4 gap-1.5 font-bold text-xs"
+            @click="modalState.openDelete(modalState.activeEntity.value.id)"
+          >
+            <Trash2 class="w-3.5 h-3.5" />
+            <span>Delete Mapping</span>
+          </UiButton>
+          <UiButton
             v-if="canEditMapping"
             type="button"
             variant="primary"
