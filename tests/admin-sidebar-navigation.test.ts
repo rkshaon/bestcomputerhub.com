@@ -46,6 +46,7 @@ const EXPECTED_GROUPS: Array<{
     defaultExpanded: false,
     items: [
       { name: 'Builders', href: '/admin/system-builder/builders', iconKey: 'Cpu' },
+      { name: 'Step Groups', href: '/admin/system-builder/step-groups', iconKey: 'LayoutList' },
       { name: 'Builder Steps', href: '/admin/system-builder/steps', iconKey: 'Layers' },
       { name: 'Step Categories', href: '/admin/system-builder/step-categories', iconKey: 'FolderTree' }
     ]
@@ -114,7 +115,7 @@ const EXPECTED_GROUPS: Array<{
   }
 ];
 
-test('/layouts/admin.vue compiles cleanly and organizes all 33 menu items into the 10 required groups with valid registered icons', () => {
+test('/layouts/admin.vue compiles cleanly and organizes all 34 menu items into the 10 required groups with valid registered icons', () => {
   const source = readFileSync(resolve('layouts/admin.vue'), 'utf8');
   const parsed = parse(source);
   assert.ok(parsed.descriptor.template, '/layouts/admin.vue must have a template');
@@ -195,12 +196,12 @@ test('/layouts/admin.vue compiles cleanly and organizes all 33 menu items into t
   const declaredItemHrefs = [...navGroupsBlock.matchAll(/\{\s*name:\s*'[^']+',\s*iconKey:\s*'[^']+',\s*href:\s*'([^']+)'/g)].map(
     (m) => m[1]!
   );
-  assert.equal(declaredItemHrefs.length, 32, 'Expected exact total of 32 grouped sidebar items');
+  assert.equal(declaredItemHrefs.length, 33, 'Expected exact total of 33 grouped sidebar items');
   for (const href of declaredItemHrefs) {
     assert.ok(href.startsWith('/admin/'), `Navigation item href "${href}" must reside under /admin/`);
   }
 
-  // Verify all 10 groups and 32 grouped items appear in exact expected order and group placement
+  // Verify all 10 groups and 33 grouped items appear in exact expected order and group placement
   const iconKeys: string[] = ['LayoutDashboard'];
 
   for (let groupIndex = 0; groupIndex < EXPECTED_GROUPS.length; groupIndex++) {
@@ -252,8 +253,8 @@ test('/layouts/admin.vue compiles cleanly and organizes all 33 menu items into t
     }
   }
 
-  // Verify total 33 items and every item references a valid registered icon in iconMap (sharing icons like FolderTree is allowed)
-  assert.equal(iconKeys.length, 33, 'Expected exact total of 33 sidebar menu items');
+  // Verify total 34 items and every item references a valid registered icon in iconMap (sharing icons like FolderTree is allowed)
+  assert.equal(iconKeys.length, 34, 'Expected exact total of 34 sidebar menu items');
   for (const iconKey of iconKeys) {
     assert.ok(
       registeredIcons.has(iconKey),
