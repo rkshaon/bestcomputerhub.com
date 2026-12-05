@@ -166,6 +166,7 @@ const totalCount = ref(0);
 const isLoading = ref(false);
 const errorMsg = ref<string | null>(null);
 const togglingStepId = ref<number | null>(null);
+const togglingRequiredStepId = ref<number | null>(null);
 
 // Paginated Builder Selector (strictly gated by system_builder_api.view_builder)
 const builderPagination = useInfinitePagination<SystemBuilder>({
@@ -730,6 +731,34 @@ const handleToggleActive = async (step: BuilderStep) => {
     handleApiError(err, 'Failed to update builder step status.');
   } finally {
     togglingStepId.value = null;
+  }
+};
+
+const handleToggleRequired = async (step: BuilderStep) => {
+  if (!canEditStep.value || togglingRequiredStepId.value !== null || isSavingOrder.value) return;
+
+  togglingRequiredStepId.value = step.id;
+
+  try {
+    const updated = await builderService.updateBuilderStep(step.id, { is_required: !step.is_required }, true);
+    const idx = steps.value.findIndex((item) => item.id === step.id);
+    if (idx !== -1) {
+      steps.value[idx] = {
+        ...steps.value[idx],
+        ...updated
+      };
+    }
+    if (modalState.activeEntity.value?.id === step.id) {
+      modalState.activeEntity.value = {
+        ...modalState.activeEntity.value,
+        ...updated
+      };
+    }
+    toastSuccess(updated.is_required ? 'Builder step is now required.' : 'Builder step is now optional.');
+  } catch (err: unknown) {
+    handleApiError(err, 'Failed to update builder step rule.');
+  } finally {
+    togglingRequiredStepId.value = null;
   }
 };
 
@@ -1589,7 +1618,23 @@ const tableColumns = computed<UiTableColumn<BuilderStep>[]>(() => {
 
             <!-- Required / Optional Column -->
             <template #cell-is_required="{ item }">
+              <button
+                v-if="canEditStep"
+                type="button"
+                role="switch"
+                :aria-checked="item.is_required"
+                :aria-label="item.is_required ? `Make ${decodeHtmlEntities(item.name)} optional` : `Make ${decodeHtmlEntities(item.name)} required`"
+                :title="item.is_required ? 'Make step optional' : 'Make step required'"
+                :disabled="togglingRequiredStepId !== null || isSavingOrder"
+                class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                :class="item.is_required ? 'border-primary/30 bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-muted'"
+                @click="handleToggleRequired(item)"
+              >
+                <Loader2 v-if="togglingRequiredStepId === item.id" class="w-3.5 h-3.5 animate-spin" />
+                <span>{{ item.is_required ? 'Required' : 'Optional' }}</span>
+              </button>
               <span
+                v-else
                 class="text-xs font-semibold"
                 :class="item.is_required ? 'text-primary' : 'text-muted-foreground'"
               >
