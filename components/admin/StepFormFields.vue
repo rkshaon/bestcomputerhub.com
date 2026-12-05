@@ -3,6 +3,7 @@
 import { computed, ref } from 'vue';
 import { cn, decodeHtmlEntities, getSlugValidationError, lowercaseInputValue } from '@/utils';
 import type { BuilderStepGroup } from '@/types';
+import StepGroupQuickAdd from '@/components/admin/StepGroupQuickAdd.vue';
 
 interface StepFieldErrors {
   group?: string;
@@ -29,13 +30,15 @@ const props = defineProps<{
   groupId?: string;
   /** The builder's step groups; the Group select is shown only when this is provided. */
   groups?: BuilderStepGroup[];
+  /** The step's builder; enables "New group" under the Group select. */
+  builderId?: number;
   mode: 'create' | 'edit';
   fieldErrors: StepFieldErrors;
   formError: string | null;
   isSubmitting: boolean;
 }>();
 
-defineEmits<{
+const emit = defineEmits<{
   'update:name': [value: string];
   'update:slug': [value: string];
   'update:description': [value: string];
@@ -45,6 +48,8 @@ defineEmits<{
   'update:maxQty': [value: string];
   'update:isActive': [value: boolean];
   'update:groupId': [value: string];
+  /** Emitted before `update:groupId`, so the parent can add the group to `groups` first. */
+  'group-created': [group: BuilderStepGroup];
   'clear-field-error': [field: keyof StepFieldErrors];
 }>();
 
@@ -53,6 +58,12 @@ defineEmits<{
 const slugError = computed(() => props.fieldErrors.slug || getSlugValidationError(props.slug));
 
 const nameInputRef = ref<HTMLInputElement | null>(null);
+
+const handleGroupCreated = (group: BuilderStepGroup) => {
+  emit('group-created', group);
+  emit('update:groupId', String(group.id));
+  emit('clear-field-error', 'group');
+};
 
 // Lets the parent focus the Name input when it opens the form.
 const focusName = () => nameInputRef.value?.focus();
@@ -123,6 +134,7 @@ defineExpose({ focusName });
         </option>
       </select>
       <p v-if="fieldErrors.group" class="text-[10px] font-medium text-destructive mt-1">{{ fieldErrors.group }}</p>
+      <StepGroupQuickAdd :builder-id="builderId ?? null" :disabled="isSubmitting" @created="handleGroupCreated" />
     </div>
 
     <div>
