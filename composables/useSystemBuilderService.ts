@@ -10,6 +10,10 @@ import type {
   CreateSystemBuilderPayload,
   UpdateSystemBuilderPayload,
   PaginatedSystemBuildersResponse,
+  BuilderStepGroup,
+  CreateBuilderStepGroupPayload,
+  UpdateBuilderStepGroupPayload,
+  PaginatedBuilderStepGroupsResponse,
   BuilderStep,
   BuilderStepDetail,
   BuilderStepQueryParams,
@@ -30,6 +34,7 @@ import type {
 } from '@/types';
 
 const BUILDERS_ENDPOINT = '/api/v1/system-builder/builders/';
+const BUILDER_STEP_GROUPS_ENDPOINT = '/api/v1/system-builder/builder-step-groups/';
 const BUILDER_STEPS_ENDPOINT = '/api/v1/system-builder/builder-steps/';
 const BUILDER_STEP_CATEGORIES_ENDPOINT = '/api/v1/system-builder/builder-step-categories/';
 
@@ -255,6 +260,95 @@ export const useSystemBuilderService = () => {
         err,
         `Failed to retrieve eligible products for step "${stepSlug}".`
       );
+      throw err;
+    } finally {
+      isLoading.value = false;
+    }
+  };
+
+  // ==========================================
+  // 2a. BUILDER STEP GROUPS (/api/v1/system-builder/builder-step-groups/)
+  // ==========================================
+
+  /**
+   * GET /api/v1/system-builder/builder-step-groups/?builder={id}
+   * A builder has a handful of groups, so they are fetched in one page, in display order.
+   */
+  const getBuilderStepGroups = async (builderId: number): Promise<BuilderStepGroup[]> => {
+    isLoading.value = true;
+    errorMsg.value = null;
+
+    try {
+      const data = await apiClient.request<PaginatedBuilderStepGroupsResponse>(BUILDER_STEP_GROUPS_ENDPOINT, {
+        method: 'GET',
+        params: { builder: builderId, page_size: 1000 }
+      });
+      return Array.isArray(data?.results) ? data.results : [];
+    } catch (err: unknown) {
+      errorMsg.value = extractErrorMessage(err, 'Failed to retrieve step groups.');
+      throw err;
+    } finally {
+      isLoading.value = false;
+    }
+  };
+
+  /**
+   * POST /api/v1/system-builder/builder-step-groups/
+   */
+  const createBuilderStepGroup = async (payload: CreateBuilderStepGroupPayload): Promise<BuilderStepGroup> => {
+    isLoading.value = true;
+    errorMsg.value = null;
+
+    try {
+      return await apiClient.request<BuilderStepGroup>(BUILDER_STEP_GROUPS_ENDPOINT, {
+        method: 'POST',
+        body: payload
+      });
+    } catch (err: unknown) {
+      errorMsg.value = extractErrorMessage(err, 'Failed to create step group.');
+      throw err;
+    } finally {
+      isLoading.value = false;
+    }
+  };
+
+  /**
+   * PATCH /api/v1/system-builder/builder-step-groups/{id}/
+   */
+  const updateBuilderStepGroup = async (
+    id: number,
+    payload: UpdateBuilderStepGroupPayload
+  ): Promise<BuilderStepGroup> => {
+    isLoading.value = true;
+    errorMsg.value = null;
+
+    try {
+      return await apiClient.request<BuilderStepGroup>(`${BUILDER_STEP_GROUPS_ENDPOINT}${encodeURIComponent(String(id))}/`, {
+        method: 'PATCH',
+        body: payload
+      });
+    } catch (err: unknown) {
+      errorMsg.value = extractErrorMessage(err, `Failed to update step group #${id}.`);
+      throw err;
+    } finally {
+      isLoading.value = false;
+    }
+  };
+
+  /**
+   * DELETE /api/v1/system-builder/builder-step-groups/{id}/
+   * The backend moves the group's steps to "no group"; it never deletes them.
+   */
+  const deleteBuilderStepGroup = async (id: number): Promise<void> => {
+    isLoading.value = true;
+    errorMsg.value = null;
+
+    try {
+      await apiClient.request<void>(`${BUILDER_STEP_GROUPS_ENDPOINT}${encodeURIComponent(String(id))}/`, {
+        method: 'DELETE'
+      });
+    } catch (err: unknown) {
+      errorMsg.value = extractErrorMessage(err, `Failed to delete step group #${id}.`);
       throw err;
     } finally {
       isLoading.value = false;
@@ -628,6 +722,11 @@ export const useSystemBuilderService = () => {
     // Public storefront reads
     getPublicBuilderSteps,
     getStepProducts,
+    // Builder Step Groups
+    getBuilderStepGroups,
+    createBuilderStepGroup,
+    updateBuilderStepGroup,
+    deleteBuilderStepGroup,
     // Builder Steps
     getBuilderSteps,
     getBuilderStep,
