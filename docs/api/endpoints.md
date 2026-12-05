@@ -202,6 +202,11 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/system-builder/builder-steps/{id}/` | PATCH | System Builder | `useSystemBuilderService` |
 | `/api/v1/system-builder/builder-steps/{id}/` | DELETE | System Builder | `useSystemBuilderService` |
 | `/api/v1/system-builder/builder-steps/{id}/reorder/` | POST | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builder-step-groups/` | GET | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builder-step-groups/{id}/` | GET | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builder-step-groups/` | POST | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builder-step-groups/{id}/` | PATCH | System Builder | `useSystemBuilderService` |
+| `/api/v1/system-builder/builder-step-groups/{id}/` | DELETE | System Builder | `useSystemBuilderService` |
 | `/api/v1/system-builder/builder-step-categories/` | GET | System Builder | `useSystemBuilderService` |
 | `/api/v1/system-builder/builder-step-categories/{id}/` | GET | System Builder | `useSystemBuilderService` |
 | `/api/v1/system-builder/builder-step-categories/` | POST | System Builder | `useSystemBuilderService` |
