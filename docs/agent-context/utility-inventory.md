@@ -181,7 +181,7 @@ When selecting or implementing helper functions, agents must respect these struc
 - **File Location**: `/utils/index.ts`
 - **Category**: Validator
 - **Scope**: Admin forms
-- **Purpose**: Client-side mirror of the DRF/Django `SlugField` rule (`^[-a-zA-Z0-9_]+$`) plus a max-length check, so admin slug inputs show an error while the user types instead of after a `400` response.
+- **Purpose**: Client-side mirror of the DRF/Django `SlugField` rule (`^[-a-zA-Z0-9_]+$`) plus a max-length check, so admin slug inputs show an error while the user types instead of after a `400` response. Uppercase passes this check; builder/step slug inputs are lowercased as typed by `lowercaseInputValue`, and the backend lowercases them on save (Backend issue #607).
 - **Parameters & Return Value**:
   - `value: string` — Raw slug input (trimmed internally).
   - `maxLength?: number` — Defaults to `100` (the backend `max_length` for builder and builder-step slugs).
@@ -189,6 +189,25 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Files or Features Currently Using It**: `/components/admin/StepFormFields.vue`, `/components/admin/BuilderStepsAccordion.vue`, `/pages/admin/system-builder/builders/index.vue`, `/pages/admin/system-builder/steps/index.vue`.
 - **Side Effects**: None (Pure function).
 - **Accesses Browser State**: No.
+- **Performs Network Work**: No.
+
+---
+
+### `lowercaseInputValue`
+- **File Location**: `/utils/index.ts`
+- **Category**: Input helper
+- **Scope**: Admin forms
+- **Purpose**: `@input` handler helper that lowercases a text input's value in place, preserving the caret/selection, and returns the lowercased value. Used where the backend stores a value lowercase (builder and builder-step slugs), so the value shown is the value saved.
+- **Parameters & Return Value**:
+  - `event: Event` — The `input` event; `event.target` must be an `HTMLInputElement`.
+  - Returns `string` — The lowercased value, to emit or assign to the bound ref (use `:value` + `@input`, not `v-model`).
+- **Example Usage**:
+  ```vue
+  <input :value="formSlug" @input="formSlug = lowercaseInputValue($event)" />
+  ```
+- **Files or Features Currently Using It**: `/components/admin/StepFormFields.vue`, `/pages/admin/system-builder/builders/index.vue`, `/pages/admin/system-builder/steps/index.vue`.
+- **Side Effects**: Mutates the event target's `value` and selection range.
+- **Accesses Browser State**: Yes (the input element from the event).
 - **Performs Network Work**: No.
 
 ---

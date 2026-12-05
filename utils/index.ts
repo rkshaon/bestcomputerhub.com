@@ -332,3 +332,22 @@ export function getSlugValidationError(value: string, maxLength = 100): string |
   }
   return null;
 }
+
+/**
+ * Lowercases a text input's value in place while preserving the caret /
+ * selection, and returns the lowercased value. Use as an `@input` handler
+ * for fields the backend stores lowercase (e.g. builder/step slugs), so
+ * the value shown is the value that will be saved.
+ */
+export function lowercaseInputValue(event: Event): string {
+  const el = event.target as HTMLInputElement;
+  const lowered = el.value.toLowerCase();
+  if (lowered !== el.value) {
+    const { selectionStart, selectionEnd } = el;
+    el.value = lowered;
+    if (selectionStart !== null && selectionEnd !== null) {
+      el.setSelectionRange(selectionStart, selectionEnd);
+    }
+  }
+  return lowered;
+}

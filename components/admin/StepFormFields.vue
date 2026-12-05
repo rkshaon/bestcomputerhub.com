@@ -1,7 +1,7 @@
 <!-- File: /components/admin/StepFormFields.vue -->
 <script setup lang="ts">
 import { computed } from 'vue';
-import { cn, getSlugValidationError } from '@/utils';
+import { cn, getSlugValidationError, lowercaseInputValue } from '@/utils';
 
 interface StepFieldErrors {
   name?: string;
@@ -85,7 +85,7 @@ const slugError = computed(() => props.fieldErrors.slug || getSlugValidationErro
           )"
           :aria-invalid="slugError ? 'true' : 'false'"
           :disabled="isSubmitting"
-          @input="$emit('update:slug', ($event.target as HTMLInputElement).value); $emit('clear-field-error', 'slug')"
+          @input="$emit('update:slug', lowercaseInputValue($event)); $emit('clear-field-error', 'slug')"
         />
         <p v-if="slugError" class="text-[10px] font-medium text-destructive mt-1">{{ slugError }}</p>
       </div>
