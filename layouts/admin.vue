@@ -333,14 +333,24 @@ const handleLogout = () => {
   authStore.logout(route.fullPath);
 };
 
+// Section folders such as /admin/system-builder have no page of their own;
+// linking to them makes Vue Router warn (R0004). Only intermediate crumbs
+// with an exact static route are links (router.resolve() would warn too).
+const routePaths = new Set(useRouter().getRoutes().map((r) => r.path));
+
 const breadcrumbs = computed(() => {
   const route = useRoute();
   const pathParts = route.path.split('/').filter(p => p !== '');
-  return pathParts.map((part, index) => ({
-    name: isNaN(Number(part.charAt(0))) ? part.charAt(0).toUpperCase() + part.slice(1) : part,
-    href: '/' + pathParts.slice(0, index + 1).join('/'),
-    current: index === pathParts.length - 1
-  }));
+  return pathParts.map((part, index) => {
+    const href = '/' + pathParts.slice(0, index + 1).join('/');
+    const current = index === pathParts.length - 1;
+    return {
+      name: isNaN(Number(part.charAt(0))) ? part.charAt(0).toUpperCase() + part.slice(1) : part,
+      href,
+      current,
+      linkable: current || routePaths.has(href)
+    };
+  });
 });
 </script>
 
@@ -632,6 +642,7 @@ const breadcrumbs = computed(() => {
                 <li v-for="crumb in breadcrumbs" :key="crumb.href" class="flex items-center">
                   <ChevronLeft class="w-3 h-3 text-muted-foreground/50 rotate-180 flex-shrink-0" />
                   <NuxtLink 
+                    v-if="crumb.linkable"
                     :to="crumb.href" 
                     :class="cn(
                       'ml-2',
@@ -641,6 +652,7 @@ const breadcrumbs = computed(() => {
                   >
                     {{ crumb.name }}
                   </NuxtLink>
+                  <span v-else class="ml-2 text-muted-foreground">{{ crumb.name }}</span>
                 </li>
               </ol>
             </nav>
