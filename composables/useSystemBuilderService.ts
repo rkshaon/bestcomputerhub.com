@@ -1,7 +1,7 @@
 // File: /composables/useSystemBuilderService.ts
 import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
-import { useProductService } from './useProductService';
+import { mapProductResponse } from './useProductService';
 import { extractErrorMessage } from './useToast';
 import type {
   SystemBuilder,
@@ -24,6 +24,7 @@ import type {
   PaginatedBuilderStepCategoriesResponse,
   SystemBuilderReorderPayload,
   BuilderStepProductsQueryParams,
+  RawBuilderStepProductsResponse,
   Product,
   PaginatedResponse
 } from '@/types';
@@ -200,7 +201,7 @@ export const useSystemBuilderService = () => {
    * Public: storefront-visible, purchasable products eligible for a
    * builder step, resolved by the backend from the step's mapped
    * categories. Reuses useProductService's mapProductResponse since the
-   * backend returns the same ProductListSerializer shape as /products/.
+   * backend returns the same ProductListSerializer rows as /products/.
    */
   const getStepProducts = async (
     builderSlug: string,
@@ -227,7 +228,7 @@ export const useSystemBuilderService = () => {
 
       const encodedBuilderSlug = encodeURIComponent(builderSlug.trim());
       const encodedStepSlug = encodeURIComponent(stepSlug.trim());
-      const data = await apiClient.request<any>(
+      const data = await apiClient.request<RawBuilderStepProductsResponse>(
         `${BUILDERS_ENDPOINT}${encodedBuilderSlug}/steps/${encodedStepSlug}/products/`,
         {
           method: 'GET',
@@ -235,7 +236,6 @@ export const useSystemBuilderService = () => {
         }
       );
 
-      const { mapProductResponse } = useProductService();
       const results: Product[] = Array.isArray(data?.results)
         ? data.results.map(mapProductResponse)
         : [];

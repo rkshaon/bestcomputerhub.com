@@ -79,6 +79,146 @@ export const mergeProductCategories = (
   });
 };
 
+// Maps backend response product schema if required to match Product interface.
+// Module-level (not a composable closure) so it can be imported directly by
+// other services - e.g. useSystemBuilderService's step products - without
+// instantiating useApiClient/useRuntimeConfig, which breaks outside an SSR
+// request context.
+export const mapProductResponse = (p: any): Product => {
+  if (!p) return p;
+
+  // Fallback images matching Technical Premium design language
+  const techImages = [
+    'https://images.unsplash.com/photo-1591488320449-011701bb6704?w=800&h=600&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=800&h=600&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&h=600&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&h=600&fit=crop&q=80'
+  ];
+  const imageIndex = p.id ? (Math.abs(Number(p.id) || 0) % techImages.length) : 0;
+  const fallbackImage = techImages[imageIndex] || techImages[0];
+
+  const priceVal = p.current_selling_price !== undefined && p.current_selling_price !== null
+    ? Number(p.current_selling_price)
+    : Number(p.price ?? 0);
+
+  let defaultImg: any = p.default_image || null;
+  let primaryImgUrl = '';
+
+  if (defaultImg) {
+    if (typeof defaultImg === 'object' && defaultImg.image) {
+      primaryImgUrl = defaultImg.image;
+    } else if (typeof defaultImg === 'string') {
+      primaryImgUrl = defaultImg;
+    }
+  } else if (Array.isArray(p.images) && p.images.length > 0) {
+    primaryImgUrl = typeof p.images[0] === 'string' ? p.images[0] : (p.images[0]?.image || '');
+  } else if (p.image) {
+    primaryImgUrl = typeof p.image === 'string' ? p.image : '';
+  }
+
+  const categoryNamesFromList = Array.isArray(p.categories)
+    ? p.categories
+        .map((c: any) => (c && typeof c === 'object' ? String(c.name || '').trim() : ''))
+        .filter(Boolean)
+    : [];
+
+  let originObj = p.origin || null;
+  let catName = categoryNamesFromList.join(', ');
+  if (!catName && originObj) {
+    if (typeof originObj === 'object') {
+      catName = originObj.name || '';
+    } else if (typeof originObj === 'string') {
+      catName = originObj;
+    }
+  } else if (!catName && p.category && p.category !== 'General') {
+    if (typeof p.category === 'object') {
+      catName = p.category.name || '';
+    } else if (typeof p.category === 'string') {
+      catName = p.category;
+    }
+  }
+
+  const avgRating = p.average_rating !== undefined && p.average_rating !== null
+    ? Number(p.average_rating)
+    : Number(p.rating ?? 0);
+
+  const totReviews = p.total_reviews !== undefined && p.total_reviews !== null
+    ? Number(p.total_reviews)
+    : Number(p.reviewCount ?? p.review_count ?? 0);
+
+  const mappedImages = Array.isArray(p.images) && p.images.length
+    ? p.images.map((img: any) => typeof img === 'string' ? img : (img?.image || '')).filter(Boolean)
+    : (primaryImgUrl ? [primaryImgUrl] : []);
+
+  const getBrandName = (b: any): string => {
+    if (typeof b === 'object' && b !== null) return b.name || '';
+    return b ? String(b) : '';
+  };
+
+  let brandObj: any = null;
+  let brandVal: string | ProductBrandRef = '';
+
+  if (p.brand && typeof p.brand === 'object') {
+    brandObj = {
+      id: p.brand.id ?? '',
+      name: p.brand.name || '',
+      slug: p.brand.slug || ''
+    };
+    brandVal = brandObj;
+  } else if (p.brand && String(p.brand).trim()) {
+    brandVal = String(p.brand).trim();
+    brandObj = {
+      id: '',
+      name: String(p.brand).trim(),
+      slug: String(p.brand).trim().toLowerCase().replace(/\s+/g, '-')
+    };
+  } else {
+    brandObj = null;
+    brandVal = '';
+  }
+
+  return {
+    id: String(p.id ?? ''),
+    name: p.name ?? '',
+    slug: p.slug || `product-${p.id || 'item'}`,
+    legacy_id: p.legacy_id !== undefined ? p.legacy_id : null,
+    description: p.description !== undefined && p.description !== null ? String(p.description) : '',
+    short_description: p.short_description !== undefined && p.short_description !== null ? String(p.short_description) : '',
+    price: priceVal,
+    current_selling_price: priceVal,
+    originalPrice: p.originalPrice ? Number(p.originalPrice) : (p.original_price ? Number(p.original_price) : undefined),
+    category: catName,
+    subCategory: String(p.subCategory ?? p.sub_category ?? ''),
+    brand: brandVal,
+    brandObj: brandObj,
+    images: mappedImages,
+    default_image: defaultImg || (primaryImgUrl ? { image: primaryImgUrl, alt_text: p.name ?? '' } : null),
+    origin: originObj || (typeof p.category === 'object' ? p.category : null),
+    categories: Array.isArray(p.categories)
+      ? p.categories
+      : (originObj?.id ? [originObj] : (typeof p.category === 'number' ? [p.category] : [])),
+    price_histories: Array.isArray(p.price_histories) ? p.price_histories : [],
+    average_rating: avgRating,
+    rating: avgRating,
+    total_reviews: totReviews,
+    reviewCount: totReviews,
+    in_cart: Boolean(p.in_cart),
+    is_active: p.is_active !== undefined ? Boolean(p.is_active) : true,
+    stock: p.stock !== undefined && p.stock !== null ? Number(p.stock) : 0,
+    specifications: p.specifications ?? {},
+    features: Array.isArray(p.features) ? p.features : [],
+    isNew: Boolean(p.isNew ?? p.is_new ?? false),
+    isFeatured: Boolean(p.isFeatured ?? p.is_featured ?? false),
+    onSale: Boolean(p.onSale ?? p.on_sale ?? false),
+    sku: p.sku || `SKU-${p.id || 'N/A'}`,
+    created_at: p.created_at || '',
+    updated_at: p.updated_at || '',
+    deleted_at: p.deleted_at !== undefined ? p.deleted_at : null,
+    created_by: p.created_by !== undefined ? p.created_by : null,
+    updated_by: p.updated_by !== undefined ? p.updated_by : null
+  };
+};
+
 export const useProductService = () => {
   const apiClient = useApiClient();
   const isLoading = ref(false);
@@ -112,142 +252,6 @@ export const useProductService = () => {
       return urlParams.has('mock') || localStorage.getItem('techcore_mock_mode') === 'true';
     }
     return false;
-  };
-
-  // Maps backend response product schema if required to match Product interface
-  const mapProductResponse = (p: any): Product => {
-    if (!p) return p;
-    
-    // Fallback images matching Technical Premium design language
-    const techImages = [
-      'https://images.unsplash.com/photo-1591488320449-011701bb6704?w=800&h=600&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=800&h=600&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&h=600&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&h=600&fit=crop&q=80'
-    ];
-    const imageIndex = p.id ? (Math.abs(Number(p.id) || 0) % techImages.length) : 0;
-    const fallbackImage = techImages[imageIndex] || techImages[0];
-
-    const priceVal = p.current_selling_price !== undefined && p.current_selling_price !== null 
-      ? Number(p.current_selling_price) 
-      : Number(p.price ?? 0);
-
-    let defaultImg: any = p.default_image || null;
-    let primaryImgUrl = '';
-
-    if (defaultImg) {
-      if (typeof defaultImg === 'object' && defaultImg.image) {
-        primaryImgUrl = defaultImg.image;
-      } else if (typeof defaultImg === 'string') {
-        primaryImgUrl = defaultImg;
-      }
-    } else if (Array.isArray(p.images) && p.images.length > 0) {
-      primaryImgUrl = typeof p.images[0] === 'string' ? p.images[0] : (p.images[0]?.image || '');
-    } else if (p.image) {
-      primaryImgUrl = typeof p.image === 'string' ? p.image : '';
-    }
-
-    const categoryNamesFromList = Array.isArray(p.categories)
-      ? p.categories
-          .map((c: any) => (c && typeof c === 'object' ? String(c.name || '').trim() : ''))
-          .filter(Boolean)
-      : [];
-
-    let originObj = p.origin || null;
-    let catName = categoryNamesFromList.join(', ');
-    if (!catName && originObj) {
-      if (typeof originObj === 'object') {
-        catName = originObj.name || '';
-      } else if (typeof originObj === 'string') {
-        catName = originObj;
-      }
-    } else if (!catName && p.category && p.category !== 'General') {
-      if (typeof p.category === 'object') {
-        catName = p.category.name || '';
-      } else if (typeof p.category === 'string') {
-        catName = p.category;
-      }
-    }
-
-    const avgRating = p.average_rating !== undefined && p.average_rating !== null
-      ? Number(p.average_rating)
-      : Number(p.rating ?? 0);
-
-    const totReviews = p.total_reviews !== undefined && p.total_reviews !== null
-      ? Number(p.total_reviews)
-      : Number(p.reviewCount ?? p.review_count ?? 0);
-
-    const mappedImages = Array.isArray(p.images) && p.images.length
-      ? p.images.map((img: any) => typeof img === 'string' ? img : (img?.image || '')).filter(Boolean)
-      : (primaryImgUrl ? [primaryImgUrl] : []);
-
-    const getBrandName = (b: any): string => {
-      if (typeof b === 'object' && b !== null) return b.name || '';
-      return b ? String(b) : '';
-    };
-
-    let brandObj: any = null;
-    let brandVal: string | ProductBrandRef = '';
-
-    if (p.brand && typeof p.brand === 'object') {
-      brandObj = {
-        id: p.brand.id ?? '',
-        name: p.brand.name || '',
-        slug: p.brand.slug || ''
-      };
-      brandVal = brandObj;
-    } else if (p.brand && String(p.brand).trim()) {
-      brandVal = String(p.brand).trim();
-      brandObj = {
-        id: '',
-        name: String(p.brand).trim(),
-        slug: String(p.brand).trim().toLowerCase().replace(/\s+/g, '-')
-      };
-    } else {
-      brandObj = null;
-      brandVal = '';
-    }
-
-    return {
-      id: String(p.id ?? ''),
-      name: p.name ?? '',
-      slug: p.slug || `product-${p.id || 'item'}`,
-      legacy_id: p.legacy_id !== undefined ? p.legacy_id : null,
-      description: p.description !== undefined && p.description !== null ? String(p.description) : '',
-      short_description: p.short_description !== undefined && p.short_description !== null ? String(p.short_description) : '',
-      price: priceVal,
-      current_selling_price: priceVal,
-      originalPrice: p.originalPrice ? Number(p.originalPrice) : (p.original_price ? Number(p.original_price) : undefined),
-      category: catName,
-      subCategory: String(p.subCategory ?? p.sub_category ?? ''),
-      brand: brandVal,
-      brandObj: brandObj,
-      images: mappedImages,
-      default_image: defaultImg || (primaryImgUrl ? { image: primaryImgUrl, alt_text: p.name ?? '' } : null),
-      origin: originObj || (typeof p.category === 'object' ? p.category : null),
-      categories: Array.isArray(p.categories) 
-        ? p.categories 
-        : (originObj?.id ? [originObj] : (typeof p.category === 'number' ? [p.category] : [])),
-      price_histories: Array.isArray(p.price_histories) ? p.price_histories : [],
-      average_rating: avgRating,
-      rating: avgRating,
-      total_reviews: totReviews,
-      reviewCount: totReviews,
-      in_cart: Boolean(p.in_cart),
-      is_active: p.is_active !== undefined ? Boolean(p.is_active) : true,
-      stock: p.stock !== undefined && p.stock !== null ? Number(p.stock) : 0,
-      specifications: p.specifications ?? {},
-      features: Array.isArray(p.features) ? p.features : [],
-      isNew: Boolean(p.isNew ?? p.is_new ?? false),
-      isFeatured: Boolean(p.isFeatured ?? p.is_featured ?? false),
-      onSale: Boolean(p.onSale ?? p.on_sale ?? false),
-      sku: p.sku || `SKU-${p.id || 'N/A'}`,
-      created_at: p.created_at || '',
-      updated_at: p.updated_at || '',
-      deleted_at: p.deleted_at !== undefined ? p.deleted_at : null,
-      created_by: p.created_by !== undefined ? p.created_by : null,
-      updated_by: p.updated_by !== undefined ? p.updated_by : null
-    };
   };
 
   // ==========================================
@@ -1538,12 +1542,6 @@ export const useProductService = () => {
   return {
     isLoading,
     errorMsg,
-    // Maps a raw backend product payload (ProductListSerializer /
-    // ProductDetailSerializer shape) onto the frontend Product contract.
-    // Exported so other domain services consuming the same product
-    // serializer (e.g. useSystemBuilderService's step products) reuse
-    // this mapping instead of duplicating it.
-    mapProductResponse,
     getProductsList,
     getProductsCategories,
     getProductDetails,

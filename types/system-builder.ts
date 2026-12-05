@@ -157,6 +157,15 @@ export interface SystemBuilderReorderPayload {
 // 5. Public Storefront Contracts
 // ==========================================
 
+export type BuilderStepProductsOrdering =
+  | 'price_low'
+  | 'price_high'
+  | 'popularity'
+  | 'rating'
+  | 'latest'
+  | 'name_asc'
+  | 'name_desc';
+
 /**
  * GET /api/v1/system-builder/builders/{builder_slug}/steps/{step_slug}/products/
  * query params. The backend resolves the step's mapped categories itself;
@@ -166,12 +175,19 @@ export interface BuilderStepProductsQueryParams {
   page?: number;
   page_size?: number;
   search?: string;
-  ordering?:
-    | 'price_low'
-    | 'price_high'
-    | 'popularity'
-    | 'rating'
-    | 'latest'
-    | 'name_asc'
-    | 'name_desc';
+  ordering?: BuilderStepProductsOrdering;
+}
+
+/**
+ * Raw DRF envelope for GET .../steps/{step_slug}/products/, before each
+ * result row is mapped through useProductService's mapProductResponse
+ * (the backend returns plain ProductListSerializer rows, not Product).
+ */
+export interface RawBuilderStepProductsResponse {
+  count: number;
+  total_pages?: number;
+  current_page?: number;
+  next: string | null;
+  previous: string | null;
+  results: unknown[];
 }

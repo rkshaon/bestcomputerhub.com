@@ -3,8 +3,9 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import { refDebounced } from '@vueuse/core';
 import { Minus, Plus, X } from 'lucide-vue-next';
-import type { BuilderStep, Product } from '@/types';
+import type { BuilderStep, BuilderStepProductsOrdering, Product } from '@/types';
 import { useSystemBuilderService } from '@/composables/useSystemBuilderService';
+import { extractErrorMessage } from '@/composables/useToast';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
@@ -39,9 +40,9 @@ const loadError = ref<string | null>(null);
 
 const searchQuery = ref('');
 const debouncedSearch = refDebounced(searchQuery, 300);
-const ordering = ref('');
+const ordering = ref<BuilderStepProductsOrdering | ''>('');
 
-const ORDERING_OPTIONS: { value: string; label: string }[] = [
+const ORDERING_OPTIONS: { value: BuilderStepProductsOrdering | ''; label: string }[] = [
   { value: '', label: 'Recommended' },
   { value: 'price_low', label: 'Price: Low to High' },
   { value: 'price_high', label: 'Price: High to Low' },
@@ -62,15 +63,15 @@ const loadProducts = async () => {
       page: page.value,
       page_size: PAGE_SIZE,
       search: debouncedSearch.value || undefined,
-      ordering: (ordering.value || undefined) as any
+      ordering: ordering.value || undefined
     });
     if (requestId !== activeRequestId) return;
     items.value = response.results;
     count.value = response.count;
     pages.value = response.pages || 1;
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (requestId !== activeRequestId) return;
-    loadError.value = err?.data?.message || err?.message || 'Failed to load products for this step.';
+    loadError.value = extractErrorMessage(err, 'Failed to load products for this step.');
     items.value = [];
     count.value = 0;
     pages.value = 1;
