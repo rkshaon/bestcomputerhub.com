@@ -22,7 +22,7 @@ import { useSystemBuilderService } from '@/composables/useSystemBuilderService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import { useToast } from '@/composables/useToast';
-import { cn, decodeHtmlEntities } from '@/utils';
+import { cn, decodeHtmlEntities, getSlugValidationError } from '@/utils';
 import type { BuilderStep, CreateBuilderStepPayload, UpdateBuilderStepPayload } from '@/types';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiButton from '@/components/ui/Button.vue';
@@ -122,6 +122,7 @@ const formIsActive = ref(true);
 const formError = ref<string | null>(null);
 const fieldErrors = ref<StepFieldErrors>({});
 const isSubmittingStep = ref(false);
+const isSlugInvalid = computed(() => getSlugValidationError(formSlug.value) !== null);
 
 const clearFieldError = (field: keyof StepFieldErrors) => {
   if (fieldErrors.value[field]) {
@@ -217,6 +218,8 @@ const handleSubmitStep = async () => {
   const nextFieldErrors: StepFieldErrors = {};
   if (!trimmedName) nextFieldErrors.name = 'Step name is required.';
   if (isEditing && !trimmedSlug) nextFieldErrors.slug = 'Slug is required when updating a builder step.';
+  const slugFormatError = getSlugValidationError(trimmedSlug);
+  if (slugFormatError) nextFieldErrors.slug = slugFormatError;
   if (!parsedOrder.valid) nextFieldErrors.display_order = 'Display order must be a whole number (0 or greater).';
   if (!parsedMinQty.valid) nextFieldErrors.minimum_quantity = 'Minimum quantity must be a whole number (0 or greater).';
   if (!parsedMaxQty.valid) nextFieldErrors.maximum_quantity = 'Maximum quantity must be a whole number (0 or greater).';
@@ -581,7 +584,7 @@ const getRowClass = (item: BuilderStep) => {
           />
           <div class="flex items-center justify-end gap-2">
             <UiButton type="button" variant="outline" class="h-8 px-3 rounded-lg text-[11px] font-bold" :disabled="isSubmittingStep" @click="closeStepForm">Cancel</UiButton>
-            <UiButton type="submit" variant="primary" class="h-8 px-3 rounded-lg text-[11px] font-bold gap-1.5" :disabled="isSubmittingStep || !formName.trim()">
+            <UiButton type="submit" variant="primary" class="h-8 px-3 rounded-lg text-[11px] font-bold gap-1.5" :disabled="isSubmittingStep || !formName.trim() || isSlugInvalid">
               <Loader2 v-if="isSubmittingStep" class="w-3.5 h-3.5 animate-spin" />
               <span>{{ isSubmittingStep ? 'Saving...' : 'Create Step' }}</span>
             </UiButton>
@@ -620,7 +623,7 @@ const getRowClass = (item: BuilderStep) => {
               />
               <div class="flex items-center justify-end gap-2">
                 <UiButton type="button" variant="outline" class="h-8 px-3 rounded-lg text-[11px] font-bold" :disabled="isSubmittingStep" @click="closeStepForm">Cancel</UiButton>
-                <UiButton type="submit" variant="primary" class="h-8 px-3 rounded-lg text-[11px] font-bold gap-1.5" :disabled="isSubmittingStep || !formName.trim()">
+                <UiButton type="submit" variant="primary" class="h-8 px-3 rounded-lg text-[11px] font-bold gap-1.5" :disabled="isSubmittingStep || !formName.trim() || isSlugInvalid">
                   <Loader2 v-if="isSubmittingStep" class="w-3.5 h-3.5 animate-spin" />
                   <span>{{ isSubmittingStep ? 'Saving...' : 'Save Changes' }}</span>
                 </UiButton>

@@ -177,6 +177,22 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `getSlugValidationError`
+- **File Location**: `/utils/index.ts`
+- **Category**: Validator
+- **Scope**: Admin forms
+- **Purpose**: Client-side mirror of the DRF/Django `SlugField` rule (`^[-a-zA-Z0-9_]+$`) plus a max-length check, so admin slug inputs show an error while the user types instead of after a `400` response.
+- **Parameters & Return Value**:
+  - `value: string` — Raw slug input (trimmed internally).
+  - `maxLength?: number` — Defaults to `100` (the backend `max_length` for builder and builder-step slugs).
+  - Returns `string | null` — Error message, or `null` when valid. Empty/whitespace input returns `null`; callers enforce "required" separately.
+- **Files or Features Currently Using It**: `/components/admin/StepFormFields.vue`, `/components/admin/BuilderStepsAccordion.vue`, `/pages/admin/system-builder/builders/index.vue`, `/pages/admin/system-builder/steps/index.vue`.
+- **Side Effects**: None (Pure function).
+- **Accesses Browser State**: No.
+- **Performs Network Work**: No.
+
+---
+
 ### `formatChartDateLabel`, `buildSalesTrendSeries`, `buildNewCustomersSeries`, `buildCategorySalesChartData`, `buildBrandSalesChartData`, `CATEGORY_CHART_PALETTE`, `generateMockRevenueSeries` & `parseHslChannelsToCss`
 - **File Location**: `/utils/chart.ts`
 - **Category**: Formatter / Data Transformer

@@ -311,3 +311,24 @@ export function formatRelativeTime(
   return diffDays === 1 ? '1 day ago' : `${diffDays} days ago`;
 }
 
+
+const SLUG_PATTERN = /^[-a-zA-Z0-9_]+$/;
+
+/**
+ * Mirrors DRF/Django `SlugField` validation so admin forms can reject an
+ * invalid slug while the user types, before any request is sent.
+ * Returns an error message, or `null` when the value is valid. An empty
+ * (or whitespace-only) value is valid here; callers decide whether the
+ * slug is required.
+ */
+export function getSlugValidationError(value: string, maxLength = 100): string | null {
+  const trimmed = (value ?? '').trim();
+  if (!trimmed) return null;
+  if (!SLUG_PATTERN.test(trimmed)) {
+    return 'Slug may contain only letters, numbers, hyphens and underscores (no spaces), e.g. computer-processor.';
+  }
+  if (trimmed.length > maxLength) {
+    return `Slug must be at most ${maxLength} characters.`;
+  }
+  return null;
+}

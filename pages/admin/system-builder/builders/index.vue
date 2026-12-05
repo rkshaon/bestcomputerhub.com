@@ -20,7 +20,7 @@ import { useSystemBuilderService } from '@/composables/useSystemBuilderService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import { useToast } from '@/composables/useToast';
-import { cn, decodeHtmlEntities, formatDate, formatDateTime } from '@/utils';
+import { cn, decodeHtmlEntities, formatDate, formatDateTime, getSlugValidationError } from '@/utils';
 import type {
   SystemBuilder,
   CreateSystemBuilderPayload,
@@ -148,6 +148,7 @@ const formIsActive = ref(true);
 const formError = ref<string | null>(null);
 const fieldErrors = ref<BuilderFieldErrors>({});
 const isSubmitting = ref(false);
+const liveSlugError = computed(() => fieldErrors.value.slug || getSlugValidationError(formSlug.value));
 
 // Delete modal state
 const deleteError = ref<string | null>(null);
@@ -272,6 +273,10 @@ const handleSubmit = async () => {
   }
   if (isEditing && !trimmedSlug) {
     nextFieldErrors.slug = 'Slug is required when updating a builder.';
+  }
+  const slugFormatError = getSlugValidationError(trimmedSlug);
+  if (slugFormatError) {
+    nextFieldErrors.slug = slugFormatError;
   }
 
   if (Object.keys(nextFieldErrors).length > 0) {
@@ -841,14 +846,15 @@ const tableColumns = computed<UiTableColumn<SystemBuilder>[]>(() => {
               :placeholder="modalState.isEdit.value ? 'e.g. custom-gaming-pc' : 'Optional — auto-generated from name if omitted'"
               :class="cn(
                 'w-full h-10 px-3.5 bg-background border rounded-xl text-sm font-mono text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all',
-                fieldErrors.slug ? 'border-destructive' : 'border-input'
+                liveSlugError ? 'border-destructive' : 'border-input'
               )"
+              :aria-invalid="liveSlugError ? 'true' : 'false'"
               :disabled="isSubmitting"
               :required="modalState.isEdit.value"
               @input="clearFieldError('slug')"
             />
-            <p v-if="fieldErrors.slug" class="text-[11px] font-medium text-destructive mt-1">
-              {{ fieldErrors.slug }}
+            <p v-if="liveSlugError" class="text-[11px] font-medium text-destructive mt-1">
+              {{ liveSlugError }}
             </p>
             <p v-else-if="modalState.isCreate.value" class="text-[11px] text-muted-foreground mt-1">
               Leave blank to let the backend generate a unique slug from the builder name.
@@ -913,7 +919,7 @@ const tableColumns = computed<UiTableColumn<SystemBuilder>[]>(() => {
             type="submit"
             variant="primary"
             class="rounded-xl h-9 px-5 gap-2 font-bold text-xs"
-            :disabled="isSubmitting || !formName.trim()"
+            :disabled="isSubmitting || !formName.trim() || getSlugValidationError(formSlug) !== null"
           >
             <Loader2 v-if="isSubmitting" class="w-3.5 h-3.5 animate-spin" />
             <span>{{ isSubmitting ? 'Saving...' : (modalState.isEdit.value ? 'Save Changes' : 'Create Builder') }}</span>

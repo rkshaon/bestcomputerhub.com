@@ -29,7 +29,7 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import { useInfinitePagination } from '@/composables/useInfinitePagination';
 import { useToast } from '@/composables/useToast';
-import { cn, decodeHtmlEntities, formatDateTime } from '@/utils';
+import { cn, decodeHtmlEntities, formatDateTime, getSlugValidationError } from '@/utils';
 import type {
   SystemBuilder,
   BuilderStep,
@@ -339,6 +339,7 @@ const formIsActive = ref(true);
 const formError = ref<string | null>(null);
 const fieldErrors = ref<StepFieldErrors>({});
 const isSubmitting = ref(false);
+const liveSlugError = computed(() => fieldErrors.value.slug || getSlugValidationError(formSlug.value));
 
 // Delete modal state
 const deleteError = ref<string | null>(null);
@@ -592,6 +593,10 @@ const handleSubmit = async () => {
   }
   if (isEditing && !trimmedSlug) {
     nextFieldErrors.slug = 'Slug is required when updating a builder step.';
+  }
+  const slugFormatError = getSlugValidationError(trimmedSlug);
+  if (slugFormatError) {
+    nextFieldErrors.slug = slugFormatError;
   }
   if (!parsedOrder.valid) {
     nextFieldErrors.display_order = 'Display order must be a whole number (0 or greater).';
@@ -1933,14 +1938,15 @@ const tableColumns = computed<UiTableColumn<BuilderStep>[]>(() => {
               :placeholder="modalState.isEdit.value ? 'e.g. processor-cpu' : 'Optional — auto-generated from name if omitted'"
               :class="cn(
                 'w-full h-10 px-3.5 bg-background border rounded-xl text-sm font-mono text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all',
-                fieldErrors.slug ? 'border-destructive' : 'border-input'
+                liveSlugError ? 'border-destructive' : 'border-input'
               )"
+              :aria-invalid="liveSlugError ? 'true' : 'false'"
               :disabled="isSubmitting"
               :required="modalState.isEdit.value"
               @input="clearFieldError('slug')"
             />
-            <p v-if="fieldErrors.slug" class="text-[11px] font-medium text-destructive mt-1">
-              {{ fieldErrors.slug }}
+            <p v-if="liveSlugError" class="text-[11px] font-medium text-destructive mt-1">
+              {{ liveSlugError }}
             </p>
           </div>
 
@@ -2091,7 +2097,7 @@ const tableColumns = computed<UiTableColumn<BuilderStep>[]>(() => {
             type="submit"
             variant="primary"
             class="rounded-xl h-9 px-5 gap-2 font-bold text-xs"
-            :disabled="isSubmitting || !formName.trim() || (modalState.isCreate.value && !formBuilderId)"
+            :disabled="isSubmitting || !formName.trim() || (modalState.isCreate.value && !formBuilderId) || getSlugValidationError(formSlug) !== null"
           >
             <Loader2 v-if="isSubmitting" class="w-3.5 h-3.5 animate-spin" />
             <span>{{ isSubmitting ? 'Saving...' : (modalState.isEdit.value ? 'Save Changes' : 'Create Step') }}</span>

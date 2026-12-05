@@ -1,6 +1,7 @@
 <!-- File: /components/admin/StepFormFields.vue -->
 <script setup lang="ts">
-import { cn } from '@/utils';
+import { computed } from 'vue';
+import { cn, getSlugValidationError } from '@/utils';
 
 interface StepFieldErrors {
   name?: string;
@@ -13,7 +14,7 @@ interface StepFieldErrors {
   is_active?: string;
 }
 
-defineProps<{
+const props = defineProps<{
   name: string;
   slug: string;
   description: string;
@@ -39,6 +40,10 @@ defineEmits<{
   'update:isActive': [value: boolean];
   'clear-field-error': [field: keyof StepFieldErrors];
 }>();
+
+// Live client-side slug check (mirrors the backend SlugField rule) so an
+// invalid slug is reported while typing instead of after a 400 response.
+const slugError = computed(() => props.fieldErrors.slug || getSlugValidationError(props.slug));
 </script>
 
 <template>
@@ -76,12 +81,13 @@ defineEmits<{
           :placeholder="mode === 'edit' ? 'e.g. processor' : 'Auto-generated if omitted'"
           :class="cn(
             'w-full h-9 px-3 bg-background border rounded-lg text-xs font-mono text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all',
-            fieldErrors.slug ? 'border-destructive' : 'border-input'
+            slugError ? 'border-destructive' : 'border-input'
           )"
+          :aria-invalid="slugError ? 'true' : 'false'"
           :disabled="isSubmitting"
           @input="$emit('update:slug', ($event.target as HTMLInputElement).value); $emit('clear-field-error', 'slug')"
         />
-        <p v-if="fieldErrors.slug" class="text-[10px] font-medium text-destructive mt-1">{{ fieldErrors.slug }}</p>
+        <p v-if="slugError" class="text-[10px] font-medium text-destructive mt-1">{{ slugError }}</p>
       </div>
     </div>
 
