@@ -256,6 +256,7 @@ Before considering any task complete, verify that:
 4. **No Temporary Artifacts**: Remove all temporary debugging code, console logs, scratch files, and any auxiliary search/auditing scripts (e.g. `.py` or `.sh` files).
 5. **Architectural & Data Compliance**: No architectural boundary was violated, and no fabricated production commerce data was introduced.
 6. **Inventories Updated**: Any new or updated reusable utility, composable, or component is documented in `/docs/agent-context/utility-inventory.md` or `/docs/agent-context/component-inventory.md`.
+7. **Task Workflow Followed**: A GitHub issue exists for the task, the work is committed step by step on its `<issue-number>-<kebab-slug>` branch, and a PR into `main` closing the issue is open (Section 16).
 
 ---
 
@@ -281,3 +282,20 @@ For detailed implementation specifications, consult the authoritative documentat
 | **UI Component Creation Workflow** | `/skills/ui-component/SKILL.md` |
 | **DRF API Endpoint Integration** | `/skills/api-integration/SKILL.md` |
 | **SEO Strategy Verification Workflow** | `/skills/seo/SKILL.md` |
+
+---
+
+## 16. Task Workflow (Issue → Branch → Commits → Pull Request)
+
+**Mandatory for every task.** Each task given to an agent runs end to end through GitHub:
+
+1. **Issue**: Before changing code, create a GitHub issue in this repository (`gh issue create`) stating the problem or goal, the cause if known, and the scope. Use an existing label (`bug`, `enhancement`, `improvement`, `documentation`, …).
+2. **Branch**: Branch from an up-to-date `main`, named `<issue-number>-<kebab-slug>` (e.g. `190-step-category-dropdown-clipped`).
+3. **Commit Step by Step**: One logical step per commit (e.g. code, then tests, then docs/inventories), using Conventional Commit messages that reference the issue: `type(scope): description (#NNN)` (e.g. `fix(system-builder): stop step category dropdown being clipped (#190)`).
+4. **Pull Request**: When the work is complete and the Definition of Done (Section 14) is met, push the branch and open a PR into `main` with `Closes #NNN`, a summary and a test plan.
+
+Rules:
+- **Self-Contained**: Issues, commits and PRs describe only this repository's work. Do not reference or link another repository's issues or pull requests.
+- **No Mentions**: Never `@mention` people in issues, commits or PRs.
+- **No Change, No Issue**: If a task needs no change in this repository, do not open an issue, branch or PR here; say so in the task summary instead.
+- **Never Merge**: Agents open PRs; they never merge them.
