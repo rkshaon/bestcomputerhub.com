@@ -4,6 +4,8 @@ import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import {
   Plus,
   Trash2,
+  Eye,
+  Pencil,
   AlertCircle,
   Loader2,
   X,
@@ -573,6 +575,24 @@ onBeforeUnmount(() => {
               {{ mapping.include_descendants ? 'Incl. Descendants' : 'This Category Only' }}
             </span>
 
+            <NuxtLink
+              v-if="canViewMappings"
+              :to="{ path: '/admin/system-builder/step-categories', query: { modal: 'view', id: mapping.id } }"
+              class="shrink-0 p-1 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer"
+              title="View mapping"
+              aria-label="View mapping"
+            >
+              <Eye class="w-3.5 h-3.5" />
+            </NuxtLink>
+            <NuxtLink
+              v-if="canChangeMapping"
+              :to="{ path: '/admin/system-builder/step-categories', query: { modal: 'edit', id: mapping.id } }"
+              class="shrink-0 p-1 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer"
+              title="Edit mapping"
+              aria-label="Edit mapping"
+            >
+              <Pencil class="w-3.5 h-3.5" />
+            </NuxtLink>
             <button
               v-if="canDeleteMapping"
               type="button"
