@@ -1,6 +1,6 @@
 <!-- File: /pages/admin/system-builder/builders/index.vue -->
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import {
   Cpu,
   Plus,
@@ -191,11 +191,20 @@ const clearFieldError = (field: keyof BuilderFieldErrors) => {
   }
 };
 
+const nameInputRef = ref<HTMLInputElement | null>(null);
+
+// Put the cursor in Name as soon as the Create/Edit modal has rendered.
+const focusNameInput = async () => {
+  await nextTick();
+  nameInputRef.value?.focus();
+};
+
 watch(
   () => modalState.isCreate.value,
   (isOpen) => {
     if (isOpen) {
       resetForm();
+      focusNameInput();
     }
   },
   { immediate: true }
@@ -206,6 +215,7 @@ watch(
   ([isEdit, entity]) => {
     if (isEdit && entity) {
       resetForm(entity);
+      focusNameInput();
     }
   },
   { immediate: true }
@@ -819,6 +829,7 @@ const tableColumns = computed<UiTableColumn<SystemBuilder>[]>(() => {
             </label>
             <input
               id="builder-name"
+              ref="nameInputRef"
               v-model="formName"
               type="text"
               placeholder="e.g. Custom Gaming PC"
