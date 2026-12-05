@@ -313,6 +313,27 @@ const handleToggleActive = async (step: BuilderStep) => {
 };
 
 // ==========================================
+// Required / Optional toggle
+// ==========================================
+
+const togglingRequiredStepId = ref<number | null>(null);
+
+const handleToggleRequired = async (step: BuilderStep) => {
+  if (!canChangeStep.value || togglingRequiredStepId.value !== null) return;
+  togglingRequiredStepId.value = step.id;
+  try {
+    const updated = await builderService.updateBuilderStep(step.id, { is_required: !step.is_required }, true);
+    const idx = steps.value.findIndex((s) => s.id === step.id);
+    if (idx !== -1) steps.value[idx] = { ...steps.value[idx], ...updated };
+    toastSuccess(updated.is_required ? 'Builder step is now required.' : 'Builder step is now optional.');
+  } catch (err: unknown) {
+    handleApiError(err, 'Failed to update builder step rule.');
+  } finally {
+    togglingRequiredStepId.value = null;
+  }
+};
+
+// ==========================================
 // Delete confirmation (URL-driven dialog; only one BuilderStepsAccordion
 // instance exists at a time, so static query keys are safe here)
 // ==========================================
@@ -654,9 +675,27 @@ const getRowClass = (item: BuilderStep) => {
               <div class="min-w-0 flex-1">
                 <p class="text-xs font-bold text-foreground truncate">{{ decodeHtmlEntities(step.name) }}</p>
                 <p class="text-[10px] font-mono text-muted-foreground truncate">
-                  {{ step.slug }} · {{ step.is_required ? 'Required' : 'Optional' }} · Qty {{ step.minimum_quantity }}–{{ step.maximum_quantity }}
+                  {{ step.slug }} · Qty {{ step.minimum_quantity }}–{{ step.maximum_quantity }}
                 </p>
               </div>
+
+              <button
+                v-if="canChangeStep"
+                type="button"
+                role="switch"
+                :aria-checked="step.is_required"
+                :disabled="togglingRequiredStepId !== null || isSavingOrder"
+                class="shrink-0 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md border transition-colors cursor-pointer disabled:opacity-60"
+                :class="step.is_required ? 'border-primary/30 bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-muted'"
+                :title="step.is_required ? 'Make step optional' : 'Make step required'"
+                @click="handleToggleRequired(step)"
+              >
+                <Loader2 v-if="togglingRequiredStepId === step.id" class="w-3 h-3 animate-spin" />
+                <span>{{ step.is_required ? 'Required' : 'Optional' }}</span>
+              </button>
+              <span v-else class="shrink-0 text-[10px] font-semibold" :class="step.is_required ? 'text-primary' : 'text-muted-foreground'">
+                {{ step.is_required ? 'Required' : 'Optional' }}
+              </span>
 
               <button
                 v-if="canChangeStep"
