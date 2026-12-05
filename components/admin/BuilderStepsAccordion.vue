@@ -24,11 +24,12 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import { useToast } from '@/composables/useToast';
 import { cn, decodeHtmlEntities, getSlugValidationError } from '@/utils';
-import type { BuilderStep, CreateBuilderStepPayload, UpdateBuilderStepPayload } from '@/types';
+import type { BuilderStep, BuilderStepGroup, CreateBuilderStepPayload, UpdateBuilderStepPayload } from '@/types';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiButton from '@/components/ui/Button.vue';
 import BuilderStepCategoriesPanel from '@/components/admin/BuilderStepCategoriesPanel.vue';
 import StepFormFields from '@/components/admin/StepFormFields.vue';
+import BuilderStepGroupsPanel from '@/components/admin/BuilderStepGroupsPanel.vue';
 
 const props = defineProps<{
   builderId: number;
@@ -38,6 +39,7 @@ const PERM_VIEW = 'system_builder_api.view_builderstep';
 const PERM_ADD = 'system_builder_api.add_builderstep';
 const PERM_CHANGE = 'system_builder_api.change_builderstep';
 const PERM_DELETE = 'system_builder_api.delete_builderstep';
+const PERM_VIEW_GROUPS = 'system_builder_api.view_builderstepgroup';
 
 const builderService = useSystemBuilderService();
 const { hasPermission } = useAdminPermissions();
@@ -47,6 +49,7 @@ const canViewSteps = computed(() => hasPermission(PERM_VIEW));
 const canAddStep = computed(() => hasPermission(PERM_ADD));
 const canChangeStep = computed(() => hasPermission(PERM_CHANGE));
 const canDeleteStep = computed(() => hasPermission(PERM_DELETE));
+const canViewGroups = computed(() => hasPermission(PERM_VIEW_GROUPS));
 
 const steps = ref<BuilderStep[]>([]);
 const isLoadingSteps = ref(false);
@@ -75,7 +78,37 @@ const fetchSteps = async () => {
   }
 };
 
-onMounted(fetchSteps);
+// Step groups (e.g. "Core Components"): managed in <BuilderStepGroupsPanel>, picked in the step form.
+const groups = ref<BuilderStepGroup[]>([]);
+const isLoadingGroups = ref(false);
+
+const fetchGroups = async () => {
+  if (!canViewGroups.value) {
+    groups.value = [];
+    return;
+  }
+  isLoadingGroups.value = true;
+  try {
+    groups.value = await builderService.getBuilderStepGroups(props.builderId);
+  } catch (err: unknown) {
+    handleApiError(err, 'Failed to fetch step groups.');
+    groups.value = [];
+  } finally {
+    isLoadingGroups.value = false;
+  }
+};
+
+const groupNameById = computed(() => new Map(groups.value.map((group) => [group.id, decodeHtmlEntities(group.name)])));
+
+// Deleting a group ungroups its steps, so steps are refetched along with the groups.
+const handleGroupsChanged = async () => {
+  await Promise.all([fetchGroups(), fetchSteps()]);
+};
+
+onMounted(() => {
+  fetchSteps();
+  fetchGroups();
+});
 
 // ==========================================
 // Expand / collapse (local only, never shared across builders)
@@ -98,6 +131,7 @@ const toggleExpand = (stepId: number) => {
 // ==========================================
 
 interface StepFieldErrors {
+  group?: string;
   name?: string;
   slug?: string;
   description?: string;
@@ -120,6 +154,7 @@ const formIsRequired = ref(true);
 const formMinQty = ref('1');
 const formMaxQty = ref('1');
 const formIsActive = ref(true);
+const formGroupId = ref('');
 const formError = ref<string | null>(null);
 const fieldErrors = ref<StepFieldErrors>({});
 const isSubmittingStep = ref(false);
@@ -146,6 +181,7 @@ const openAddStepForm = async () => {
   formMinQty.value = '1';
   formMaxQty.value = '1';
   formIsActive.value = true;
+  formGroupId.value = '';
   formError.value = null;
   fieldErrors.value = {};
   isStepFormOpen.value = true;
@@ -166,6 +202,7 @@ const openEditStepForm = async (step: BuilderStep) => {
   formMinQty.value = String(step.minimum_quantity ?? 1);
   formMaxQty.value = String(step.maximum_quantity ?? 1);
   formIsActive.value = Boolean(step.is_active);
+  formGroupId.value = step.group !== null && step.group !== undefined ? String(step.group) : '';
   formError.value = null;
   fieldErrors.value = {};
   isStepFormOpen.value = true;
@@ -196,7 +233,7 @@ const extractStepFieldErrors = (err: unknown): StepFieldErrors => {
     payload.errors && typeof payload.errors === 'object' ? (payload.errors as Record<string, unknown>) : (payload as Record<string, unknown>);
   const parsed: StepFieldErrors = {};
   const keys: Array<keyof StepFieldErrors> = [
-    'name', 'slug', 'description', 'display_order', 'is_required', 'minimum_quantity', 'maximum_quantity', 'is_active'
+    'group', 'name', 'slug', 'description', 'display_order', 'is_required', 'minimum_quantity', 'maximum_quantity', 'is_active'
   ];
   for (const key of keys) {
     const val = source[key];
@@ -271,6 +308,8 @@ const handleSubmitStep = async () => {
       if (parsedOrder.provided && parsedOrder.value !== undefined) payload.display_order = parsedOrder.value;
       if (parsedMinQty.provided && parsedMinQty.value !== undefined) payload.minimum_quantity = parsedMinQty.value;
       if (parsedMaxQty.provided && parsedMaxQty.value !== undefined) payload.maximum_quantity = parsedMaxQty.value;
+      // Only sent when the Group select was shown, so a user who cannot see groups never clears one.
+      if (canViewGroups.value) payload.group = formGroupId.value ? Number(formGroupId.value) : null;
 
       await builderService.updateBuilderStep(editingStepId.value, payload, true);
       toastSuccess('Builder step updated successfully.');
@@ -285,6 +324,7 @@ const handleSubmitStep = async () => {
       if (parsedOrder.provided && parsedOrder.value !== undefined) payload.display_order = parsedOrder.value;
       if (parsedMinQty.provided && parsedMinQty.value !== undefined) payload.minimum_quantity = parsedMinQty.value;
       if (parsedMaxQty.provided && parsedMaxQty.value !== undefined) payload.maximum_quantity = parsedMaxQty.value;
+      if (formGroupId.value) payload.group = Number(formGroupId.value);
 
       await builderService.createBuilderStep(payload);
       toastSuccess('Builder step created successfully.');
@@ -532,6 +572,14 @@ const getRowClass = (item: BuilderStep) => {
 
 <template>
   <div class="space-y-3">
+    <BuilderStepGroupsPanel
+      v-if="canViewGroups"
+      :builder-id="builderId"
+      :groups="groups"
+      :is-loading="isLoadingGroups"
+      @changed="handleGroupsChanged"
+    />
+
     <div class="flex items-center justify-between gap-2">
       <h3 class="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
         <Layers class="w-3.5 h-3.5" />
@@ -606,6 +654,8 @@ const getRowClass = (item: BuilderStep) => {
             v-model:description="formDescription"
             v-model:display-order="formDisplayOrder"
             v-model:is-required="formIsRequired"
+            v-model:group-id="formGroupId"
+            :groups="canViewGroups ? groups : undefined"
             v-model:min-qty="formMinQty"
             v-model:max-qty="formMaxQty"
             :mode="stepFormMode"
@@ -645,6 +695,8 @@ const getRowClass = (item: BuilderStep) => {
                 v-model:description="formDescription"
                 v-model:display-order="formDisplayOrder"
                 v-model:is-required="formIsRequired"
+                v-model:group-id="formGroupId"
+                :groups="canViewGroups ? groups : undefined"
                 v-model:min-qty="formMinQty"
                 v-model:max-qty="formMaxQty"
                 v-model:is-active="formIsActive"
@@ -687,7 +739,7 @@ const getRowClass = (item: BuilderStep) => {
               <div class="min-w-0 flex-1">
                 <p class="text-xs font-bold text-foreground truncate">{{ decodeHtmlEntities(step.name) }}</p>
                 <p class="text-[10px] font-mono text-muted-foreground truncate">
-                  {{ step.slug }} · Qty {{ step.minimum_quantity }}–{{ step.maximum_quantity }}
+                  <span v-if="step.group !== null && groupNameById.has(step.group)" class="font-sans font-semibold text-primary">{{ groupNameById.get(step.group) }} · </span>{{ step.slug }} · Qty {{ step.minimum_quantity }}–{{ step.maximum_quantity }}
                 </p>
               </div>
 
