@@ -637,7 +637,7 @@ onBeforeUnmount(() => {
                   <input ref="categoryDropdownSearchRef" v-model="categorySearchQuery" type="text" placeholder="Search product categories..." class="w-full h-8 pl-8 pr-2.5 bg-background border border-input rounded-lg text-xs text-foreground outline-none focus:ring-2 focus:ring-ring/20" />
                 </div>
               </div>
-              <div class="max-h-48 overflow-y-auto p-1.5 space-y-0.5">
+              <div class="max-h-80 overflow-y-auto p-1.5 space-y-0.5">
                 <button
                   v-for="cat in categoryPagination.items.value"
                   :key="cat.id"
