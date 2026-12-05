@@ -35,7 +35,7 @@ import type {
   BuilderStepCategory,
   BuilderStepCategorySummary,
   BuilderStepCategoryQueryParams,
-  CreateBuilderStepCategoryPayload,
+  CreateBuilderStepCategoriesPayload,
   UpdateBuilderStepCategoryPayload,
   Category
 } from '@/types';
@@ -92,6 +92,7 @@ const parseStatusFilter = (query: Record<string, unknown>): StatusFilter => {
 interface StepCategoryFieldErrors {
   builder_step?: string;
   category?: string;
+  categories?: string;
   include_descendants?: string;
   display_order?: string;
 }
@@ -99,6 +100,7 @@ interface StepCategoryFieldErrors {
 const STEP_CATEGORY_ERROR_FIELDS: Array<keyof StepCategoryFieldErrors> = [
   'builder_step',
   'category',
+  'categories',
   'include_descendants',
   'display_order'
 ];
@@ -254,6 +256,11 @@ const isModalCategoryOpen = ref(false);
 const modalCategoryContainerRef = ref<HTMLElement | null>(null);
 const modalCategorySearchRef = ref<HTMLInputElement | null>(null);
 const selectedCategorySummary = ref<BuilderStepCategorySummary | null>(null);
+// Create mode only: the categories currently picked for a multi-mapping
+// request, plus their summaries (kept around after a search clears the
+// loaded page, so a selected chip's label never disappears).
+const formCategoryIds = ref<string[]>([]);
+const selectedCategorySummariesMap = ref<Map<number, BuilderStepCategorySummary>>(new Map());
 
 const categoryPagination = useInfinitePagination<Category>({
   fetcher: async ({ page, search }) => {
@@ -295,6 +302,9 @@ const categoriesById = computed<Map<number, BuilderStepCategorySummary>>(() => {
         slug: cat.slug
       });
     }
+  }
+  for (const [id, summary] of selectedCategorySummariesMap.value) {
+    map.set(id, summary);
   }
   return map;
 });
@@ -478,12 +488,16 @@ const resetForm = (entity?: BuilderStepCategory | null) => {
     formBuilderStepId.value = String(entity.builder_step);
     formCategoryId.value = entity.category?.id ? String(entity.category.id) : '';
     selectedCategorySummary.value = entity.category ? { ...entity.category } : null;
+    formCategoryIds.value = [];
+    selectedCategorySummariesMap.value = new Map();
     formIncludeDescendants.value = Boolean(entity.include_descendants);
     formDisplayOrder.value = String(entity.display_order ?? 1);
   } else {
     formBuilderStepId.value = selectedStepId.value !== null ? String(selectedStepId.value) : '';
     formCategoryId.value = '';
     selectedCategorySummary.value = null;
+    formCategoryIds.value = [];
+    selectedCategorySummariesMap.value = new Map();
     formIncludeDescendants.value = true;
     formDisplayOrder.value = '';
   }
@@ -650,6 +664,35 @@ const handleSelectModalCategory = (cat: Category) => {
   isModalCategoryOpen.value = false;
 };
 
+// Create mode: multi-select toggling. The dropdown stays open so several
+// categories can be picked in one pass; chips below it show the selection.
+const isCategorySelectedForCreate = (categoryId: number): boolean =>
+  formCategoryIds.value.includes(String(categoryId));
+
+const toggleCreateCategorySelection = (cat: Category) => {
+  const numericId = parsePositiveIntOrNull(cat.id);
+  if (numericId === null) return;
+  const idStr = String(numericId);
+
+  if (formCategoryIds.value.includes(idStr)) {
+    formCategoryIds.value = formCategoryIds.value.filter((id) => id !== idStr);
+  } else {
+    formCategoryIds.value = [...formCategoryIds.value, idStr];
+    selectedCategorySummariesMap.value.set(numericId, {
+      id: numericId,
+      name: cat.name,
+      slug: cat.slug
+    });
+  }
+  clearFieldError('categories');
+};
+
+const removeCreateCategorySelection = (categoryId: number) => {
+  formCategoryIds.value = formCategoryIds.value.filter(
+    (id) => id !== String(categoryId)
+  );
+};
+
 const parseOptionalNonNegativeInt = (
   raw: string
 ): { valid: boolean; provided: boolean; value?: number } => {
@@ -698,11 +741,15 @@ const handleSubmit = async () => {
   if (!isEditing && !parsedStepId) {
     nextFieldErrors.builder_step = 'A valid Builder Step is required.';
   }
-  if ((!isEditing || canViewCategories.value) && !parsedCategoryId) {
-    nextFieldErrors.category = 'A valid Product Category is required.';
-  }
-  if (!parsedOrder.valid) {
-    nextFieldErrors.display_order = 'Display order must be a whole number (0 or greater).';
+  if (isEditing) {
+    if (canViewCategories.value && !parsedCategoryId) {
+      nextFieldErrors.category = 'A valid Product Category is required.';
+    }
+    if (!parsedOrder.valid) {
+      nextFieldErrors.display_order = 'Display order must be a whole number (0 or greater).';
+    }
+  } else if (formCategoryIds.value.length === 0) {
+    nextFieldErrors.categories = 'Select at least one product category.';
   }
 
   if (Object.keys(nextFieldErrors).length > 0) {
@@ -710,6 +757,7 @@ const handleSubmit = async () => {
     formError.value =
       nextFieldErrors.builder_step ||
       nextFieldErrors.category ||
+      nextFieldErrors.categories ||
       nextFieldErrors.display_order ||
       'Please correct the highlighted fields.';
     return;
@@ -739,17 +787,18 @@ const handleSubmit = async () => {
       await builderService.updateBuilderStepCategory(editingEntity.id, payload, true);
       toastSuccess('Step category mapping updated successfully.');
     } else {
-      const payload: CreateBuilderStepCategoryPayload = {
+      const payload: CreateBuilderStepCategoriesPayload = {
         builder_step: parsedStepId!,
-        category: parsedCategoryId!,
+        categories: formCategoryIds.value.map(Number),
         include_descendants: formIncludeDescendants.value
       };
-      if (parsedOrder.provided && parsedOrder.value !== undefined) {
-        payload.display_order = parsedOrder.value;
-      }
 
-      await builderService.createBuilderStepCategory(payload);
-      toastSuccess('Step category mapping created successfully.');
+      const created = await builderService.createBuilderStepCategories(payload);
+      toastSuccess(
+        created.length === 1
+          ? 'Step category mapping created successfully.'
+          : `${created.length} step category mappings created successfully.`
+      );
     }
 
     await modalState.closeModal();
@@ -1945,11 +1994,125 @@ const tableColumns = computed<UiTableColumn<BuilderStepCategory>[]>(() => {
           <!-- Product Category Field -->
           <div>
             <label class="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
-              Product Category <span v-if="modalState.isCreate.value || canViewCategories" class="text-destructive">*</span>
+              Product Categor{{ modalState.isCreate.value ? 'ies' : 'y' }}
+              <span v-if="modalState.isCreate.value || canViewCategories" class="text-destructive">*</span>
             </label>
 
-            <!-- Interactive Paginated Category Picker (only when user has category_api.category_view) -->
-            <div v-if="canViewCategories" ref="modalCategoryContainerRef" class="relative">
+            <!-- Create mode: multi-select category picker (one or more at once) -->
+            <div v-if="modalState.isCreate.value && canViewCategories" ref="modalCategoryContainerRef" class="relative space-y-2">
+              <button
+                type="button"
+                :class="cn(
+                  'w-full h-10 px-3.5 bg-background border rounded-xl text-sm font-medium text-left flex items-center justify-between gap-2 transition-colors cursor-pointer',
+                  fieldErrors.categories ? 'border-destructive' : 'border-input'
+                )"
+                :disabled="isSubmitting"
+                @click="toggleModalCategoryDropdown"
+              >
+                <span :class="formCategoryIds.length ? 'text-foreground truncate' : 'text-muted-foreground'">
+                  {{
+                    formCategoryIds.length
+                      ? `${formCategoryIds.length} ${formCategoryIds.length === 1 ? 'category' : 'categories'} selected`
+                      : 'Select one or more Product Categories...'
+                  }}
+                </span>
+                <ChevronDown :class="['w-4 h-4 text-muted-foreground shrink-0 transition-transform', isModalCategoryOpen && 'rotate-180']" />
+              </button>
+
+              <!-- Selected categories as removable chips -->
+              <div v-if="formCategoryIds.length" class="flex flex-wrap gap-1.5">
+                <span
+                  v-for="id in formCategoryIds"
+                  :key="id"
+                  class="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-lg bg-primary/10 text-primary text-[11px] font-bold"
+                >
+                  <span class="truncate max-w-[180px]">{{ getCategoryDisplayLabel(Number(id)) }}</span>
+                  <button
+                    type="button"
+                    class="p-0.5 rounded hover:bg-primary/20 transition-colors cursor-pointer disabled:opacity-50"
+                    :disabled="isSubmitting"
+                    :title="`Remove ${getCategoryDisplayLabel(Number(id))}`"
+                    :aria-label="`Remove ${getCategoryDisplayLabel(Number(id))}`"
+                    @click="removeCreateCategorySelection(Number(id))"
+                  >
+                    <X class="w-3 h-3" />
+                  </button>
+                </span>
+              </div>
+
+              <div
+                v-if="isModalCategoryOpen"
+                class="absolute left-0 right-0 top-full mt-1.5 z-50 bg-card border border-border rounded-xl shadow-lg overflow-hidden"
+              >
+                <div class="p-2 border-b border-border bg-muted/20">
+                  <div class="relative">
+                    <Search class="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      ref="modalCategorySearchRef"
+                      v-model="categorySearchQuery"
+                      type="text"
+                      placeholder="Search product categories..."
+                      class="w-full h-8 pl-8 pr-2.5 bg-background border border-input rounded-lg text-xs text-foreground outline-none focus:ring-2 focus:ring-ring/20"
+                    />
+                  </div>
+                </div>
+
+                <div class="max-h-56 overflow-y-auto p-1.5 space-y-0.5">
+                  <button
+                    v-for="cat in categoryPagination.items.value"
+                    :key="cat.id"
+                    type="button"
+                    :class="cn(
+                      'w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer',
+                      isCategorySelectedForCreate(Number(cat.id)) ? 'bg-primary/10 text-primary font-bold' : 'text-foreground hover:bg-muted'
+                    )"
+                    @click="toggleCreateCategorySelection(cat)"
+                  >
+                    <div class="min-w-0 flex items-center gap-2">
+                      <div
+                        class="w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors"
+                        :class="isCategorySelectedForCreate(Number(cat.id)) ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-background'"
+                      >
+                        <Check v-if="isCategorySelectedForCreate(Number(cat.id))" class="w-3 h-3 stroke-[3]" />
+                      </div>
+                      <div class="min-w-0">
+                        <p class="font-semibold truncate">{{ decodeHtmlEntities(cat.name) }}</p>
+                        <p class="text-[10px] font-mono text-muted-foreground truncate">
+                          #{{ cat.id }} · {{ cat.slug }}
+                        </p>
+                      </div>
+                    </div>
+                  </button>
+
+                  <div
+                    v-if="categoryPagination.isLoading.value && categoryPagination.items.value.length === 0"
+                    class="py-4 text-center text-xs text-muted-foreground flex items-center justify-center gap-2"
+                  >
+                    <Loader2 class="w-3.5 h-3.5 animate-spin text-primary" />
+                    <span>Loading categories...</span>
+                  </div>
+
+                  <div
+                    v-else-if="categoryPagination.items.value.length === 0 && !categoryPagination.isLoading.value"
+                    class="py-3 text-center text-xs text-muted-foreground"
+                  >
+                    No product categories found.
+                  </div>
+
+                  <UiInfiniteScroll
+                    :has-more="categoryPagination.hasMore.value"
+                    :is-loading="categoryPagination.isFetchingNextPage.value"
+                    :error="categoryPagination.error.value"
+                    end-text="All categories loaded"
+                    @load-more="categoryPagination.loadNextPage"
+                    @retry="categoryPagination.loadNextPage"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Edit mode: single-select category picker (reassigns the one mapped category) -->
+            <div v-else-if="modalState.isEdit.value && canViewCategories" ref="modalCategoryContainerRef" class="relative">
               <button
                 type="button"
                 :class="cn(
@@ -2050,10 +2213,13 @@ const tableColumns = computed<UiTableColumn<BuilderStepCategory>[]>(() => {
             <p v-if="fieldErrors.category" class="text-[11px] font-medium text-destructive mt-1">
               {{ fieldErrors.category }}
             </p>
+            <p v-if="fieldErrors.categories" class="text-[11px] font-medium text-destructive mt-1">
+              {{ fieldErrors.categories }}
+            </p>
           </div>
 
-          <!-- Display Order Field (Optional on Create) -->
-          <div>
+          <!-- Display Order Field (Edit only - a bulk create is always appended and reordered afterwards) -->
+          <div v-if="modalState.isEdit.value">
             <label for="mapping-display-order" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
               Display Order
             </label>
@@ -2063,7 +2229,7 @@ const tableColumns = computed<UiTableColumn<BuilderStepCategory>[]>(() => {
               type="number"
               min="0"
               step="1"
-              :placeholder="modalState.isCreate.value ? 'Auto-assigned if omitted' : '1'"
+              placeholder="1"
               :class="cn(
                 'w-full h-10 px-3.5 bg-background border rounded-xl text-sm font-mono text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all',
                 fieldErrors.display_order ? 'border-destructive' : 'border-input'
@@ -2071,9 +2237,6 @@ const tableColumns = computed<UiTableColumn<BuilderStepCategory>[]>(() => {
               :disabled="isSubmitting"
               @input="clearFieldError('display_order')"
             />
-            <p class="text-[11px] text-muted-foreground mt-1">
-              Leave blank during creation to let the backend automatically assign the next position.
-            </p>
             <p v-if="fieldErrors.display_order" class="text-[11px] font-medium text-destructive mt-1">
               {{ fieldErrors.display_order }}
             </p>
@@ -2119,12 +2282,22 @@ const tableColumns = computed<UiTableColumn<BuilderStepCategory>[]>(() => {
             class="rounded-xl h-9 px-5 gap-2 font-bold text-xs"
             :disabled="
               isSubmitting ||
-              (modalState.isCreate.value && (!formBuilderStepId || !formCategoryId)) ||
+              (modalState.isCreate.value && (!formBuilderStepId || formCategoryIds.length === 0)) ||
               (modalState.isEdit.value && canViewCategories && !formCategoryId)
             "
           >
             <Loader2 v-if="isSubmitting" class="w-3.5 h-3.5 animate-spin" />
-            <span>{{ isSubmitting ? 'Saving...' : (modalState.isEdit.value ? 'Save Changes' : 'Add Mapping') }}</span>
+            <span>
+              {{
+                isSubmitting
+                  ? 'Saving...'
+                  : modalState.isEdit.value
+                    ? 'Save Changes'
+                    : formCategoryIds.length > 1
+                      ? `Add ${formCategoryIds.length} Mappings`
+                      : 'Add Mapping'
+              }}
+            </span>
           </UiButton>
         </div>
       </form>

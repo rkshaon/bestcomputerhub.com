@@ -82,11 +82,11 @@ test('/pages/admin/system-builder/step-categories/index.vue compiles cleanly and
     source.indexOf('const handleDelete = async () =>')
   );
   const createBlock = submitSection.slice(
-    submitSection.indexOf('const payload: CreateBuilderStepCategoryPayload'),
-    submitSection.indexOf('await builderService.createBuilderStepCategory(payload)')
+    submitSection.indexOf('const payload: CreateBuilderStepCategoriesPayload'),
+    submitSection.indexOf('await builderService.createBuilderStepCategories(payload)')
   );
   assert.match(createBlock, /builder_step:\s*parsedStepId!/);
-  assert.match(createBlock, /category:\s*parsedCategoryId!/);
+  assert.match(createBlock, /categories:\s*formCategoryIds\.value\.map\(Number\)/);
   assert.match(createBlock, /include_descendants:\s*formIncludeDescendants\.value/);
   assert.doesNotMatch(createBlock, /is_active/);
 
@@ -135,13 +135,12 @@ test('BuilderStepCategory types keep is_active strictly as a query filter and om
   assert.doesNotMatch(entityMatch[1], /\bis_active\b/);
 
   const createMatch = typesSource.match(
-    /export interface CreateBuilderStepCategoryPayload\s*\{([\s\S]*?)\}/
+    /export interface CreateBuilderStepCategoriesPayload\s*\{([\s\S]*?)\}/
   );
   assert.ok(createMatch && createMatch[1]);
   assert.match(createMatch[1], /\bbuilder_step:\s*number;/);
-  assert.match(createMatch[1], /\bcategory:\s*number;/);
+  assert.match(createMatch[1], /\bcategories:\s*number\[\];/);
   assert.match(createMatch[1], /\binclude_descendants\?:\s*boolean;/);
-  assert.match(createMatch[1], /\bdisplay_order\?:\s*number;/);
   assert.doesNotMatch(createMatch[1], /\bis_active\b/);
 
   const queryMatch = typesSource.match(

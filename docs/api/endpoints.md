@@ -566,6 +566,7 @@ This document serves as the authoritative inventory of all API operations for th
 - **Methods**: `GET`, `POST`, `PATCH`, `DELETE`
 - **Response Structure**: `PaginatedBuilderStepsResponse` / `BuilderStepDetail`; `PaginatedBuilderStepCategoriesResponse` / `BuilderStepCategoryDetail`
 - **Permission**: Admin-only (`IsAuthenticated` + the matching `view_*`/`add_*`/`change_*`/`delete_*` codename per action; `reorder` requires `change_*`). Never called by the storefront — customers only ever see a builder's active steps and a step's eligible products through the public endpoints above.
+- **Bulk category mapping**: `POST /api/v1/system-builder/builder-step-categories/` takes `CreateBuilderStepCategoriesPayload` (`builder_step`, `categories: number[]`, optional `include_descendants`) and creates one mapping per category atomically, returning `BuilderStepCategoryDetail[]` in the order submitted. It does not accept `display_order` — reorder afterwards via the `reorder` action. The admin create form at `/admin/system-builder/step-categories` always uses this multi-select form, even for a single category.
 
 ## 4. Type Coverage Analysis
 - Most operations are strongly typed via interfaces in `/types/`.

@@ -19,7 +19,7 @@ import type {
   BuilderStepCategory,
   BuilderStepCategoryDetail,
   BuilderStepCategoryQueryParams,
-  CreateBuilderStepCategoryPayload,
+  CreateBuilderStepCategoriesPayload,
   UpdateBuilderStepCategoryPayload,
   PaginatedBuilderStepCategoriesResponse,
   SystemBuilderReorderPayload,
@@ -505,15 +505,19 @@ export const useSystemBuilderService = () => {
 
   /**
    * POST /api/v1/system-builder/builder-step-categories/
+   * Maps one or more product categories to a builder step in a single
+   * request (shared `builder_step`/`include_descendants`). The backend
+   * creates the mappings atomically and returns the created rows in the
+   * order given.
    */
-  const createBuilderStepCategory = async (
-    payload: CreateBuilderStepCategoryPayload
-  ): Promise<BuilderStepCategoryDetail> => {
+  const createBuilderStepCategories = async (
+    payload: CreateBuilderStepCategoriesPayload
+  ): Promise<BuilderStepCategoryDetail[]> => {
     isLoading.value = true;
     errorMsg.value = null;
 
     try {
-      return await apiClient.request<BuilderStepCategoryDetail>(
+      return await apiClient.request<BuilderStepCategoryDetail[]>(
         BUILDER_STEP_CATEGORIES_ENDPOINT,
         {
           method: 'POST',
@@ -521,7 +525,7 @@ export const useSystemBuilderService = () => {
         }
       );
     } catch (err: unknown) {
-      errorMsg.value = extractErrorMessage(err, 'Failed to create builder step category.');
+      errorMsg.value = extractErrorMessage(err, 'Failed to create builder step categories.');
       throw err;
     } finally {
       isLoading.value = false;
@@ -634,7 +638,7 @@ export const useSystemBuilderService = () => {
     // Builder Step Categories
     getBuilderStepCategories,
     getBuilderStepCategory,
-    createBuilderStepCategory,
+    createBuilderStepCategories,
     updateBuilderStepCategory,
     deleteBuilderStepCategory,
     reorderBuilderStepCategory

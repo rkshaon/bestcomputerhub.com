@@ -127,16 +127,17 @@ export interface BuilderStepCategoryQueryParams {
   is_active?: boolean;
 }
 
-export interface CreateBuilderStepCategoryPayload {
+export interface CreateBuilderStepCategoriesPayload {
   builder_step: number;
-  category: number;
+  categories: number[];
+  include_descendants?: boolean;
+}
+
+export interface UpdateBuilderStepCategoryPayload {
+  category?: number;
   include_descendants?: boolean;
   display_order?: number;
 }
-
-export type UpdateBuilderStepCategoryPayload = Partial<
-  Omit<CreateBuilderStepCategoryPayload, 'builder_step'>
->;
 
 export interface PaginatedBuilderStepCategoriesResponse {
   count: number;
