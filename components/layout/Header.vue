@@ -13,6 +13,7 @@ import { useCategoryService } from '@/composables/useCategoryService';
 import { useToast } from '@/composables/useToast';
 import { useAnalytics } from '@/composables/useAnalytics';
 import type { Category, Product } from '@/types';
+import { SYSTEM_BUILDER_BASE_PATH, getBuilderIcon, getBuilderPath, useStorefrontBuilders } from '@/composables/useStorefrontBuilders';
 import HeaderMegaMenu from '@/components/layout/HeaderMegaMenu.vue';
 import HeaderSearchOverlay from '@/components/layout/HeaderSearchOverlay.vue';
 import HeaderMobileDrawer from '@/components/layout/HeaderMobileDrawer.vue';
@@ -318,6 +319,29 @@ const keepMoreOpen = () => {
   if (moreHoverTimer) clearTimeout(moreHoverTimer);
 };
 
+// "System Builder" hover menu: lists every active builder; the button itself opens /system-builder/.
+const { data: storefrontBuilders } = useStorefrontBuilders();
+const isBuilderRoute = computed(() => route.path.startsWith(SYSTEM_BUILDER_BASE_PATH));
+const isBuilderMenuOpen = ref(false);
+let builderMenuTimer: ReturnType<typeof setTimeout> | null = null;
+
+const openBuilderMenu = () => {
+  if (builderMenuTimer) clearTimeout(builderMenuTimer);
+  isBuilderMenuOpen.value = true;
+};
+
+const closeBuilderMenu = () => {
+  if (builderMenuTimer) clearTimeout(builderMenuTimer);
+  builderMenuTimer = setTimeout(() => {
+    isBuilderMenuOpen.value = false;
+  }, 180);
+};
+
+const closeBuilderMenuNow = () => {
+  if (builderMenuTimer) clearTimeout(builderMenuTimer);
+  isBuilderMenuOpen.value = false;
+};
+
 // ResizeObserver setup
 let navResizeObserver: ResizeObserver | null = null;
 
@@ -362,12 +386,16 @@ if (process.client) {
     if (!target.closest('.group\\/more') && !target.closest('.group\\/moreitem')) {
       isMoreOpen.value = false;
     }
+    if (!target.closest('.group\\/builders')) {
+      isBuilderMenuOpen.value = false;
+    }
   };
 
   const handleWindowKeydown = (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
       activeMegaMenuId.value = null;
       isMoreOpen.value = false;
+      isBuilderMenuOpen.value = false;
     }
   };
 
@@ -610,17 +638,66 @@ if (process.client) {
             </NuxtLink>
           </div>
 
-          <!-- PC Builder -->
-          <NuxtLink
+          <!-- System Builder: links to /system-builder/, hover/focus lists every active builder -->
+          <div
             v-if="!isAuthRoute"
-            to="/pc-builder/"
-            class="hidden sm:inline-flex items-center gap-1.5 h-[30px] px-3 rounded-xl border border-header-primary/40 bg-header-accent text-header-foreground text-xs font-semibold leading-none shrink-0 hover:bg-header-primary/10 transition-colors"
-            title="PC Builder"
-            aria-label="PC Builder"
+            class="group/builders relative hidden sm:inline-flex shrink-0"
+            @mouseenter="openBuilderMenu"
+            @mouseleave="closeBuilderMenu"
+            @focusin="openBuilderMenu"
+            @focusout="closeBuilderMenu"
           >
-            <Cpu class="w-4 h-4 text-header-foreground shrink-0" />
-            <span>PC Builder</span>
-          </NuxtLink>
+            <NuxtLink
+              :to="SYSTEM_BUILDER_BASE_PATH"
+              :class="cn(
+                'inline-flex items-center gap-1.5 h-[30px] px-3 rounded-xl border border-header-primary/40 bg-header-accent text-header-foreground text-xs font-semibold leading-none shrink-0 hover:bg-header-primary/10 transition-colors',
+                (isBuilderMenuOpen || isBuilderRoute) && 'bg-header-primary/10'
+              )"
+              title="System Builder"
+              aria-label="System Builder"
+              aria-haspopup="true"
+              :aria-expanded="isBuilderMenuOpen && storefrontBuilders.length > 0"
+              @click="closeBuilderMenuNow"
+            >
+              <Cpu class="w-4 h-4 text-header-foreground shrink-0" />
+              <span>System Builder</span>
+              <ChevronDown
+                v-if="storefrontBuilders.length > 0"
+                :class="cn('w-3.5 h-3.5 transition-transform duration-200', isBuilderMenuOpen ? 'rotate-180 text-header-primary' : 'text-header-muted-foreground')"
+              />
+            </NuxtLink>
+
+            <transition
+              enter-active-class="transition duration-150 ease-out"
+              enter-from-class="transform scale-95 opacity-0"
+              enter-to-class="transform scale-100 opacity-100"
+              leave-active-class="transition duration-100 ease-in"
+              leave-from-class="transform scale-100 opacity-100"
+              leave-to-class="transform scale-95 opacity-0"
+            >
+              <!-- pt-1 (not mt-1) keeps the gap under the button hoverable, so the menu does not close while moving onto it -->
+              <div v-if="isBuilderMenuOpen && storefrontBuilders.length > 0" class="absolute top-full right-0 pt-1 z-50">
+                <ul
+                  class="min-w-[220px] max-w-[280px] bg-header-card/98 backdrop-blur-xl border border-header-border/80 shadow-2xl rounded-xl p-1.5 flex flex-col gap-0.5 text-header-card-foreground"
+                  aria-label="Builders"
+                >
+                  <li v-for="builder in storefrontBuilders" :key="builder.id">
+                    <NuxtLink
+                      :to="getBuilderPath(builder.slug)"
+                      :class="cn(
+                        'flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs font-semibold leading-none transition-all cursor-pointer',
+                        route.path === getBuilderPath(builder.slug) ? 'bg-header-primary/10 text-header-primary' : 'hover:bg-header-muted/80 text-header-card-foreground/90 hover:text-header-primary'
+                      )"
+                      @click="closeBuilderMenuNow"
+                    >
+                      <component :is="getBuilderIcon(builder.slug)" class="w-3.5 h-3.5 shrink-0" />
+                      <span class="truncate">{{ decodeHtmlEntities(builder.name) }}</span>
+                    </NuxtLink>
+                  </li>
+                </ul>
+              </div>
+            </transition>
+          </div>
 
           <!-- TEMPORARILY HIDDEN: Compare Header Action -->
           <!-- Restore when compare functionality in the top header is required again. -->
