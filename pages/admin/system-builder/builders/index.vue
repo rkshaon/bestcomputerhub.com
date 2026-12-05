@@ -31,6 +31,7 @@ import UiTable from '@/components/ui/UiTable.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiButton from '@/components/ui/Button.vue';
+import BuilderStepsAccordion from '@/components/admin/BuilderStepsAccordion.vue';
 
 definePageMeta({
   layout: false
@@ -924,7 +925,7 @@ const tableColumns = computed<UiTableColumn<SystemBuilder>[]>(() => {
     <!-- View Builder Details Modal -->
     <UiAdminModal
       :is-open="isViewOpen"
-      max-width="max-w-lg"
+      max-width="max-w-3xl"
       :show-close-button="false"
       @close="modalState.closeModal()"
     >
@@ -1015,6 +1016,10 @@ const tableColumns = computed<UiTableColumn<SystemBuilder>[]>(() => {
                 {{ formatDateTime(modalState.activeEntity.value.updated_at) }}
               </p>
             </div>
+          </div>
+
+          <div class="pt-2 border-t border-border">
+            <BuilderStepsAccordion :builder-id="modalState.activeEntity.value.id" />
           </div>
         </div>
 
