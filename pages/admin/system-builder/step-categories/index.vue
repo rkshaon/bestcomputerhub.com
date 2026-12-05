@@ -527,10 +527,20 @@ watch(
       if (canViewCategories.value) {
         ensureCategoriesFirstPageLoaded();
       }
+      fetchExistingMappedCategoryIds(parsePositiveIntOrNull(formBuilderStepId.value));
+    } else {
+      existingMappedCategoryIds.value = new Set();
     }
   },
   { immediate: true }
 );
+
+// Re-check already-mapped categories whenever the create form's builder
+// step changes (paginated picker selection or manual numeric ID entry).
+watch(formBuilderStepId, (stepIdStr) => {
+  if (!modalState.isCreate.value) return;
+  fetchExistingMappedCategoryIds(parsePositiveIntOrNull(stepIdStr));
+});
 
 watch(
   [() => modalState.isEdit.value, () => modalState.activeEntity.value],
@@ -672,6 +682,7 @@ const isCategorySelectedForCreate = (categoryId: number): boolean =>
 const toggleCreateCategorySelection = (cat: Category) => {
   const numericId = parsePositiveIntOrNull(cat.id);
   if (numericId === null) return;
+  if (isCategoryAlreadyMapped(numericId)) return;
   const idStr = String(numericId);
 
   if (formCategoryIds.value.includes(idStr)) {
@@ -691,6 +702,34 @@ const removeCreateCategorySelection = (categoryId: number) => {
   formCategoryIds.value = formCategoryIds.value.filter(
     (id) => id !== String(categoryId)
   );
+};
+
+// Create mode: category IDs already mapped to the step being edited, fetched
+// fresh whenever that step changes, so the picker can block re-selecting a
+// category the backend would reject as a duplicate mapping.
+const existingMappedCategoryIds = ref<Set<number>>(new Set());
+
+const isCategoryAlreadyMapped = (categoryId: number): boolean =>
+  existingMappedCategoryIds.value.has(categoryId);
+
+const fetchExistingMappedCategoryIds = async (stepId: number | null) => {
+  if (stepId === null || !canViewMappings.value) {
+    existingMappedCategoryIds.value = new Set();
+    return;
+  }
+  try {
+    const res = await builderService.getBuilderStepCategories({
+      builder_step: stepId,
+      page_size: 1000
+    });
+    existingMappedCategoryIds.value = new Set(
+      res.results
+        .map((m) => parsePositiveIntOrNull(m.category?.id))
+        .filter((id): id is number => id !== null)
+    );
+  } catch {
+    existingMappedCategoryIds.value = new Set();
+  }
 };
 
 const parseOptionalNonNegativeInt = (
@@ -2062,9 +2101,15 @@ const tableColumns = computed<UiTableColumn<BuilderStepCategory>[]>(() => {
                     v-for="cat in categoryPagination.items.value"
                     :key="cat.id"
                     type="button"
+                    :disabled="isCategoryAlreadyMapped(Number(cat.id))"
+                    :title="isCategoryAlreadyMapped(Number(cat.id)) ? 'Already mapped to this builder step' : undefined"
                     :class="cn(
-                      'w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer',
-                      isCategorySelectedForCreate(Number(cat.id)) ? 'bg-primary/10 text-primary font-bold' : 'text-foreground hover:bg-muted'
+                      'w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors',
+                      isCategoryAlreadyMapped(Number(cat.id))
+                        ? 'opacity-50 cursor-not-allowed text-muted-foreground'
+                        : isCategorySelectedForCreate(Number(cat.id))
+                          ? 'bg-primary/10 text-primary font-bold cursor-pointer'
+                          : 'text-foreground hover:bg-muted cursor-pointer'
                     )"
                     @click="toggleCreateCategorySelection(cat)"
                   >
@@ -2079,6 +2124,7 @@ const tableColumns = computed<UiTableColumn<BuilderStepCategory>[]>(() => {
                         <p class="font-semibold truncate">{{ decodeHtmlEntities(cat.name) }}</p>
                         <p class="text-[10px] font-mono text-muted-foreground truncate">
                           #{{ cat.id }} · {{ cat.slug }}
+                          <span v-if="isCategoryAlreadyMapped(Number(cat.id))">· Already mapped</span>
                         </p>
                       </div>
                     </div>
