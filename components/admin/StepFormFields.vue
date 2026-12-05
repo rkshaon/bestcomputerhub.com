@@ -1,6 +1,6 @@
 <!-- File: /components/admin/StepFormFields.vue -->
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { cn, getSlugValidationError, lowercaseInputValue } from '@/utils';
 
 interface StepFieldErrors {
@@ -44,6 +44,13 @@ defineEmits<{
 // Live client-side slug check (mirrors the backend SlugField rule) so an
 // invalid slug is reported while typing instead of after a 400 response.
 const slugError = computed(() => props.fieldErrors.slug || getSlugValidationError(props.slug));
+
+const nameInputRef = ref<HTMLInputElement | null>(null);
+
+// Lets the parent focus the Name input when it opens the form.
+const focusName = () => nameInputRef.value?.focus();
+
+defineExpose({ focusName });
 </script>
 
 <template>
@@ -58,6 +65,7 @@ const slugError = computed(() => props.fieldErrors.slug || getSlugValidationErro
           Name <span class="text-destructive">*</span>
         </label>
         <input
+          ref="nameInputRef"
           :value="name"
           type="text"
           placeholder="e.g. Processor"

@@ -1,6 +1,6 @@
 <!-- File: /components/admin/BuilderStepsAccordion.vue -->
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, nextTick } from 'vue';
 import {
   Plus,
   Pencil,
@@ -133,7 +133,9 @@ const clearFieldError = (field: keyof StepFieldErrors) => {
   if (formError.value) formError.value = null;
 };
 
-const openAddStepForm = () => {
+const createStepFieldsRef = ref<InstanceType<typeof StepFormFields> | null>(null);
+
+const openAddStepForm = async () => {
   stepFormMode.value = 'create';
   editingStepId.value = null;
   formName.value = '';
@@ -147,6 +149,8 @@ const openAddStepForm = () => {
   formError.value = null;
   fieldErrors.value = {};
   isStepFormOpen.value = true;
+  await nextTick();
+  createStepFieldsRef.value?.focusName();
 };
 
 const openEditStepForm = (step: BuilderStep) => {
@@ -591,6 +595,7 @@ const getRowClass = (item: BuilderStep) => {
             </button>
           </div>
           <StepFormFields
+            ref="createStepFieldsRef"
             v-model:name="formName"
             v-model:slug="formSlug"
             v-model:description="formDescription"
