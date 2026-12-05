@@ -685,8 +685,9 @@ if (process.client) {
                     <NuxtLink
                       :to="getBuilderPath(builder.slug)"
                       :class="cn(
-                        'flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs font-semibold leading-none transition-all cursor-pointer',
-                        route.path === getBuilderPath(builder.slug) ? 'bg-header-primary/10 text-header-primary' : 'hover:bg-header-muted/80 text-header-card-foreground/90 hover:text-header-primary'
+                        // Same look as the header's other buttons (System Builder, Admin): solid accent background.
+                        'flex items-center gap-2 w-full h-[30px] px-3 rounded-xl border border-header-primary/40 bg-header-accent text-header-foreground text-xs font-semibold leading-none transition-colors cursor-pointer hover:border-header-primary/70 hover:text-header-primary',
+                        route.path === getBuilderPath(builder.slug) && 'border-header-primary/70 text-header-primary'
                       )"
                       @click="closeBuilderMenuNow"
                     >
