@@ -417,6 +417,29 @@ const clearFieldError = (field: keyof StepFieldErrors) => {
   }
 };
 
+const nameInputRef = ref<HTMLInputElement | null>(null);
+const builderIdInputRef = ref<HTMLInputElement | null>(null);
+
+// Focus the first field the admin still has to fill in once the form modal has rendered:
+// the Builder picker (or numeric Builder ID) when no builder is chosen yet, otherwise Name.
+const focusFirstFormField = async () => {
+  if (typeof window === 'undefined') return;
+  await nextTick();
+  if (modalState.isCreate.value && !formBuilderId.value) {
+    if (canViewBuilders.value) {
+      // Deferred past the click that opened the modal, so the outside-click handler
+      // does not immediately close the picker again.
+      setTimeout(() => {
+        if (modalState.isCreate.value && !isModalBuilderOpen.value) toggleModalBuilderDropdown();
+      });
+    } else {
+      builderIdInputRef.value?.focus();
+    }
+    return;
+  }
+  nameInputRef.value?.focus();
+};
+
 watch(
   () => modalState.isCreate.value,
   (isOpen) => {
@@ -425,6 +448,7 @@ watch(
       if (canViewBuilders.value) {
         ensureBuildersFirstPageLoaded();
       }
+      focusFirstFormField();
     }
   },
   { immediate: true }
@@ -435,6 +459,7 @@ watch(
   ([isEdit, entity]) => {
     if (isEdit && entity) {
       resetForm(entity);
+      focusFirstFormField();
     }
   },
   { immediate: true }
@@ -544,6 +569,8 @@ const handleSelectModalBuilder = (builderId: number) => {
   clearFieldError('builder');
   isModalBuilderOpen.value = false;
   modalBuilderFilterText.value = '';
+  // Builder chosen: continue with Name.
+  nextTick(() => nameInputRef.value?.focus());
 };
 
 const parseOptionalNonNegativeInt = (
@@ -1934,6 +1961,7 @@ const tableColumns = computed<UiTableColumn<BuilderStep>[]>(() => {
             <input
               v-else
               id="step-builder-id"
+              ref="builderIdInputRef"
               v-model="formBuilderId"
               type="number"
               min="1"
@@ -1958,6 +1986,7 @@ const tableColumns = computed<UiTableColumn<BuilderStep>[]>(() => {
             </label>
             <input
               id="step-name"
+              ref="nameInputRef"
               v-model="formName"
               type="text"
               placeholder="e.g. Processor (CPU)"

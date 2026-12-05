@@ -545,11 +545,47 @@ const fetchExistingMappedCategoryIds = async (stepId: number | null) => {
   }
 };
 
+const stepIdInputRef = ref<HTMLInputElement | null>(null);
+const editCategoryButtonRef = ref<HTMLButtonElement | null>(null);
+const displayOrderInputRef = ref<HTMLInputElement | null>(null);
+
+// Opens a picker (which focuses its own search box) after the current click has finished
+// dispatching, so the outside-click handler does not immediately close it again.
+const openPickerAfterClick = (isOpen: () => boolean, toggle: () => Promise<void>) => {
+  setTimeout(() => {
+    if (modalState.isCreate.value && !isOpen()) toggle();
+  });
+};
+
+// Focus the first field the admin still has to fill in once the form modal has rendered.
+const focusFirstFormField = async () => {
+  if (typeof window === 'undefined') return;
+  await nextTick();
+  if (modalState.isCreate.value) {
+    if (!formBuilderStepId.value) {
+      if (canViewSteps.value) {
+        openPickerAfterClick(() => isModalStepOpen.value, toggleModalStepDropdown);
+      } else {
+        stepIdInputRef.value?.focus();
+      }
+    } else if (canViewCategories.value) {
+      openPickerAfterClick(() => isModalCategoryOpen.value, toggleModalCategoryDropdown);
+    }
+    return;
+  }
+  if (canViewCategories.value) {
+    editCategoryButtonRef.value?.focus();
+  } else {
+    displayOrderInputRef.value?.focus();
+  }
+};
+
 watch(
   () => modalState.isCreate.value,
   (isOpen) => {
     if (isOpen) {
       resetForm();
+      focusFirstFormField();
       if (canViewSteps.value) {
         ensureStepsFirstPageLoaded();
       }
@@ -576,6 +612,7 @@ watch(
   ([isEdit, entity]) => {
     if (isEdit && entity) {
       resetForm(entity);
+      focusFirstFormField();
       if (canViewSteps.value) {
         ensureStepsFirstPageLoaded();
       }
@@ -688,6 +725,10 @@ const handleSelectModalStep = (stepId: number) => {
   clearFieldError('builder_step');
   isModalStepOpen.value = false;
   modalStepFilterText.value = '';
+  // Step chosen: continue with the category picker.
+  if (canViewCategories.value) {
+    openPickerAfterClick(() => isModalCategoryOpen.value, toggleModalCategoryDropdown);
+  }
 };
 
 const handleSelectModalCategory = (cat: Category) => {
@@ -2088,6 +2129,7 @@ const tableColumns = computed<UiTableColumn<BuilderStepCategory>[]>(() => {
             <input
               v-else
               id="mapping-step-id"
+              ref="stepIdInputRef"
               v-model="formBuilderStepId"
               type="number"
               min="1"
@@ -2236,6 +2278,7 @@ const tableColumns = computed<UiTableColumn<BuilderStepCategory>[]>(() => {
             <!-- Edit mode: single-select category picker (reassigns the one mapped category) -->
             <div v-else-if="modalState.isEdit.value && canViewCategories" ref="modalCategoryContainerRef" class="relative">
               <button
+                ref="editCategoryButtonRef"
                 type="button"
                 :class="cn(
                   'w-full h-10 px-3.5 bg-background border rounded-xl text-sm font-medium text-left flex items-center justify-between gap-2 transition-colors cursor-pointer',
@@ -2347,6 +2390,7 @@ const tableColumns = computed<UiTableColumn<BuilderStepCategory>[]>(() => {
             </label>
             <input
               id="mapping-display-order"
+              ref="displayOrderInputRef"
               v-model="formDisplayOrder"
               type="number"
               min="0"
