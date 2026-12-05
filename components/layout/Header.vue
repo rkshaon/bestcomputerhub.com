@@ -682,10 +682,10 @@ if (process.client) {
                   aria-label="Builders"
                 >
                   <li v-for="builder in storefrontBuilders" :key="builder.id">
+                    <!-- Same look as the header's other buttons (System Builder, Admin): solid accent background -->
                     <NuxtLink
                       :to="getBuilderPath(builder.slug)"
                       :class="cn(
-                        // Same look as the header's other buttons (System Builder, Admin): solid accent background.
                         'flex items-center gap-2 w-full h-[30px] px-3 rounded-xl border border-header-primary/40 bg-header-accent text-header-foreground text-xs font-semibold leading-none transition-colors cursor-pointer hover:border-header-primary/70 hover:text-header-primary',
                         route.path === getBuilderPath(builder.slug) && 'border-header-primary/70 text-header-primary'
                       )"
