@@ -202,6 +202,28 @@ export const useSystemBuilderService = () => {
   };
 
   /**
+   * GET /api/v1/system-builder/builders/{slug}/step-groups/
+   * Public: the builder's active step groups in display order. Steps reference their group by id.
+   */
+  const getPublicBuilderStepGroups = async (builderSlug: string): Promise<BuilderStepGroup[]> => {
+    isLoading.value = true;
+    errorMsg.value = null;
+
+    try {
+      const encodedSlug = encodeURIComponent(builderSlug.trim());
+      const data = await apiClient.request<BuilderStepGroup[]>(`${BUILDERS_ENDPOINT}${encodedSlug}/step-groups/`, {
+        method: 'GET'
+      });
+      return Array.isArray(data) ? data : [];
+    } catch (err: unknown) {
+      errorMsg.value = extractErrorMessage(err, `Failed to retrieve step groups for builder "${builderSlug}".`);
+      throw err;
+    } finally {
+      isLoading.value = false;
+    }
+  };
+
+  /**
    * GET /api/v1/system-builder/builders/{builder_slug}/steps/{step_slug}/products/
    * Public: storefront-visible, purchasable products eligible for a
    * builder step, resolved by the backend from the step's mapped
@@ -721,6 +743,7 @@ export const useSystemBuilderService = () => {
     deleteBuilder,
     // Public storefront reads
     getPublicBuilderSteps,
+    getPublicBuilderStepGroups,
     getStepProducts,
     // Builder Step Groups
     getBuilderStepGroups,

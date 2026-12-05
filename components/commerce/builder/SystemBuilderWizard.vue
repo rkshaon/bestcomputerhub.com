@@ -1,8 +1,8 @@
 <!-- File: /components/commerce/builder/SystemBuilderWizard.vue -->
 <script setup lang="ts">
-import { ref, computed } from 'vue';
-import { Check, ShoppingCart, Loader2 } from 'lucide-vue-next';
-import type { SystemBuilderDetail, BuilderStep, Product } from '@/types';
+import { ref, computed, nextTick } from 'vue';
+import { ShoppingCart, Loader2, ArrowLeft, Package, X } from 'lucide-vue-next';
+import type { SystemBuilderDetail, BuilderStep, BuilderStepGroup } from '@/types';
 import { useCartStore } from '@/stores/cart';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
 import UiBadge from '@/components/ui/UiBadge.vue';
@@ -11,6 +11,8 @@ import SystemBuilderStepPanel, { type StepSelection } from './SystemBuilderStepP
 const props = defineProps<{
   builder: SystemBuilderDetail;
   steps: BuilderStep[];
+  /** The builder's active step groups in display order; empty means one ungrouped list. */
+  groups: BuilderStepGroup[];
 }>();
 
 const cartStore = useCartStore();
@@ -19,14 +21,67 @@ const orderedSteps = computed(() =>
   [...props.steps].sort((a, b) => a.display_order - b.display_order)
 );
 
-const activeStepId = ref<number | null>(orderedSteps.value[0]?.id ?? null);
-const activeStep = computed(() => orderedSteps.value.find((s) => s.id === activeStepId.value) ?? null);
+interface StepSection {
+  key: string;
+  title: string | null;
+  steps: BuilderStep[];
+}
+
+// Steps under their group headings (group order, then step order), followed by ungrouped steps.
+// A step whose group is inactive or missing counts as ungrouped.
+const sections = computed<StepSection[]>(() => {
+  const groups = [...props.groups].sort((a, b) => a.display_order - b.display_order);
+  const groupIds = new Set(groups.map((group) => group.id));
+  const result: StepSection[] = groups
+    .map((group) => ({
+      key: `group-${group.id}`,
+      title: decodeHtmlEntities(group.name),
+      steps: orderedSteps.value.filter((step) => step.group === group.id)
+    }))
+    .filter((section) => section.steps.length > 0);
+
+  const ungrouped = orderedSteps.value.filter((step) => step.group === null || !groupIds.has(step.group));
+  if (ungrouped.length > 0) {
+    result.push({ key: 'ungrouped', title: result.length > 0 ? 'Other Components' : null, steps: ungrouped });
+  }
+  return result;
+});
+
+// Choose/Change swaps the build list for that step's product picker; "Back to build" returns.
+const pickingStepId = ref<number | null>(null);
+const pickingStep = computed(() => orderedSteps.value.find((s) => s.id === pickingStepId.value) ?? null);
+const wizardTopRef = ref<HTMLElement | null>(null);
+
+const scrollToWizardTop = async () => {
+  await nextTick();
+  wizardTopRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+
+const chooseStep = (step: BuilderStep) => {
+  pickingStepId.value = step.id;
+  scrollToWizardTop();
+};
+
+const backToBuild = () => {
+  pickingStepId.value = null;
+  scrollToWizardTop();
+};
 
 const selections = ref<Record<number, StepSelection | null>>({});
 
 const setSelection = (stepId: number, value: StepSelection | null) => {
   selections.value = { ...selections.value, [stepId]: value };
 };
+
+// Picking a product returns to the list, except on multi-quantity steps where the quantity is set in the picker.
+const handlePickerChange = (step: BuilderStep, value: StepSelection | null) => {
+  const isNewProduct = !!value && value.product.id !== selections.value[step.id]?.product.id;
+  setSelection(step.id, value);
+  if (isNewProduct && step.maximum_quantity <= 1) backToBuild();
+};
+
+const getSelectionTotal = (selection: StepSelection): number =>
+  (selection.product.current_selling_price ?? selection.product.price) * selection.quantity;
 
 const requiredSteps = computed(() => orderedSteps.value.filter((s) => s.is_required));
 const missingRequiredSteps = computed(() =>
@@ -65,44 +120,109 @@ const addBuildToCart = async () => {
 
 <template>
   <div class="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
-    <div class="min-w-0 flex flex-col gap-5">
-      <!-- Step tabs -->
-      <div class="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+    <div ref="wizardTopRef" class="min-w-0 flex flex-col gap-5 scroll-mt-28">
+      <!-- Product picker for one step -->
+      <template v-if="pickingStep">
         <button
-          v-for="step in orderedSteps"
-          :key="step.id"
           type="button"
-          :class="[
-            'shrink-0 inline-flex items-center gap-2 h-10 px-4 rounded-xl border text-sm font-semibold whitespace-nowrap transition-colors',
-            activeStepId === step.id
-              ? 'bg-primary text-primary-foreground border-primary'
-              : 'bg-card border-border text-foreground hover:border-primary/40'
-          ]"
-          @click="activeStepId = step.id"
+          class="self-start inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline cursor-pointer"
+          @click="backToBuild"
         >
-          <span
-            v-if="selections[step.id]"
-            class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-success/20 text-success"
-          >
-            <Check class="w-3 h-3" />
-          </span>
-          {{ step.name }}
-          <span
-            v-if="!step.is_required"
-            class="text-[10px] uppercase tracking-wide opacity-70"
-          >(optional)</span>
+          <ArrowLeft class="w-4 h-4" />
+          Back to build
         </button>
-      </div>
 
-      <!-- Active step -->
-      <SystemBuilderStepPanel
-        v-if="activeStep"
-        :key="activeStep.id"
-        :builder-slug="builder.slug"
-        :step="activeStep"
-        :model-value="selections[activeStep.id] ?? null"
-        @update:model-value="setSelection(activeStep.id, $event)"
-      />
+        <SystemBuilderStepPanel
+          :key="pickingStep.id"
+          :builder-slug="builder.slug"
+          :step="pickingStep"
+          :model-value="selections[pickingStep.id] ?? null"
+          @update:model-value="handlePickerChange(pickingStep, $event)"
+        />
+      </template>
+
+      <!-- Build list, grouped -->
+      <template v-else>
+        <section
+          v-for="section in sections"
+          :key="section.key"
+          class="bg-card border rounded-2xl overflow-hidden"
+        >
+          <h2
+            v-if="section.title"
+            class="px-4 py-3 border-b bg-muted/40 text-[18px] font-display font-bold text-foreground"
+          >
+            {{ section.title }}
+          </h2>
+
+          <ul class="divide-y divide-border">
+            <li
+              v-for="step in section.steps"
+              :key="step.id"
+              class="flex items-center gap-3 sm:gap-4 p-4"
+            >
+              <div class="w-14 h-14 shrink-0 rounded-xl border bg-muted/30 flex items-center justify-center overflow-hidden">
+                <img
+                  v-if="selections[step.id]?.product.images?.[0]"
+                  :src="selections[step.id]?.product.images[0]"
+                  :alt="decodeHtmlEntities(selections[step.id]?.product.name)"
+                  class="w-full h-full object-contain"
+                  loading="lazy"
+                />
+                <Package v-else class="w-6 h-6 text-muted-foreground/60" />
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <p class="text-sm font-semibold text-foreground">{{ decodeHtmlEntities(step.name) }}</p>
+                  <UiBadge v-if="step.is_required" variant="warning">Required</UiBadge>
+                  <span v-else class="text-[10px] uppercase tracking-wide text-muted-foreground">Optional</span>
+                </div>
+
+                <template v-if="selections[step.id]">
+                  <p class="text-sm text-foreground truncate mt-0.5">
+                    {{ decodeHtmlEntities(selections[step.id]!.product.name) }}
+                    <span v-if="selections[step.id]!.quantity > 1" class="text-muted-foreground">&times;{{ selections[step.id]!.quantity }}</span>
+                  </p>
+                  <p class="text-sm font-bold text-foreground">{{ formatCurrency(getSelectionTotal(selections[step.id]!)) }}</p>
+                </template>
+                <p v-else-if="step.description" class="text-xs text-muted-foreground line-clamp-1 mt-0.5">
+                  {{ decodeHtmlEntities(step.description) }}
+                </p>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <template v-if="selections[step.id]">
+                  <button
+                    type="button"
+                    class="h-9 px-3 rounded-xl border border-border text-sm font-semibold text-foreground hover:border-primary/40 hover:text-primary transition-colors cursor-pointer"
+                    @click="chooseStep(step)"
+                  >
+                    Change
+                  </button>
+                  <button
+                    type="button"
+                    class="h-9 w-9 inline-flex items-center justify-center rounded-xl border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-colors cursor-pointer"
+                    :title="`Remove ${decodeHtmlEntities(step.name)}`"
+                    :aria-label="`Remove ${decodeHtmlEntities(step.name)}`"
+                    @click="setSelection(step.id, null)"
+                  >
+                    <X class="w-4 h-4" />
+                  </button>
+                </template>
+                <button
+                  v-else
+                  type="button"
+                  class="h-9 px-4 rounded-xl border border-primary text-sm font-bold text-primary hover:bg-primary hover:text-primary-foreground transition-colors cursor-pointer"
+                  @click="chooseStep(step)"
+                >
+                  Choose
+                </button>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </template>
     </div>
 
     <!-- Summary -->
