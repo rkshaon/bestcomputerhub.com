@@ -907,6 +907,27 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<SystemBuilderPage>`, `<SystemBuilderWizard>`, `<SystemBuilderStepPanel>`, `<SystemBuilderStepProductCard>`
+- **Exact File Location**: `/components/commerce/builder/` (`SystemBuilderPage.vue`, `SystemBuilderWizard.vue`, `SystemBuilderStepPanel.vue`, `SystemBuilderStepProductCard.vue`).
+- **Component Type**: Feature component / Storefront workflow
+- **Scope**: Storefront
+- **Purpose**: Customer-facing PC/CC Builder wizard — pick one eligible product (and, where a step allows more than one, a quantity) per builder step, then add the whole build to the cart.
+- **Routes/Pages Used**: `/pc-builder/` (`/pages/pc-builder/index.vue`), `/cc-builder/` (`/pages/cc-builder/index.vue`) — both are thin wrappers that render `<SystemBuilderPage>` with a fixed `builder-slug`, `canonical-path`, fallback copy, and an icon.
+- **Main Responsibilities**:
+  - `SystemBuilderPage`: SSR-fetches the builder by slug (`useSystemBuilderService().getBuilder`) and its active steps (`getPublicBuilderSteps`), sets `useSeoMeta`/canonical `useHead`, and emits a real 404 (`setResponseStatus(event, 404)`) when the builder is missing or inactive — mirrors `/pages/blog/[slug].vue`'s SSR 404 pattern.
+  - `SystemBuilderWizard`: step tabs, one selection (`{ product, quantity }`) per step keyed by step id, a sticky summary sidebar (chosen items, client-displayed subtotal from backend `current_selling_price`), and "Add Build to Cart" — awaits `useCartStore().addToCart(product, quantity)` once per selection, in step order, then navigates to `/cart/`.
+  - `SystemBuilderStepPanel`: fetches one step's eligible products (`getStepProducts`, `GET /builders/{builder_slug}/steps/{step_slug}/products/`) with 300ms-debounced search, sort, and numbered pagination (`<UiPagination>`); re-keyed (`:key="step.id"`) by the wizard on every step switch so each step gets independent, isolated search/sort/page state without manual cache bookkeeping. Clamps the selected quantity to the step's `minimum_quantity`/`maximum_quantity`.
+  - `SystemBuilderStepProductCard`: compact select/selected card (image, name, rating, price, Select button, "view details" link opening `/product/{slug}/` in a new tab so the wizard's in-progress selections are never lost to navigation).
+- **What It Explicitly Does Not Own**: Compatibility/build-validation rules (none exist in this iteration), bulk/atomic cart writes (the backend has none — each selection is added individually), stock badges (the step-products response carries no authoritative stock field, so none is shown to avoid fabricating availability).
+- **State Owned**: `SystemBuilderWizard` owns the per-step selection map and add-to-cart loading state; `SystemBuilderStepPanel` owns its own search/sort/page/product-list state (reset on step change via component re-keying, not shared global state).
+- **Calls API**: Yes — `useSystemBuilderService` (`getBuilder`, `getPublicBuilderSteps`, `getStepProducts`) and, indirectly, `useCartStore`/`useCartService` for add-to-cart.
+- **Related Composables/Services**: `useSystemBuilderService`, `useCartStore`, `formatCurrency`, `decodeHtmlEntities`.
+- **Responsive Responsibility**: Horizontally scrollable step tabs on mobile, `lg:grid-cols-[1fr_320px]` layout (single column + sticky summary on `lg+`), 2–4 column responsive product grid.
+- **Reusability Level**: Medium (purpose-built for the System Builder workflow, but `SystemBuilderPage` is itself reused by both `/pc-builder/` and `/cc-builder/` via props).
+- **Known Architectural Risks**: Both `/pc-builder/` and `/cc-builder/` require a `Builder` record to exist on the backend with exactly that slug (admin-created via `/admin/system-builder/builders/`); until then the pages render their real-404 "Unavailable" state.
+
+---
+
 ## 4. Admin Management & CRUD Components (`/components/admin/` & `/features/admin/`)
 
 ### `<CategoryTreeAdmin>`

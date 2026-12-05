@@ -611,15 +611,16 @@ if (process.client) {
           </div>
 
           <!-- PC Builder -->
-          <div 
+          <NuxtLink
             v-if="!isAuthRoute"
-            class="hidden sm:inline-flex items-center gap-1.5 h-[30px] px-3 rounded-xl border border-header-primary/40 bg-header-accent text-header-foreground text-xs font-semibold leading-none shrink-0 cursor-default"
+            to="/pc-builder/"
+            class="hidden sm:inline-flex items-center gap-1.5 h-[30px] px-3 rounded-xl border border-header-primary/40 bg-header-accent text-header-foreground text-xs font-semibold leading-none shrink-0 hover:bg-header-primary/10 transition-colors"
             title="PC Builder"
             aria-label="PC Builder"
           >
             <Cpu class="w-4 h-4 text-header-foreground shrink-0" />
             <span>PC Builder</span>
-          </div>
+          </NuxtLink>
 
           <!-- TEMPORARILY HIDDEN: Compare Header Action -->
           <!-- Restore when compare functionality in the top header is required again. -->
