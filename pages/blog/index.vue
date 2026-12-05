@@ -296,9 +296,9 @@ const clearSearch = () => {
 </script>
 
 <template>
-  <div class="min-h-screen pb-20">
+  <div class="min-h-screen">
     <!-- Header -->
-    <section class="bg-card border-b py-16 md:py-20 relative overflow-hidden">
+    <section class="bg-card border-b pt-8 pb-12 md:pt-10 md:pb-14 relative overflow-hidden">
       <div class="absolute inset-0 bg-primary/[0.02] pointer-events-none"></div>
       <div class="container mx-auto px-4 relative z-10">
         <div class="max-w-3xl space-y-4">
@@ -310,8 +310,8 @@ const clearSearch = () => {
     </section>
 
     <!-- Filters & Search -->
-    <section class="container mx-auto px-4 -mt-8 relative z-20">
-      <div class="bg-background border rounded-[2rem] p-4 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4">
+    <section class="container mx-auto px-4 -mt-6 sm:-mt-7 relative z-20">
+      <div class="bg-background border rounded-2xl p-3 sm:px-5 sm:py-3.5 shadow-xl flex flex-col md:flex-row items-center justify-between gap-3 md:gap-4">
         <div class="flex items-center gap-2 text-sm font-bold text-muted-foreground px-2">
           <FileText class="w-4 h-4 text-primary" />
           <span>Latest Articles</span>
@@ -327,14 +327,14 @@ const clearSearch = () => {
             type="text"
             aria-label="Search articles by title or keyword"
             placeholder="Search articles by title or keyword..."
-            class="w-full h-12 bg-muted/50 border rounded-full pl-12 pr-6 outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium text-sm"
+            class="w-full h-11 bg-muted/50 border rounded-full pl-12 pr-6 outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium text-sm"
           />
         </div>
       </div>
     </section>
 
     <!-- Two-Column Content Area -->
-    <section class="container mx-auto px-4 py-12 md:py-16">
+    <section class="container mx-auto px-4 pt-8 pb-8 md:pt-10 md:pb-12">
       <div class="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
         <!-- Left: Main Blog Content -->
         <div class="flex-1 min-w-0 w-full">
@@ -351,15 +351,15 @@ const clearSearch = () => {
           </div>
 
           <!-- Loading Skeleton Grid -->
-          <div v-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-            <div v-for="i in 6" :key="i" class="bg-card border rounded-3xl p-5 space-y-4 animate-pulse">
+          <div v-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 lg:gap-6">
+            <div v-for="i in 6" :key="i" class="bg-card border rounded-[2rem] p-4 sm:p-5 space-y-3.5 sm:space-y-4 animate-pulse">
               <div class="aspect-[16/9] bg-muted rounded-2xl w-full"></div>
               <div class="space-y-2">
                 <div class="h-4 bg-muted rounded-full w-1/3"></div>
                 <div class="h-6 bg-muted rounded-full w-5/6"></div>
                 <div class="h-6 bg-muted rounded-full w-2/3"></div>
               </div>
-              <div class="pt-4 border-t flex justify-between items-center">
+              <div class="pt-3 border-t flex justify-between items-center">
                 <div class="h-4 bg-muted rounded-full w-1/4"></div>
                 <div class="h-4 bg-muted rounded-full w-1/4"></div>
               </div>
@@ -367,11 +367,11 @@ const clearSearch = () => {
           </div>
 
           <!-- Posts Grid -->
-          <div v-else-if="posts.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+          <div v-else-if="posts.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 lg:gap-6">
             <article
               v-for="post in posts"
               :key="post.id"
-              class="bg-card border rounded-[2rem] p-5 space-y-5 flex flex-col hover:border-primary/50 transition-all duration-300 hover:shadow-lg group min-w-0"
+              class="bg-card border rounded-[2rem] p-4 sm:p-5 space-y-3.5 sm:space-y-4 flex flex-col hover:border-primary/50 transition-all duration-300 hover:shadow-lg group min-w-0"
             >
               <!-- Thumbnail & Categories -->
               <NuxtLink :to="`/blog/${post.slug}/`" class="block w-full aspect-[16/9] overflow-hidden rounded-2xl bg-muted relative">
@@ -396,7 +396,7 @@ const clearSearch = () => {
               </NuxtLink>
 
               <!-- Post Content -->
-              <div class="space-y-3 flex-grow">
+              <div class="space-y-2 flex-grow">
                 <div class="flex items-center gap-4 text-xs font-semibold text-muted-foreground">
                   <span class="flex items-center gap-1.5">
                     <Calendar class="w-3.5 h-3.5 text-primary" />
@@ -412,7 +412,7 @@ const clearSearch = () => {
               </div>
 
               <!-- Card Footer -->
-              <div class="pt-4 border-t flex items-center justify-between mt-auto">
+              <div class="pt-3 border-t flex items-center justify-between mt-auto">
                 <NuxtLink
                   :to="`/blog/${post.slug}/`"
                   class="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline group/link min-h-[36px]"
@@ -472,13 +472,14 @@ const clearSearch = () => {
           </div>
 
           <!-- Pagination -->
-          <div v-if="totalCount > 0 && totalPages > 1" class="mt-12">
+          <div v-if="totalCount > 0 && totalPages > 1" class="mt-8">
             <UiPagination
               :current-page="currentPage"
               :total-pages="totalPages"
               :total-count="totalCount"
               :items-per-page="pageSize"
               variant="card"
+              class="p-4 sm:px-5 sm:py-4"
               @update:current-page="onPageChange"
             />
           </div>
@@ -487,11 +488,11 @@ const clearSearch = () => {
         <!-- Right: Blog Discovery Sidebar -->
         <aside
           aria-label="Blog discovery sidebar"
-          class="w-full lg:w-80 xl:w-[340px] shrink-0 lg:self-start grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-6"
+          class="w-full lg:w-80 xl:w-[340px] shrink-0 lg:self-start grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 items-start gap-5"
         >
           <!-- Widget 1: Top Categories -->
-          <section class="bg-card border border-border rounded-[2rem] p-6 space-y-5 shadow-sm">
-            <div class="flex items-center justify-between gap-3 border-b border-border pb-4">
+          <section class="bg-card border border-border rounded-[2rem] p-4 sm:p-5 space-y-4 shadow-sm">
+            <div class="flex items-center justify-between gap-3 border-b border-border pb-3">
               <div class="flex items-center gap-2.5">
                 <FolderOpen class="w-4 h-4 text-primary shrink-0" />
                 <h2 class="text-[18px] font-display font-bold text-foreground leading-tight">
@@ -588,8 +589,8 @@ const clearSearch = () => {
           </section>
 
           <!-- Widget 2: Most Viewed Blogs -->
-          <section class="bg-card border border-border rounded-[2rem] p-6 space-y-5 shadow-sm">
-            <div class="flex items-center justify-between gap-3 border-b border-border pb-4">
+          <section class="bg-card border border-border rounded-[2rem] p-4 sm:p-5 space-y-4 shadow-sm">
+            <div class="flex items-center justify-between gap-3 border-b border-border pb-3">
               <div class="flex items-center gap-2.5">
                 <TrendingUp class="w-4 h-4 text-primary shrink-0" />
                 <h2 class="text-[18px] font-display font-bold text-foreground leading-tight">
