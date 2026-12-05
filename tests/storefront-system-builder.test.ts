@@ -71,3 +71,22 @@ test('Legacy /pc-builder/ and /cc-builder/ pages are gone and 301-redirect to /s
   assert.match(config, /'\/pc-builder\/\*\*': \{ redirect: \{ to: '\/system-builder\/pc-builder\/', statusCode: 301 \} \}/);
   assert.match(config, /'\/cc-builder\/\*\*': \{ redirect: \{ to: '\/system-builder\/cc-builder\/', statusCode: 301 \} \}/);
 });
+
+test('System Builder menu sits above the category nav row and closes on navigation', () => {
+  const source = read('components/layout/Header.vue');
+  // The actions group is a stacking context (md:translate-y-0.5); without its own z-index the later,
+  // positioned Category Navigation Row painted over the menu and swallowed its clicks.
+  const actions = source.match(/<div class="([^"]*md:translate-y-0\.5[^"]*)">/);
+  assert.ok(actions, 'header actions group must exist');
+  const actionsClass = actions[1] ?? '';
+  assert.match(actionsClass, /\brelative\b/);
+  assert.match(actionsClass, /\bz-20\b/);
+  assert.ok(
+    source.indexOf('class="group/builders') > source.indexOf(actions[0]) &&
+      source.indexOf('class="group/builders') < source.indexOf('<!-- Category Navigation Row -->'),
+    'System Builder menu must live inside the raised actions group'
+  );
+
+  assert.match(source, /watch\(\(\) => route\.fullPath, closeBuilderMenuNow\);/);
+  assert.match(source, /if \(builderMenuTimer\) clearTimeout\(builderMenuTimer\);\s*\}\);/);
+});

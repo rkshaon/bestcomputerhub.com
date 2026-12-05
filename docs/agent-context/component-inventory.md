@@ -349,7 +349,7 @@ Components are classified using four standard metadata properties:
 - **Related Composables/Services**: `useUIStore`, `useCartStore`, `useAuthStore`, `useProductService`, `useCategoryService`, `useToast`, `useStorefrontBuilders`.
 - **Responsive Responsibility**: Replaces desktop navigation bar with a mobile slide-out drawer on viewports `< 1024px` by triggering `uiStore.toggleMobileMenu()`.
 - **Reusability Level**: High (Singleton layout component)
-- **Important Behavior to Preserve**: Search overlay and mobile drawer composition, adaptive desktop category item measurement.
+- **Important Behavior to Preserve**: Search overlay and mobile drawer composition, adaptive desktop category item measurement. The desktop actions group (`md:translate-y-0.5`, a stacking context) carries `relative z-20` so the System Builder menu renders above, and stays clickable over, the Category Navigation Row.
 - **Known Architectural Risks**: None.
 
 ---
