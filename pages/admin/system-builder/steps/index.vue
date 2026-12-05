@@ -14,6 +14,7 @@ import {
   X,
   ShieldAlert,
   FileText,
+  FolderTree,
   Clock,
   GripVertical,
   ArrowUp,
@@ -43,6 +44,7 @@ import UiPagination from '@/components/ui/UiPagination.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import UiButton from '@/components/ui/Button.vue';
+import BuilderStepCategoriesPanel from '@/components/admin/BuilderStepCategoriesPanel.vue';
 
 definePageMeta({
   layout: false
@@ -2109,7 +2111,7 @@ const tableColumns = computed<UiTableColumn<BuilderStep>[]>(() => {
     <!-- View Step Details Modal -->
     <UiAdminModal
       :is-open="isViewOpen"
-      max-width="max-w-lg"
+      max-width="max-w-3xl"
       :show-close-button="false"
       @close="modalState.closeModal()"
     >
@@ -2226,6 +2228,18 @@ const tableColumns = computed<UiTableColumn<BuilderStep>[]>(() => {
                 {{ formatDateTime(modalState.activeEntity.value.updated_at) }}
               </p>
             </div>
+          </div>
+
+          <!-- Same inline categories section as each step in the builder details modal -->
+          <div class="pt-3 border-t border-border space-y-2">
+            <div class="flex items-center gap-1.5 text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
+              <FolderTree class="w-3.5 h-3.5" />
+              <span>Product Categories</span>
+            </div>
+            <BuilderStepCategoriesPanel
+              :key="modalState.activeEntity.value.id"
+              :step="modalState.activeEntity.value"
+            />
           </div>
         </div>
 
