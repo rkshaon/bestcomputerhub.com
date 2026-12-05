@@ -271,6 +271,33 @@ const handleToggleIncludeDescendants = async (mapping: BuilderStepCategory) => {
 };
 
 // ==========================================
+// Active / inactive toggle (an inactive mapping contributes no products)
+// ==========================================
+
+const togglingActiveMappingId = ref<number | null>(null);
+
+const handleToggleMappingActive = async (mapping: BuilderStepCategory) => {
+  if (!canChangeMapping.value || togglingActiveMappingId.value !== null) return;
+  togglingActiveMappingId.value = mapping.id;
+  try {
+    const updated = await builderService.updateBuilderStepCategory(
+      mapping.id,
+      { is_active: !mapping.is_active },
+      true
+    );
+    const idx = mappings.value.findIndex((m) => m.id === mapping.id);
+    if (idx !== -1) {
+      mappings.value[idx] = { ...mappings.value[idx], ...updated };
+    }
+    toastSuccess(updated.is_active ? 'Step category mapping activated.' : 'Step category mapping deactivated.');
+  } catch (err: unknown) {
+    handleApiError(err, 'Failed to update step category mapping status.');
+  } finally {
+    togglingActiveMappingId.value = null;
+  }
+};
+
+// ==========================================
 // Delete confirmation (URL-driven dialog, per-step-namespaced query keys so
 // simultaneously expanded step panels never clobber each other's modal state)
 // ==========================================
@@ -538,7 +565,7 @@ onBeforeUnmount(() => {
             v-for="(mapping, index) in mappings"
             :key="mapping.id"
             v-bind="getRowAttrs(mapping)"
-            :class="cn('flex items-center gap-2 px-2.5 py-2 rounded-lg border border-border/70 bg-card transition-colors', getRowClass(mapping))"
+            :class="cn('flex items-center gap-2 px-2.5 py-2 rounded-lg border border-border/70 bg-card transition-colors', !mapping.is_active && 'opacity-60', getRowClass(mapping))"
           >
             <template v-if="canReorderMappings">
               <span class="p-0.5 text-muted-foreground cursor-grab active:cursor-grabbing" title="Drag to reorder">
@@ -573,6 +600,28 @@ onBeforeUnmount(() => {
             </button>
             <span v-else class="shrink-0 text-[10px] font-semibold text-muted-foreground">
               {{ mapping.include_descendants ? 'Incl. Descendants' : 'This Category Only' }}
+            </span>
+
+            <button
+              v-if="canChangeMapping"
+              type="button"
+              role="switch"
+              :aria-checked="mapping.is_active"
+              :disabled="togglingActiveMappingId !== null"
+              class="shrink-0 inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 hover:bg-muted/60 transition-colors cursor-pointer disabled:opacity-60"
+              :title="mapping.is_active ? 'Deactivate mapping' : 'Activate mapping'"
+              @click="handleToggleMappingActive(mapping)"
+            >
+              <span :class="cn('relative inline-flex h-4 w-7 shrink-0 rounded-full border border-border transition-colors', mapping.is_active ? 'bg-primary' : 'bg-muted')">
+                <span :class="cn('absolute top-0.5 h-3 w-3 rounded-full bg-background shadow transition-transform', mapping.is_active ? 'translate-x-[13px]' : 'translate-x-0.5')" />
+              </span>
+              <Loader2 v-if="togglingActiveMappingId === mapping.id" class="w-3 h-3 animate-spin text-muted-foreground" />
+              <span v-else class="text-[10px] font-semibold" :class="mapping.is_active ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'">
+                {{ mapping.is_active ? 'Active' : 'Inactive' }}
+              </span>
+            </button>
+            <span v-else class="shrink-0 text-[10px] font-semibold" :class="mapping.is_active ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'">
+              {{ mapping.is_active ? 'Active' : 'Inactive' }}
             </span>
 
             <NuxtLink
