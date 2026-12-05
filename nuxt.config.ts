@@ -144,6 +144,9 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-11-01',
   routeRules: {
     '/products/**': { redirect: '/shop-now/' },
-    '/account/**': { redirect: '/my-account/' }
+    '/account/**': { redirect: '/my-account/' },
+    // Builders moved under /system-builder/<slug>/ (#214); keep old and indexed links working.
+    '/pc-builder/**': { redirect: { to: '/system-builder/pc-builder/', statusCode: 301 } },
+    '/cc-builder/**': { redirect: { to: '/system-builder/cc-builder/', statusCode: 301 } }
   }
 })

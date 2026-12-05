@@ -9,6 +9,7 @@ import type { BuilderStep } from '@/types';
 import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
 import UiLoader from '@/components/ui/UiLoader.vue';
 import SystemBuilderWizard from './SystemBuilderWizard.vue';
+import { SYSTEM_BUILDER_BASE_PATH } from '@/composables/useStorefrontBuilders';
 
 const props = defineProps<{
   builderSlug: string;
@@ -57,11 +58,16 @@ useSeoMeta({
 useHead({
   link: [{ rel: 'canonical', href: `https://bestcomputerhub.com${props.canonicalPath}` }]
 });
+
+const breadcrumbs = computed(() => [
+  { name: 'System Builder', url: SYSTEM_BUILDER_BASE_PATH },
+  { name: builder.value?.is_active ? builder.value.name : props.fallbackTitle, url: props.canonicalPath }
+]);
 </script>
 
 <template>
   <div class="container mx-auto px-4 py-6 max-w-7xl">
-    <UiBreadcrumbs :items="[{ name: fallbackTitle, url: canonicalPath }]" class="mb-4" />
+    <UiBreadcrumbs :items="breadcrumbs" class="mb-4" />
 
     <UiLoader v-if="isLoading" centered class="py-24" />
 
