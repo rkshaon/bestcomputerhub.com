@@ -256,6 +256,7 @@ Before considering any task complete, verify that:
 4. **No Temporary Artifacts**: Remove all temporary debugging code, console logs, scratch files, and any auxiliary search/auditing scripts (e.g. `.py` or `.sh` files).
 5. **Architectural & Data Compliance**: No architectural boundary was violated, and no fabricated production commerce data was introduced.
 6. **Inventories Updated**: Any new or updated reusable utility, composable, or component is documented in `/docs/agent-context/utility-inventory.md` or `/docs/agent-context/component-inventory.md`.
+7. **Task Workflow Followed**: A GitHub issue exists for the task, the work is committed step by step on its `<issue-number>-<kebab-slug>` branch, and a PR into `main` closing the issue is open (Section 16).
 
 ---
 
