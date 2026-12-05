@@ -2194,7 +2194,23 @@ const tableColumns = computed<UiTableColumn<BuilderStep>[]>(() => {
               <span class="font-bold text-foreground">{{ getBuilderDisplayLabel(modalState.activeEntity.value.builder) }}</span>
             </div>
             <div class="flex items-center gap-2 text-xs">
+              <button
+                v-if="canEditStep"
+                type="button"
+                role="switch"
+                :aria-checked="modalState.activeEntity.value.is_required"
+                :aria-label="modalState.activeEntity.value.is_required ? 'Make step optional' : 'Make step required'"
+                :title="modalState.activeEntity.value.is_required ? 'Make step optional' : 'Make step required'"
+                :disabled="togglingRequiredStepId !== null || isSavingOrder"
+                class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                :class="modalState.activeEntity.value.is_required ? 'border-primary/30 bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-muted'"
+                @click="handleToggleRequired(modalState.activeEntity.value)"
+              >
+                <Loader2 v-if="togglingRequiredStepId === modalState.activeEntity.value.id" class="w-3.5 h-3.5 animate-spin" />
+                <span>{{ modalState.activeEntity.value.is_required ? 'Required' : 'Optional' }}</span>
+              </button>
               <span
+                v-else
                 class="font-semibold"
                 :class="modalState.activeEntity.value.is_required ? 'text-primary' : 'text-muted-foreground'"
               >
