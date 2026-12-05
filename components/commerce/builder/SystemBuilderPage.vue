@@ -5,7 +5,7 @@ import { useAsyncData, useRequestEvent, useSeoMeta, useHead } from '#app';
 import { setResponseStatus } from 'h3';
 import { AlertCircle } from 'lucide-vue-next';
 import { useSystemBuilderService } from '@/composables/useSystemBuilderService';
-import type { BuilderStep } from '@/types';
+import type { BuilderStep, BuilderStepGroup } from '@/types';
 import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
 import UiLoader from '@/components/ui/UiLoader.vue';
 import SystemBuilderWizard from './SystemBuilderWizard.vue';
@@ -38,6 +38,19 @@ const { data: steps } = await useAsyncData(
     if (!builder.value || !builder.value.is_active) return [];
     try {
       return await systemBuilderService.getPublicBuilderSteps(props.builderSlug);
+    } catch {
+      return [];
+    }
+  }
+);
+
+// Optional headings ("Core Components", ...) for the step list; without them the steps are shown ungrouped.
+const { data: stepGroups } = await useAsyncData(
+  `system-builder-${props.builderSlug}-step-groups`,
+  async (): Promise<BuilderStepGroup[]> => {
+    if (!builder.value || !builder.value.is_active) return [];
+    try {
+      return await systemBuilderService.getPublicBuilderStepGroups(props.builderSlug);
     } catch {
       return [];
     }
@@ -89,7 +102,7 @@ const breadcrumbs = computed(() => [
         </div>
       </div>
 
-      <SystemBuilderWizard :builder="builder" :steps="steps || []" />
+      <SystemBuilderWizard :builder="builder" :steps="steps || []" :groups="stepGroups || []" />
     </template>
   </div>
 </template>

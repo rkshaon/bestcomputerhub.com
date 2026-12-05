@@ -90,3 +90,25 @@ test('System Builder menu sits above the category nav row and closes on navigati
   assert.match(source, /watch\(\(\) => route\.fullPath, closeBuilderMenuNow\);/);
   assert.match(source, /if \(builderMenuTimer\) clearTimeout\(builderMenuTimer\);\s*\}\);/);
 });
+
+test('Builder page lists steps under their step groups and swaps in the picker on Choose (#219)', () => {
+  const service = read('composables/useSystemBuilderService.ts');
+  assert.match(service, /const getPublicBuilderStepGroups = async/);
+  assert.match(service, /\$\{BUILDERS_ENDPOINT\}\$\{encodedSlug\}\/step-groups\//);
+
+  const page = compiles('components/commerce/builder/SystemBuilderPage.vue');
+  assert.match(page, /systemBuilderService\.getPublicBuilderStepGroups\(props\.builderSlug\)/);
+  assert.match(page, /:groups="stepGroups \|\| \[\]"/);
+
+  const wizard = compiles('components/commerce/builder/SystemBuilderWizard.vue');
+  // Group order, then ungrouped steps (including steps whose group is not active).
+  assert.match(wizard, /\[\.\.\.props\.groups\]\.sort\(\(a, b\) => a\.display_order - b\.display_order\)/);
+  assert.match(wizard, /step\.group === null \|\| !groupIds\.has\(step\.group\)/);
+  assert.match(wizard, /title: result\.length > 0 \? 'Other Components' : null/);
+  // Picker view replaces the list; picking a product returns unless the step takes a quantity.
+  assert.match(wizard, /<template v-if="pickingStep">[\s\S]*?Back to build[\s\S]*?<SystemBuilderStepPanel/);
+  assert.match(wizard, /if \(isNewProduct && step\.maximum_quantity <= 1\) backToBuild\(\);/);
+  assert.match(wizard, /@click="chooseStep\(step\)"/);
+  assert.match(wizard, /@click="setSelection\(step\.id, null\)"/);
+  assert.doesNotMatch(wizard, /activeStepId/);
+});
