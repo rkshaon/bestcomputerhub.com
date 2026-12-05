@@ -11,6 +11,7 @@ import type {
   UpdateSystemBuilderPayload,
   PaginatedSystemBuildersResponse,
   BuilderStepGroup,
+  BuilderStepGroupQueryParams,
   CreateBuilderStepGroupPayload,
   UpdateBuilderStepGroupPayload,
   PaginatedBuilderStepGroupsResponse,
@@ -308,6 +309,60 @@ export const useSystemBuilderService = () => {
       return Array.isArray(data?.results) ? data.results : [];
     } catch (err: unknown) {
       errorMsg.value = extractErrorMessage(err, 'Failed to retrieve step groups.');
+      throw err;
+    } finally {
+      isLoading.value = false;
+    }
+  };
+
+  /**
+   * GET /api/v1/system-builder/builder-step-groups/?page=&page_size=&builder=&is_active=
+   * One page of groups, for the Step Groups admin list.
+   */
+  const getBuilderStepGroupsPage = async (
+    params: BuilderStepGroupQueryParams = {}
+  ): Promise<PaginatedBuilderStepGroupsResponse> => {
+    isLoading.value = true;
+    errorMsg.value = null;
+
+    try {
+      const query: Record<string, number | boolean> = {};
+      if (params.page !== undefined && params.page > 0) query.page = params.page;
+      if (params.page_size !== undefined && params.page_size > 0) query.page_size = params.page_size;
+      if (params.builder !== undefined && params.builder !== null) query.builder = params.builder;
+      if (params.is_active !== undefined) query.is_active = params.is_active;
+
+      const data = await apiClient.request<PaginatedBuilderStepGroupsResponse>(BUILDER_STEP_GROUPS_ENDPOINT, {
+        method: 'GET',
+        params: Object.keys(query).length > 0 ? query : undefined
+      });
+      return {
+        count: data?.count ?? 0,
+        next: data?.next ?? null,
+        previous: data?.previous ?? null,
+        results: Array.isArray(data?.results) ? data.results : []
+      };
+    } catch (err: unknown) {
+      errorMsg.value = extractErrorMessage(err, 'Failed to retrieve step groups.');
+      throw err;
+    } finally {
+      isLoading.value = false;
+    }
+  };
+
+  /**
+   * GET /api/v1/system-builder/builder-step-groups/{id}/
+   */
+  const getBuilderStepGroup = async (id: number | string): Promise<BuilderStepGroup> => {
+    isLoading.value = true;
+    errorMsg.value = null;
+
+    try {
+      return await apiClient.request<BuilderStepGroup>(`${BUILDER_STEP_GROUPS_ENDPOINT}${encodeURIComponent(String(id))}/`, {
+        method: 'GET'
+      });
+    } catch (err: unknown) {
+      errorMsg.value = extractErrorMessage(err, `Failed to retrieve step group #${id}.`);
       throw err;
     } finally {
       isLoading.value = false;
@@ -747,6 +802,8 @@ export const useSystemBuilderService = () => {
     getStepProducts,
     // Builder Step Groups
     getBuilderStepGroups,
+    getBuilderStepGroupsPage,
+    getBuilderStepGroup,
     createBuilderStepGroup,
     updateBuilderStepGroup,
     deleteBuilderStepGroup,

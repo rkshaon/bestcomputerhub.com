@@ -56,6 +56,13 @@ export interface BuilderStepGroup {
   updated_at?: string;
 }
 
+export interface BuilderStepGroupQueryParams {
+  page?: number;
+  page_size?: number;
+  builder?: number;
+  is_active?: boolean;
+}
+
 export interface CreateBuilderStepGroupPayload {
   builder: number;
   name: string;
