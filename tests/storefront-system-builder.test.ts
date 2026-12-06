@@ -123,3 +123,14 @@ test('Builder page lists steps under their step groups and swaps in the picker o
   assert.match(wizard, /@click="setSelection\(step\.id, null\)"/);
   assert.doesNotMatch(wizard, /activeStepId/);
 });
+
+test('Step product picker defaults to Price: High to Low and keeps the other sorts (#231)', () => {
+  const source = compiles('components/commerce/builder/SystemBuilderStepPanel.vue');
+  assert.match(source, /const DEFAULT_ORDERING: BuilderStepProductsOrdering = 'price_high';/);
+  assert.match(source, /const ordering = ref<BuilderStepProductsOrdering \| ''>\(DEFAULT_ORDERING\);/);
+  // The default is sent to the backend on the first request.
+  assert.match(source, /ordering: ordering\.value \|\| undefined/);
+  assert.match(source, /\{ value: 'price_high', label: 'Price: High to Low' \}/);
+  assert.match(source, /\{ value: '', label: 'Recommended' \}/);
+  assert.match(source, /\{ value: 'price_low', label: 'Price: Low to High' \}/);
+});
