@@ -1,12 +1,18 @@
 <!-- File: /components/commerce/builder/SystemBuilderWizard.vue -->
 <script setup lang="ts">
 import { ref, computed, nextTick } from 'vue';
-import { ShoppingCart, Loader2, ArrowLeft, Package, X } from 'lucide-vue-next';
+import { useRequestURL } from '#app';
+import { ShoppingCart, Loader2, ArrowLeft, Package, X, FileText, FileImage } from 'lucide-vue-next';
 import type { SystemBuilderDetail, BuilderStep, BuilderStepGroup } from '@/types';
 import { useCartStore } from '@/stores/cart';
+import { useToast } from '@/composables/useToast';
+import { useBuildSheetExport, type BuildSheetFormat } from '@/composables/useBuildSheetExport';
+import { getBuilderPath } from '@/composables/useStorefrontBuilders';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
+import { fetchImageAsDataUrl, toFileDateStamp } from '@/utils/fileExport';
 import UiBadge from '@/components/ui/UiBadge.vue';
 import SystemBuilderStepPanel, { type StepSelection } from './SystemBuilderStepPanel.vue';
+import SystemBuilderBuildSheet, { type BuildSheetItem } from './SystemBuilderBuildSheet.vue';
 
 const props = defineProps<{
   builder: SystemBuilderDetail;
@@ -80,8 +86,11 @@ const handlePickerChange = (step: BuilderStep, value: StepSelection | null) => {
   if (isNewProduct && step.maximum_quantity <= 1) backToBuild();
 };
 
+const getUnitPrice = (selection: StepSelection): number =>
+  selection.product.current_selling_price ?? selection.product.price;
+
 const getSelectionTotal = (selection: StepSelection): number =>
-  (selection.product.current_selling_price ?? selection.product.price) * selection.quantity;
+  getUnitPrice(selection) * selection.quantity;
 
 const requiredSteps = computed(() => orderedSteps.value.filter((s) => s.is_required));
 const missingRequiredSteps = computed(() =>
@@ -96,11 +105,56 @@ const chosenItems = computed(() =>
 );
 
 const subtotal = computed(() =>
-  chosenItems.value.reduce((sum, entry) => {
-    const price = entry.selection.product.current_selling_price ?? entry.selection.product.price;
-    return sum + price * entry.selection.quantity;
-  }, 0)
+  chosenItems.value.reduce((sum, entry) => sum + getSelectionTotal(entry.selection), 0)
 );
+
+// Save the build as a file: the sheet is rendered off-screen only while a file is being made.
+const { toastError } = useToast();
+const { exportingFormat, exportElement } = useBuildSheetExport();
+const buildSheetRef = ref<{ $el: HTMLElement } | null>(null);
+const requestUrl = useRequestURL();
+const pageUrl = computed(() => `${requestUrl.origin}${getBuilderPath(props.builder.slug)}`);
+const sheetData = ref<{ savedAt: string; items: BuildSheetItem[]; logo: string | null } | null>(null);
+
+const SAVE_FORMATS: { format: BuildSheetFormat; label: string; icon: typeof FileText }[] = [
+  { format: 'pdf', label: 'PDF', icon: FileText },
+  { format: 'jpg', label: 'JPG', icon: FileImage },
+  { format: 'png', label: 'PNG', icon: FileImage }
+];
+
+const saveBuild = async (format: BuildSheetFormat) => {
+  if (exportingFormat.value || chosenItems.value.length === 0) return;
+  exportingFormat.value = format;
+  try {
+    const savedAt = new Date();
+    const [logo, ...photos] = await Promise.all([
+      fetchImageAsDataUrl('/logo.png'),
+      ...chosenItems.value.map((entry) => fetchImageAsDataUrl(entry.selection.product.images?.[0]))
+    ]);
+    sheetData.value = {
+      savedAt: savedAt.toISOString(),
+      logo: logo ?? null,
+      items: chosenItems.value.map((entry, index) => ({
+        key: entry.step.id,
+        stepName: decodeHtmlEntities(entry.step.name),
+        productName: decodeHtmlEntities(entry.selection.product.name),
+        quantity: entry.selection.quantity,
+        unitPrice: getUnitPrice(entry.selection),
+        lineTotal: getSelectionTotal(entry.selection),
+        photo: photos[index] ?? null
+      }))
+    };
+    await nextTick();
+    const element = buildSheetRef.value?.$el;
+    if (!element) throw new Error('Build sheet did not render');
+    await exportElement(element, format, `${props.builder.slug}-build-${toFileDateStamp(savedAt)}`);
+  } catch {
+    toastError('Could not save your build. Please try again.');
+  } finally {
+    exportingFormat.value = null;
+    sheetData.value = null;
+  }
+};
 
 const isAddingToCart = ref(false);
 
@@ -247,7 +301,7 @@ const addBuildToCart = async () => {
             </p>
           </div>
           <p class="font-semibold text-foreground shrink-0">
-            {{ formatCurrency((entry.selection.product.current_selling_price ?? entry.selection.product.price) * entry.selection.quantity) }}
+            {{ formatCurrency(getSelectionTotal(entry.selection)) }}
           </p>
         </li>
       </ul>
@@ -279,6 +333,39 @@ const addBuildToCart = async () => {
           {{ step.name }}
         </UiBadge>
       </p>
+
+      <div class="border-t pt-3 flex flex-col gap-2">
+        <p class="text-xs font-semibold text-muted-foreground">Save your build</p>
+        <div class="grid grid-cols-3 gap-2">
+          <button
+            v-for="option in SAVE_FORMATS"
+            :key="option.format"
+            type="button"
+            :disabled="chosenItems.length === 0 || exportingFormat !== null"
+            :title="`Save build as ${option.label}`"
+            :aria-label="`Save build as ${option.label}`"
+            class="inline-flex items-center justify-center gap-1.5 h-9 rounded-xl border border-border text-sm font-semibold text-foreground hover:border-primary/40 hover:text-primary transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-border disabled:hover:text-foreground"
+            @click="saveBuild(option.format)"
+          >
+            <Loader2 v-if="exportingFormat === option.format" class="w-4 h-4 animate-spin" />
+            <component :is="option.icon" v-else class="w-4 h-4" />
+            {{ option.label }}
+          </button>
+        </div>
+      </div>
     </aside>
+
+    <!-- Build sheet for the saved file; off-screen and hidden from assistive tech, mounted only while saving. -->
+    <div v-if="sheetData" class="fixed top-0 -left-[10000px] pointer-events-none" aria-hidden="true">
+      <SystemBuilderBuildSheet
+        ref="buildSheetRef"
+        :builder-name="decodeHtmlEntities(builder.name)"
+        :saved-at="sheetData.savedAt"
+        :items="sheetData.items"
+        :subtotal="subtotal"
+        :page-url="pageUrl"
+        :logo="sheetData.logo"
+      />
+    </div>
   </div>
 </template>

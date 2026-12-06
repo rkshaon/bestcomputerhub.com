@@ -217,6 +217,8 @@ All reusable UI should remain usable in both light and dark modes.
 
 Prefer semantic tokens because they automatically adapt to theme changes.
 
+**Forced light subtree (`.theme-light`)**: content that must always look the same, such as a document the user saves as a file (e.g. the Smart Builder build sheet, `<SystemBuilderBuildSheet>`), adds `.theme-light` to its root. That re-declares the light token values for the subtree (`:root, .theme-light` in `/assets/css/main.css`), so the same semantic classes (`bg-card`, `text-foreground`, `border-border`, …) stay light even when `<html>` has `.dark`. Don't use it for regular on-screen UI, which should follow the user's theme.
+
 When introducing custom colors, verify:
 
 * text contrast
