@@ -319,7 +319,7 @@ const keepMoreOpen = () => {
   if (moreHoverTimer) clearTimeout(moreHoverTimer);
 };
 
-// "System Builder" hover menu: lists every active builder; the button itself opens /system-builder/.
+// "Smart Builder" hover menu: lists every active builder; the button itself opens /smart-builder/.
 const { data: storefrontBuilders } = useStorefrontBuilders();
 const isBuilderRoute = computed(() => route.path.startsWith(SYSTEM_BUILDER_BASE_PATH));
 const isBuilderMenuOpen = ref(false);
@@ -370,7 +370,7 @@ onUnmounted(() => {
   if (builderMenuTimer) clearTimeout(builderMenuTimer);
 });
 
-// Any navigation (a builder link, back/forward, search) closes the System Builder menu.
+// Any navigation (a builder link, back/forward, search) closes the Smart Builder menu.
 watch(() => route.fullPath, closeBuilderMenuNow);
 
 watch(categories, () => {
@@ -530,7 +530,7 @@ if (process.client) {
 
         <!-- Normal Header Actions -->
         <!-- relative z-20: md:translate-y-0.5 makes this group its own stacking context, which capped the
-             System Builder menu's z-50 and let the later Category Navigation Row paint over it and take its clicks. -->
+             Smart Builder menu's z-50 and let the later Category Navigation Row paint over it and take its clicks. -->
         <div class="relative z-20 flex items-center gap-1 sm:gap-1.5 lg:gap-2 shrink-0 transition-opacity duration-200 md:translate-y-0.5">
           <!-- TEMPORARILY DISABLED: Storefront Theme Mode Selection (Desktop) -->
           <!-- Restore when storefront theme selection is required again. -->
@@ -644,7 +644,7 @@ if (process.client) {
             </NuxtLink>
           </div>
 
-          <!-- System Builder: links to /system-builder/, hover/focus lists every active builder -->
+          <!-- Smart Builder: links to /smart-builder/, hover/focus lists every active builder -->
           <div
             v-if="!isAuthRoute"
             class="group/builders relative hidden sm:inline-flex shrink-0"
@@ -659,14 +659,14 @@ if (process.client) {
                 'inline-flex items-center gap-1.5 h-[30px] px-3 rounded-xl border border-header-primary/40 bg-header-accent text-header-foreground text-xs font-semibold leading-none shrink-0 hover:bg-header-primary/10 transition-colors',
                 (isBuilderMenuOpen || isBuilderRoute) && 'bg-header-primary/10'
               )"
-              title="System Builder"
-              aria-label="System Builder"
+              title="Smart Builder"
+              aria-label="Smart Builder"
               aria-haspopup="true"
               :aria-expanded="isBuilderMenuOpen && storefrontBuilders.length > 0"
               @click="closeBuilderMenuNow"
             >
               <Cpu class="w-4 h-4 text-header-foreground shrink-0" />
-              <span>System Builder</span>
+              <span>Smart Builder</span>
               <ChevronDown
                 v-if="storefrontBuilders.length > 0"
                 :class="cn('w-3.5 h-3.5 transition-transform duration-200', isBuilderMenuOpen ? 'rotate-180 text-header-primary' : 'text-header-muted-foreground')"
@@ -688,7 +688,7 @@ if (process.client) {
                   aria-label="Builders"
                 >
                   <li v-for="builder in storefrontBuilders" :key="builder.id">
-                    <!-- Same look as the header's other buttons (System Builder, Admin): solid accent background -->
+                    <!-- Same look as the header's other buttons (Smart Builder, Admin): solid accent background -->
                     <NuxtLink
                       :to="getBuilderPath(builder.slug)"
                       :class="cn(

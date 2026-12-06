@@ -186,7 +186,7 @@ When selecting or implementing helper functions, agents must respect these struc
   - `value: string` — Raw slug input (trimmed internally).
   - `maxLength?: number` — Defaults to `100` (the backend `max_length` for builder and builder-step slugs).
   - Returns `string | null` — Error message, or `null` when valid. Empty/whitespace input returns `null`; callers enforce "required" separately.
-- **Files or Features Currently Using It**: `/components/admin/StepFormFields.vue`, `/components/admin/BuilderStepsAccordion.vue`, `/pages/admin/system-builder/builders/index.vue`, `/pages/admin/system-builder/steps/index.vue`.
+- **Files or Features Currently Using It**: `/components/admin/StepFormFields.vue`, `/components/admin/BuilderStepsAccordion.vue`, `/pages/admin/smart-builder/builders/index.vue`, `/pages/admin/smart-builder/steps/index.vue`.
 - **Side Effects**: None (Pure function).
 - **Accesses Browser State**: No.
 - **Performs Network Work**: No.
@@ -205,7 +205,7 @@ When selecting or implementing helper functions, agents must respect these struc
   ```vue
   <input :value="formSlug" @input="formSlug = lowercaseInputValue($event)" />
   ```
-- **Files or Features Currently Using It**: `/components/admin/StepFormFields.vue`, `/pages/admin/system-builder/builders/index.vue`, `/pages/admin/system-builder/steps/index.vue`.
+- **Files or Features Currently Using It**: `/components/admin/StepFormFields.vue`, `/pages/admin/smart-builder/builders/index.vue`, `/pages/admin/smart-builder/steps/index.vue`.
 - **Side Effects**: Mutates the event target's `value` and selection range.
 - **Accesses Browser State**: Yes (the input element from the event).
 - **Performs Network Work**: No.
@@ -780,7 +780,7 @@ When selecting or implementing helper functions, agents must respect these struc
 | `useShippingService` | Shipping Configuration & Storefront Options | `/api/v1/shipping/methods/`, `/api/v1/shipping/zones/`, `/api/v1/shipping/zones/available/`, `/api/v1/shipping/rates/`, `/api/v1/shipping/options/` | Admin CRUD for methods, zones and rates; storefront `getAvailableZones()` (active delivery areas, unpaginated `AvailableShippingZone[]`) and `getShippingOptions(addressId)` (typed `ShippingOptionsResponse`: resolved `zone`, `cart_subtotal`, priced `options[]` — all charges computed by the backend; throws on 400 so the backend message can be shown). |
 | `useOrderNotificationService` | Order Notification Recipients (admin) | `/api/v1/email/order-notification-recipients/` | Paginated recipient list (`search`, `is_active`, `page`, `page_size`), create, PATCH update (incl. pause/resume via `is_active`), delete (backend soft delete). The backend decides when alerts are sent (sale created on any channel; customer or staff cancellation). Typed by `/types/order-notification.ts`. |
 | `useCmsService` | Public & Admin CMS Operations | `/api/v1/cms/pages/`, `/api/v1/cms/pages/{slug}/`, `/api/v1/cms/public/navigation/{key}/`, `/api/v1/cms/*` | Direct public CMS page lookup (`getPublicPageBySlug`, `isPublic: true`) backed by a client-only 1-hour (3,600,000 ms) in-memory cache (`/utils/cmsPageCache.ts`) with in-flight deduplication and SSR hydration seeding (`seedPublicPageCache`), plus public navigation, sections, revisions, media, redirects, and sitemap operations. |
-| `useSystemBuilderService` | System Builder (PC/CC Builder) | `/api/v1/system-builder/builders/`, `/api/v1/system-builder/builder-steps/`, `/api/v1/system-builder/builder-step-groups/`, `/api/v1/system-builder/builder-step-categories/` | Admin CRUD + reorder for builders, steps and step-category mappings; step groups: `getBuilderStepGroups(builderId?)` (all, one request), `getBuilderStepGroupsPage(params)` (paged, for `/admin/system-builder/step-groups`), `getBuilderStepGroup(id)`, create/update/delete. Public storefront reads: `getPublicBuilderSteps(builderSlug)` (`GET /builders/{slug}/steps/`, active ordered steps, unpaginated array) and `getStepProducts(builderSlug, stepSlug, params)` (`GET /builders/{builder_slug}/steps/{step_slug}/products/`, backend-resolved eligible products; maps raw results through `useProductService().mapProductResponse` and normalizes the DRF envelope to `PaginatedResponse<Product>`). Types in `/types/system-builder.ts`. |
+| `useSystemBuilderService` | Smart Builder (PC/CC Builder) | `/api/v1/system-builder/builders/`, `/api/v1/system-builder/builder-steps/`, `/api/v1/system-builder/builder-step-groups/`, `/api/v1/system-builder/builder-step-categories/` | Admin CRUD + reorder for builders, steps and step-category mappings; step groups: `getBuilderStepGroups(builderId?)` (all, one request), `getBuilderStepGroupsPage(params)` (paged, for `/admin/smart-builder/step-groups`), `getBuilderStepGroup(id)`, create/update/delete. Public storefront reads: `getPublicBuilderSteps(builderSlug)` (`GET /builders/{slug}/steps/`, active ordered steps, unpaginated array) and `getStepProducts(builderSlug, stepSlug, params)` (`GET /builders/{builder_slug}/steps/{step_slug}/products/`, backend-resolved eligible products; maps raw results through `useProductService().mapProductResponse` and normalizes the DRF envelope to `PaginatedResponse<Product>`). Types in `/types/system-builder.ts`. |
 
 ---
 

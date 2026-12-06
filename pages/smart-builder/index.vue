@@ -1,4 +1,4 @@
-<!-- File: /pages/system-builder/index.vue -->
+<!-- File: /pages/smart-builder/index.vue -->
 <script setup lang="ts">
 import { useSeoMeta, useHead } from '#app';
 import { ChevronRight, Wrench } from 'lucide-vue-next';
@@ -14,7 +14,7 @@ import {
 
 const { data: builders, pending: isLoading } = await useStorefrontBuilders();
 
-const title = 'System Builder';
+const title = 'Smart Builder';
 const description = 'Choose a builder and configure your own custom system at Best Computer Hub, one component at a time.';
 
 useSeoMeta({

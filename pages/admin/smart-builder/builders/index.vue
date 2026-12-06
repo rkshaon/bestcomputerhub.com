@@ -1,8 +1,8 @@
-<!-- File: /pages/admin/system-builder/step-groups/index.vue -->
+<!-- File: /pages/admin/smart-builder/builders/index.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import {
-  LayoutList,
+  Cpu,
   Plus,
   RefreshCw,
   Eye,
@@ -13,56 +13,45 @@ import {
   Loader2,
   X,
   ShieldAlert,
-  Clock,
-  Layers
+  FileText,
+  Clock
 } from 'lucide-vue-next';
 import { useSystemBuilderService } from '@/composables/useSystemBuilderService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import { useToast } from '@/composables/useToast';
-import { cn, decodeHtmlEntities, formatDate, formatDateTime } from '@/utils';
+import { cn, decodeHtmlEntities, formatDate, formatDateTime, getSlugValidationError, lowercaseInputValue } from '@/utils';
 import type {
   SystemBuilder,
-  BuilderStep,
-  BuilderStepGroup,
-  BuilderStepGroupQueryParams,
-  CreateBuilderStepGroupPayload,
-  UpdateBuilderStepGroupPayload
+  CreateSystemBuilderPayload,
+  UpdateSystemBuilderPayload
 } from '@/types';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiTable from '@/components/ui/UiTable.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiButton from '@/components/ui/Button.vue';
+import BuilderStepsAccordion from '@/components/admin/BuilderStepsAccordion.vue';
 
 definePageMeta({
   layout: false
 });
 
 useSeoMeta({
-  title: 'Step Groups',
+  title: 'Smart Builders',
   robots: 'noindex, nofollow'
 });
 
-const PERM_VIEW = 'system_builder_api.view_builderstepgroup';
-const PERM_ADD = 'system_builder_api.add_builderstepgroup';
-const PERM_CHANGE = 'system_builder_api.change_builderstepgroup';
-const PERM_DELETE = 'system_builder_api.delete_builderstepgroup';
-const PERM_VIEW_BUILDER = 'system_builder_api.view_builder';
-const PERM_VIEW_STEPS = 'system_builder_api.view_builderstep';
+const PERM_VIEW = 'system_builder_api.view_builder';
+const PERM_ADD = 'system_builder_api.add_builder';
+const PERM_CHANGE = 'system_builder_api.change_builder';
+const PERM_DELETE = 'system_builder_api.delete_builder';
 
 const ALLOWED_PAGE_SIZES = [5, 10, 25, 50, 100, 1000] as const;
-
-type StatusFilter = 'all' | 'active' | 'inactive';
 
 const parsePositiveInt = (value: unknown, fallback: number): number => {
   const parsed = parseInt(String(value ?? ''), 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-};
-
-const parsePositiveIntOrNull = (value: unknown): number | null => {
-  const parsed = parseInt(String(value ?? ''), 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 };
 
 const parsePageSize = (value: unknown): number => {
@@ -70,28 +59,32 @@ const parsePageSize = (value: unknown): number => {
   return (ALLOWED_PAGE_SIZES as readonly number[]).includes(parsed) ? parsed : 10;
 };
 
-const parseStatusFilter = (value: unknown): StatusFilter =>
-  value === 'active' || value === 'inactive' ? value : 'all';
-
-interface GroupFieldErrors {
-  builder?: string;
+interface BuilderFieldErrors {
   name?: string;
-  display_order?: string;
+  slug?: string;
+  description?: string;
   is_active?: string;
 }
 
-const extractFieldErrors = (err: unknown): GroupFieldErrors => {
+const extractFieldErrors = (err: unknown): BuilderFieldErrors => {
   const anyErr = err as Record<string, any> | null | undefined;
-  const payload = anyErr?.data || anyErr?.response?._data || anyErr?.response?.data;
-  if (!payload || typeof payload !== 'object') return {};
+  const payload =
+    anyErr?.data ||
+    anyErr?.response?._data ||
+    anyErr?.response?.data;
+
+  if (!payload || typeof payload !== 'object') {
+    return {};
+  }
 
   const source =
     payload.errors && typeof payload.errors === 'object'
       ? (payload.errors as Record<string, unknown>)
       : (payload as Record<string, unknown>);
 
-  const parsed: GroupFieldErrors = {};
-  const keys: Array<keyof GroupFieldErrors> = ['builder', 'name', 'display_order', 'is_active'];
+  const parsed: BuilderFieldErrors = {};
+  const keys: Array<keyof BuilderFieldErrors> = ['name', 'slug', 'description', 'is_active'];
+
   for (const key of keys) {
     const val = source[key];
     if (Array.isArray(val) && val.length > 0 && typeof val[0] === 'string' && val[0].trim()) {
@@ -100,6 +93,7 @@ const extractFieldErrors = (err: unknown): GroupFieldErrors => {
       parsed[key] = val.trim();
     }
   }
+
   return parsed;
 };
 
@@ -113,44 +107,22 @@ const canView = computed(() => hasPermission(PERM_VIEW));
 const canCreate = computed(() => hasPermission(PERM_ADD));
 const canEdit = computed(() => hasPermission(PERM_CHANGE));
 const canDelete = computed(() => hasPermission(PERM_DELETE));
-const canViewBuilders = computed(() => hasPermission(PERM_VIEW_BUILDER));
-const canViewSteps = computed(() => hasPermission(PERM_VIEW_STEPS));
 
-const groups = ref<BuilderStepGroup[]>([]);
+const builders = ref<SystemBuilder[]>([]);
 const totalCount = ref(0);
 const isLoading = ref(false);
 const errorMsg = ref<string | null>(null);
-const togglingGroupId = ref<number | null>(null);
+const togglingSlug = ref<string | null>(null);
 
 const currentPage = ref(parsePositiveInt(route.query.page, 1));
 const itemsPerPage = ref(parsePageSize(route.query.pageSize));
-const builderFilter = ref<number | null>(parsePositiveIntOrNull(route.query.builder));
-const statusFilter = ref<StatusFilter>(parseStatusFilter(route.query.status));
 
-// Builders, for names in the table and the Builder select/filter.
-const builders = ref<SystemBuilder[]>([]);
-
-const fetchBuilders = async () => {
-  if (!canViewBuilders.value) return;
-  try {
-    const res = await builderService.getBuilders({ page: 1, page_size: 1000 });
-    builders.value = res.results ?? [];
-  } catch {
-    builders.value = [];
-  }
-};
-
-const builderNameById = computed(() => new Map(builders.value.map((b) => [b.id, decodeHtmlEntities(b.name)])));
-
-const getBuilderLabel = (builderId: number): string => {
-  const name = builderNameById.value.get(builderId);
-  return name ? `${name} (#${builderId})` : `Builder #${builderId}`;
-};
-
-const modalState = useAdminModalState<BuilderStepGroup>({
+const modalState = useAdminModalState<SystemBuilder>({
+  idParam: 'slug',
+  getItemId: (item) => item.slug,
   getItems: async (identifier) => {
-    const id = Number(identifier);
-    if (!Number.isFinite(id) || id <= 0) return null;
+    const slug = String(identifier).trim();
+    if (!slug) return null;
 
     const rawMode = route.query.modal ?? route.query.action;
     const mode = typeof rawMode === 'string' ? rawMode.trim() : '';
@@ -158,24 +130,25 @@ const modalState = useAdminModalState<BuilderStepGroup>({
     if (mode === 'edit' && !canEdit.value) return null;
     if (mode === 'delete' && !canDelete.value) return null;
 
-    return await builderService.getBuilderStepGroup(id);
+    return await builderService.getBuilder(slug);
   },
   onResolveError: (_identifier, err) => {
     if (err) {
-      handleApiError(err, 'Failed to load step group details.');
+      handleApiError(err, 'Failed to load builder details.');
     }
     modalState.closeModal({ replace: true });
   }
 });
 
 // Create / Edit form state
-const formBuilderId = ref('');
 const formName = ref('');
-const formDisplayOrder = ref('');
+const formSlug = ref('');
+const formDescription = ref('');
 const formIsActive = ref(true);
 const formError = ref<string | null>(null);
-const fieldErrors = ref<GroupFieldErrors>({});
+const fieldErrors = ref<BuilderFieldErrors>({});
 const isSubmitting = ref(false);
+const liveSlugError = computed(() => fieldErrors.value.slug || getSlugValidationError(formSlug.value));
 
 // Delete modal state
 const deleteError = ref<string | null>(null);
@@ -199,18 +172,16 @@ const isDeleteOpen = computed(
 
 const totalPages = computed(() => Math.ceil(totalCount.value / itemsPerPage.value) || 1);
 
-const resetForm = (entity?: BuilderStepGroup | null) => {
-  formBuilderId.value = entity
-    ? String(entity.builder)
-    : builderFilter.value !== null ? String(builderFilter.value) : '';
+const resetForm = (entity?: SystemBuilder | null) => {
   formName.value = entity ? decodeHtmlEntities(entity.name || '') : '';
-  formDisplayOrder.value = entity ? String(entity.display_order) : '';
+  formSlug.value = entity?.slug ?? '';
+  formDescription.value = entity?.description ? decodeHtmlEntities(entity.description) : '';
   formIsActive.value = entity ? Boolean(entity.is_active) : true;
   formError.value = null;
   fieldErrors.value = {};
 };
 
-const clearFieldError = (field: keyof GroupFieldErrors) => {
+const clearFieldError = (field: keyof BuilderFieldErrors) => {
   if (fieldErrors.value[field]) {
     const { [field]: _removed, ...rest } = fieldErrors.value;
     fieldErrors.value = rest;
@@ -220,17 +191,12 @@ const clearFieldError = (field: keyof GroupFieldErrors) => {
   }
 };
 
-const builderSelectRef = ref<HTMLSelectElement | null>(null);
 const nameInputRef = ref<HTMLInputElement | null>(null);
 
-// Create starts at Builder unless the list is already filtered to one; Edit starts at Name.
-const focusFirstField = async () => {
+// Put the cursor in Name as soon as the Create/Edit modal has rendered.
+const focusNameInput = async () => {
   await nextTick();
-  if (modalState.isCreate.value && !formBuilderId.value) {
-    builderSelectRef.value?.focus();
-  } else {
-    nameInputRef.value?.focus();
-  }
+  nameInputRef.value?.focus();
 };
 
 watch(
@@ -238,7 +204,7 @@ watch(
   (isOpen) => {
     if (isOpen) {
       resetForm();
-      focusFirstField();
+      focusNameInput();
     }
   },
   { immediate: true }
@@ -249,7 +215,7 @@ watch(
   ([isEdit, entity]) => {
     if (isEdit && entity) {
       resetForm(entity);
-      focusFirstField();
+      focusNameInput();
     }
   },
   { immediate: true }
@@ -265,33 +231,9 @@ watch(
   { immediate: true }
 );
 
-// Steps of the group shown in the View modal.
-const viewSteps = ref<BuilderStep[]>([]);
-const isLoadingViewSteps = ref(false);
-
-watch(
-  [() => modalState.isView.value, () => modalState.activeEntity.value?.id],
-  async ([isView, groupId]) => {
-    viewSteps.value = [];
-    if (!isView || !groupId || !canViewSteps.value) return;
-    const group = modalState.activeEntity.value;
-    if (!group) return;
-    isLoadingViewSteps.value = true;
-    try {
-      const res = await builderService.getBuilderSteps({ builder: group.builder, page: 1, page_size: 1000 });
-      viewSteps.value = (res.results ?? []).filter((step) => step.group === group.id);
-    } catch {
-      viewSteps.value = [];
-    } finally {
-      isLoadingViewSteps.value = false;
-    }
-  },
-  { immediate: true }
-);
-
-const fetchGroups = async () => {
+const fetchBuilders = async () => {
   if (!canView.value) {
-    groups.value = [];
+    builders.value = [];
     totalCount.value = 0;
     errorMsg.value = null;
     return;
@@ -301,19 +243,15 @@ const fetchGroups = async () => {
   errorMsg.value = null;
 
   try {
-    const params: BuilderStepGroupQueryParams = {
+    const res = await builderService.getBuilders({
       page: currentPage.value,
       page_size: itemsPerPage.value
-    };
-    if (builderFilter.value !== null) params.builder = builderFilter.value;
-    if (statusFilter.value !== 'all') params.is_active = statusFilter.value === 'active';
-
-    const res = await builderService.getBuilderStepGroupsPage(params);
-    groups.value = res.results;
+    });
+    builders.value = Array.isArray(res.results) ? res.results : [];
     totalCount.value = Number.isFinite(res.count) ? res.count : 0;
   } catch (err: unknown) {
-    errorMsg.value = extractErrorMessage(err, 'Failed to fetch step groups.');
-    groups.value = [];
+    errorMsg.value = extractErrorMessage(err, 'Failed to fetch builders.');
+    builders.value = [];
     totalCount.value = 0;
   } finally {
     isLoading.value = false;
@@ -331,32 +269,29 @@ const handleSubmit = async () => {
   }
 
   if (isEditing && !editingEntity) {
-    formError.value = 'No step group selected for editing.';
+    formError.value = 'No builder selected for editing.';
     return;
   }
 
   const trimmedName = formName.value.trim();
-  const orderRaw = formDisplayOrder.value.trim();
-  const builderId = Number(formBuilderId.value);
+  const trimmedSlug = formSlug.value.trim();
+  const trimmedDescription = formDescription.value.trim();
 
-  const nextFieldErrors: GroupFieldErrors = {};
-  if (!isEditing && !(Number.isFinite(builderId) && builderId > 0)) {
-    nextFieldErrors.builder = 'Select a builder.';
-  }
+  const nextFieldErrors: BuilderFieldErrors = {};
   if (!trimmedName) {
-    nextFieldErrors.name = 'Group name is required.';
+    nextFieldErrors.name = 'Builder name is required.';
   }
-  if (orderRaw && !/^\d+$/.test(orderRaw)) {
-    nextFieldErrors.display_order = 'Order must be a whole number (0 or greater).';
+  if (isEditing && !trimmedSlug) {
+    nextFieldErrors.slug = 'Slug is required when updating a builder.';
   }
-  if (isEditing && !orderRaw) {
-    nextFieldErrors.display_order = 'Order is required.';
+  const slugFormatError = getSlugValidationError(trimmedSlug);
+  if (slugFormatError) {
+    nextFieldErrors.slug = slugFormatError;
   }
 
   if (Object.keys(nextFieldErrors).length > 0) {
     fieldErrors.value = nextFieldErrors;
-    formError.value =
-      nextFieldErrors.builder || nextFieldErrors.name || nextFieldErrors.display_order || 'Please correct the highlighted fields.';
+    formError.value = nextFieldErrors.name || nextFieldErrors.slug || 'Please correct the highlighted fields.';
     return;
   }
 
@@ -365,26 +300,34 @@ const handleSubmit = async () => {
   formError.value = null;
   fieldErrors.value = {};
 
-  const fallback = isEditing ? 'Failed to update step group.' : 'Failed to create step group.';
+  const fallback = isEditing ? 'Failed to update builder.' : 'Failed to create builder.';
 
   try {
     if (isEditing && editingEntity) {
-      const payload: UpdateBuilderStepGroupPayload = {
+      const payload: UpdateSystemBuilderPayload = {
         name: trimmedName,
-        display_order: Number(orderRaw),
+        slug: trimmedSlug,
+        description: trimmedDescription,
         is_active: formIsActive.value
       };
-      await builderService.updateBuilderStepGroup(editingEntity.id, payload);
-      toastSuccess('Step group updated.');
+      await builderService.updateBuilder(editingEntity.slug, payload, true);
+      toastSuccess('Builder updated successfully.');
     } else {
-      const payload: CreateBuilderStepGroupPayload = { builder: builderId, name: trimmedName };
-      if (orderRaw) payload.display_order = Number(orderRaw);
-      await builderService.createBuilderStepGroup(payload);
-      toastSuccess('Step group created.');
+      const payload: CreateSystemBuilderPayload = {
+        name: trimmedName
+      };
+      if (trimmedSlug) {
+        payload.slug = trimmedSlug;
+      }
+      if (trimmedDescription) {
+        payload.description = trimmedDescription;
+      }
+      await builderService.createBuilder(payload);
+      toastSuccess('Builder created successfully.');
     }
 
     await modalState.closeModal();
-    await fetchGroups();
+    await fetchBuilders();
   } catch (err: unknown) {
     fieldErrors.value = extractFieldErrors(err);
     formError.value = extractErrorMessage(err, fallback);
@@ -394,97 +337,106 @@ const handleSubmit = async () => {
   }
 };
 
-const handleToggleActive = async (group: BuilderStepGroup) => {
-  if (!canEdit.value || togglingGroupId.value !== null) return;
+const handleToggleActive = async (builder: SystemBuilder) => {
+  if (!canEdit.value || togglingSlug.value !== null) return;
 
-  togglingGroupId.value = group.id;
+  togglingSlug.value = builder.slug;
+  const nextActive = !builder.is_active;
+
   try {
-    const updated = await builderService.updateBuilderStepGroup(group.id, { is_active: !group.is_active });
-    const idx = groups.value.findIndex((item) => item.id === group.id);
-    const current = groups.value[idx];
-    if (current) {
-      groups.value[idx] = { ...current, ...updated };
+    const updated = await builderService.updateBuilder(builder.slug, { is_active: nextActive }, true);
+    const idx = builders.value.findIndex((item) => item.slug === builder.slug);
+    if (idx !== -1) {
+      builders.value[idx] = {
+        ...builders.value[idx],
+        ...updated
+      };
     }
-    if (modalState.activeEntity.value?.id === group.id) {
-      modalState.activeEntity.value = { ...modalState.activeEntity.value, ...updated };
+    if (modalState.activeEntity.value?.slug === builder.slug) {
+      modalState.activeEntity.value = {
+        ...modalState.activeEntity.value,
+        ...updated
+      };
     }
-    toastSuccess(updated.is_active ? 'Step group activated.' : 'Step group deactivated.');
+    toastSuccess(updated.is_active ? 'Builder activated.' : 'Builder deactivated.');
   } catch (err: unknown) {
-    handleApiError(err, 'Failed to update step group status.');
+    handleApiError(err, 'Failed to update builder status.');
   } finally {
-    togglingGroupId.value = null;
+    togglingSlug.value = null;
   }
 };
 
 const handleDelete = async () => {
   if (!hasPermission(PERM_DELETE)) {
-    deleteError.value = `Access denied. The ${PERM_DELETE} permission is required to delete a step group.`;
+    deleteError.value = `Access denied. The ${PERM_DELETE} permission is required to delete a builder.`;
     return;
   }
 
-  const group = modalState.activeEntity.value;
-  if (!group || isDeleting.value) return;
+  const builder = modalState.activeEntity.value;
+  if (!builder || isDeleting.value) return;
 
   isDeleting.value = true;
   deleteError.value = null;
 
   try {
-    await builderService.deleteBuilderStepGroup(group.id);
-    toastSuccess('Step group deleted. Its steps are now ungrouped.');
+    await builderService.deleteBuilder(builder.slug);
+    toastSuccess('Builder deleted successfully.');
+    deleteError.value = null;
     await modalState.closeModal();
 
-    if (groups.value.length === 1 && currentPage.value > 1) {
+    if (builders.value.length === 1 && currentPage.value > 1) {
       currentPage.value -= 1;
     } else {
-      await fetchGroups();
+      await fetchBuilders();
     }
   } catch (err: unknown) {
-    deleteError.value = extractErrorMessage(err, 'Failed to delete step group.');
-    handleApiError(err, 'Failed to delete step group.');
+    const message = extractErrorMessage(err, 'Failed to delete builder.');
+    deleteError.value = message;
+    handleApiError(err, 'Failed to delete builder.');
   } finally {
     isDeleting.value = false;
   }
 };
 
-// Filters and page size go back to page 1; otherwise fetch directly.
-watch([itemsPerPage, builderFilter, statusFilter], () => {
+// Reset to page 1 on page size changes; otherwise fetch directly
+watch(itemsPerPage, () => {
   if (currentPage.value !== 1) {
     currentPage.value = 1;
   } else {
-    fetchGroups();
+    fetchBuilders();
   }
 });
 
 watch(currentPage, () => {
-  fetchGroups();
+  fetchBuilders();
 });
 
-// Keep pagination and filters in the URL query.
-watch([currentPage, itemsPerPage, builderFilter, statusFilter], () => {
-  const query: Record<string, string | undefined> = {};
+// Keep pagination parameters synchronized in URL query
+watch([currentPage, itemsPerPage], () => {
+  const query: Record<string, string | string[] | undefined> = {};
   for (const [key, value] of Object.entries(route.query)) {
     if (typeof value === 'string') {
       query[key] = value;
     }
   }
 
-  const next: Record<string, string | undefined> = {
-    page: currentPage.value !== 1 ? String(currentPage.value) : undefined,
-    pageSize: itemsPerPage.value !== 10 ? String(itemsPerPage.value) : undefined,
-    builder: builderFilter.value !== null ? String(builderFilter.value) : undefined,
-    status: statusFilter.value !== 'all' ? statusFilter.value : undefined
-  };
+  const nextPageStr = currentPage.value !== 1 ? String(currentPage.value) : undefined;
+  const nextPageSizeStr = itemsPerPage.value !== 10 ? String(itemsPerPage.value) : undefined;
 
-  if (Object.entries(next).every(([key, value]) => query[key] === value)) {
+  if (query.page === nextPageStr && query.pageSize === nextPageSizeStr) {
     return;
   }
 
-  for (const [key, value] of Object.entries(next)) {
-    if (value === undefined) {
-      delete query[key];
-    } else {
-      query[key] = value;
-    }
+  if (nextPageStr) {
+    query.page = nextPageStr;
+  } else {
+    delete query.page;
+  }
+
+  if (nextPageSizeStr) {
+    query.pageSize = nextPageSizeStr;
+  } else {
+    delete query.pageSize;
   }
 
   router.replace({ query });
@@ -495,29 +447,25 @@ watch(
   () => route.query,
   (q) => {
     const nextPage = parsePositiveInt(q.page, 1);
-    if (currentPage.value !== nextPage) currentPage.value = nextPage;
+    if (currentPage.value !== nextPage) {
+      currentPage.value = nextPage;
+    }
 
     const nextPageSize = parsePageSize(q.pageSize);
-    if (itemsPerPage.value !== nextPageSize) itemsPerPage.value = nextPageSize;
-
-    const nextBuilder = parsePositiveIntOrNull(q.builder);
-    if (builderFilter.value !== nextBuilder) builderFilter.value = nextBuilder;
-
-    const nextStatus = parseStatusFilter(q.status);
-    if (statusFilter.value !== nextStatus) statusFilter.value = nextStatus;
+    if (itemsPerPage.value !== nextPageSize) {
+      itemsPerPage.value = nextPageSize;
+    }
   }
 );
 
 onMounted(() => {
-  fetchGroups();
   fetchBuilders();
 });
 
-const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
-  const cols: UiTableColumn<BuilderStepGroup>[] = [
-    { key: 'name', label: 'Group', headerClass: 'px-4 py-3', cellClass: 'px-4 py-3' },
-    { key: 'builder', label: 'Builder', headerClass: 'px-4 py-3', cellClass: 'px-4 py-3' },
-    { key: 'display_order', label: 'Order', headerClass: 'px-4 py-3', cellClass: 'px-4 py-3' },
+const tableColumns = computed<UiTableColumn<SystemBuilder>[]>(() => {
+  const cols: UiTableColumn<SystemBuilder>[] = [
+    { key: 'name', label: 'Builder', headerClass: 'px-4 py-3', cellClass: 'px-4 py-3' },
+    { key: 'slug', label: 'Slug', headerClass: 'px-4 py-3', cellClass: 'px-4 py-3' },
     { key: 'is_active', label: 'Status', headerClass: 'px-4 py-3', cellClass: 'px-4 py-3' },
     { key: 'created_at', label: 'Created', headerClass: 'px-4 py-3', cellClass: 'px-4 py-3' }
   ];
@@ -542,7 +490,7 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
       <div class="flex items-center gap-2">
         <span class="text-muted-foreground/40 font-light select-none">/</span>
         <h1 class="text-2xl sm:text-[26px] font-display font-extrabold tracking-tight text-foreground">
-          Step Groups
+          Smart Builders
         </h1>
       </div>
     </template>
@@ -556,14 +504,14 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
           @click="modalState.openCreate()"
         >
           <Plus class="w-3.5 h-3.5" />
-          <span>Add Group</span>
+          <span>Add Builder</span>
         </UiButton>
         <UiButton
           v-if="canView"
           variant="outline"
           class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs"
           :disabled="isLoading"
-          @click="fetchGroups"
+          @click="fetchBuilders"
         >
           <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
           <span>Refresh</span>
@@ -582,61 +530,36 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
         </div>
         <h2 class="text-[20px] font-display font-bold text-foreground">Access Restricted</h2>
         <p class="text-xs text-muted-foreground mt-2 leading-relaxed">
-          You do not have the <code class="font-mono text-foreground">{{ PERM_VIEW }}</code> permission required to view step groups.
+          You do not have the <code class="font-mono text-foreground">{{ PERM_VIEW }}</code> permission required to view smart builders.
         </p>
       </div>
 
       <template v-else>
         <!-- Compact List Toolbar -->
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-card border border-border px-3.5 py-2.5 rounded-xl shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border border-border px-3.5 py-2.5 rounded-xl shadow-xs">
           <div class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
-              <LayoutList class="w-4 h-4" />
+              <Cpu class="w-4 h-4" />
             </div>
             <div>
-              <p class="text-xs font-bold text-foreground">Step Groups</p>
+              <p class="text-xs font-bold text-foreground">
+                PC Builder Configurations
+              </p>
               <p class="text-[11px] text-muted-foreground">
-                {{ totalCount }} {{ totalCount === 1 ? 'group' : 'groups' }} total
+                {{ totalCount }} {{ totalCount === 1 ? 'builder' : 'builders' }} total
               </p>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 self-end lg:self-center">
-            <template v-if="canViewBuilders">
-              <label for="step-groups-builder-filter" class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
-                Builder:
-              </label>
-              <select
-                id="step-groups-builder-filter"
-                :value="builderFilter === null ? '' : String(builderFilter)"
-                class="h-9 px-2.5 bg-background border border-input rounded-lg text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
-                @change="builderFilter = parsePositiveIntOrNull(($event.target as HTMLSelectElement).value)"
-              >
-                <option value="">All Builders</option>
-                <option v-for="builder in builders" :key="builder.id" :value="String(builder.id)">
-                  {{ decodeHtmlEntities(builder.name) }}
-                </option>
-              </select>
-            </template>
-
-            <label for="step-groups-status-filter" class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground sm:border-l sm:border-border sm:pl-2.5">
-              Status:
-            </label>
-            <select
-              id="step-groups-status-filter"
-              v-model="statusFilter"
-              class="h-9 px-3 bg-background border border-input rounded-lg outline-none text-[10px] font-bold uppercase tracking-wider cursor-pointer text-foreground focus:ring-2 focus:ring-ring/20"
+          <div class="flex items-center gap-2 self-end sm:self-center">
+            <label
+              for="builders-page-size"
+              class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground"
             >
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-
-            <label for="step-groups-page-size" class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground sm:border-l sm:border-border sm:pl-2.5">
               Show:
             </label>
             <select
-              id="step-groups-page-size"
+              id="builders-page-size"
               v-model="itemsPerPage"
               class="h-9 px-2.5 bg-background border border-input rounded-lg text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
@@ -657,52 +580,54 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
             <AlertCircle class="w-6 h-6" />
           </div>
           <div>
-            <p class="text-lg font-bold text-foreground">Failed to Load Step Groups</p>
+            <p class="text-lg font-bold text-foreground">Failed to Load Builders</p>
             <p class="text-xs text-muted-foreground max-w-md mx-auto mt-1">{{ errorMsg }}</p>
           </div>
-          <UiButton variant="primary" class="rounded-xl h-9 px-4 font-bold text-xs" @click="fetchGroups">
+          <UiButton variant="primary" class="rounded-xl h-9 px-4 font-bold text-xs" @click="fetchBuilders">
             Try Again
           </UiButton>
         </div>
 
-        <!-- Paginated Step Groups Table -->
+        <!-- Paginated Builders Table -->
         <UiTable
           v-else
           :columns="tableColumns"
-          :data="groups"
+          :data="builders"
           :loading="isLoading"
           key-field="id"
         >
+          <!-- Name Column -->
           <template #cell-name="{ item }">
-            <div class="flex items-center gap-3 max-w-md">
-              <div class="w-8 h-8 bg-primary/10 text-primary border border-primary/20 rounded-lg flex items-center justify-center shrink-0">
-                <LayoutList class="w-4 h-4" />
+            <div class="flex items-start gap-3 max-w-md">
+              <div class="w-8 h-8 bg-primary/10 text-primary border border-primary/20 rounded-lg flex items-center justify-center shrink-0 mt-0.5">
+                <Cpu class="w-4 h-4" />
               </div>
-              <button
-                type="button"
-                class="text-xs font-bold text-foreground hover:text-primary transition-colors text-left leading-tight cursor-pointer"
-                @click="modalState.openView(item.id)"
-              >
-                {{ decodeHtmlEntities(item.name) }}
-              </button>
+              <div class="min-w-0">
+                <button
+                  type="button"
+                  class="text-xs font-bold text-foreground hover:text-primary transition-colors text-left leading-tight cursor-pointer"
+                  @click="modalState.openView(item.slug)"
+                >
+                  {{ decodeHtmlEntities(item.name) }}
+                </button>
+                <p
+                  v-if="item.description"
+                  class="text-[11px] text-muted-foreground line-clamp-1 mt-0.5"
+                >
+                  {{ decodeHtmlEntities(item.description) }}
+                </p>
+              </div>
             </div>
           </template>
 
-          <template #cell-builder="{ item }">
-            <button
-              type="button"
-              class="text-xs font-semibold text-foreground hover:text-primary transition-colors cursor-pointer text-left"
-              :title="`Filter groups by ${getBuilderLabel(item.builder)}`"
-              @click="builderFilter = item.builder"
-            >
-              {{ getBuilderLabel(item.builder) }}
-            </button>
+          <!-- Slug Column -->
+          <template #cell-slug="{ item }">
+            <code class="font-mono text-xs text-muted-foreground bg-muted px-2.5 py-1 rounded-md border border-border/80 font-semibold">
+              {{ item.slug }}
+            </code>
           </template>
 
-          <template #cell-display_order="{ item }">
-            <span class="font-mono text-xs text-muted-foreground">#{{ item.display_order }}</span>
-          </template>
-
+          <!-- Status Column -->
           <template #cell-is_active="{ item }">
             <button
               v-if="canEdit"
@@ -710,8 +635,8 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
               role="switch"
               :aria-checked="item.is_active"
               :aria-label="item.is_active ? `Deactivate ${decodeHtmlEntities(item.name)}` : `Activate ${decodeHtmlEntities(item.name)}`"
-              :title="item.is_active ? 'Deactivate group' : 'Activate group'"
-              :disabled="togglingGroupId !== null"
+              :title="item.is_active ? 'Deactivate builder' : 'Activate builder'"
+              :disabled="togglingSlug !== null"
               class="inline-flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-muted/60 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               @click="handleToggleActive(item)"
             >
@@ -728,7 +653,7 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
                   )"
                 />
               </span>
-              <Loader2 v-if="togglingGroupId === item.id" class="w-3.5 h-3.5 animate-spin text-muted-foreground" />
+              <Loader2 v-if="togglingSlug === item.slug" class="w-3.5 h-3.5 animate-spin text-muted-foreground" />
               <span
                 v-else
                 class="text-[10px] uppercase font-bold tracking-widest"
@@ -741,7 +666,9 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
               <span
                 :class="cn(
                   'w-2 h-2 rounded-full ring-4',
-                  item.is_active ? 'bg-emerald-500 ring-emerald-500/10' : 'bg-muted-foreground/30 ring-muted-foreground/10'
+                  item.is_active
+                    ? 'bg-emerald-500 ring-emerald-500/10'
+                    : 'bg-muted-foreground/30 ring-muted-foreground/10'
                 )"
               />
               <span
@@ -753,21 +680,23 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
             </div>
           </template>
 
+          <!-- Created Column -->
           <template #cell-created_at="{ item }">
             <span class="font-mono text-xs text-muted-foreground">
-              {{ item.created_at ? formatDate(item.created_at) : 'N/A' }}
+              {{ formatDate(item.created_at) }}
             </span>
           </template>
 
+          <!-- Actions Column (rendered inside UiTable overflow popover) -->
           <template #cell-actions="{ item }">
             <div class="flex items-center justify-end gap-1">
               <button
                 v-if="canView"
                 type="button"
                 class="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-                title="View step group"
-                aria-label="View step group"
-                @click="modalState.openView(item.id)"
+                title="View builder details"
+                aria-label="View builder details"
+                @click="modalState.openView(item.slug)"
               >
                 <Eye class="w-4 h-4" />
               </button>
@@ -775,9 +704,9 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
                 v-if="canEdit"
                 type="button"
                 class="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer"
-                title="Edit step group"
-                aria-label="Edit step group"
-                @click="modalState.openEdit(item.id)"
+                title="Edit builder"
+                aria-label="Edit builder"
+                @click="modalState.openEdit(item.slug)"
               >
                 <Pencil class="w-4 h-4" />
               </button>
@@ -785,36 +714,37 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
                 v-if="canEdit"
                 type="button"
                 class="p-1.5 rounded-lg text-muted-foreground hover:text-amber-600 hover:bg-amber-500/10 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                :title="item.is_active ? 'Deactivate group' : 'Activate group'"
-                :aria-label="item.is_active ? 'Deactivate group' : 'Activate group'"
-                :disabled="togglingGroupId !== null"
+                :title="item.is_active ? 'Deactivate builder' : 'Activate builder'"
+                :aria-label="item.is_active ? 'Deactivate builder' : 'Activate builder'"
+                :disabled="togglingSlug !== null"
                 @click="handleToggleActive(item)"
               >
-                <Loader2 v-if="togglingGroupId === item.id" class="w-4 h-4 animate-spin" />
+                <Loader2 v-if="togglingSlug === item.slug" class="w-4 h-4 animate-spin" />
                 <Power v-else class="w-4 h-4" />
               </button>
               <button
                 v-if="canDelete"
                 type="button"
                 class="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
-                title="Delete step group"
-                aria-label="Delete step group"
-                @click="modalState.openDelete(item.id)"
+                title="Delete builder"
+                aria-label="Delete builder"
+                @click="modalState.openDelete(item.slug)"
               >
                 <Trash2 class="w-4 h-4" />
               </button>
             </div>
           </template>
 
+          <!-- Empty State -->
           <template #empty>
             <div class="flex flex-col items-center justify-center gap-4 text-muted-foreground py-12">
               <div class="w-16 h-16 rounded-2xl bg-muted/50 border border-border flex items-center justify-center">
-                <LayoutList class="w-7 h-7 text-muted-foreground" />
+                <Cpu class="w-7 h-7 text-muted-foreground" />
               </div>
               <div>
-                <p class="font-display font-medium text-lg text-foreground">No Step Groups Found</p>
+                <p class="font-display font-medium text-lg text-foreground">No Builders Found</p>
                 <p class="text-xs max-w-sm mx-auto mt-1">
-                  Groups are headings a builder's steps are shown under, e.g. "Core Components" or "Peripherals &amp; Others".
+                  Create your first smart builder configuration to organize PC builder steps and component categories.
                 </p>
               </div>
               <UiButton
@@ -824,18 +754,19 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
                 @click="modalState.openCreate()"
               >
                 <Plus class="w-3.5 h-3.5" />
-                <span>Add Group</span>
+                <span>Add Builder</span>
               </UiButton>
             </div>
           </template>
 
+          <!-- Pagination Footer -->
           <template #footer>
             <UiPagination
               v-model:current-page="currentPage"
               :total-pages="totalPages"
               :total-count="totalCount"
               :items-per-page="itemsPerPage"
-              item-label="groups"
+              item-label="builders"
               prefix-label="Showing"
               variant="footer"
             />
@@ -844,7 +775,7 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
       </template>
     </div>
 
-    <!-- Create / Edit Step Group Modal -->
+    <!-- Create / Edit Builder Modal -->
     <UiAdminModal
       :is-open="isFormOpen"
       max-width="max-w-lg"
@@ -856,7 +787,7 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
         class="p-10 flex flex-col items-center justify-center gap-3 text-muted-foreground"
       >
         <Loader2 class="w-6 h-6 animate-spin text-primary" />
-        <p class="text-xs font-semibold">Loading step group...</p>
+        <p class="text-xs font-semibold">Loading builder details...</p>
       </div>
 
       <form
@@ -866,9 +797,9 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
       >
         <div class="p-6 border-b border-border flex items-center justify-between">
           <div>
-            <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-primary">Step Groups</span>
+            <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-primary">Smart Builder</span>
             <h2 class="text-[20px] font-display font-black tracking-tight text-foreground mt-0.5">
-              {{ modalState.isEdit.value ? 'Edit Step Group' : 'Create Step Group' }}
+              {{ modalState.isEdit.value ? 'Edit Builder' : 'Create Builder' }}
             </h2>
           </div>
           <button
@@ -893,48 +824,15 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
           </div>
 
           <div>
-            <label for="step-group-builder" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
-              Builder <span v-if="modalState.isCreate.value" class="text-destructive">*</span>
-            </label>
-            <div
-              v-if="modalState.isEdit.value"
-              class="w-full h-10 px-3.5 flex items-center justify-between bg-muted/30 border border-input rounded-xl text-sm font-medium text-foreground"
-            >
-              <span class="truncate">{{ getBuilderLabel(Number(formBuilderId)) }}</span>
-              <span class="text-[10px] text-muted-foreground">Immutable</span>
-            </div>
-            <select
-              v-else
-              id="step-group-builder"
-              ref="builderSelectRef"
-              v-model="formBuilderId"
-              :class="cn(
-                'w-full h-10 px-3.5 bg-background border rounded-xl text-sm font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all cursor-pointer',
-                fieldErrors.builder ? 'border-destructive' : 'border-input'
-              )"
-              :disabled="isSubmitting"
-              @change="clearFieldError('builder')"
-            >
-              <option value="">Select a builder...</option>
-              <option v-for="builder in builders" :key="builder.id" :value="String(builder.id)">
-                {{ decodeHtmlEntities(builder.name) }}
-              </option>
-            </select>
-            <p v-if="fieldErrors.builder" class="text-[11px] font-medium text-destructive mt-1">
-              {{ fieldErrors.builder }}
-            </p>
-          </div>
-
-          <div>
-            <label for="step-group-name" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+            <label for="builder-name" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
               Name <span class="text-destructive">*</span>
             </label>
             <input
-              id="step-group-name"
+              id="builder-name"
               ref="nameInputRef"
               v-model="formName"
               type="text"
-              placeholder="e.g. Core Components"
+              placeholder="e.g. Custom Gaming PC"
               :class="cn(
                 'w-full h-10 px-3.5 bg-background border rounded-xl text-sm font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all',
                 fieldErrors.name ? 'border-destructive' : 'border-input'
@@ -949,28 +847,49 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
           </div>
 
           <div>
-            <label for="step-group-order" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
-              Display Order <span v-if="modalState.isEdit.value" class="text-destructive">*</span>
+            <label for="builder-slug" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+              Slug <span v-if="modalState.isEdit.value" class="text-destructive">*</span>
             </label>
             <input
-              id="step-group-order"
-              v-model="formDisplayOrder"
-              type="number"
-              min="0"
-              step="1"
-              :placeholder="modalState.isEdit.value ? '1' : 'Auto'"
+              id="builder-slug"
+              :value="formSlug"
+              type="text"
+              :placeholder="modalState.isEdit.value ? 'e.g. custom-gaming-pc' : 'Optional — auto-generated from name if omitted'"
               :class="cn(
                 'w-full h-10 px-3.5 bg-background border rounded-xl text-sm font-mono text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all',
-                fieldErrors.display_order ? 'border-destructive' : 'border-input'
+                liveSlugError ? 'border-destructive' : 'border-input'
               )"
+              :aria-invalid="liveSlugError ? 'true' : 'false'"
               :disabled="isSubmitting"
-              @input="clearFieldError('display_order')"
+              :required="modalState.isEdit.value"
+              @input="formSlug = lowercaseInputValue($event); clearFieldError('slug')"
             />
-            <p v-if="fieldErrors.display_order" class="text-[11px] font-medium text-destructive mt-1">
-              {{ fieldErrors.display_order }}
+            <p v-if="liveSlugError" class="text-[11px] font-medium text-destructive mt-1">
+              {{ liveSlugError }}
             </p>
             <p v-else-if="modalState.isCreate.value" class="text-[11px] text-muted-foreground mt-1">
-              Leave blank to place the group after the builder's existing groups.
+              Leave blank to let the backend generate a unique slug from the builder name.
+            </p>
+          </div>
+
+          <div>
+            <label for="builder-description" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+              Description
+            </label>
+            <textarea
+              id="builder-description"
+              v-model="formDescription"
+              rows="3"
+              placeholder="Brief overview of this smart builder workflow..."
+              :class="cn(
+                'w-full px-3.5 py-2.5 bg-background border rounded-xl text-sm font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all resize-y',
+                fieldErrors.description ? 'border-destructive' : 'border-input'
+              )"
+              :disabled="isSubmitting"
+              @input="clearFieldError('description')"
+            />
+            <p v-if="fieldErrors.description" class="text-[11px] font-medium text-destructive mt-1">
+              {{ fieldErrors.description }}
             </p>
           </div>
 
@@ -979,11 +898,11 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
               <div>
                 <span class="block text-xs font-bold text-foreground">Active Status</span>
                 <span class="block text-[11px] text-muted-foreground">
-                  Steps of an inactive group are shown under "Other Components" on the storefront.
+                  Controls whether this builder is active.
                 </span>
               </div>
               <input
-                id="step-group-is-active"
+                id="builder-is-active"
                 v-model="formIsActive"
                 type="checkbox"
                 class="rounded border-input text-primary focus:ring-ring w-4 h-4 cursor-pointer"
@@ -1011,19 +930,19 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
             type="submit"
             variant="primary"
             class="rounded-xl h-9 px-5 gap-2 font-bold text-xs"
-            :disabled="isSubmitting || !formName.trim() || (modalState.isCreate.value && !formBuilderId)"
+            :disabled="isSubmitting || !formName.trim() || getSlugValidationError(formSlug) !== null"
           >
             <Loader2 v-if="isSubmitting" class="w-3.5 h-3.5 animate-spin" />
-            <span>{{ isSubmitting ? 'Saving...' : (modalState.isEdit.value ? 'Save Changes' : 'Create Group') }}</span>
+            <span>{{ isSubmitting ? 'Saving...' : (modalState.isEdit.value ? 'Save Changes' : 'Create Builder') }}</span>
           </UiButton>
         </div>
       </form>
     </UiAdminModal>
 
-    <!-- View Step Group Modal -->
+    <!-- View Builder Details Modal -->
     <UiAdminModal
       :is-open="isViewOpen"
-      max-width="max-w-lg"
+      max-width="max-w-3xl"
       :show-close-button="false"
       @close="modalState.closeModal()"
     >
@@ -1032,13 +951,13 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
         class="p-10 flex flex-col items-center justify-center gap-3 text-muted-foreground"
       >
         <Loader2 class="w-6 h-6 animate-spin text-primary" />
-        <p class="text-xs font-semibold">Loading step group...</p>
+        <p class="text-xs font-semibold">Loading builder details...</p>
       </div>
 
       <div v-else-if="modalState.activeEntity.value" class="w-full relative overflow-hidden flex flex-col">
         <div class="p-6 border-b border-border flex items-center justify-between">
           <div>
-            <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-primary">Step Group Details</span>
+            <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-primary">Builder Details</span>
             <h2 class="text-[20px] font-display font-black tracking-tight text-foreground mt-0.5">
               {{ decodeHtmlEntities(modalState.activeEntity.value.name) }}
             </h2>
@@ -1056,11 +975,11 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
 
         <div class="p-6 space-y-5 overflow-y-auto">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2 text-xs">
-              <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Builder:</span>
-              <span class="font-semibold text-foreground">{{ getBuilderLabel(modalState.activeEntity.value.builder) }}</span>
-              <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground ml-2">Order:</span>
-              <span class="font-mono text-foreground">#{{ modalState.activeEntity.value.display_order }}</span>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Slug:</span>
+              <code class="font-mono text-xs text-foreground bg-muted px-2.5 py-1 rounded-md border border-border">
+                {{ modalState.activeEntity.value.slug }}
+              </code>
             </div>
 
             <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-border bg-muted/30">
@@ -1079,30 +998,20 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
             </div>
           </div>
 
-          <div v-if="canViewSteps" class="space-y-2">
+          <div class="p-4 rounded-xl border border-border bg-muted/20 space-y-1.5">
             <div class="flex items-center gap-1.5 text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
-              <Layers class="w-3.5 h-3.5" />
-              <span>Steps in this group</span>
+              <FileText class="w-3.5 h-3.5" />
+              <span>Description</span>
             </div>
-            <div v-if="isLoadingViewSteps" class="flex items-center gap-2 text-xs text-muted-foreground p-3">
-              <Loader2 class="w-3.5 h-3.5 animate-spin" />
-              <span>Loading steps...</span>
-            </div>
-            <p v-else-if="viewSteps.length === 0" class="text-xs text-muted-foreground p-3 border border-dashed border-border rounded-xl">
-              No steps in this group yet. Pick this group on a step to add it.
+            <p
+              v-if="modalState.activeEntity.value.description"
+              class="text-sm text-foreground leading-relaxed whitespace-pre-line"
+            >
+              {{ decodeHtmlEntities(modalState.activeEntity.value.description) }}
             </p>
-            <ul v-else class="rounded-xl border border-border/70 divide-y divide-border/70 bg-card overflow-hidden">
-              <li v-for="step in viewSteps" :key="step.id" class="px-3 py-2 flex items-center gap-2">
-                <span class="w-6 text-[10px] font-mono text-muted-foreground shrink-0">#{{ step.display_order }}</span>
-                <NuxtLink
-                  :to="{ path: '/admin/system-builder/steps', query: { modal: 'view', id: step.id } }"
-                  class="flex-1 min-w-0 text-xs font-bold text-foreground hover:text-primary truncate"
-                >
-                  {{ decodeHtmlEntities(step.name) }}
-                </NuxtLink>
-                <span v-if="!step.is_active" class="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Inactive</span>
-              </li>
-            </ul>
+            <p v-else class="text-xs text-muted-foreground italic">
+              No description provided.
+            </p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1112,7 +1021,7 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
                 <span>Created</span>
               </div>
               <p class="font-mono text-xs font-semibold text-foreground">
-                {{ modalState.activeEntity.value.created_at ? formatDateTime(modalState.activeEntity.value.created_at) : 'N/A' }}
+                {{ formatDateTime(modalState.activeEntity.value.created_at) }}
               </p>
             </div>
             <div class="p-3.5 rounded-xl border border-border bg-card space-y-1">
@@ -1121,9 +1030,13 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
                 <span>Last Updated</span>
               </div>
               <p class="font-mono text-xs font-semibold text-foreground">
-                {{ modalState.activeEntity.value.updated_at ? formatDateTime(modalState.activeEntity.value.updated_at) : 'N/A' }}
+                {{ formatDateTime(modalState.activeEntity.value.updated_at) }}
               </p>
             </div>
+          </div>
+
+          <div class="pt-2 border-t border-border">
+            <BuilderStepsAccordion :builder-id="modalState.activeEntity.value.id" />
           </div>
         </div>
 
@@ -1141,26 +1054,26 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
             type="button"
             variant="destructive"
             class="rounded-xl h-9 px-4 gap-1.5 font-bold text-xs"
-            @click="modalState.openDelete(modalState.activeEntity.value.id)"
+            @click="modalState.openDelete(modalState.activeEntity.value.slug)"
           >
             <Trash2 class="w-3.5 h-3.5" />
-            <span>Delete Group</span>
+            <span>Delete Builder</span>
           </UiButton>
           <UiButton
             v-if="canEdit"
             type="button"
             variant="primary"
             class="rounded-xl h-9 px-4 gap-1.5 font-bold text-xs"
-            @click="modalState.openEdit(modalState.activeEntity.value.id)"
+            @click="modalState.openEdit(modalState.activeEntity.value.slug)"
           >
             <Pencil class="w-3.5 h-3.5" />
-            <span>Edit Group</span>
+            <span>Edit Builder</span>
           </UiButton>
         </div>
       </div>
     </UiAdminModal>
 
-    <!-- Delete Confirmation Modal -->
+    <!-- Soft-Delete Confirmation Modal -->
     <UiAdminModal
       :is-open="isDeleteOpen"
       max-width="max-w-md"
@@ -1172,7 +1085,7 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
         class="p-10 flex flex-col items-center justify-center gap-3 text-muted-foreground"
       >
         <Loader2 class="w-6 h-6 animate-spin text-primary" />
-        <p class="text-xs font-semibold">Loading step group...</p>
+        <p class="text-xs font-semibold">Loading builder details...</p>
       </div>
 
       <div v-else-if="modalState.activeEntity.value" class="p-6 space-y-5">
@@ -1181,14 +1094,14 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
         </div>
 
         <div>
-          <h2 class="text-[18px] font-bold text-foreground">Delete Step Group</h2>
+          <h2 class="text-[18px] font-bold text-foreground">Delete Smart Builder</h2>
           <p class="text-xs text-muted-foreground mt-1.5 leading-relaxed">
             Are you sure you want to delete
             <span class="font-bold text-foreground">"{{ decodeHtmlEntities(modalState.activeEntity.value.name) }}"</span>
-            from {{ getBuilderLabel(modalState.activeEntity.value.builder) }}?
+            (<code class="font-mono text-foreground">{{ modalState.activeEntity.value.slug }}</code>)?
           </p>
           <p class="text-xs text-muted-foreground mt-2 leading-relaxed">
-            Its steps are kept and become <span class="font-semibold text-foreground">ungrouped</span>.
+            This performs a <span class="font-semibold text-foreground">soft delete</span>. Builders that still have active steps cannot be deleted until those steps are deactivated or removed.
           </p>
         </div>
 
@@ -1219,7 +1132,7 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
             @click="handleDelete"
           >
             <Loader2 v-if="isDeleting" class="w-3.5 h-3.5 animate-spin" />
-            <span>{{ isDeleting ? 'Deleting...' : 'Delete Group' }}</span>
+            <span>{{ isDeleting ? 'Deleting...' : 'Delete Builder' }}</span>
           </UiButton>
         </div>
       </div>

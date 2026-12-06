@@ -42,7 +42,7 @@ test('builder modal step forms append the created group', () => {
 });
 
 test('Steps page modal offers New group for the selected builder', () => {
-  const source = compiles('pages/admin/system-builder/steps/index.vue');
+  const source = compiles('pages/admin/smart-builder/steps/index.vue');
   assert.match(source, /<StepGroupQuickAdd\s+:builder-id="formBuilderId \? Number\(formBuilderId\) : null"/);
   assert.match(source, /allGroups\.value = \[\.\.\.allGroups\.value, group\];\s*formGroupId\.value = String\(group\.id\);/);
 });
