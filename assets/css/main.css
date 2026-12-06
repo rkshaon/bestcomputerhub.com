@@ -2,7 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+/* .theme-light pins a subtree to the light tokens even in dark mode
+   (e.g. the Smart Builder build sheet saved as PDF/JPG/PNG). */
+:root,
+.theme-light {
   --background: 216 60% 98%;
   --foreground: 220 43% 11%;
   --card: 0 0% 100%;
