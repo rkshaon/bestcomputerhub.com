@@ -149,6 +149,8 @@ export default defineNuxtConfig({
     // Smart Builder (#232). Old and indexed links go straight to the final URL (no chain).
     '/pc-builder/**': { redirect: { to: '/smart-builder/pc-builder/', statusCode: 301 } },
     '/cc-builder/**': { redirect: { to: '/smart-builder/cc-builder/', statusCode: 301 } },
+    // The bare section URL needs its own rule: the /** forward would drop its trailing slash.
+    '/system-builder/': { redirect: { to: '/smart-builder/', statusCode: 301 } },
     '/system-builder/**': { redirect: { to: '/smart-builder/**', statusCode: 301 } },
     '/admin/system-builder/**': { redirect: { to: '/admin/smart-builder/**', statusCode: 301 } }
   }

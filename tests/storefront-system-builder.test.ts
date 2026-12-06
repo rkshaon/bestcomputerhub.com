@@ -77,6 +77,8 @@ test('Old /system-builder/ URLs are gone and 301-redirect to /smart-builder/ (#2
   assert.equal(existsSync(resolve('pages/system-builder')), false);
   assert.equal(existsSync(resolve('pages/admin/system-builder')), false);
   const config = read('nuxt.config.ts');
+  // The bare section URL keeps its trailing slash (the /** forward would drop it).
+  assert.match(config, /'\/system-builder\/': \{ redirect: \{ to: '\/smart-builder\/', statusCode: 301 \} \}/);
   assert.match(config, /'\/system-builder\/\*\*': \{ redirect: \{ to: '\/smart-builder\/\*\*', statusCode: 301 \} \}/);
   assert.match(config, /'\/admin\/system-builder\/\*\*': \{ redirect: \{ to: '\/admin\/smart-builder\/\*\*', statusCode: 301 \} \}/);
 });
