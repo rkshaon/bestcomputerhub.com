@@ -334,6 +334,30 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `downloadUrl`, `fetchImageAsDataUrl` & `toFileDateStamp`
+- **File Location**: `/utils/fileExport.ts`
+- **Category**: Browser file helpers
+- **Scope**: Files the user saves from the storefront (first used by the Smart Builder build sheet, #230)
+- **Purpose**:
+  - `downloadUrl(url, fileName)`: starts a browser download of a `data:` or `blob:` URL under `fileName` (temporary `<a download>`).
+  - `fetchImageAsDataUrl(url)`: loads an image as a `data:` URL (`fetch` with `mode: 'cors'`, `credentials: 'omit'`) so it can be drawn into an exported file. Returns `null` for an empty URL, a network/CORS error, a non-OK response or a non-image body, so callers show a placeholder instead of failing.
+  - `toFileDateStamp(date)`: local date as `YYYY-MM-DD`, for file names.
+- **Example Usage**:
+  ```ts
+  import { downloadUrl, fetchImageAsDataUrl, toFileDateStamp } from '@/utils/fileExport';
+
+  const photo = await fetchImageAsDataUrl(product.images?.[0]); // string | null
+  downloadUrl(dataUrl, `pc-builder-build-${toFileDateStamp(new Date())}.png`);
+  ```
+- **Files or Features Currently Using It**: `/components/commerce/builder/SystemBuilderWizard.vue`, `/composables/useBuildSheetExport.ts`.
+- **Side Effects**: `downloadUrl` triggers a file download.
+- **Accesses Browser State**: Yes (`document`, `fetch`, `FileReader`).
+- **Performs Network Work**: `fetchImageAsDataUrl` only (one GET per image; not through `useApiClient`, because it reads public image files, not API data).
+- **What It Explicitly Does Not Do**: Does not render elements to images or build PDFs (see `useBuildSheetExport`).
+- **Reusability Level**: High.
+
+---
+
 ### `mapOrderDetail`, `mapOrderSummary`, `toMoney`, `calculateDeliveredRevenuePercentage`, `formatDeliveredRevenuePercentage`, `normalizeComparisonGrowth`, `normalizeOrderStatus`, `normalizePaymentStatus`, `getOrderStatusBadgeMeta` & `getAvailableOrderStatusOptions`
 - **File Location**: `/utils/order.ts`
 - **Category**: Normalizer / Mapper
@@ -753,6 +777,30 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Accesses Browser State**: No.
 - **Performs Network Work**: No.
 - **Reusability Level**: Medium (analytics only).
+
+---
+
+### `useBuildSheetExport`
+- **File Location**: `/composables/useBuildSheetExport.ts`
+- **Category**: Composable / File export
+- **Scope**: Storefront (Smart Builder "Save your build", #230)
+- **Purpose**: Saves a rendered element as a PDF, JPG or PNG file. `exportElement(element, format, baseFileName)` waits for the element's images, renders it at 2× with `html-to-image` (`toPng` / `toJpeg` at 0.95 quality) and downloads `<baseFileName>.<format>`; for `pdf` it places the JPEG on a single A4 portrait page with `jspdf`, full width, scaled down and centred when the element is taller than the page (rows are never split across pages). `exportingFormat` is a `ref<BuildSheetFormat | null>` the caller sets while a file is being made.
+- **Example Usage**:
+  ```ts
+  const { exportingFormat, exportElement } = useBuildSheetExport();
+  exportingFormat.value = 'pdf';
+  try {
+    await exportElement(sheetEl, 'pdf', 'pc-builder-build-2026-12-06');
+  } finally {
+    exportingFormat.value = null;
+  }
+  ```
+- **Files or Features Currently Using It**: `/components/commerce/builder/SystemBuilderWizard.vue`.
+- **Side Effects**: Triggers a file download.
+- **Accesses Browser State**: Yes (DOM rendering, `getComputedStyle`).
+- **Performs Network Work**: No (images must already be `data:` URLs or same-origin; see `fetchImageAsDataUrl`).
+- **Important Behavior to Preserve**: `html-to-image` and `jspdf` are dynamic imports, so they load only on the first save and stay out of the page bundle. The element needs a solid background colour (it becomes the JPEG background) and must not carry its own off-screen offset (put that on a wrapper).
+- **Reusability Level**: Medium (any element; built for the build sheet).
 
 ---
 

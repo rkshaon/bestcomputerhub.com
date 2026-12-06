@@ -916,16 +916,34 @@ Components are classified using four standard metadata properties:
 - **Routes/Pages Used**: `/smart-builder/[slug]/` (`/pages/smart-builder/[slug].vue`) — a thin wrapper that renders `<SystemBuilderPage>` for any builder slug, with `canonical-path`/icon from `useStorefrontBuilders` (`getBuilderPath`, `getBuilderIcon`). `/smart-builder/` (`/pages/smart-builder/index.vue`) lists every active builder. The legacy `/pc-builder/` and `/cc-builder/` URLs and the pre-rename `/system-builder/**` URLs (#232) 301-redirect via `routeRules` in `nuxt.config.ts`.
 - **Main Responsibilities**:
   - `SystemBuilderPage`: SSR-fetches the builder by slug (`useSystemBuilderService().getBuilder`), its active steps (`getPublicBuilderSteps`) and step groups (`getPublicBuilderStepGroups`, `[]` on failure), sets `useSeoMeta`/canonical `useHead`, and emits a real 404 (`setResponseStatus(event, 404)`) when the builder is missing or inactive — mirrors `/pages/blog/[slug].vue`'s SSR 404 pattern.
-  - `SystemBuilderWizard`: a component list grouped under the builder's step groups (`getPublicBuilderStepGroups`; group order, then an "Other Components" section for ungrouped steps, no headings when the builder has no groups), one row per step with the chosen product or a Choose button; Choose/Change swaps the list for that step's `SystemBuilderStepPanel` with a "Back to build" link (picking a product returns automatically unless the step allows quantity > 1); one selection (`{ product, quantity }`) per step keyed by step id, a sticky summary sidebar (chosen items, client-displayed subtotal from backend `current_selling_price`), and "Add Build to Cart" — awaits `useCartStore().addToCart(product, quantity)` once per selection, in step order, then navigates to `/cart/`.
+  - `SystemBuilderWizard`: a component list grouped under the builder's step groups (`getPublicBuilderStepGroups`; group order, then an "Other Components" section for ungrouped steps, no headings when the builder has no groups), one row per step with the chosen product or a Choose button; Choose/Change swaps the list for that step's `SystemBuilderStepPanel` with a "Back to build" link (picking a product returns automatically unless the step allows quantity > 1); one selection (`{ product, quantity }`) per step keyed by step id, a sticky summary sidebar (chosen items, client-displayed subtotal from backend `current_selling_price`), and "Add Build to Cart" — awaits `useCartStore().addToCart(product, quantity)` once per selection, in step order, then navigates to `/cart/`. Below it, "Save your build" offers Save as PDF / JPG / PNG (#230): disabled until a component is chosen, spinner on the format being made; each mounts `<SystemBuilderBuildSheet>` off-screen (`aria-hidden`), loads the logo and product photos as data URLs (`fetchImageAsDataUrl`), saves via `useBuildSheetExport` as `<builder-slug>-build-<YYYY-MM-DD>.<ext>`, unmounts the sheet, and toasts on failure.
   - `SystemBuilderStepPanel`: fetches one step's eligible products (`getStepProducts`, `GET /builders/{builder_slug}/steps/{step_slug}/products/`) with 300ms-debounced search, sort, and numbered pagination (`<UiPagination>`); re-keyed (`:key="step.id"`) by the wizard on every step switch so each step gets independent, isolated search/sort/page state without manual cache bookkeeping. Clamps the selected quantity to the step's `minimum_quantity`/`maximum_quantity`.
   - `SystemBuilderStepProductCard`: compact select/selected card (image, name, rating, price, Select button, "view details" link opening `/product/{slug}/` in a new tab so the wizard's in-progress selections are never lost to navigation).
 - **What It Explicitly Does Not Own**: Compatibility/build-validation rules (none exist in this iteration), bulk/atomic cart writes (the backend has none — each selection is added individually), stock badges (the step-products response carries no authoritative stock field, so none is shown to avoid fabricating availability).
 - **State Owned**: `SystemBuilderWizard` owns the per-step selection map and add-to-cart loading state; `SystemBuilderStepPanel` owns its own search/sort/page/product-list state (reset on step change via component re-keying, not shared global state).
 - **Calls API**: Yes — `useSystemBuilderService` (`getBuilder`, `getPublicBuilderSteps`, `getStepProducts`) and, indirectly, `useCartStore`/`useCartService` for add-to-cart.
-- **Related Composables/Services**: `useSystemBuilderService`, `useCartStore`, `formatCurrency`, `decodeHtmlEntities`.
+- **Related Composables/Services**: `useSystemBuilderService`, `useCartStore`, `useBuildSheetExport`, `fetchImageAsDataUrl`, `formatCurrency`, `decodeHtmlEntities`.
 - **Responsive Responsibility**: Horizontally scrollable step tabs on mobile, `lg:grid-cols-[1fr_320px]` layout (single column + sticky summary on `lg+`), 2–4 column responsive product grid.
 - **Reusability Level**: Medium (purpose-built for the Smart Builder workflow; `SystemBuilderPage` serves every builder through the dynamic `/smart-builder/[slug]/` route).
 - **Known Architectural Risks**: A builder page exists only for an active `Builder` record with that slug (admin-created via `/admin/smart-builder/builders/`); an unknown or inactive slug renders the real-404 "Unavailable" state. The `/pc-builder/` and `/cc-builder/` redirects target fixed slugs, so renaming either builder's slug breaks its legacy redirect.
+
+---
+
+### `<SystemBuilderBuildSheet>`
+- **Exact File Location**: `/components/commerce/builder/SystemBuilderBuildSheet.vue`
+- **Component Type**: Presentational / Export document
+- **Scope**: Storefront (Smart Builder)
+- **Purpose**: The printable summary of a build that `<SystemBuilderWizard>` saves as PDF, JPG or PNG (#230).
+- **Props**: `builderName`, `savedAt` (ISO string), `items: BuildSheetItem[]` (`stepName`, `productName`, `quantity`, `unitPrice`, `lineTotal`, `photo` as a data URL or `null`), `subtotal`, `pageUrl`, `logo` (data URL or `null`).
+- **Main Responsibilities**: Header (store logo, or the store name as text when the logo can't load; builder name; "Saved <date>"), component table (step, photo or `Package` placeholder, product, qty, unit price, line total), subtotal, footer (price-as-of note and the builder page URL).
+- **What It Explicitly Does Not Own**: Data fetching, price calculation (receives the wizard's backend-derived values), image loading, rendering to a file.
+- **State Owned**: None.
+- **Calls API**: No.
+- **Related Composables/Services**: `useBuildSheetExport`, `fetchImageAsDataUrl`, `formatCurrency`, `formatDateTime`.
+- **Responsive Responsibility**: None by design: a fixed `w-[794px]` (A4 width at 96 dpi) so every file has the same layout regardless of screen size.
+- **Reusability Level**: Low (Smart Builder only).
+- **Important Behavior to Preserve**: The root carries `.theme-light` (light tokens even in dark mode) and a solid `bg-card`; the off-screen positioning must stay on a wrapper, never on the sheet root, or the captured image comes out blank.
+- **Known Architectural Risks**: Product photos appear only when the image host allows cross-origin reads (CORS); otherwise the placeholder is shown.
 
 ---
 
