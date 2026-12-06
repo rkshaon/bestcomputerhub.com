@@ -116,7 +116,7 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
   },
   systemBuilders: {
     key: 'systemBuilders',
-    route: '/admin/system-builder/builders',
+    route: '/admin/smart-builder/builders',
     name: 'Builders',
     iconKey: 'Cpu',
     viewPermission: 'system_builder_api.view_builder',
@@ -126,7 +126,7 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
   },
   systemBuilderStepGroups: {
     key: 'systemBuilderStepGroups',
-    route: '/admin/system-builder/step-groups',
+    route: '/admin/smart-builder/step-groups',
     name: 'Step Groups',
     iconKey: 'LayoutList',
     viewPermission: 'system_builder_api.view_builderstepgroup',
@@ -136,7 +136,7 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
   },
   systemBuilderSteps: {
     key: 'systemBuilderSteps',
-    route: '/admin/system-builder/steps',
+    route: '/admin/smart-builder/steps',
     name: 'Builder Steps',
     iconKey: 'Layers',
     viewPermission: 'system_builder_api.view_builderstep',
@@ -146,7 +146,7 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
   },
   systemBuilderStepCategories: {
     key: 'systemBuilderStepCategories',
-    route: '/admin/system-builder/step-categories',
+    route: '/admin/smart-builder/step-categories',
     name: 'Step Categories',
     iconKey: 'FolderTree',
     viewPermission: 'system_builder_api.view_builderstepcategory',

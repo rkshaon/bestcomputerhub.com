@@ -5,8 +5,8 @@ import { Cpu, Monitor, Wrench } from 'lucide-vue-next';
 import { useSystemBuilderService } from '@/composables/useSystemBuilderService';
 import type { SystemBuilder } from '@/types';
 
-/** Storefront base path of the System Builder; each builder lives at `/system-builder/<slug>/`. */
-export const SYSTEM_BUILDER_BASE_PATH = '/system-builder/';
+/** Storefront base path of the Smart Builder; each builder lives at `/smart-builder/<slug>/`. */
+export const SYSTEM_BUILDER_BASE_PATH = '/smart-builder/';
 
 export const getBuilderPath = (slug: string): string => `${SYSTEM_BUILDER_BASE_PATH}${encodeURIComponent(slug)}/`;
 
@@ -19,7 +19,7 @@ const BUILDER_ICONS: Record<string, Component> = {
 export const getBuilderIcon = (slug: string): Component => BUILDER_ICONS[slug] ?? Wrench;
 
 /**
- * Active builders for the storefront (header menu, /system-builder/ landing page).
+ * Active builders for the storefront (header menu, /smart-builder/ landing page).
  * Shares one useAsyncData key, so the header and the landing page make a single request.
  * The list endpoint is public and returns only active builders to customers; staff with
  * view_builder also receive inactive ones, so the list is filtered here as well.

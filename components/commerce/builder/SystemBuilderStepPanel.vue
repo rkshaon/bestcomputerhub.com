@@ -40,7 +40,9 @@ const loadError = ref<string | null>(null);
 
 const searchQuery = ref('');
 const debouncedSearch = refDebounced(searchQuery, 300);
-const ordering = ref<BuilderStepProductsOrdering | ''>('');
+// Default to the most expensive parts first (#231); "Recommended" (backend order) stays selectable.
+const DEFAULT_ORDERING: BuilderStepProductsOrdering = 'price_high';
+const ordering = ref<BuilderStepProductsOrdering | ''>(DEFAULT_ORDERING);
 
 const ORDERING_OPTIONS: { value: BuilderStepProductsOrdering | ''; label: string }[] = [
   { value: '', label: 'Recommended' },

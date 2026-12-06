@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parse, compileTemplate } from 'vue/compiler-sfc';
 
-test('/pages/admin/system-builder/steps/index.vue compiles cleanly and satisfies RBAC, builder context, CRUD, and reorder contracts', () => {
-  const source = readFileSync(resolve('pages/admin/system-builder/steps/index.vue'), 'utf8');
+test('/pages/admin/smart-builder/steps/index.vue compiles cleanly and satisfies RBAC, builder context, CRUD, and reorder contracts', () => {
+  const source = readFileSync(resolve('pages/admin/smart-builder/steps/index.vue'), 'utf8');
   const parsed = parse(source);
 
   assert.ok(parsed.descriptor.template, 'Builder Steps page must contain a <template> block');
@@ -14,8 +14,8 @@ test('/pages/admin/system-builder/steps/index.vue compiles cleanly and satisfies
 
   const compiled = compileTemplate({
     source: parsed.descriptor.template.content,
-    filename: 'pages/admin/system-builder/steps/index.vue',
-    id: 'pages/admin/system-builder/steps/index.vue'
+    filename: 'pages/admin/smart-builder/steps/index.vue',
+    id: 'pages/admin/smart-builder/steps/index.vue'
   });
   assert.equal(compiled.errors.length, 0, `Template compilation errors: ${compiled.errors.join(', ')}`);
 
@@ -258,7 +258,7 @@ test('Reorder guards, sequential reorder range, and quantity/builder validation 
 });
 
 test('Step View modal toggles Required/Optional through the shared handler, gated on change permission (#206)', () => {
-  const source = readFileSync(resolve('pages/admin/system-builder/steps/index.vue'), 'utf8');
+  const source = readFileSync(resolve('pages/admin/smart-builder/steps/index.vue'), 'utf8');
   const template = parse(source).descriptor.template?.content ?? '';
 
   assert.match(

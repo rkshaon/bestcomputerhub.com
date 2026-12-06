@@ -73,7 +73,7 @@ useHead({
 });
 
 const breadcrumbs = computed(() => [
-  { name: 'System Builder', url: SYSTEM_BUILDER_BASE_PATH },
+  { name: 'Smart Builder', url: SYSTEM_BUILDER_BASE_PATH },
   { name: builder.value?.is_active ? builder.value.name : props.fallbackTitle, url: props.canonicalPath }
 ]);
 </script>

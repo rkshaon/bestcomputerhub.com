@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parse, compileTemplate } from 'vue/compiler-sfc';
 
-test('/pages/admin/system-builder/step-categories/index.vue compiles cleanly and satisfies RBAC, lookup gating, CRUD, and reorder contracts', () => {
+test('/pages/admin/smart-builder/step-categories/index.vue compiles cleanly and satisfies RBAC, lookup gating, CRUD, and reorder contracts', () => {
   const source = readFileSync(
-    resolve('pages/admin/system-builder/step-categories/index.vue'),
+    resolve('pages/admin/smart-builder/step-categories/index.vue'),
     'utf8'
   );
   const parsed = parse(source);
@@ -17,8 +17,8 @@ test('/pages/admin/system-builder/step-categories/index.vue compiles cleanly and
 
   const compiled = compileTemplate({
     source: parsed.descriptor.template.content,
-    filename: 'pages/admin/system-builder/step-categories/index.vue',
-    id: 'pages/admin/system-builder/step-categories/index.vue'
+    filename: 'pages/admin/smart-builder/step-categories/index.vue',
+    id: 'pages/admin/smart-builder/step-categories/index.vue'
   });
   assert.equal(compiled.errors.length, 0, `Template compilation errors: ${compiled.errors.join(', ')}`);
 
