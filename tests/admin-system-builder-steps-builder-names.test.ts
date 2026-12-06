@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const source = readFileSync(resolve('pages/admin/system-builder/steps/index.vue'), 'utf8');
+const source = readFileSync(resolve('pages/admin/smart-builder/steps/index.vue'), 'utf8');
 
 test('builders are loaded once for labels, gated on view_builder', () => {
   assert.match(source, /const fetchAllBuilders = async \(\) => \{\s*if \(!canViewBuilders\.value\) return;/);

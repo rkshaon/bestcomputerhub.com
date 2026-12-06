@@ -25,7 +25,7 @@ test('service lists groups page by page and reads one group', () => {
 });
 
 test('step groups page: permissions, filters and URL-driven modals', () => {
-  const source = compiles('pages/admin/system-builder/step-groups/index.vue');
+  const source = compiles('pages/admin/smart-builder/step-groups/index.vue');
   for (const perm of ['view', 'add', 'change', 'delete']) {
     assert.match(source, new RegExp(`'system_builder_api\\.${perm}_builderstepgroup'`));
   }
@@ -44,8 +44,8 @@ test('step groups page: permissions, filters and URL-driven modals', () => {
 
 test('sidebar and admin modules include Step Groups', () => {
   const layout = read('layouts/admin.vue');
-  assert.match(layout, /\{ name: 'Step Groups', iconKey: 'LayoutList', href: '\/admin\/system-builder\/step-groups' \}/);
+  assert.match(layout, /\{ name: 'Step Groups', iconKey: 'LayoutList', href: '\/admin\/smart-builder\/step-groups' \}/);
   const permissions = read('composables/useAdminPermissions.ts');
-  assert.match(permissions, /route: '\/admin\/system-builder\/step-groups'/);
+  assert.match(permissions, /route: '\/admin\/smart-builder\/step-groups'/);
   assert.match(permissions, /viewPermission: 'system_builder_api\.view_builderstepgroup'/);
 });

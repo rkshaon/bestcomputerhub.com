@@ -24,7 +24,7 @@ const between = (source: string, start: string, end: string) => {
 };
 
 test('Builders page focuses Name when the Create or Edit modal opens', () => {
-  const source = load('pages/admin/system-builder/builders/index.vue');
+  const source = load('pages/admin/smart-builder/builders/index.vue');
   assert.match(source, /id="builder-name"\s+ref="nameInputRef"/);
   assert.match(between(source, 'const focusNameInput = async', 'watch('), /await nextTick\(\);\s*nameInputRef\.value\?\.focus\(\);/);
   const watchers = between(source, '() => modalState.isCreate.value,', '() => modalState.isDelete.value');
@@ -32,7 +32,7 @@ test('Builders page focuses Name when the Create or Edit modal opens', () => {
 });
 
 test('Steps page focuses the Builder picker until a builder is chosen, then Name', () => {
-  const source = load('pages/admin/system-builder/steps/index.vue');
+  const source = load('pages/admin/smart-builder/steps/index.vue');
   assert.match(source, /id="step-name"\s+ref="nameInputRef"/);
   assert.match(source, /id="step-builder-id"\s+ref="builderIdInputRef"/);
 
@@ -52,7 +52,7 @@ test('Steps page focuses the Builder picker until a builder is chosen, then Name
 });
 
 test('Step Categories page focuses the Step picker, then the Categories picker; Edit focuses the category', () => {
-  const source = load('pages/admin/system-builder/step-categories/index.vue');
+  const source = load('pages/admin/smart-builder/step-categories/index.vue');
   assert.match(source, /id="mapping-step-id"\s+ref="stepIdInputRef"/);
   assert.match(source, /id="mapping-display-order"\s+ref="displayOrderInputRef"/);
   assert.match(source, /<button\s+ref="editCategoryButtonRef"/);

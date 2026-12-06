@@ -42,13 +42,13 @@ const EXPECTED_GROUPS: Array<{
   },
   {
     id: 'system-builder',
-    label: 'System Builder',
+    label: 'Smart Builder',
     defaultExpanded: false,
     items: [
-      { name: 'Builders', href: '/admin/system-builder/builders', iconKey: 'Cpu' },
-      { name: 'Step Groups', href: '/admin/system-builder/step-groups', iconKey: 'LayoutList' },
-      { name: 'Builder Steps', href: '/admin/system-builder/steps', iconKey: 'Layers' },
-      { name: 'Step Categories', href: '/admin/system-builder/step-categories', iconKey: 'FolderTree' }
+      { name: 'Builders', href: '/admin/smart-builder/builders', iconKey: 'Cpu' },
+      { name: 'Step Groups', href: '/admin/smart-builder/step-groups', iconKey: 'LayoutList' },
+      { name: 'Builder Steps', href: '/admin/smart-builder/steps', iconKey: 'Layers' },
+      { name: 'Step Categories', href: '/admin/smart-builder/step-categories', iconKey: 'FolderTree' }
     ]
   },
   {
@@ -304,12 +304,12 @@ test('active route normalization handles exact dashboard, nested routes, and tra
   assert.equal(isItemActive('/admin/placements/', '/admin/banners', ['/admin/placements']), true);
   assert.equal(isItemActive('/admin/security/logs', '/admin/security/'), true);
   assert.equal(isItemActive('/admin/profile', '/admin/profile/'), true);
-  assert.equal(isItemActive('/admin/system-builder/builders', '/admin/system-builder/builders'), true);
-  assert.equal(isItemActive('/admin/system-builder/builders/42/', '/admin/system-builder/builders'), true);
-  assert.equal(isItemActive('/admin/system-builder/steps', '/admin/system-builder/steps'), true);
-  assert.equal(isItemActive('/admin/system-builder/steps/7', '/admin/system-builder/steps'), true);
-  assert.equal(isItemActive('/admin/system-builder/step-categories', '/admin/system-builder/step-categories'), true);
-  assert.equal(isItemActive('/admin/system-builder/step-categories', '/admin/system-builder/steps'), false);
-  assert.equal(isItemActive('/admin/system-builder/steps', '/admin/system-builder/step-categories'), false);
-  assert.equal(isItemActive('/admin/system-builder/builders', '/admin'), false);
+  assert.equal(isItemActive('/admin/smart-builder/builders', '/admin/smart-builder/builders'), true);
+  assert.equal(isItemActive('/admin/smart-builder/builders/42/', '/admin/smart-builder/builders'), true);
+  assert.equal(isItemActive('/admin/smart-builder/steps', '/admin/smart-builder/steps'), true);
+  assert.equal(isItemActive('/admin/smart-builder/steps/7', '/admin/smart-builder/steps'), true);
+  assert.equal(isItemActive('/admin/smart-builder/step-categories', '/admin/smart-builder/step-categories'), true);
+  assert.equal(isItemActive('/admin/smart-builder/step-categories', '/admin/smart-builder/steps'), false);
+  assert.equal(isItemActive('/admin/smart-builder/steps', '/admin/smart-builder/step-categories'), false);
+  assert.equal(isItemActive('/admin/smart-builder/builders', '/admin'), false);
 });
