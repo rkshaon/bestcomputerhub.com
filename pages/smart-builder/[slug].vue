@@ -1,4 +1,4 @@
-<!-- File: /pages/system-builder/[slug].vue -->
+<!-- File: /pages/smart-builder/[slug].vue -->
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute } from '#app';
@@ -14,7 +14,7 @@ const builderSlug = computed(() => String(route.params.slug || '').trim().toLowe
     :key="builderSlug"
     :builder-slug="builderSlug"
     :canonical-path="getBuilderPath(builderSlug)"
-    fallback-title="System Builder"
+    fallback-title="Smart Builder"
     fallback-description="Build your own custom system at Best Computer Hub: pick every component step by step, from processor to case."
     :icon="getBuilderIcon(builderSlug)"
   />

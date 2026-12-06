@@ -145,8 +145,11 @@ export default defineNuxtConfig({
   routeRules: {
     '/products/**': { redirect: '/shop-now/' },
     '/account/**': { redirect: '/my-account/' },
-    // Builders moved under /system-builder/<slug>/ (#214); keep old and indexed links working.
-    '/pc-builder/**': { redirect: { to: '/system-builder/pc-builder/', statusCode: 301 } },
-    '/cc-builder/**': { redirect: { to: '/system-builder/cc-builder/', statusCode: 301 } }
+    // Builders moved under /system-builder/<slug>/ (#214), then the feature was renamed to
+    // Smart Builder (#232). Old and indexed links go straight to the final URL (no chain).
+    '/pc-builder/**': { redirect: { to: '/smart-builder/pc-builder/', statusCode: 301 } },
+    '/cc-builder/**': { redirect: { to: '/smart-builder/cc-builder/', statusCode: 301 } },
+    '/system-builder/**': { redirect: { to: '/smart-builder/**', statusCode: 301 } },
+    '/admin/system-builder/**': { redirect: { to: '/admin/smart-builder/**', statusCode: 301 } }
   }
 })

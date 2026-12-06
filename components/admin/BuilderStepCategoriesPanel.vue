@@ -635,7 +635,7 @@ onBeforeUnmount(() => {
 
             <NuxtLink
               v-if="canViewMappings"
-              :to="{ path: '/admin/system-builder/step-categories', query: { modal: 'view', id: mapping.id } }"
+              :to="{ path: '/admin/smart-builder/step-categories', query: { modal: 'view', id: mapping.id } }"
               class="shrink-0 p-1 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer"
               title="View mapping"
               aria-label="View mapping"
@@ -644,7 +644,7 @@ onBeforeUnmount(() => {
             </NuxtLink>
             <NuxtLink
               v-if="canChangeMapping"
-              :to="{ path: '/admin/system-builder/step-categories', query: { modal: 'edit', id: mapping.id } }"
+              :to="{ path: '/admin/smart-builder/step-categories', query: { modal: 'edit', id: mapping.id } }"
               class="shrink-0 p-1 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer"
               title="Edit mapping"
               aria-label="Edit mapping"
