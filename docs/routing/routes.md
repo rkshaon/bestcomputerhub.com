@@ -17,13 +17,15 @@ For architectural principles, dependency hierarchy, and global e-commerce domain
 
 ## 2. Route Inventory
 
-*Total registered routes: 74 (based on `.vue` file enumeration in `/pages/`).*
+*Total registered routes: 83 (based on `.vue` file enumeration in `/pages/`).*
 
 ### 2.1 Storefront Routes
 | Route | Component Path | Layout | Middleware | Auth | Permission |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `/` | `/pages/index.vue` | default | - | Public | None |
 | `/shop-now/` | `/pages/shop-now.vue` | default | - | Public | None |
+| `/system-builder/` | `/pages/system-builder/index.vue` | default | - | Public | None |
+| `/system-builder/[slug]/` | `/pages/system-builder/[slug].vue` | default | - | Public | None |
 | `/blog/` | `/pages/blog/index.vue` | default | - | Public | None |
 | `/blog/categories/` | `/pages/blog/categories/index.vue` | default | - | Public | None |
 | `/blog/[slug]/` | `/pages/blog/[slug].vue` | default | - | Public | None |

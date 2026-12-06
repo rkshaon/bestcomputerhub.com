@@ -29,6 +29,10 @@ const emit = defineEmits<{
   (e: 'close'): void;
 }>();
 
+// Rendered only on the client: a modal opened from a link would otherwise be server-rendered in its
+// loading state and the teleported content hydrated into it (hydration mismatch, broken layout).
+const isMounted = ref(false);
+
 const backdropRef = ref<HTMLElement | null>(null);
 const contentRef = ref<HTMLElement | null>(null);
 let mouseDownTarget: EventTarget | null = null;
@@ -72,6 +76,7 @@ const handleKeyDown = (e: KeyboardEvent) => {
 };
 
 onMounted(() => {
+  isMounted.value = true;
   if (typeof window !== 'undefined') {
     window.addEventListener('keydown', handleKeyDown);
   }
@@ -87,7 +92,7 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body" :disabled="!teleport">
     <div 
-      v-if="isOpen" 
+      v-if="isMounted && isOpen" 
       ref="backdropRef"
       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200"
       @mousedown="handleMouseDown"

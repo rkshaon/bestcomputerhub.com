@@ -103,7 +103,7 @@ This registry tracks application features that have been temporarily commented o
   - `Store` location link (Google Maps external URL, `MapPin` icon).
 - **Preserved Actions**:
   - `Admin`: Visible when authenticated and user type is owner or staff (`isSuperAdmin`).
-  - `PC Builder`: Direct link to `/products/`.
+  - `System Builder`: Links to the `/system-builder/` builder list; on hover/focus it shows a menu of every active builder (from `useStorefrontBuilders`), each opening `/system-builder/<slug>/`. Previously a `PC Builder` link to `/pc-builder/`.
   - `Track Order`: Direct link to `/account/` with `hidden sm:inline-flex` for responsive desktop presentation.
   - `Account`: Dynamic login/account link (`/account/` or `/login/`).
   - `Add to Cart`: Cart toggle button with dynamic badge.

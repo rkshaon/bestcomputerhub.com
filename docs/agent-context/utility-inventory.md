@@ -177,6 +177,41 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `getSlugValidationError`
+- **File Location**: `/utils/index.ts`
+- **Category**: Validator
+- **Scope**: Admin forms
+- **Purpose**: Client-side mirror of the DRF/Django `SlugField` rule (`^[-a-zA-Z0-9_]+$`) plus a max-length check, so admin slug inputs show an error while the user types instead of after a `400` response. Uppercase passes this check; builder/step slug inputs are lowercased as typed by `lowercaseInputValue`, and the backend lowercases them on save (Backend issue #607).
+- **Parameters & Return Value**:
+  - `value: string` — Raw slug input (trimmed internally).
+  - `maxLength?: number` — Defaults to `100` (the backend `max_length` for builder and builder-step slugs).
+  - Returns `string | null` — Error message, or `null` when valid. Empty/whitespace input returns `null`; callers enforce "required" separately.
+- **Files or Features Currently Using It**: `/components/admin/StepFormFields.vue`, `/components/admin/BuilderStepsAccordion.vue`, `/pages/admin/system-builder/builders/index.vue`, `/pages/admin/system-builder/steps/index.vue`.
+- **Side Effects**: None (Pure function).
+- **Accesses Browser State**: No.
+- **Performs Network Work**: No.
+
+---
+
+### `lowercaseInputValue`
+- **File Location**: `/utils/index.ts`
+- **Category**: Input helper
+- **Scope**: Admin forms
+- **Purpose**: `@input` handler helper that lowercases a text input's value in place, preserving the caret/selection, and returns the lowercased value. Used where the backend stores a value lowercase (builder and builder-step slugs), so the value shown is the value saved.
+- **Parameters & Return Value**:
+  - `event: Event` — The `input` event; `event.target` must be an `HTMLInputElement`.
+  - Returns `string` — The lowercased value, to emit or assign to the bound ref (use `:value` + `@input`, not `v-model`).
+- **Example Usage**:
+  ```vue
+  <input :value="formSlug" @input="formSlug = lowercaseInputValue($event)" />
+  ```
+- **Files or Features Currently Using It**: `/components/admin/StepFormFields.vue`, `/pages/admin/system-builder/builders/index.vue`, `/pages/admin/system-builder/steps/index.vue`.
+- **Side Effects**: Mutates the event target's `value` and selection range.
+- **Accesses Browser State**: Yes (the input element from the event).
+- **Performs Network Work**: No.
+
+---
+
 ### `formatChartDateLabel`, `buildSalesTrendSeries`, `buildNewCustomersSeries`, `buildCategorySalesChartData`, `buildBrandSalesChartData`, `CATEGORY_CHART_PALETTE`, `generateMockRevenueSeries` & `parseHslChannelsToCss`
 - **File Location**: `/utils/chart.ts`
 - **Category**: Formatter / Data Transformer
@@ -725,7 +760,7 @@ When selecting or implementing helper functions, agents must respect these struc
 
 | Composable Service | Primary Domain Responsibility | Endpoint Scope | Key Responsibilities & Normalizations |
 | :--- | :--- | :--- | :--- |
-| `useProductService` | Products & Images | `/api/v1/products/`, `/api/v1/products/categories/`, `/api/v1/products/top-selling/`, `/api/v1/product-images/`, `/api/v1/product-images/summary/` | Product list queries (including boolean `is_zero` filter), bulk product category lookup (`getProductsCategories` & `mergeProductCategories` by `product_ids` or `slugs`), brand ID filtering (`brands`), price mapping (`current_selling_price`), primary image fallback, top-selling products report (`getTopSellingProducts` with `days` query parameter), product image summary statistics (`getProductImageSummary`), boolean filters (`is_high_resolution`, `is_ratio_mismatch`), trailing slashes, bulk product image uploads, direct image replacement (`replaceProductImage`). |
+| `useProductService` | Products & Images | `/api/v1/products/`, `/api/v1/products/categories/`, `/api/v1/products/top-selling/`, `/api/v1/product-images/`, `/api/v1/product-images/summary/` | Product list queries (including boolean `is_zero` filter), bulk product category lookup (`getProductsCategories` & `mergeProductCategories` by `product_ids` or `slugs`), brand ID filtering (`brands`), price mapping (`current_selling_price`), primary image fallback, top-selling products report (`getTopSellingProducts` with `days` query parameter), product image summary statistics (`getProductImageSummary`), boolean filters (`is_high_resolution`, `is_ratio_mismatch`), trailing slashes, bulk product image uploads, direct image replacement (`replaceProductImage`). Exposes `mapProductResponse` (raw `ProductListSerializer`/`ProductDetailSerializer` payload → frontend `Product`) for reuse by other services consuming the same product shape (e.g. `useSystemBuilderService.getStepProducts`). |
 | `useProductImageReplace` (`/composables/useProductImageReplace.ts`) | Admin Direct Image Replacement | `/api/v1/product-images/{id}/replace-image/` (via `useProductService.replaceProductImage`) | Encapsulates `product_api.change_productimage` check, file-picker ref/trigger, image MIME validation, duplicate-submission lock (`isReplacingImage`, `replacingImageId`), toast feedback, and `onSuccess` refresh callback; reused by `<ProductImageGallery>` and `/pages/admin/product-images/index.vue`. |
 | `useCategoryService` | Categories & Tree | `/api/v1/categories/`, `/api/v1/categories/tree/`, `/api/v1/categories/{id-or-slug}/price-range/` | Category hierarchy tree traversal, sibling-level accordion expansion (`expandedCategoryIds`), demand-driven lazy child batching, breadcrumb path construction (`getCategoryPath`), category price range fetching (`getCategoryPriceRange`), trailing slashes. |
 | `useBrandService` | Brands | `/api/v1/brands/`, `/api/v1/brands/category/{category_id}/` | Brand listing, active status filtering, brand CRUD operations, category-specific brand listing (`getBrandsByCategory`), brand response mapping. |
@@ -745,6 +780,7 @@ When selecting or implementing helper functions, agents must respect these struc
 | `useShippingService` | Shipping Configuration & Storefront Options | `/api/v1/shipping/methods/`, `/api/v1/shipping/zones/`, `/api/v1/shipping/zones/available/`, `/api/v1/shipping/rates/`, `/api/v1/shipping/options/` | Admin CRUD for methods, zones and rates; storefront `getAvailableZones()` (active delivery areas, unpaginated `AvailableShippingZone[]`) and `getShippingOptions(addressId)` (typed `ShippingOptionsResponse`: resolved `zone`, `cart_subtotal`, priced `options[]` — all charges computed by the backend; throws on 400 so the backend message can be shown). |
 | `useOrderNotificationService` | Order Notification Recipients (admin) | `/api/v1/email/order-notification-recipients/` | Paginated recipient list (`search`, `is_active`, `page`, `page_size`), create, PATCH update (incl. pause/resume via `is_active`), delete (backend soft delete). The backend decides when alerts are sent (sale created on any channel; customer or staff cancellation). Typed by `/types/order-notification.ts`. |
 | `useCmsService` | Public & Admin CMS Operations | `/api/v1/cms/pages/`, `/api/v1/cms/pages/{slug}/`, `/api/v1/cms/public/navigation/{key}/`, `/api/v1/cms/*` | Direct public CMS page lookup (`getPublicPageBySlug`, `isPublic: true`) backed by a client-only 1-hour (3,600,000 ms) in-memory cache (`/utils/cmsPageCache.ts`) with in-flight deduplication and SSR hydration seeding (`seedPublicPageCache`), plus public navigation, sections, revisions, media, redirects, and sitemap operations. |
+| `useSystemBuilderService` | System Builder (PC/CC Builder) | `/api/v1/system-builder/builders/`, `/api/v1/system-builder/builder-steps/`, `/api/v1/system-builder/builder-step-groups/`, `/api/v1/system-builder/builder-step-categories/` | Admin CRUD + reorder for builders, steps and step-category mappings; step groups: `getBuilderStepGroups(builderId?)` (all, one request), `getBuilderStepGroupsPage(params)` (paged, for `/admin/system-builder/step-groups`), `getBuilderStepGroup(id)`, create/update/delete. Public storefront reads: `getPublicBuilderSteps(builderSlug)` (`GET /builders/{slug}/steps/`, active ordered steps, unpaginated array) and `getStepProducts(builderSlug, stepSlug, params)` (`GET /builders/{builder_slug}/steps/{step_slug}/products/`, backend-resolved eligible products; maps raw results through `useProductService().mapProductResponse` and normalizes the DRF envelope to `PaginatedResponse<Product>`). Types in `/types/system-builder.ts`. |
 
 ---
 
