@@ -1169,14 +1169,15 @@ const resetFilters = () => {
       <div class="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
         <!-- Sidebar Filters -->
         <aside class="w-full lg:w-64 xl:w-72 shrink-0 space-y-8">
-          <div class="flex items-center justify-between border-b pb-4">
-            <h3 class="font-bold text-[20px] flex items-center gap-2">
+          <div class="flex items-center justify-between gap-4 pb-6 border-b border-border/60">
+            <h3 class="h-11 font-display font-bold tracking-tight text-[20px] text-foreground flex items-center gap-2">
               <SlidersHorizontal class="w-4.5 h-4.5 text-primary" />
               Advanced Filters
             </h3>
-            <button 
-              @click="resetFilters" 
-              class="text-[10px] font-bold uppercase tracking-widest text-primary hover:underline transition-all"
+            <button
+              type="button"
+              @click="resetFilters"
+              class="text-xs font-bold uppercase tracking-wider text-primary hover:underline transition-all"
             >
               Reset All
             </button>
@@ -1184,21 +1185,21 @@ const resetFilters = () => {
 
           <!-- Search in this Category -->
           <div class="space-y-3">
-            <h4 class="text-[18px] font-extrabold uppercase tracking-widest text-muted-foreground">Search Category</h4>
+            <h4 class="text-[18px] font-bold tracking-tight text-foreground">Search Category</h4>
             <div class="relative">
               <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input 
                 v-model="searchQuery"
                 type="text" 
                 placeholder="Search collection..." 
-                class="w-full h-11 bg-muted/60 border rounded-xl pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium border-border/85"
+                class="w-full h-11 bg-background border border-border/85 rounded-xl pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
               />
             </div>
           </div>
 
           <!-- Price Threshold -->
           <div class="space-y-3">
-            <h4 class="text-[18px] font-extrabold uppercase tracking-widest text-muted-foreground">Price Threshold</h4>
+            <h4 class="text-[18px] font-bold tracking-tight text-foreground">Price Threshold</h4>
             <div class="space-y-4">
               <input 
                 type="range" 
@@ -1210,7 +1211,7 @@ const resetFilters = () => {
                 class="w-full h-2 bg-muted rounded-full appearance-none cursor-pointer accent-primary disabled:opacity-50 disabled:cursor-not-allowed" 
               />
               <div class="flex items-center justify-between text-xs font-bold">
-                <span class="bg-muted px-2.5 py-1 rounded-md">Tk {{ minPriceLimit }}</span>
+                <span class="bg-muted px-3 py-1 rounded-md">Tk {{ minPriceLimit }}</span>
                 <span v-if="!isPriceSliderDisabled" class="text-primary bg-primary/10 px-3 py-1 rounded-md">Up to Tk {{ filters.maxPrice }}</span>
                 <span v-else class="text-muted-foreground bg-muted px-3 py-1 rounded-md">No priced items</span>
               </div>
@@ -1219,7 +1220,7 @@ const resetFilters = () => {
 
           <!-- Brands Selection -->
           <div class="space-y-3">
-            <h4 class="text-[18px] font-extrabold uppercase tracking-widest text-muted-foreground">Brands</h4>
+            <h4 class="text-[18px] font-bold tracking-tight text-foreground">Brands</h4>
             
             <!-- Loading State -->
             <div v-if="isBrandsLoading" class="space-y-2 py-1">
@@ -1262,7 +1263,7 @@ const resetFilters = () => {
             </div>
 
             <!-- Empty State -->
-            <div v-else class="text-xs text-muted-foreground italic py-1">
+            <div v-else class="text-sm text-muted-foreground py-1">
               No brand filters for this category.
             </div>
           </div>
