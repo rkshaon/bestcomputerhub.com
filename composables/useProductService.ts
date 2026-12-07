@@ -22,6 +22,7 @@ import type {
   ProductBulkCategoriesQuery
 } from '@/types';
 import { isNonSquareAspect, isExceedingResolution } from '@/utils/imageValidation';
+import { appendAttributeParams } from '@/utils/attributeFilters';
 import { useRuntimeConfig } from '#app';
 
 const PRODUCTS_STORAGE_KEY = 'techcore_mock_products_registry';
@@ -206,6 +207,7 @@ export const mapProductResponse = (p: any): Product => {
     is_active: p.is_active !== undefined ? Boolean(p.is_active) : true,
     stock: p.stock !== undefined && p.stock !== null ? Number(p.stock) : 0,
     specifications: p.specifications ?? {},
+    attributes: Array.isArray(p.attributes) ? p.attributes : undefined,
     features: Array.isArray(p.features) ? p.features : [],
     isNew: Boolean(p.isNew ?? p.is_new ?? false),
     isFeatured: Boolean(p.isFeatured ?? p.is_featured ?? false),
@@ -449,6 +451,9 @@ export const useProductService = () => {
       if (typeof params.is_zero === 'boolean') {
         qParams.append('is_zero', String(params.is_zero));
       }
+
+      // Forward attribute filters as attr_<attribute-slug>=<value-slug>,...
+      appendAttributeParams(qParams, params.attributes);
 
       const urlSuffix = qParams.toString() ? `?${qParams.toString()}` : '';
       

@@ -20,3 +20,4 @@ export * from './seo';
 export * from './order-notification';
 export * from './cms';
 export * from './system-builder';
+export * from './attribute';

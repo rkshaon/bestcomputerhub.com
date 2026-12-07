@@ -1,4 +1,5 @@
 // File: /types/product.ts
+import type { AttributeSelections, ProductAttribute } from './attribute';
 
 export interface ProductImageProductRef {
   id: string | number;
@@ -77,6 +78,8 @@ export interface Product {
   is_active?: boolean;
   stock: number;
   specifications: string | Record<string, any>;
+  /** Structured attributes grouped per attribute (product detail only). */
+  attributes?: ProductAttribute[];
   features: string[];
   isNew?: boolean;
   isFeatured?: boolean;
@@ -96,6 +99,8 @@ export interface CreateProductPayload {
   description?: string;
   short_description?: string;
   specifications?: string | Record<string, any>;
+  /** Replaces the product's attribute values. */
+  attribute_value_ids?: number[];
 }
 
 export interface UpdateProductPayload {
@@ -105,6 +110,8 @@ export interface UpdateProductPayload {
   description?: string;
   short_description?: string;
   specifications?: string | Record<string, any>;
+  /** Replaces the product's attribute values; omit to leave them unchanged. */
+  attribute_value_ids?: number[];
 }
 
 export interface ProductFilters {
@@ -124,6 +131,8 @@ export interface ProductFilters {
   isNew?: boolean;
   onSale?: boolean;
   is_zero?: boolean;
+  /** Attribute filters, sent as `attr_<attribute-slug>=<value-slug>,…`. */
+  attributes?: AttributeSelections;
 }
 
 export interface BulkUploadProductImageItem {
