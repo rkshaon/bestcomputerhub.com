@@ -47,7 +47,8 @@ import {
   ScanSearch,
   Cpu,
   Layers,
-  LayoutList
+  LayoutList,
+  SlidersHorizontal
 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useUIStore } from '@/stores/ui';
@@ -121,7 +122,8 @@ const iconMap = {
   Menu,
   Cpu,
   Layers,
-  LayoutList
+  LayoutList,
+  SlidersHorizontal
 };
 
 type IconKey = keyof typeof iconMap;
@@ -174,6 +176,7 @@ const navigationGroups: AdminNavGroup[] = [
       { name: 'Product Images', iconKey: 'ImageIcon', href: '/admin/product-images' },
       { name: 'Categories', iconKey: 'FolderTree', href: '/admin/categories' },
       { name: 'Brands', iconKey: 'Award', href: '/admin/brands' },
+      { name: 'Attributes', iconKey: 'SlidersHorizontal', href: '/admin/attributes' },
       { name: 'Inventory', iconKey: 'Boxes', href: '/admin/inventory' }
     ]
   },
