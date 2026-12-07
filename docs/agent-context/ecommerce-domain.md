@@ -234,6 +234,14 @@ Avoid depending on large hard-coded HTML specification blocks when structured ba
 
 Different product categories may have different specification structures.
 
+#### Structured attributes (implemented, #246)
+
+Specifications are stored as three backend models: `Attribute` (e.g. "RAM Type", with `group`, `unit`, `is_filterable`, `display_order`), `AttributeValue` (e.g. "DDR5") and the product link. Values are shared across products and matched ignoring case, spaces, hyphens and underscores, so "16GB" and "16 gb" are one value. There is no per-category schema: a category's filters are derived from the attributes its products actually use.
+
+* Admin manages attributes and values at `/admin/attributes/` and assigns them in the product form (`attribute_value_ids`, full replacement set).
+* The product page Specification tab renders `product.attributes` grouped by `group` (empty group = "General"); the legacy HTML `specifications` field is the fallback when a product has no attributes.
+* The legacy `short_description` text is not converted automatically.
+
 ---
 
 ## 4. Discovery Domain
@@ -284,6 +292,8 @@ Refresh Rate
 while networking products may require completely different filters.
 
 Do not hard-code one universal specification filter model for every category unless the backend domain explicitly defines it that way.
+
+Attribute filters (implemented, #246): the category page requests `GET /api/v1/products/attribute-facets/` with the same `categories`, `brands`, `search` and `attr_*` scope as the product list and renders the returned groups and counts as-is. Selections live in the URL as `attr_<attribute-slug>=<value-slug>,<value-slug>` (helpers in `/utils/attributeFilters.ts`). Matching is OR within one attribute and AND across attributes, decided by the backend. Never compute facet counts on the client.
 
 ### Sorting
 

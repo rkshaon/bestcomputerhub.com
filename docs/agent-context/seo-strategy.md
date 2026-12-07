@@ -432,6 +432,8 @@ Do not automatically treat every query-parameter combination as a unique SEO lan
 
 Canonicalization and indexability for filtered pages should follow an intentional strategy.
 
+**Attribute filter URLs (`attr_*`)**: category pages with any `attr_<attribute-slug>=…` query are faceted duplicates. They render `<meta name="robots" content="noindex, follow">` and keep the canonical on the bare category path (`/product-category/{slug}/`). Value lists in the URL are sorted so one selection has one URL. Never add `attr_*` URLs to the sitemap or link to them as landing pages.
+
 Administrative URL query parameters are not relevant to public SEO.
 
 ---

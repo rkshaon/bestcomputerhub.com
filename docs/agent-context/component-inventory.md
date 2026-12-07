@@ -640,6 +640,27 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<CommerceCategoryAttributeFilters>`
+- **Exact File Location**: `/components/commerce/CategoryAttributeFilters.vue`
+- **Component Type**: Domain component / Filter UI
+- **Scope**: Storefront
+- **Purpose**: Renders backend attribute facets (e.g. "RAM Type: DDR4 (12)") as checkbox groups in a listing sidebar, plus "Active Filters" chips with a Clear action.
+- **Routes/Pages Used**: Category page (`/product-category/[...slug]/`).
+- **Props / Events**: `facets: AttributeFacet[]`, `selections: AttributeSelections`, `loading?`, `visibleValueLimit?` (default 6, then "Show all N"); emits `toggle(attributeSlug, valueSlug)` and `clear`.
+- **Main Responsibilities**:
+  - One collapsible group per facet (`aria-expanded`), checkbox per value with the backend `count`; zero-count unselected values are disabled.
+  - Active-filter chips built from the facets (label `Attribute: Value`), each removable.
+- **What It Explicitly Does Not Own**: Fetching facets, selection state, debouncing or URL sync (the page owns them via `useAttributeService.getAttributeFacets` and `/utils/attributeFilters.ts`). Never computes counts.
+- **State Owned**: Collapsed groups and "show all" toggles only.
+- **Calls API**: No.
+- **Related Composables/Services**: `useAttributeService`, `/utils/attributeFilters.ts`.
+- **Responsive Responsibility**: Fits the sidebar column; on mobile the page hides the whole filter panel behind a Show/Hide toggle.
+- **Reusability Level**: High (any listing with attribute facets).
+- **Important Behavior to Preserve**: Headings follow the H4 scale (`text-[18px]`) like the other sidebar filters.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<CommerceCartDrawer>` / `<CartDrawer>`
 - **Exact File Location**: `/components/commerce/CartDrawer.vue`
 - **Component Type**: Domain component / Feature
@@ -1130,6 +1151,7 @@ Components are classified using four standard metadata properties:
   - Encapsulate Product Create and Edit form UI, inputs, categories picker, and RichText editors (Short Description, Full Description, Specifications).
   - Manage form state initialization, pre-population, and field validation.
   - Formulate minimal PATCH update payloads by comparing modified fields against original values (`isHtmlEquivalent`).
+  - Hold structured attributes through `<ProductAttributesEditor>` and send `attribute_value_ids` (the full replacement set) on create when non-empty, and on edit only when the sorted id set changed.
   - Dispatch create (`productService.createProduct`) and update (`productService.updateProduct`) API mutations.
 - **What It Explicitly Does Not Own**: URL query parameter resolution or active product resolution (handled by parent page's `useAdminModalState`).
 - **State Owned**: Form field refs, field validation errors, original form values baseline, category dropdown pagination state, submission loading state.
@@ -1138,6 +1160,25 @@ Components are classified using four standard metadata properties:
 - **Responsive Responsibility**: Max-width desktop sizing (`max-w-xl` or `max-w-3xl`), scrollable modal body (`max-h-[70vh]`), responsive grid controls.
 - **Reusability Level**: High
 - **Important Behavior to Preserve**: Strict PATCH delta submission logic and HTML entity / empty paragraph cleaning.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductAttributesEditor>`
+- **Exact File Location**: `/features/admin/products/components/ProductAttributesEditor.vue`
+- **Component Type**: Form sub-component / Admin
+- **Scope**: Admin
+- **Purpose**: Edits a product's structured attributes inside `<ProductFormModal>`: add an attribute from a searchable picker, then pick or type its values (shown as removable chips).
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`, create and edit modals).
+- **Props / Model**: `v-model: ProductAttribute[]` (same shape as product detail `attributes`), `disabled?`.
+- **Main Responsibilities**:
+  - Attribute picker and per-attribute value picker, both `useInfinitePagination` + `<UiInfiniteScroll>`, fetched only when opened (`autoFetch: false`), search debounced 300ms.
+  - "Create attribute '…'" (`product_api.add_attribute`) and "Add '…'" value (`product_api.add_attributevalue`, get-or-create, so "16 gb" reuses "16GB").
+- **What It Explicitly Does Not Own**: Saving the product (the parent derives `attribute_value_ids`); attribute/value rename or delete (the `/admin/attributes` page).
+- **Calls API**: Yes (`useAttributeService`: list attributes/values, create attribute, get-or-create value).
+- **Related Composables/Services**: `useAttributeService`, `useAdminPermissions`, `useInfinitePagination`.
+- **Reusability Level**: Medium (product forms).
+- **Important Behavior to Preserve**: Attributes left without a value are not saved (they contribute no ids).
 - **Known Architectural Risks**: None.
 
 ---

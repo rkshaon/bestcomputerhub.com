@@ -5,11 +5,11 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 181 |
-| GET | 74 |
-| POST | 57 |
-| PATCH | 25 |
-| DELETE | 22 |
+| Total Unique Operations | 191 |
+| GET | 78 |
+| POST | 59 |
+| PATCH | 27 |
+| DELETE | 24 |
 | PUT | 3 |
 
 ## 1. API Architecture
@@ -38,6 +38,16 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/products/` | GET | Products | `useProductService` |
 | `/api/v1/products/categories/` | GET | Products | `useProductService` |
 | `/api/v1/products/top-selling/` | GET | Products | `useProductService` |
+| `/api/v1/products/attribute-facets/` | GET | Attributes | `useAttributeService` |
+| `/api/v1/attributes/` | GET | Attributes | `useAttributeService` |
+| `/api/v1/attributes/` | POST | Attributes | `useAttributeService` |
+| `/api/v1/attributes/{id}/` | GET | Attributes | `useAttributeService` |
+| `/api/v1/attributes/{id}/` | PATCH | Attributes | `useAttributeService` |
+| `/api/v1/attributes/{id}/` | DELETE | Attributes | `useAttributeService` |
+| `/api/v1/attribute-values/` | GET | Attributes | `useAttributeService` |
+| `/api/v1/attribute-values/` | POST | Attributes | `useAttributeService` |
+| `/api/v1/attribute-values/{id}/` | PATCH | Attributes | `useAttributeService` |
+| `/api/v1/attribute-values/{id}/` | DELETE | Attributes | `useAttributeService` |
 | `/api/v1/products/{id}/` | GET | Products | `useProductService` |
 | `/api/v1/product-images/` | GET | Products | `useProductService` |
 | `/api/v1/product-images/summary/` | GET | Products | `useProductService` |
@@ -276,7 +286,7 @@ This document serves as the authoritative inventory of all API operations for th
 #### List Products
 - **Endpoint**: `/api/v1/products/`
 - **Method**: `GET`
-- **Query Parameters**: `page` (integer), `page_size` (integer), `search` (string), `categories` (comma-separated integer IDs), `brands` (comma-separated integer IDs), `is_zero` (boolean; omitted when unfiltered, `true` or `false` when filtered)
+- **Query Parameters**: `page` (integer), `page_size` (integer), `search` (string), `categories` (comma-separated integer IDs), `brands` (comma-separated integer IDs), `is_zero` (boolean; omitted when unfiltered, `true` or `false` when filtered), `attr_<attribute-slug>` (comma-separated value slugs; OR within one attribute, AND across attributes)
 - **Response Structure**: `PaginatedResponse<Product>`
 
 #### Bulk Product Categories Lookup
@@ -290,6 +300,35 @@ This document serves as the authoritative inventory of all API operations for th
 - **Method**: `GET`
 - **Query Parameters**: `days` (number, default `90`)
 - **Response Structure**: `TopSellingProductsReport` (`period: { days, start_date, end_date }`, `products: Array<{ product_name, slug, default_image, sold_units, order_count }>`)
+
+### Domain: Attributes (`useAttributeService`)
+
+#### Attribute Facets (public)
+- **Endpoint**: `/api/v1/products/attribute-facets/`
+- **Method**: `GET` (no auth)
+- **Query Parameters**: same scope as List Products: `categories`, `brands`, `search`, `attr_<attribute-slug>`
+- **Response Structure**: unpaginated `AttributeFacet[]` (`{ id, name, slug, group, unit, values: [{ id, value, slug, count, selected }] }`). Only filterable attributes. Counts are disjunctive: a value's count applies every other attribute's selection but not its own. Selected values are always returned.
+
+#### Attributes (admin)
+- **Endpoints**: `/api/v1/attributes/` (`GET` paginated, `POST`), `/api/v1/attributes/{id}/` (`GET`, `PATCH`, `DELETE`)
+- **Permissions**: `product_api.view_attribute`, `add_attribute`, `change_attribute`, `delete_attribute`
+- **Query Parameters**: `page`, `page_size`, `search` (name, group), `is_filterable`, `group`, `ordering`
+- **Body**: `{ name, group?, unit?, is_filterable?, display_order? }`; `slug` is read-only and never changes after create.
+- **Response Structure**: `Attribute` (with `values_count`)
+- **Delete**: `400` while an active product uses any of its values.
+
+#### Attribute Values (admin)
+- **Endpoints**: `/api/v1/attribute-values/` (`GET` paginated, `POST`), `/api/v1/attribute-values/{id}/` (`PATCH`, `DELETE`)
+- **Permissions**: `product_api.view_attributevalue`, `add_attributevalue`, `change_attributevalue`, `delete_attributevalue`
+- **Query Parameters**: `page`, `page_size`, `search`, `attribute` (id)
+- **Create**: `{ attribute, value }` is get-or-create: `201` with a new value, `200` with the existing one when it matches ignoring case, spaces, hyphens and underscores.
+- **Update**: `{ value?, display_order? }`
+- **Response Structure**: `AttributeValue` (with `product_count`)
+- **Delete**: `400` while an active product uses the value.
+
+#### Product attributes on product endpoints
+- Product detail returns `attributes: ProductAttribute[]` grouped per attribute.
+- Product create/update accept `attribute_value_ids: number[]`, which replaces the product's full set.
 
 ### Domain: Cart (`useCartService`)
 
