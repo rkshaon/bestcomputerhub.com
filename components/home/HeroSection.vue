@@ -68,7 +68,7 @@ const { data: bannerData, status, error } = await useAsyncData<HomepageBannersSt
     }
   },
   {
-    lazy: false,
+    lazy: true,
     default: () => ({
       heroBanners: [],
       rightTopBanners: [],

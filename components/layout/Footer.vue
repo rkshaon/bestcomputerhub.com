@@ -162,7 +162,7 @@ const { data: footerNavItems, error: footerNavError, refresh: refreshFooterNav }
     return Array.isArray(items) ? items : [];
   },
   {
-    lazy: false,
+    lazy: true,
     default: () => []
   }
 );

@@ -27,7 +27,7 @@ const {
   'storefront-best-sellers',
   () => productService.getProductsList({ page_size: 15 }),
   {
-    lazy: false
+    lazy: true
   }
 );
 
