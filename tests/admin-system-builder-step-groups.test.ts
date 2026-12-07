@@ -56,7 +56,7 @@ test('Builder modal manages groups and assigns them in the step forms without cl
 });
 
 test('Steps page shows a Group column and a builder-scoped Group select', () => {
-  const page = compiles('pages/admin/system-builder/steps/index.vue');
+  const page = compiles('pages/admin/smart-builder/steps/index.vue');
   assert.match(page, /canViewGroups\.value \? \[\{ key: 'group', label: 'Group'/);
   assert.match(page, /<template #cell-group="\{ item \}">/);
   assert.match(page, /allGroups\.value\.filter\(\(group\) => group\.builder === builderId\)/);

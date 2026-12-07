@@ -342,14 +342,14 @@ Components are classified using four standard metadata properties:
   - Compose desktop live search via `<HeaderSearchOverlay>`.
   - Compose mobile slide-out navigation drawer via `<HeaderMobileDrawer>`.
   - Render user account menu and active cart item counter.
-  - Render the `System Builder` button (links to `/system-builder/`) with a hover/focus menu of every active builder from `useStorefrontBuilders()`; outside click and Escape close it.
+  - Render the `Smart Builder` button (links to `/smart-builder/`) with a hover/focus menu of every active builder from `useStorefrontBuilders()`; outside click and Escape close it.
 - **What It Explicitly Does Not Own**: Live search overlay (delegates to `<HeaderSearchOverlay>`), mobile navigation drawer presentation/accordion state (delegates to `<HeaderMobileDrawer>`), checkout processing, or cart state persistence.
 - **State Owned**: `isSearchExpanded`, search query string, desktop adaptive navigation layout width refs.
 - **Calls API**: Yes (`categoryService.getCategoryChildrenBatch`; active builders via `useStorefrontBuilders`).
 - **Related Composables/Services**: `useUIStore`, `useCartStore`, `useAuthStore`, `useProductService`, `useCategoryService`, `useToast`, `useStorefrontBuilders`.
 - **Responsive Responsibility**: Replaces desktop navigation bar with a mobile slide-out drawer on viewports `< 1024px` by triggering `uiStore.toggleMobileMenu()`.
 - **Reusability Level**: High (Singleton layout component)
-- **Important Behavior to Preserve**: Search overlay and mobile drawer composition, adaptive desktop category item measurement. The desktop actions group (`md:translate-y-0.5`, a stacking context) carries `relative z-20` so the System Builder menu renders above, and stays clickable over, the Category Navigation Row.
+- **Important Behavior to Preserve**: Search overlay and mobile drawer composition, adaptive desktop category item measurement. The desktop actions group (`md:translate-y-0.5`, a stacking context) carries `relative z-20` so the Smart Builder menu renders above, and stays clickable over, the Category Navigation Row.
 - **Known Architectural Risks**: None.
 
 ---
@@ -461,7 +461,7 @@ Components are classified using four standard metadata properties:
 - **Routes/Pages Used**: Rendered on all Storefront pages via `/layouts/default.vue`.
 - **Main Responsibilities**:
   - Render static Column 1 (`We're Here to Help`) with contact details and social media links, plus copyright bar.
-  - Fetch public CMS `footer` navigation menu via SSR-safe `useAsyncData` (`cmsService.getPublicNavigation('footer')`) with payload caching to avoid repeated requests.
+  - Fetch public CMS `footer` navigation menu via SSR-safe, non-blocking `useAsyncData` (`lazy: true`, `cmsService.getPublicNavigation('footer')`) with payload caching to avoid repeated requests; the fallback columns show while it is pending, so the footer never holds client-side navigation.
   - Render dynamic columns using top-level labels as column headings and `<FooterNavList>` for recursive child links, falling back cleanly to hardcoded `Information`, `Policy`, and `Support Hub` sections if the API fails or returns empty/invalid data.
 - **What It Explicitly Does Not Own**: Page routing logic or admin navigation editing.
 - **State Owned**: Cached `footerNavItems` async data and computed normalized `footerSections`.
@@ -519,7 +519,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/components/layout/BottomNav.vue`
 - **Component Type**: Layout navigation component
 - **Scope**: Storefront
-- **Purpose**: Mobile-only bottom fixed navigation bar featuring seven core action items (Home, System Builder (links to the `/system-builder/` list), Account/Login, Cart Drawer toggle with item count badge, Menu mobile drawer toggle, Tools coming-soon toast, and Track Order via My Account).
+- **Purpose**: Mobile-only bottom fixed navigation bar featuring seven core action items (Home, Smart Builder (links to the `/smart-builder/` list), Account/Login, Cart Drawer toggle with item count badge, Menu mobile drawer toggle, Tools coming-soon toast, and Track Order via My Account).
 - **Routes/Pages Used**: Storefront default layout (`/layouts/default.vue`).
 - **Main Responsibilities**: Render 7 compact navigation items with active-route states, cart badge, drawer toggles, and safe-area inset support on mobile viewports (< 768px).
 - **What It Explicitly Does Not Own**: Drawer content rendering, desktop header navigation.
@@ -528,7 +528,7 @@ Components are classified using four standard metadata properties:
 - **Related Composables/Services**: `useUIStore`, `useAuthStore`, `useCartStore`, `useToast`.
 - **Responsive Responsibility**: Full-width fixed viewport bottom bar on mobile (`fixed bottom-0 inset-x-0 w-full z-50 md:hidden pb-[env(safe-area-inset-bottom,0px)]`) with centered `max-w-lg` 7-column grid, hidden on tablet/desktop.
 - **Reusability Level**: High (Layout singleton).
-- **Important Behavior to Preserve**: System Builder item links to `/system-builder/` (touch devices have no hover menu); mobile drawer toggle for Menu; cart badge count.
+- **Important Behavior to Preserve**: Smart Builder item links to `/smart-builder/` (touch devices have no hover menu); mobile drawer toggle for Menu; cart badge count.
 - **Known Architectural Risks**: None.
 
 ---
@@ -689,9 +689,9 @@ Components are classified using four standard metadata properties:
   - Cycle through promotional hero slides with automated autoplay (5s default, configurable via `autoplay` and `autoplayInterval` props).
   - Support mouse hover pause, touch swipe gestures (`useSwipe`), and directional slide transition animations.
   - Render horizontally centered slide pagination dot indicators and hideable previous/next navigation controls (controlled via `showControls` prop and styling).
-- **What It Explicitly Does Not Own**: Static hero slide data (imported from `@/data/heroSlides`).
-- **State Owned**: `currentIndex`, `direction`, `isPaused`, slider DOM ref.
-- **Calls API**: No
+- **What It Explicitly Does Not Own**: Banner content (served by the backend banner/placement APIs).
+- **State Owned**: `currentIndex`, `direction`, `isPaused`, slider DOM ref, lazily fetched `bannerData`.
+- **Calls API**: Yes — `bannerService.getPlacementsList()` then `getAvailableBanners()` per placement via non-blocking `useAsyncData` (`lazy: true`); shows the `Loading hero banners` skeleton while pending.
 - **Related Composables/Services**: `@vueuse/core` (`useIntervalFn`, `useSwipe`, `usePreferredReducedMotion`).
 - **Responsive Responsibility**: Fluid height aspect ratio, responsive hero headline typography (`text-3xl sm:text-5xl lg:text-6xl`).
 - **Reusability Level**: Medium
@@ -708,8 +708,8 @@ Components are classified using four standard metadata properties:
 - **Routes/Pages Used**: Homepage (`/`).
 - **Main Responsibilities**: Display root category cards with icons/images, product counts, hover zoom animations, and trailing-slash catalog links.
 - **What It Explicitly Does Not Own**: Category database querying (accepts category props or uses `useCategoryService`).
-- **State Owned**: None.
-- **Calls API**: No (or delegates to `useCategoryService`).
+- **State Owned**: Lazily fetched `featuredCategories` async data.
+- **Calls API**: Yes — `categoryService.getFeaturedCategories()` via non-blocking `useAsyncData` (`lazy: true`); shows the skeleton grid while pending.
 - **Related Composables/Services**: `useCategoryService`.
 - **Responsive Responsibility**: Responsive CSS Grid (4 columns on mobile, 4 on small screens, 6 on medium, and 8 on desktop: `grid-cols-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8`).
 - **Reusability Level**: Medium
@@ -913,19 +913,37 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Feature component / Storefront workflow
 - **Scope**: Storefront
 - **Purpose**: Customer-facing PC/CC Builder wizard — pick one eligible product (and, where a step allows more than one, a quantity) per builder step, then add the whole build to the cart.
-- **Routes/Pages Used**: `/system-builder/[slug]/` (`/pages/system-builder/[slug].vue`) — a thin wrapper that renders `<SystemBuilderPage>` for any builder slug, with `canonical-path`/icon from `useStorefrontBuilders` (`getBuilderPath`, `getBuilderIcon`). `/system-builder/` (`/pages/system-builder/index.vue`) lists every active builder. The legacy `/pc-builder/` and `/cc-builder/` URLs 301-redirect via `routeRules` in `nuxt.config.ts`.
+- **Routes/Pages Used**: `/smart-builder/[slug]/` (`/pages/smart-builder/[slug].vue`) — a thin wrapper that renders `<SystemBuilderPage>` for any builder slug, with `canonical-path`/icon from `useStorefrontBuilders` (`getBuilderPath`, `getBuilderIcon`). `/smart-builder/` (`/pages/smart-builder/index.vue`) lists every active builder. The legacy `/pc-builder/` and `/cc-builder/` URLs and the pre-rename `/system-builder/**` URLs (#232) 301-redirect via `routeRules` in `nuxt.config.ts`.
 - **Main Responsibilities**:
   - `SystemBuilderPage`: SSR-fetches the builder by slug (`useSystemBuilderService().getBuilder`), its active steps (`getPublicBuilderSteps`) and step groups (`getPublicBuilderStepGroups`, `[]` on failure), sets `useSeoMeta`/canonical `useHead`, and emits a real 404 (`setResponseStatus(event, 404)`) when the builder is missing or inactive — mirrors `/pages/blog/[slug].vue`'s SSR 404 pattern.
-  - `SystemBuilderWizard`: a component list grouped under the builder's step groups (`getPublicBuilderStepGroups`; group order, then an "Other Components" section for ungrouped steps, no headings when the builder has no groups), one row per step with the chosen product or a Choose button; Choose/Change swaps the list for that step's `SystemBuilderStepPanel` with a "Back to build" link (picking a product returns automatically unless the step allows quantity > 1); one selection (`{ product, quantity }`) per step keyed by step id, a sticky summary sidebar (chosen items, client-displayed subtotal from backend `current_selling_price`), and "Add Build to Cart" — awaits `useCartStore().addToCart(product, quantity)` once per selection, in step order, then navigates to `/cart/`.
-  - `SystemBuilderStepPanel`: fetches one step's eligible products (`getStepProducts`, `GET /builders/{builder_slug}/steps/{step_slug}/products/`) with 300ms-debounced search, sort, and numbered pagination (`<UiPagination>`); re-keyed (`:key="step.id"`) by the wizard on every step switch so each step gets independent, isolated search/sort/page state without manual cache bookkeeping. Clamps the selected quantity to the step's `minimum_quantity`/`maximum_quantity`.
+  - `SystemBuilderWizard`: a component list grouped under the builder's step groups (`getPublicBuilderStepGroups`; group order, then an "Other Components" section for ungrouped steps, no headings when the builder has no groups), one row per step with the chosen product or a Choose button; Choose/Change swaps the list for that step's `SystemBuilderStepPanel` with a "Back to build" link (picking a product returns automatically unless the step allows quantity > 1); one selection (`{ product, quantity }`) per step keyed by step id, a sticky summary sidebar (chosen items, client-displayed subtotal from backend `current_selling_price`), and "Add Build to Cart" — awaits `useCartStore().addToCart(product, quantity)` once per selection, in step order, then navigates to `/cart/`. Below it, "Save your build" offers Save as PDF / JPG / PNG (#230): disabled until a component is chosen, spinner on the format being made; each mounts `<SystemBuilderBuildSheet>` off-screen (`aria-hidden`), loads the logo and product photos as data URLs (`fetchImageAsDataUrl`), saves via `useBuildSheetExport` as `<builder-slug>-build-<YYYY-MM-DD>.<ext>`, unmounts the sheet, and toasts on failure.
+  - `SystemBuilderStepPanel`: fetches one step's eligible products (`getStepProducts`, `GET /builders/{builder_slug}/steps/{step_slug}/products/`) with 300ms-debounced search, sort (defaults to "Price: High to Low", `ordering=price_high`, #231; "Recommended" = backend order stays selectable), and numbered pagination (`<UiPagination>`); re-keyed (`:key="step.id"`) by the wizard on every step switch so each step gets independent, isolated search/sort/page state without manual cache bookkeeping. Clamps the selected quantity to the step's `minimum_quantity`/`maximum_quantity`.
   - `SystemBuilderStepProductCard`: compact select/selected card (image, name, rating, price, Select button, "view details" link opening `/product/{slug}/` in a new tab so the wizard's in-progress selections are never lost to navigation).
 - **What It Explicitly Does Not Own**: Compatibility/build-validation rules (none exist in this iteration), bulk/atomic cart writes (the backend has none — each selection is added individually), stock badges (the step-products response carries no authoritative stock field, so none is shown to avoid fabricating availability).
 - **State Owned**: `SystemBuilderWizard` owns the per-step selection map and add-to-cart loading state; `SystemBuilderStepPanel` owns its own search/sort/page/product-list state (reset on step change via component re-keying, not shared global state).
 - **Calls API**: Yes — `useSystemBuilderService` (`getBuilder`, `getPublicBuilderSteps`, `getStepProducts`) and, indirectly, `useCartStore`/`useCartService` for add-to-cart.
-- **Related Composables/Services**: `useSystemBuilderService`, `useCartStore`, `formatCurrency`, `decodeHtmlEntities`.
+- **Related Composables/Services**: `useSystemBuilderService`, `useCartStore`, `useBuildSheetExport`, `fetchImageAsDataUrl`, `formatCurrency`, `decodeHtmlEntities`.
 - **Responsive Responsibility**: Horizontally scrollable step tabs on mobile, `lg:grid-cols-[1fr_320px]` layout (single column + sticky summary on `lg+`), 2–4 column responsive product grid.
-- **Reusability Level**: Medium (purpose-built for the System Builder workflow; `SystemBuilderPage` serves every builder through the dynamic `/system-builder/[slug]/` route).
-- **Known Architectural Risks**: A builder page exists only for an active `Builder` record with that slug (admin-created via `/admin/system-builder/builders/`); an unknown or inactive slug renders the real-404 "Unavailable" state. The `/pc-builder/` and `/cc-builder/` redirects target fixed slugs, so renaming either builder's slug breaks its legacy redirect.
+- **Reusability Level**: Medium (purpose-built for the Smart Builder workflow; `SystemBuilderPage` serves every builder through the dynamic `/smart-builder/[slug]/` route).
+- **Known Architectural Risks**: A builder page exists only for an active `Builder` record with that slug (admin-created via `/admin/smart-builder/builders/`); an unknown or inactive slug renders the real-404 "Unavailable" state. The `/pc-builder/` and `/cc-builder/` redirects target fixed slugs, so renaming either builder's slug breaks its legacy redirect.
+
+---
+
+### `<SystemBuilderBuildSheet>`
+- **Exact File Location**: `/components/commerce/builder/SystemBuilderBuildSheet.vue`
+- **Component Type**: Presentational / Export document
+- **Scope**: Storefront (Smart Builder)
+- **Purpose**: The printable summary of a build that `<SystemBuilderWizard>` saves as PDF, JPG or PNG (#230).
+- **Props**: `builderName`, `savedAt` (ISO string), `items: BuildSheetItem[]` (`stepName`, `productName`, `quantity`, `unitPrice`, `lineTotal`, `photo` as a data URL or `null`), `subtotal`, `pageUrl`, `logo` (data URL or `null`).
+- **Main Responsibilities**: Header (store logo, or the store name as text when the logo can't load; builder name; "Saved <date>"), component table (step, photo or `Package` placeholder, product, qty, unit price, line total), subtotal, footer (price-as-of note and the builder page URL).
+- **What It Explicitly Does Not Own**: Data fetching, price calculation (receives the wizard's backend-derived values), image loading, rendering to a file.
+- **State Owned**: None.
+- **Calls API**: No.
+- **Related Composables/Services**: `useBuildSheetExport`, `fetchImageAsDataUrl`, `formatCurrency`, `formatDateTime`.
+- **Responsive Responsibility**: None by design: a fixed `w-[794px]` (A4 width at 96 dpi) so every file has the same layout regardless of screen size.
+- **Reusability Level**: Low (Smart Builder only).
+- **Important Behavior to Preserve**: The root carries `.theme-light` (light tokens even in dark mode) and a solid `bg-card`; the off-screen positioning must stay on a wrapper, never on the sheet root, or the captured image comes out blank.
+- **Known Architectural Risks**: Product photos appear only when the image host allows cross-origin reads (CORS); otherwise the placeholder is shown.
 
 ---
 
@@ -959,17 +977,17 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Domain / Feature component / Admin inline panel
 - **Scope**: Admin
 - **Purpose**: Inline management of one builder step's product-category mappings: list, add one or more categories at once, toggle "include descendants", reorder (drag/arrows, then save), and delete.
-- **Routes/Pages Used**: Builder details modal on `/admin/system-builder/builders?modal=view&slug=…` (inside each expanded step of `<BuilderStepsAccordion>`); Builder Steps View modal on `/admin/system-builder/steps?modal=view&id=…`.
+- **Routes/Pages Used**: Builder details modal on `/admin/smart-builder/builders?modal=view&slug=…` (inside each expanded step of `<BuilderStepsAccordion>`); Builder Steps View modal on `/admin/smart-builder/steps?modal=view&id=…`.
 - **Props**: `step: BuilderStep` (required). Key it by `step.id` when the step can change while mounted.
 - **Main Responsibilities**:
   - Fetch the step's mappings (`getBuilderStepCategories({ builder_step, page_size: 1000 })`).
   - Multi-select category picker (`useInfinitePagination` + `<UiInfiniteScroll>`, debounced search) that disables already-mapped categories and submits through `createBuilderStepCategories`.
   - Per-mapping include-descendants toggle, Active/Inactive toggle (`is_active`; an inactive mapping contributes no products), reorder and URL-driven delete confirmation.
-  - Per-mapping View/Edit links to the existing Step Category modals (`/admin/system-builder/step-categories?modal=view|edit&id=…`) rather than duplicating them.
+  - Per-mapping View/Edit links to the existing Step Category modals (`/admin/smart-builder/step-categories?modal=view|edit&id=…`) rather than duplicating them.
 - **State Owned**: Mappings list, add-form selection, reorder snapshot, delete modal state.
 - **Calls API**: Yes (`useSystemBuilderService` step-category CRUD/reorder, `useCategoryService.getCategoriesList`).
 - **Related Composables/Services**: `useSystemBuilderService`, `useCategoryService`, `useAdminPermissions`, `useAdminModalState`, `useInfinitePagination`, `useToast`.
-- **Reusability Level**: Medium (system builder admin only).
+- **Reusability Level**: Medium (Smart Builder admin only).
 - **Important Behavior to Preserve**:
   - Each action is gated by its own permission (`system_builder_api.view/add/change/delete_builderstepcategory`, `category_api.category_view`).
   - The delete dialog uses per-step namespaced query keys, so it can live inside another URL-driven modal without clashing with that modal's `modal`/`id` params.
@@ -982,14 +1000,14 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Domain / Feature component / Admin inline panel
 - **Scope**: Admin
 - **Purpose**: Manage one builder's step groups (e.g. "Core Components", "Peripherals & Others"): add, rename, set order, delete.
-- **Routes/Pages Used**: Builder details modal on `/admin/system-builder/builders?modal=view&slug=…`, above the steps list of `<BuilderStepsAccordion>`.
+- **Routes/Pages Used**: Builder details modal on `/admin/smart-builder/builders?modal=view&slug=…`, above the steps list of `<BuilderStepsAccordion>`.
 - **Main Responsibilities**:
   - Inline add form, inline name/order edit, and inline delete confirmation (no native dialogs).
   - Emits `changed` after every write; the parent `<BuilderStepsAccordion>` owns the group list, refetches groups and steps (a deleted group's steps become ungrouped), and feeds the same list to the step forms' Group select (`<StepFormFields :groups>`).
 - **State Owned**: Add/edit/delete-confirmation form state only; not the group list.
 - **Calls API**: Yes (`useSystemBuilderService` `createBuilderStepGroup`/`updateBuilderStepGroup`/`deleteBuilderStepGroup`).
 - **Related Composables/Services**: `useSystemBuilderService`, `useAdminPermissions`, `useToast`.
-- **Reusability Level**: Low (system builder admin only).
+- **Reusability Level**: Low (Smart Builder admin only).
 - **Important Behavior to Preserve**:
   - Each action is gated by its own permission (`system_builder_api.add/change/delete_builderstepgroup`); the panel and the Group selects only render with `view_builderstepgroup`.
   - Step edit forms send `group` only when the Group select was shown, so a user without group permission never clears a step's group.
@@ -1002,14 +1020,14 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Domain / Feature component / Admin inline control
 - **Scope**: Admin
 - **Purpose**: "+ New group" under a step form's Group select: creates a step group for the step's builder without leaving the form.
-- **Routes/Pages Used**: `<StepFormFields>` (builder details modal's Add/Edit Step) and the Create/Edit modal on `/admin/system-builder/steps`.
+- **Routes/Pages Used**: `<StepFormFields>` (builder details modal's Add/Edit Step) and the Create/Edit modal on `/admin/smart-builder/steps`.
 - **Main Responsibilities**:
   - Inline name input with Add/Cancel; Enter adds, Escape cancels (no nested `<form>`, so the step form is never submitted).
   - Emits `created` with the new group; the parent appends it to its group list and selects it.
 - **State Owned**: The inline input only.
 - **Calls API**: Yes (`useSystemBuilderService.createBuilderStepGroup`).
 - **Related Composables/Services**: `useSystemBuilderService`, `useAdminPermissions`, `useToast`.
-- **Reusability Level**: Low (system builder admin only).
+- **Reusability Level**: Low (Smart Builder admin only).
 - **Important Behavior to Preserve**:
   - Renders only with `system_builder_api.add_builderstepgroup` and a builder id.
   - The create response has no `is_active`; the emitted group is marked active (a new group always is).

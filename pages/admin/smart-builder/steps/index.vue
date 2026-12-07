@@ -1,4 +1,4 @@
-<!-- File: /pages/admin/system-builder/steps/index.vue -->
+<!-- File: /pages/admin/smart-builder/steps/index.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import {

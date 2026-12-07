@@ -17,7 +17,7 @@ const { data: featuredCategories, status, error, refresh } = await useAsyncData<
   'storefront-featured-categories',
   () => categoryService.getFeaturedCategories(),
   {
-    lazy: false,
+    lazy: true,
     default: () => []
   }
 );

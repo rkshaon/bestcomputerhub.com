@@ -179,13 +179,13 @@ const navigationGroups: AdminNavGroup[] = [
   },
   {
     id: 'system-builder',
-    label: 'System Builder',
+    label: 'Smart Builder',
     defaultExpanded: false,
     items: [
-      { name: 'Builders', iconKey: 'Cpu', href: '/admin/system-builder/builders' },
-      { name: 'Step Groups', iconKey: 'LayoutList', href: '/admin/system-builder/step-groups' },
-      { name: 'Builder Steps', iconKey: 'Layers', href: '/admin/system-builder/steps' },
-      { name: 'Step Categories', iconKey: 'FolderTree', href: '/admin/system-builder/step-categories' }
+      { name: 'Builders', iconKey: 'Cpu', href: '/admin/smart-builder/builders' },
+      { name: 'Step Groups', iconKey: 'LayoutList', href: '/admin/smart-builder/step-groups' },
+      { name: 'Builder Steps', iconKey: 'Layers', href: '/admin/smart-builder/steps' },
+      { name: 'Step Categories', iconKey: 'FolderTree', href: '/admin/smart-builder/step-categories' }
     ]
   },
   {
@@ -336,7 +336,7 @@ const handleLogout = () => {
   authStore.logout(route.fullPath);
 };
 
-// Section folders such as /admin/system-builder have no page of their own;
+// Section folders such as /admin/smart-builder have no page of their own;
 // linking to them makes Vue Router warn (R0004). Only intermediate crumbs
 // with an exact static route are links (router.resolve() would warn too).
 const routePaths = new Set(useRouter().getRoutes().map((r) => r.path));

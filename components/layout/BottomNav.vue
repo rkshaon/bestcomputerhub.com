@@ -76,13 +76,13 @@ const handleMenuClick = () => {
         <span class="text-[9px] tracking-tight leading-none text-center truncate w-full">Home</span>
       </NuxtLink>
 
-      <!-- 2. System Builder (lists every active builder) -->
+      <!-- 2. Smart Builder (lists every active builder) -->
       <NuxtLink
         :to="SYSTEM_BUILDER_BASE_PATH"
         class="flex flex-col items-center justify-center h-full w-full py-1 px-0.5 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-header-primary"
         :class="isSystemBuilderActive ? 'text-header-primary font-semibold' : 'text-header-muted-foreground hover:text-header-foreground'"
-        title="System Builder"
-        aria-label="System Builder"
+        title="Smart Builder"
+        aria-label="Smart Builder"
       >
         <Cpu class="w-4 h-4 shrink-0 mb-1" />
         <span class="text-[9px] tracking-tight leading-none text-center truncate w-full">Builder</span>

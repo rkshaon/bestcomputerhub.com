@@ -24,13 +24,15 @@ For architectural principles, dependency hierarchy, and global e-commerce domain
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `/` | `/pages/index.vue` | default | - | Public | None |
 | `/shop-now/` | `/pages/shop-now.vue` | default | - | Public | None |
-| `/system-builder/` | `/pages/system-builder/index.vue` | default | - | Public | None |
-| `/system-builder/[slug]/` | `/pages/system-builder/[slug].vue` | default | - | Public | None |
+| `/smart-builder/` | `/pages/smart-builder/index.vue` | default | - | Public | None |
+| `/smart-builder/[slug]/` | `/pages/smart-builder/[slug].vue` | default | - | Public | None |
 | `/blog/` | `/pages/blog/index.vue` | default | - | Public | None |
 | `/blog/categories/` | `/pages/blog/categories/index.vue` | default | - | Public | None |
 | `/blog/[slug]/` | `/pages/blog/[slug].vue` | default | - | Public | None |
 | `/product/[slug]/` | `/pages/product/[slug].vue` | default | - | Public | None |
 | `/cart/` | `/pages/cart.vue` | default | - | Public | None |
+
+**Builder redirects** (`routeRules` in `nuxt.config.ts`, 301): the feature was renamed from System Builder to Smart Builder (#232). `/system-builder/**` redirects to `/smart-builder/**` and `/admin/system-builder/**` to `/admin/smart-builder/**`; the legacy `/pc-builder/` and `/cc-builder/` go straight to `/smart-builder/pc-builder/` and `/smart-builder/cc-builder/` (one hop, no chain).
 
 ### 2.2 Customer & Authentication Routes
 | Route | Component Path | Layout | Middleware | Auth | Permission |
