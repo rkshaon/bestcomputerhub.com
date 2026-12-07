@@ -2,20 +2,29 @@
 <script setup lang="ts">
 import { decodeHtmlEntities } from '@/utils';
 import { ref, computed, reactive, onMounted, watch, nextTick, toRef } from 'vue';
-import { SlidersHorizontal, Search, ChevronRight, Home, ArrowLeft, Menu, Loader2, Edit2, Save } from 'lucide-vue-next';
+import { SlidersHorizontal, Search, ChevronRight, ChevronDown, Home, ArrowLeft, Menu, Loader2, Edit2, Save } from 'lucide-vue-next';
 import { useRoute, useRouter } from 'vue-router';
-import { refDebounced } from '@vueuse/core';
+import { refDebounced, useDebounceFn } from '@vueuse/core';
 import { useProductService } from '@/composables/useProductService';
 import { useCategoryService } from '@/composables/useCategoryService';
 import { useBrandService } from '@/composables/useBrandService';
+import { useAttributeService } from '@/composables/useAttributeService';
 import { useAuthStore } from '@/stores/auth';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { cn } from '@/utils';
-import type { Category, Product, Brand, CategoryPathItem } from '@/types';
+import {
+  parseAttributeSelections,
+  mergeAttributeSelectionsIntoQuery,
+  toggleAttributeSelection,
+  countAttributeSelections,
+  attributeSelectionsKey
+} from '@/utils/attributeFilters';
+import type { Category, Product, Brand, CategoryPathItem, AttributeFacet, AttributeSelections } from '@/types';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import CommerceProductCard from '@/components/commerce/ProductCard.vue';
+import CommerceCategoryAttributeFilters from '@/components/commerce/CategoryAttributeFilters.vue';
 import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
@@ -25,6 +34,7 @@ const router = useRouter();
 const productService = useProductService();
 const categoryService = useCategoryService();
 const brandService = useBrandService();
+const attributeService = useAttributeService();
 const authStore = useAuthStore();
 const { hasPermission, canEditInModule } = useAdminPermissions();
 const { toastSuccess, handleApiError } = useToast();
@@ -351,11 +361,16 @@ const pageDescription = computed(() => {
   return `Explore top quality ${pageTitle.value} at Best Computer Hub in Bangladesh. Authentic products with reliable warranty and fast shipping.`;
 });
 
+// Attribute-filtered views (`?attr_*=`) are faceted duplicates of the category:
+// keep them out of the index while letting crawlers follow product links.
+const hasAttributeFilterInUrl = computed(() => Object.keys(route.query).some((key) => key.startsWith('attr_')));
+
 useSeoMeta({
   title: pageTitle,
   description: pageDescription,
   ogTitle: pageTitle,
-  ogDescription: pageDescription
+  ogDescription: pageDescription,
+  robots: computed(() => (hasAttributeFilterInUrl.value ? 'noindex, follow' : undefined))
 });
 useHead({
   link: [{ rel: 'canonical', href: computed(() => `https://bestcomputerhub.com${route.path}`) }]
@@ -725,6 +740,65 @@ const debouncedMaxPrice = refDebounced(toRef(filters, 'maxPrice'), 300);
 const categoryBrands = ref<Brand[]>([]);
 const isBrandsLoading = ref(false);
 
+// Attribute filters: URL `attr_<attribute>=<value>,<value>` is the source of truth on load.
+const attributeSelections = ref<AttributeSelections>(parseAttributeSelections(route.query));
+// Toggles are debounced (300ms); category changes and resets apply immediately.
+const appliedAttributeSelections = ref<AttributeSelections>(attributeSelections.value);
+const applyAttributeSelections = useDebounceFn(() => {
+  appliedAttributeSelections.value = attributeSelections.value;
+}, 300);
+watch(attributeSelections, () => applyAttributeSelections());
+const attributeFacets = ref<AttributeFacet[]>([]);
+const isFacetsLoading = ref(false);
+const activeAttributeFilterCount = computed(() => countAttributeSelections(attributeSelections.value));
+const isMobileFiltersOpen = ref(false);
+let lastFacetsKey = '';
+let facetsRequestId = 0;
+
+const fetchAttributeFacets = async () => {
+  const categoryId = category.value?.id;
+  if (!categoryId) {
+    attributeFacets.value = [];
+    lastFacetsKey = '';
+    return;
+  }
+  const key = JSON.stringify({
+    c: categoryId,
+    b: filters.brand !== '' ? filters.brand : undefined,
+    q: debouncedSearchQuery.value || undefined,
+    a: attributeSelectionsKey(appliedAttributeSelections.value)
+  });
+  if (key === lastFacetsKey) return;
+  lastFacetsKey = key;
+  const requestId = ++facetsRequestId;
+  isFacetsLoading.value = true;
+  try {
+    const facets = await attributeService.getAttributeFacets({
+      categories: categoryId,
+      brands: filters.brand !== '' ? filters.brand : undefined,
+      search: debouncedSearchQuery.value || undefined,
+      attributes: appliedAttributeSelections.value
+    });
+    if (requestId === facetsRequestId) attributeFacets.value = facets;
+  } catch {
+    // Filters are auxiliary: keep the product grid usable and retry on the next change.
+    if (requestId === facetsRequestId) {
+      attributeFacets.value = [];
+      lastFacetsKey = '';
+    }
+  } finally {
+    if (requestId === facetsRequestId) isFacetsLoading.value = false;
+  }
+};
+
+const handleAttributeToggle = (attributeSlug: string, valueSlug: string) => {
+  attributeSelections.value = toggleAttributeSelection(attributeSelections.value, attributeSlug, valueSlug);
+};
+
+const clearAttributeFilters = () => {
+  attributeSelections.value = {};
+};
+
 /**
  * Fetches immediate direct children for the active category using the existing
  * categoryService.getCategoryChildrenBatch abstraction.
@@ -907,6 +981,7 @@ const fetchProducts = async () => {
     max: maxPriceParam,
     b: filters.brand !== '' ? filters.brand : undefined,
     s: filters.sort,
+    a: attributeSelectionsKey(appliedAttributeSelections.value),
     p: currentPage.value,
     ps: pageSize.value
   });
@@ -926,6 +1001,7 @@ const fetchProducts = async () => {
       brands: filters.brand !== '' ? filters.brand : undefined,
       ordering: filters.sort,
       sort: filters.sort,
+      attributes: appliedAttributeSelections.value,
       page: currentPage.value,
       page_size: pageSize.value
     });
@@ -966,6 +1042,11 @@ watch(() => category.value?.id, async (newId, oldId) => {
     filters.brand = '';
     selectedSubcategoryId.value = null;
     subcategories.value = [];
+    // Attribute values are category-specific; keep URL selections only on first load.
+    if (oldId !== undefined) {
+      attributeSelections.value = {};
+      appliedAttributeSelections.value = {};
+    }
     
     await Promise.all([
       fetchSubcategories(),
@@ -976,17 +1057,30 @@ watch(() => category.value?.id, async (newId, oldId) => {
     isResolvingCategory.value = false;
   }
   fetchProducts();
+  fetchAttributeFacets();
 }, { immediate: true });
 
 watch(
-  [debouncedSearchQuery, () => filters.brand, debouncedMinPrice, debouncedMaxPrice, () => filters.sort, pageSize],
+  [
+    debouncedSearchQuery,
+    () => filters.brand,
+    debouncedMinPrice,
+    debouncedMaxPrice,
+    () => filters.sort,
+    pageSize,
+    () => attributeSelectionsKey(appliedAttributeSelections.value)
+  ],
   () => {
     if (isResolvingCategory.value) return;
     currentPage.value = 1;
-    router.replace({ 
-      query: { ...route.query, ordering: filters.sort } 
+    router.replace({
+      query: mergeAttributeSelectionsIntoQuery(
+        { ...route.query, ordering: filters.sort },
+        appliedAttributeSelections.value
+      ) as typeof route.query
     });
     fetchProducts();
+    fetchAttributeFacets();
   }
 );
 
@@ -1012,6 +1106,7 @@ const resetFilters = () => {
   filters.maxPrice = maxPriceLimit.value;
   filters.sort = 'price_high';
   searchQuery.value = '';
+  attributeSelections.value = {};
 };
 </script>
 
@@ -1174,15 +1269,28 @@ const resetFilters = () => {
               <SlidersHorizontal class="w-4.5 h-4.5 text-primary" />
               Advanced Filters
             </h3>
-            <button
-              type="button"
-              @click="resetFilters"
-              class="text-xs font-bold uppercase tracking-wider text-primary hover:underline transition-all"
-            >
-              Reset All
-            </button>
+            <div class="flex items-center gap-3">
+              <button
+                type="button"
+                @click="resetFilters"
+                class="text-xs font-bold uppercase tracking-wider text-primary hover:underline transition-all"
+              >
+                Reset All
+              </button>
+              <button
+                type="button"
+                class="lg:hidden inline-flex items-center gap-1.5 h-11 px-3 rounded-xl border border-border/85 text-xs font-bold uppercase tracking-wider text-foreground"
+                :aria-expanded="isMobileFiltersOpen"
+                aria-controls="category-filter-panel"
+                @click="isMobileFiltersOpen = !isMobileFiltersOpen"
+              >
+                {{ isMobileFiltersOpen ? 'Hide' : 'Show' }}<span v-if="activeAttributeFilterCount > 0"> ({{ activeAttributeFilterCount }})</span>
+                <ChevronDown :class="cn('w-4 h-4 transition-transform', isMobileFiltersOpen && 'rotate-180')" />
+              </button>
+            </div>
           </div>
 
+          <div id="category-filter-panel" :class="cn('space-y-8', isMobileFiltersOpen ? 'block' : 'hidden lg:block')">
           <!-- Search in this Category -->
           <div class="space-y-3">
             <h4 class="text-[18px] font-bold tracking-tight text-foreground">Search Category</h4>
@@ -1266,6 +1374,16 @@ const resetFilters = () => {
             <div v-else class="text-sm text-muted-foreground py-1">
               No brand filters for this category.
             </div>
+          </div>
+
+          <!-- Attribute Filters (backend facets) -->
+          <CommerceCategoryAttributeFilters
+            :facets="attributeFacets"
+            :selections="attributeSelections"
+            :loading="isFacetsLoading"
+            @toggle="handleAttributeToggle"
+            @clear="clearAttributeFilters"
+          />
           </div>
         </aside>
 
