@@ -461,7 +461,7 @@ Components are classified using four standard metadata properties:
 - **Routes/Pages Used**: Rendered on all Storefront pages via `/layouts/default.vue`.
 - **Main Responsibilities**:
   - Render static Column 1 (`We're Here to Help`) with contact details and social media links, plus copyright bar.
-  - Fetch public CMS `footer` navigation menu via SSR-safe `useAsyncData` (`cmsService.getPublicNavigation('footer')`) with payload caching to avoid repeated requests.
+  - Fetch public CMS `footer` navigation menu via SSR-safe, non-blocking `useAsyncData` (`lazy: true`, `cmsService.getPublicNavigation('footer')`) with payload caching to avoid repeated requests; the fallback columns show while it is pending, so the footer never holds client-side navigation.
   - Render dynamic columns using top-level labels as column headings and `<FooterNavList>` for recursive child links, falling back cleanly to hardcoded `Information`, `Policy`, and `Support Hub` sections if the API fails or returns empty/invalid data.
 - **What It Explicitly Does Not Own**: Page routing logic or admin navigation editing.
 - **State Owned**: Cached `footerNavItems` async data and computed normalized `footerSections`.
@@ -689,9 +689,9 @@ Components are classified using four standard metadata properties:
   - Cycle through promotional hero slides with automated autoplay (5s default, configurable via `autoplay` and `autoplayInterval` props).
   - Support mouse hover pause, touch swipe gestures (`useSwipe`), and directional slide transition animations.
   - Render horizontally centered slide pagination dot indicators and hideable previous/next navigation controls (controlled via `showControls` prop and styling).
-- **What It Explicitly Does Not Own**: Static hero slide data (imported from `@/data/heroSlides`).
-- **State Owned**: `currentIndex`, `direction`, `isPaused`, slider DOM ref.
-- **Calls API**: No
+- **What It Explicitly Does Not Own**: Banner content (served by the backend banner/placement APIs).
+- **State Owned**: `currentIndex`, `direction`, `isPaused`, slider DOM ref, lazily fetched `bannerData`.
+- **Calls API**: Yes — `bannerService.getPlacementsList()` then `getAvailableBanners()` per placement via non-blocking `useAsyncData` (`lazy: true`); shows the `Loading hero banners` skeleton while pending.
 - **Related Composables/Services**: `@vueuse/core` (`useIntervalFn`, `useSwipe`, `usePreferredReducedMotion`).
 - **Responsive Responsibility**: Fluid height aspect ratio, responsive hero headline typography (`text-3xl sm:text-5xl lg:text-6xl`).
 - **Reusability Level**: Medium
@@ -708,8 +708,8 @@ Components are classified using four standard metadata properties:
 - **Routes/Pages Used**: Homepage (`/`).
 - **Main Responsibilities**: Display root category cards with icons/images, product counts, hover zoom animations, and trailing-slash catalog links.
 - **What It Explicitly Does Not Own**: Category database querying (accepts category props or uses `useCategoryService`).
-- **State Owned**: None.
-- **Calls API**: No (or delegates to `useCategoryService`).
+- **State Owned**: Lazily fetched `featuredCategories` async data.
+- **Calls API**: Yes — `categoryService.getFeaturedCategories()` via non-blocking `useAsyncData` (`lazy: true`); shows the skeleton grid while pending.
 - **Related Composables/Services**: `useCategoryService`.
 - **Responsive Responsibility**: Responsive CSS Grid (4 columns on mobile, 4 on small screens, 6 on medium, and 8 on desktop: `grid-cols-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8`).
 - **Reusability Level**: Medium
