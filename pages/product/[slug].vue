@@ -368,6 +368,27 @@ const categoryUrl = computed(() => {
   return '/products/';
 });
 
+// Structured attributes (backend `attributes`) grouped into specification sections.
+// Group order follows the backend attribute order; an empty group is "General".
+const attributeSpecGroups = computed(() => {
+  const groups: Array<{ name: string; rows: Array<{ id: number; label: string; value: string }> }> = [];
+  for (const attribute of product.value?.attributes ?? []) {
+    if (!attribute.values.length) continue;
+    const groupName = attribute.group.trim() || 'General';
+    let group = groups.find((g) => g.name === groupName);
+    if (!group) {
+      group = { name: groupName, rows: [] };
+      groups.push(group);
+    }
+    group.rows.push({
+      id: attribute.id,
+      label: attribute.unit ? `${attribute.name} (${attribute.unit})` : attribute.name,
+      value: attribute.values.map((v) => v.value).join(', ')
+    });
+  }
+  return groups;
+});
+
 // Normalized specifications for display
 const normalizedSpecs = computed(() => {
   if (!product.value?.specifications) return [];
@@ -1145,6 +1166,27 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                 </div>
               </div>
               <div v-else class="space-y-4 sm:space-y-6">
+                <!-- Structured attributes grouped by specification section -->
+                <div v-if="attributeSpecGroups.length > 0" class="bg-card border rounded-2xl sm:rounded-[2.5rem] overflow-hidden">
+                  <section v-for="group in attributeSpecGroups" :key="group.name">
+                    <h3 class="px-4 sm:px-6 lg:px-8 py-2.5 bg-muted/50 border-b border-muted text-[20px] font-bold tracking-tight text-foreground">
+                      {{ group.name }}
+                    </h3>
+                    <dl class="grid grid-cols-1">
+                      <div
+                        v-for="row in group.rows"
+                        :key="row.id"
+                        class="flex flex-col sm:flex-row sm:items-center justify-between p-3 sm:p-4 px-4 sm:px-6 lg:px-8 gap-1 sm:gap-4 border-b border-muted transition-colors hover:bg-muted/30"
+                      >
+                        <dt class="text-muted-foreground font-bold uppercase tracking-widest text-[10px] sm:text-xs shrink-0">{{ row.label }}</dt>
+                        <dd class="font-bold text-sm sm:text-base text-foreground sm:text-right break-words">{{ row.value }}</dd>
+                      </div>
+                    </dl>
+                  </section>
+                </div>
+
+                <!-- Legacy specifications: fallback when no structured attributes (always shown to editors) -->
+                <template v-if="attributeSpecGroups.length === 0 || canEditProductFromStorefront">
                 <!-- Render HTML specifications if string -->
                 <div v-if="typeof product.specifications === 'string' && product.specifications.trim()" class="prose prose-slate dark:prose-invert max-w-none">
                   <div v-html="product.specifications" class="text-base text-muted-foreground bg-card border rounded-2xl sm:rounded-[2.5rem] p-4 sm:p-6 overflow-x-auto"></div>
@@ -1168,11 +1210,12 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                 </div>
 
                 <!-- Empty Specs State -->
-                <div v-else class="p-8 sm:p-12 text-center bg-card border rounded-2xl sm:rounded-[2.5rem] space-y-3">
+                <div v-else-if="attributeSpecGroups.length === 0" class="p-8 sm:p-12 text-center bg-card border rounded-2xl sm:rounded-[2.5rem] space-y-3">
                   <Layers class="w-10 h-10 mx-auto text-muted-foreground/50" />
                   <p class="text-sm font-semibold text-foreground">Detailed technical specifications will be posted shortly.</p>
                   <p class="text-xs text-muted-foreground">Contact technical support for specific electrical or dimensional parameters.</p>
                 </div>
+                </template>
               </div>
               
               <div class="flex items-start sm:items-center gap-3 sm:gap-4 p-4 sm:p-5 lg:p-6 bg-primary/5 rounded-2xl sm:rounded-3xl border border-primary/10">
