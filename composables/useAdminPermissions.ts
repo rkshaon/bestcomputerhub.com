@@ -58,6 +58,16 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     editPermission: ['store.change_brand', 'change_brand', 'brands.change_brand'],
     deletePermission: ['store.delete_brand', 'delete_brand', 'brands.delete_brand']
   },
+  attributes: {
+    key: 'attributes',
+    route: '/admin/attributes',
+    name: 'Attributes',
+    iconKey: 'SlidersHorizontal',
+    viewPermission: 'product_api.view_attribute',
+    createPermission: 'product_api.add_attribute',
+    editPermission: 'product_api.change_attribute',
+    deletePermission: 'product_api.delete_attribute'
+  },
   banners: {
     key: 'banners',
     route: '/admin/banners',
