@@ -17,11 +17,12 @@ import { useInfinitePagination } from '@/composables/useInfinitePagination';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { toastSuccess, handleApiError, extractErrorMessage } from '@/composables/useToast';
 import { cn, formatCurrency } from '@/utils';
-import type { Product, ProductImage, Category, CreateProductPayload, UpdateProductPayload } from '@/types';
+import type { Product, ProductImage, Category, ProductAttribute, CreateProductPayload, UpdateProductPayload } from '@/types';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
 import ProductImageGallery from '@/components/admin/ProductImageGallery.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
+import ProductAttributesEditor from './ProductAttributesEditor.vue';
 
 interface Props {
   isOpen: boolean;
@@ -55,6 +56,11 @@ const modalSelectedCategoryIds = ref<number[]>([]);
 const modalShortDescription = ref('');
 const modalDescription = ref('');
 const modalSpecifications = ref('');
+const modalAttributes = ref<ProductAttribute[]>([]);
+
+/** Sorted value ids of the attribute editor; attributes without values are dropped. */
+const collectAttributeValueIds = (attributes: ProductAttribute[]): number[] =>
+  [...new Set(attributes.flatMap((attribute) => attribute.values.map((value) => value.id)))].sort((a, b) => a - b);
 const isModalSubmitting = ref(false);
 const modalFormError = ref<string | null>(null);
 const modalFieldErrors = ref<{
@@ -150,6 +156,7 @@ const originalFormValues = ref<{
   short_description: string;
   description: string;
   specifications: string;
+  attribute_value_ids: number[];
 } | null>(null);
 
 const cleanHtmlForComparison = (html: string): string => {
@@ -271,6 +278,7 @@ const initForm = () => {
     modalShortDescription.value = '';
     modalDescription.value = '';
     modalSpecifications.value = '';
+    modalAttributes.value = [];
     modalFormError.value = null;
     modalFieldErrors.value = {};
     modalCategorySearchQuery.value = '';
@@ -324,6 +332,10 @@ const initForm = () => {
       modalSelectedCategoryIds.value = [];
     }
 
+    modalAttributes.value = Array.isArray(entity.attributes)
+      ? entity.attributes.map((attribute) => ({ ...attribute, values: [...attribute.values] }))
+      : [];
+
     modalFormError.value = null;
     modalFieldErrors.value = {};
     modalCategorySearchQuery.value = '';
@@ -338,7 +350,8 @@ const initForm = () => {
       current_selling_price: modalCurrentSellingPrice.value,
       short_description: modalShortDescription.value,
       description: modalDescription.value,
-      specifications: modalSpecifications.value
+      specifications: modalSpecifications.value,
+      attribute_value_ids: collectAttributeValueIds(modalAttributes.value)
     };
 
     nextTick(() => {
@@ -394,6 +407,8 @@ const handleModalProductSubmit = async () => {
       categories: modalSelectedCategoryIds.value.map(id => Number(id)),
       current_selling_price: Number(modalCurrentSellingPrice.value)
     };
+    const attributeValueIds = collectAttributeValueIds(modalAttributes.value);
+    if (attributeValueIds.length > 0) payload.attribute_value_ids = attributeValueIds;
 
     try {
       await productService.createProduct(payload);
@@ -465,6 +480,13 @@ const handleModalProductSubmit = async () => {
       if (!isHtmlEquivalent(modalSpecifications.value, orig.specifications)) {
         payload.specifications = modalSpecifications.value;
       }
+
+      // 7. attribute values (full replacement set, sent only when changed)
+      const currentValueIds = collectAttributeValueIds(modalAttributes.value);
+      const originalValueIds = orig.attribute_value_ids;
+      if (currentValueIds.length !== originalValueIds.length || currentValueIds.some((id, idx) => id !== originalValueIds[idx])) {
+        payload.attribute_value_ids = currentValueIds;
+      }
     } else {
       // Fallback
       payload.name = modalProductName.value.trim();
@@ -473,6 +495,7 @@ const handleModalProductSubmit = async () => {
       payload.short_description = modalShortDescription.value;
       payload.description = modalDescription.value;
       payload.specifications = modalSpecifications.value;
+      payload.attribute_value_ids = collectAttributeValueIds(modalAttributes.value);
     }
 
     if (Object.keys(payload).length === 0) {
@@ -826,6 +849,10 @@ onUnmounted(() => {
               :disabled="isModalSubmitting"
               helper-text="Full product details with headings, bullet points, formatting, and paragraphs."
             />
+          </div>
+          <!-- Structured Attributes (drive category filters) -->
+          <div class="pt-4 border-t border-border/60">
+            <ProductAttributesEditor v-model="modalAttributes" :disabled="isModalSubmitting" />
           </div>
           <!-- Technical Specifications -->
           <div class="space-y-1.5 pt-4 border-t border-border/60">
