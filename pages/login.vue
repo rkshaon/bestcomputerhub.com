@@ -89,7 +89,7 @@ if (authStore.isLoggedIn) {
             Best Computer <span class="text-primary">Hub</span>
           </p>
           <p class="relative z-10 mt-1.5 text-xs md:text-sm text-muted-foreground max-w-[28ch] hidden sm:block">
-            Authentic hardware, built for performance.
+            Bangladesh's Trusted Retail Store
           </p>
         </section>
 
