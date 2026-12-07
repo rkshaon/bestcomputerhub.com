@@ -398,7 +398,7 @@ const handleAddValue = async () => {
     const saved = await attributeService.getOrCreateAttributeValue({ attribute: attributeId, value: text });
     const existed = valuePagination.items.value.some((item) => item.id === saved.id);
     toastSuccess(existed ? `"${saved.value}" already exists.` : `Value "${saved.value}" added.`);
-    newValue.value = '';
+    if (newValue.value.trim() === text) newValue.value = '';
     await refreshAfterValueChange();
   } catch (err: unknown) {
     valueError.value = extractErrorMessage(err, 'Failed to add value.');
@@ -992,7 +992,6 @@ const tableColumns = computed<UiTableColumn<Attribute>[]>(() => {
                 placeholder="Add a value, e.g. DDR5"
                 aria-label="New value"
                 class="flex-1 h-9 px-3 bg-background border border-input rounded-lg text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20"
-                :disabled="isAddingValue"
               />
               <UiButton type="submit" variant="primary" class="rounded-lg h-9 px-3.5 gap-1.5 font-bold text-xs" :disabled="isAddingValue || !newValue.trim()">
                 <Loader2 v-if="isAddingValue" class="w-3.5 h-3.5 animate-spin" />
