@@ -5,11 +5,15 @@ allowBuilds:
   esbuild: true
   protobufjs: true
 
+minimumReleaseAgeExclude:
+  - glob@14.0.8
+  - tar@8.1.4
+
 overrides:
-  tar: 7.5.21
+  tar: 8.1.4
   brace-expansion: "5.0.12"
   body-parser: "1.20.9"
   source-map-js: "1.2.2"
   "@babel/core": "7.29.6"
-  "glob@>=9.0.0 <=14.0.1": "^14.0.2"
-  "minimatch@>=7.0.0 <11.0.1": "^11.0.1"
+  "glob@>=9.0.0 <15.0.0": "^14.0.8"
+  "minimatch@>=7.0.0 <12.0.0": "^11.0.10"
