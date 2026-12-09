@@ -151,6 +151,12 @@ const galleryImages = computed<ProductImage[]>(() => {
 // Quantity & local state
 const quantity = ref(1);
 const activeTab = ref<'description' | 'specification' | 'reviews'>('description');
+
+// `#reviews` (e.g. the post-login return from "Sign in to Review") opens the Reviews tab.
+onMounted(() => {
+  if (route.hash === '#reviews') activeTab.value = 'reviews';
+});
+
 const selectedImage = ref<string>('');
 const isManageGalleryOpen = ref(false);
 const galleryGalleryRef = ref<any>(null);
@@ -1081,7 +1087,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
         <!-- Main: Details Tabs -->
         <main class="lg:col-span-8 xl:col-span-9">
           <!-- Tabs Navigation -->
-          <div class="flex border-b overflow-x-auto custom-submenu-scrollbar">
+          <div id="reviews" class="flex border-b scroll-mt-28 overflow-x-auto custom-submenu-scrollbar">
             <button 
               v-for="tab in (['description', 'specification', 'reviews'] as const)" 
               :key="tab"
@@ -1225,48 +1231,11 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
             </div>
 
             <!-- Reviews Tab -->
-            <div v-if="activeTab === 'reviews'" class="space-y-4 sm:space-y-8">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 bg-muted/20 p-4 sm:p-6 rounded-2xl sm:rounded-[2.5rem] border">
-                <div class="space-y-1 sm:space-y-2">
-                  <h4 class="text-xl sm:text-2xl md:text-3xl font-display font-bold">Customer Feedback</h4>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <div class="flex">
-                      <Star v-for="s in 5" :key="s" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-yellow-500 fill-current" />
-                    </div>
-                    <span class="text-xs sm:text-sm font-bold">
-                      {{ product.rating ? `${product.rating} Rating` : 'Verified Product' }}
-                      {{ product.reviewCount ? `Based on ${product.reviewCount} Reviews` : '' }}
-                    </span>
-                  </div>
-                </div>
-                <UiButton variant="outline" class="rounded-full font-bold px-6 sm:px-8 h-10 sm:h-12 border-primary/20 text-primary hover:bg-primary/5 text-xs sm:text-sm w-full sm:w-auto shrink-0">Submit Review</UiButton>
-              </div>
-
-              <div class="space-y-3 sm:space-y-4">
-                <div class="p-4 sm:p-6 bg-card border rounded-2xl sm:rounded-[2.5rem] space-y-3 sm:space-y-4 hover:shadow-xl hover:shadow-primary/5 transition-all">
-                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div class="flex items-center gap-3 sm:gap-4">
-                      <div class="w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-muted flex items-center justify-center font-bold text-base sm:text-xl text-primary shrink-0">BC</div>
-                      <div class="space-y-0.5 sm:space-y-1">
-                        <p class="font-bold text-base sm:text-lg">Verified Customer</p>
-                        <p class="text-[9px] sm:text-[10px] text-muted-foreground uppercase font-bold tracking-[0.15em] sm:tracking-[0.2em]">Authentic Purchase & Deployment</p>
-                      </div>
-                    </div>
-                    <div class="flex items-center gap-1">
-                      <Star v-for="s in 5" :key="s" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-yellow-500 fill-current" />
-                    </div>
-                  </div>
-                  <p class="text-sm sm:text-base lg:text-lg text-muted-foreground leading-relaxed italic border-l-2 sm:border-l-4 border-primary/20 pl-4 sm:pl-6">
-                    "Authentic product in original retail packaging with valid warranty. Delivered on time and performing exactly as specified."
-                  </p>
-                  <div class="flex items-center gap-4 text-xs font-bold text-muted-foreground pt-2">
-                    <span>Helpful?</span>
-                    <button class="hover:text-primary transition-colors cursor-pointer">Yes (8)</button>
-                    <button class="hover:text-primary transition-colors cursor-pointer">No (0)</button>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <CommerceProductReviews
+              v-if="activeTab === 'reviews'"
+              :product-id="product.id"
+              :product-name="decodeHtmlEntities(product.name)"
+            />
           </div>
         </main>
 
