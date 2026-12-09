@@ -5,9 +5,9 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 191 |
-| GET | 78 |
-| POST | 59 |
+| Total Unique Operations | 194 |
+| GET | 80 |
+| POST | 60 |
 | PATCH | 27 |
 | DELETE | 24 |
 | PUT | 3 |
@@ -48,6 +48,9 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/attribute-values/` | POST | Attributes | `useAttributeService` |
 | `/api/v1/attribute-values/{id}/` | PATCH | Attributes | `useAttributeService` |
 | `/api/v1/attribute-values/{id}/` | DELETE | Attributes | `useAttributeService` |
+| `/api/v1/products/{id}/reviews/` | GET | Reviews | `useReviewService` |
+| `/api/v1/products/{id}/review-summary/` | GET | Reviews | `useReviewService` |
+| `/api/v1/reviews/` | POST | Reviews | `useReviewService` |
 | `/api/v1/products/{id}/` | GET | Products | `useProductService` |
 | `/api/v1/product-images/` | GET | Products | `useProductService` |
 | `/api/v1/product-images/summary/` | GET | Products | `useProductService` |
@@ -329,6 +332,25 @@ This document serves as the authoritative inventory of all API operations for th
 #### Product attributes on product endpoints
 - Product detail returns `attributes: ProductAttribute[]` grouped per attribute.
 - Product create/update accept `attribute_value_ids: number[]`, which replaces the product's full set.
+
+### Domain: Reviews (`useReviewService`)
+
+#### Product Reviews (public read)
+- **Endpoint**: `/api/v1/products/{id}/reviews/`
+- **Method**: `GET` (no auth required; sent with the session when one exists so the customer's own pending review is included)
+- **Query Parameters**: `page`, `page_size`
+- **Response Structure**: paginated `ProductReview` (`{ id, rating, title, body, status, status_label, is_verified_purchase, created_at, created_by: { id, full_name } }`). Approved reviews plus the caller's own `status: 1` (Pending) review. The author never carries email or username.
+
+#### Review Summary (public)
+- **Endpoint**: `/api/v1/products/{id}/review-summary/`
+- **Method**: `GET` (no auth)
+- **Response Structure**: `ProductReviewSummary` (`{ average_rating: number | null, total_reviews }`), approved reviews only. Product detail does not carry rating fields; use this endpoint.
+
+#### Create Review
+- **Endpoint**: `/api/v1/reviews/`
+- **Method**: `POST` (authenticated)
+- **Body**: `{ product, rating (1-5), title, body }`
+- **Behaviour**: the review is created Pending and is public only after moderation. `400 { detail: "You have already reviewed this product." }` on a second review; field errors arrive as `{ errors: { rating|title|body: [...] } }`.
 
 ### Domain: Cart (`useCartService`)
 

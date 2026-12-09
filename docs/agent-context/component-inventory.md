@@ -661,6 +661,27 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<CommerceProductReviews>`
+- **Exact File Location**: `/components/commerce/ProductReviews.vue`
+- **Component Type**: Domain component / Feature
+- **Scope**: Storefront
+- **Purpose**: The product page Reviews tab: backend rating summary, review list and the write-a-review form.
+- **Routes/Pages Used**: Product detail page (`/product/[slug]/`), rendered only while the Reviews tab is active (so its requests run on demand). `#reviews` in the URL opens the tab.
+- **Props / Events**: `productId: number | string`, `productName: string`; no events.
+- **Main Responsibilities**:
+  - Average rating and count from `getReviewSummary` (never computed from the loaded reviews).
+  - Paginated review list via `useInfinitePagination` + `<UiInfiniteScroll>`; the signed-in customer's own Pending review is labelled "Awaiting moderation".
+  - Write-a-review form (star rating radio group, title, body) with client required-field checks and backend field errors; signed-out users are sent to `/login/?redirect=<product>#reviews`. Hidden once the customer's review is in the list.
+- **What It Explicitly Does Not Own**: Moderation, helpful votes, edit/delete of reviews (no storefront flow).
+- **State Owned**: Summary, form fields/errors, submitting flag.
+- **Calls API**: Yes, through `useReviewService`.
+- **Related Composables/Services**: `useReviewService`, `useInfinitePagination`, `useAuthStore`, `formatDate`.
+- **Reusability Level**: Medium (product page).
+- **Important Behavior to Preserve**: Shows only backend data — no placeholder reviews, ratings or counts. The author is shown by `full_name` only.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<CommerceCartDrawer>` / `<CartDrawer>`
 - **Exact File Location**: `/components/commerce/CartDrawer.vue`
 - **Component Type**: Domain component / Feature
