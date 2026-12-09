@@ -361,7 +361,7 @@ When selecting or implementing helper functions, agents must respect these struc
 ### `normalizePhone`, `isValidPhone`, `isBangladeshMobile` & `PHONE_FORMAT_MESSAGE`
 - **File Location**: `/utils/phone.ts`
 - **Category**: Validator / Normalizer
-- **Scope**: Storefront address forms (checkout address step, `/my-account/addresses/`)
+- **Scope**: Storefront address forms (checkout address step, `/my-account/addresses/`) and signup (`/signup/`)
 - **Purpose**: Phone handling that matches the backend. The backend (`EcommerceBackend/core/phone.py`) accepts one generic form, because it serves several storefronts. This storefront additionally requires a Bangladeshi mobile number.
 - **Parameters & Return Value**:
   - `normalizePhone(value): string` — removes spaces, hyphens, dots and parentheses and keeps a leading `+`; `''` for a blank value.
@@ -375,7 +375,7 @@ When selecting or implementing helper functions, agents must respect these struc
   if (!isBangladeshMobile(form.phone)) error.value = PHONE_FORMAT_MESSAGE;
   else payload.phone = normalizePhone(form.phone);
   ```
-- **Files or Features Currently Using It**: `<CheckoutAddressStep>`, `/pages/my-account/addresses.vue`. Tests: `/tests/phone.test.ts`.
+- **Files or Features Currently Using It**: `<CheckoutAddressStep>`, `/pages/my-account/addresses.vue`, `/pages/signup.vue` (the mobile number is required at signup). Tests: `/tests/phone.test.ts`.
 - **Side Effects**: None (Pure functions).
 - **Accesses Browser State**: No.
 
