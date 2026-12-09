@@ -620,12 +620,33 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<CommerceRelatedProductRow>`
+- **Exact File Location**: `/components/commerce/RelatedProductRow.vue`
+- **Component Type**: Domain component / Data-display
+- **Scope**: Storefront
+- **Purpose**: One compact row in the product page's related-products sidebar.
+- **Routes/Pages Used**: Product detail page (`/product/[slug]/`).
+- **Props / Events**: `product: Product`; no events.
+- **Main Responsibilities**:
+  - Render a 64px thumbnail (package icon when there is no image), the title decoded with `decodeHtmlEntities` and clamped to two lines, the price, and the regular price struck through only when it is above the selling price.
+  - Provide the "Buy Now" icon button (`useCartStore().addToCart`).
+- **What It Explicitly Does Not Own**: Loading the list, scrolling or pagination (the page owns these).
+- **State Owned**: None.
+- **Calls API**: No.
+- **Related Composables/Services**: `useCartStore`, `formatCurrency`, `decodeHtmlEntities`.
+- **Responsive Responsibility**: Fixed compact row; fits the narrow sidebar column at every width.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: The title is a `<p>`, not a heading, so the sidebar stays out of the page's heading outline.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<RelatedProductCard>`
 - **Exact File Location**: `/components/commerce/RelatedProductCard.vue`
 - **Component Type**: Domain component / Data-display
 - **Scope**: Storefront
 - **Purpose**: Compact product card representation used for related recommendations and upsell sections.
-- **Routes/Pages Used**: Product detail page (`/product/[slug]/`).
+- **Routes/Pages Used**: Blog post page (`/blog/[slug]/`). The product detail page uses `<CommerceRelatedProductRow>` instead.
 - **Main Responsibilities**:
   - Render product thumbnail image, brand name, formatted title with `decodeHtmlEntities`, and prices via `formatCurrency`.
   - Provide quick "Buy Now" action button.
