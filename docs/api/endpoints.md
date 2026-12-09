@@ -5,8 +5,8 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 194 |
-| GET | 80 |
+| Total Unique Operations | 195 |
+| GET | 81 |
 | POST | 60 |
 | PATCH | 27 |
 | DELETE | 24 |
@@ -50,6 +50,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/attribute-values/{id}/` | DELETE | Attributes | `useAttributeService` |
 | `/api/v1/products/{id}/reviews/` | GET | Reviews | `useReviewService` |
 | `/api/v1/products/{id}/review-summary/` | GET | Reviews | `useReviewService` |
+| `/api/v1/products/{id}/review-eligibility/` | GET | Reviews | `useReviewService` |
 | `/api/v1/reviews/` | POST | Reviews | `useReviewService` |
 | `/api/v1/products/{id}/` | GET | Products | `useProductService` |
 | `/api/v1/product-images/` | GET | Products | `useProductService` |
@@ -346,11 +347,16 @@ This document serves as the authoritative inventory of all API operations for th
 - **Method**: `GET` (no auth)
 - **Response Structure**: `ProductReviewSummary` (`{ average_rating: number | null, total_reviews }`), approved reviews only. Product detail does not carry rating fields; use this endpoint.
 
+#### Review Eligibility
+- **Endpoint**: `/api/v1/products/{id}/review-eligibility/`
+- **Method**: `GET` (authenticated)
+- **Response Structure**: `ReviewEligibility` (`{ can_review, reason }`), `reason` being `NOT_PURCHASED`, `ALREADY_REVIEWED` or `null`. Only a customer with an order of the product (any channel, not cancelled or returned) may review it; staff accounts follow the same rule.
+
 #### Create Review
 - **Endpoint**: `/api/v1/reviews/`
 - **Method**: `POST` (authenticated)
 - **Body**: `{ product, rating (1-5), title, body }`
-- **Behaviour**: the review is created Pending and is public only after moderation. `400 { detail: "You have already reviewed this product." }` on a second review; field errors arrive as `{ errors: { rating|title|body: [...] } }`.
+- **Behaviour**: requires an order of the product (otherwise `400`, message "Only customers who have ordered this product can review it."). The review is created Pending and is public only after moderation. `400 { detail: "You have already reviewed this product." }` on a second review; field errors arrive as `{ errors: { rating|title|body: [...] } }`.
 
 ### Domain: Cart (`useCartService`)
 

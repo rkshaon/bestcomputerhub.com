@@ -1,13 +1,13 @@
 <!-- File: /components/commerce/ProductReviews.vue -->
 <script setup lang="ts">
 import { ref, computed, reactive, onMounted } from 'vue';
-import { Star, MessageSquarePlus, BadgeCheck, Loader2, X } from 'lucide-vue-next';
+import { Star, MessageSquarePlus, BadgeCheck, Loader2, X, ShoppingBag } from 'lucide-vue-next';
 import { cn, formatDate } from '@/utils';
 import { useAuthStore } from '@/stores/auth';
 import { useReviewService } from '@/composables/useReviewService';
 import { useInfinitePagination } from '@/composables/useInfinitePagination';
 import { toastSuccess, extractErrorMessage } from '@/composables/useToast';
-import type { ProductReview, ProductReviewSummary } from '@/types';
+import type { ProductReview, ProductReviewSummary, ReviewEligibility } from '@/types';
 import UiButton from '@/components/ui/Button.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 
@@ -47,6 +47,23 @@ const averageRating = computed(() => {
 });
 const totalReviews = computed(() => summary.value?.total_reviews ?? 0);
 
+// ── Eligibility (signed-in only): reviewing requires an order of this product ──
+const eligibility = ref<ReviewEligibility | null>(null);
+const isEligibilityLoading = ref(false);
+
+const loadEligibility = async () => {
+  if (!authStore.isLoggedIn) return;
+  isEligibilityLoading.value = true;
+  try {
+    eligibility.value = await reviewService.getReviewEligibility(props.productId);
+  } catch {
+    // Keep the button available; the backend still refuses an ineligible submission.
+    eligibility.value = null;
+  } finally {
+    isEligibilityLoading.value = false;
+  }
+};
+
 // ── Review list (approved reviews + the customer's own pending review) ─────
 const {
   items: reviews,
@@ -68,6 +85,9 @@ const isOwnReview = (review: ProductReview) =>
   currentUserId.value !== null && review.created_by != null && String(review.created_by.id) === currentUserId.value;
 
 const ownReview = computed(() => reviews.value.find(isOwnReview) ?? null);
+
+const hasReviewed = computed(() => eligibility.value?.reason === 'ALREADY_REVIEWED' || ownReview.value !== null);
+const hasNotOrdered = computed(() => authStore.isLoggedIn && eligibility.value?.reason === 'NOT_PURCHASED');
 
 const authorName = (review: ProductReview) => review.created_by?.full_name?.trim() || 'Customer';
 
@@ -152,6 +172,7 @@ const submitReview = async () => {
       body: form.body.trim()
     });
     toastSuccess('Thanks for your review!');
+    eligibility.value = { can_review: false, reason: 'ALREADY_REVIEWED' };
     closeForm();
     await refreshReviews();
   } catch (err: unknown) {
@@ -161,7 +182,10 @@ const submitReview = async () => {
   }
 };
 
-onMounted(loadSummary);
+onMounted(() => {
+  loadSummary();
+  loadEligibility();
+});
 </script>
 
 <template>
@@ -187,12 +211,19 @@ onMounted(loadSummary);
         <p v-else class="text-xs sm:text-sm text-muted-foreground">No reviews yet. Share your experience with this product.</p>
       </div>
 
-      <div v-if="ownReview" class="flex items-center gap-2 text-xs sm:text-sm font-bold text-muted-foreground shrink-0">
+      <div v-if="hasReviewed" class="flex items-center gap-2 text-xs sm:text-sm font-bold text-muted-foreground shrink-0">
         <BadgeCheck class="w-4 h-4 text-primary" />
         You have reviewed this product
       </div>
+      <p
+        v-else-if="hasNotOrdered"
+        class="flex items-start gap-2 text-xs sm:text-sm text-muted-foreground sm:max-w-xs"
+      >
+        <ShoppingBag class="w-4 h-4 text-primary shrink-0 mt-0.5" />
+        Only customers who have ordered this product can review it.
+      </p>
       <UiButton
-        v-else-if="!isFormOpen"
+        v-else-if="!isFormOpen && !isEligibilityLoading"
         variant="outline"
         class="rounded-full font-bold px-6 sm:px-8 h-10 sm:h-12 border-primary/20 text-primary hover:bg-primary/5 text-xs sm:text-sm w-full sm:w-auto shrink-0"
         @click="openForm"
