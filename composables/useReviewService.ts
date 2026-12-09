@@ -7,7 +7,8 @@ import type {
   ProductReviewSummary,
   ProductReviewQueryParams,
   CreateProductReviewPayload,
-  PaginatedProductReviewsResponse
+  PaginatedProductReviewsResponse,
+  ReviewEligibility
 } from '@/types';
 
 const REVIEWS_ENDPOINT = '/api/v1/reviews/';
@@ -17,7 +18,9 @@ const productEndpoint = (productId: number | string) => `/api/v1/products/${prod
  * Storefront product reviews.
  * Reading is public; the review list also returns the signed-in customer's own
  * pending review, so it is sent with credentials when a session exists.
- * Creating requires authentication; every new review starts as Pending.
+ * Creating requires authentication and an order of the product (not cancelled or
+ * returned); every new review starts as Pending. `getReviewEligibility` tells the
+ * UI beforehand whether the signed-in customer may review.
  */
 export const useReviewService = () => {
   const apiClient = useApiClient();
@@ -66,6 +69,18 @@ export const useReviewService = () => {
       };
     });
 
+  const getReviewEligibility = (productId: number | string): Promise<ReviewEligibility> =>
+    run('Failed to check review eligibility.', async () => {
+      const data = await apiClient.request<Partial<ReviewEligibility>>(
+        `${productEndpoint(productId)}review-eligibility/`,
+        { method: 'GET' }
+      );
+      return {
+        can_review: data?.can_review === true,
+        reason: data?.reason ?? null
+      };
+    });
+
   const createReview = (payload: CreateProductReviewPayload): Promise<CreatedProductReview> =>
     run('Failed to submit review.', () =>
       apiClient.request<CreatedProductReview>(REVIEWS_ENDPOINT, {
@@ -79,6 +94,7 @@ export const useReviewService = () => {
     errorMsg,
     getProductReviews,
     getReviewSummary,
+    getReviewEligibility,
     createReview
   };
 };

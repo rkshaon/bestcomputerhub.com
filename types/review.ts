@@ -59,3 +59,15 @@ export interface CreatedProductReview {
   id: number;
   status: ReviewStatus;
 }
+
+/** Why a signed-in user cannot review a product. */
+export type ReviewIneligibleReason = 'NOT_PURCHASED' | 'ALREADY_REVIEWED';
+
+/**
+ * `GET /api/v1/products/{id}/review-eligibility/` (authenticated).
+ * Only a customer with an order of the product (not cancelled or returned) may review it.
+ */
+export interface ReviewEligibility {
+  can_review: boolean;
+  reason: ReviewIneligibleReason | null;
+}
