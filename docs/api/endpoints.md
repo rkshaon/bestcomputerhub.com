@@ -5,9 +5,9 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 195 |
-| GET | 81 |
-| POST | 60 |
+| Total Unique Operations | 199 |
+| GET | 83 |
+| POST | 62 |
 | PATCH | 27 |
 | DELETE | 24 |
 | PUT | 3 |
@@ -52,6 +52,10 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/products/{id}/review-summary/` | GET | Reviews | `useReviewService` |
 | `/api/v1/products/{id}/review-eligibility/` | GET | Reviews | `useReviewService` |
 | `/api/v1/reviews/` | POST | Reviews | `useReviewService` |
+| `/api/v1/reviews/` | GET | Reviews | `useReviewService` |
+| `/api/v1/reviews/{id}/` | GET | Reviews | `useReviewService` |
+| `/api/v1/reviews/{id}/approve/` | POST | Reviews | `useReviewService` |
+| `/api/v1/reviews/{id}/reject/` | POST | Reviews | `useReviewService` |
 | `/api/v1/products/{id}/` | GET | Products | `useProductService` |
 | `/api/v1/product-images/` | GET | Products | `useProductService` |
 | `/api/v1/product-images/summary/` | GET | Products | `useProductService` |
@@ -357,6 +361,13 @@ This document serves as the authoritative inventory of all API operations for th
 - **Method**: `POST` (authenticated)
 - **Body**: `{ product, rating (1-5), title, body }`
 - **Behaviour**: requires an order of the product (otherwise `400`, message "Only customers who have ordered this product can review it."). The review is created Pending and is public only after moderation. `400 { detail: "You have already reviewed this product." }` on a second review; field errors arrive as `{ errors: { rating|title|body: [...] } }`.
+
+#### Review Moderation (admin)
+- **Endpoints**: `/api/v1/reviews/` (`GET` paginated), `/api/v1/reviews/{id}/` (`GET`), `/api/v1/reviews/{id}/approve/` (`POST`), `/api/v1/reviews/{id}/reject/` (`POST`)
+- **Permissions**: `review_api.view_review` (list, detail), `review_api.approve_review`, `review_api.reject_review` (one does not grant the other)
+- **Query Parameters**: `page`, `page_size`, `search` (title, body, customer name), `status` (1 Pending, 2 Approved, 3 Rejected), `rating`, `product`
+- **Response Structure**: `AdminReview`: the storefront review fields plus `product { id, name, slug }`, reviewer `{ id, full_name, email, username }`, `approved_at`, `approved_by { id, full_name }`, `updated_at`. Soft-deleted reviews are excluded.
+- **Approve/Reject**: `200 { detail }`. Approving a rejected review returns `400` when the customer has a newer active review of the product. A rejected review lets the customer submit a new one. No delete from the admin panel.
 
 ### Domain: Cart (`useCartService`)
 

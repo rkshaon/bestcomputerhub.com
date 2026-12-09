@@ -50,6 +50,7 @@ All admin routes are guarded by `middleware/auth.global.ts`, requiring `authStor
 | `/admin/` | `/pages/admin/index.vue` | admin | Required | `dashboard.view_dashboard` |
 | `/admin/products/`| `/pages/admin/products/index.vue` | admin | Required | `product_api.view_product`|
 | `/admin/attributes/` | `/pages/admin/attributes/index.vue` | admin | Required | `product_api.view_attribute` (values: `product_api.*_attributevalue`) |
+| `/admin/reviews/` | `/pages/admin/reviews/index.vue` | admin | Required | `review_api.view_review` (actions: `review_api.approve_review`, `review_api.reject_review`) |
 | `/admin/orders/` | `/pages/admin/orders/index.vue` | admin | Required | `sale_api.view_sale` |
 | `/admin/forbidden/`| `/pages/admin/forbidden.vue` | admin | Required | None |
 
@@ -66,6 +67,7 @@ Administrative access is managed in `/composables/useAdminPermissions.ts` using 
 | `dashboard` | `/admin` | `dashboard.view_dashboard`, `view_dashboard`, ... |
 | `products` | `/admin/products` | `store.view_product`, `product_api.view_product`, ... |
 | `attributes` | `/admin/attributes` | `product_api.view_attribute` |
+| `reviews` | `/admin/reviews` | `review_api.view_review` |
 | `orders` | `/admin/orders` | `sale_api.view_sale`, `store.view_order`, ... |
 | `customers` | `/admin/customers` | `store.view_customer`, `customer_api.view_customerprofile` |
 | `orderNotifications`| `/admin/order-notifications`| `email_api.view_ordernotificationrecipient` |
