@@ -75,6 +75,16 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     iconKey: 'MessageSquareText',
     viewPermission: 'review_api.view_review'
   },
+  productQuestions: {
+    key: 'productQuestions',
+    route: '/admin/product-questions',
+    name: 'Product Questions',
+    iconKey: 'MessageCircleQuestion',
+    viewPermission: 'product_question_api.view_productquestion',
+    createPermission: 'product_question_api.add_productquestion',
+    editPermission: 'product_question_api.change_productquestion',
+    deletePermission: 'product_question_api.delete_productquestion'
+  },
   banners: {
     key: 'banners',
     route: '/admin/banners',

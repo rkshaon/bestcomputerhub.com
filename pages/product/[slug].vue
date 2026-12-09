@@ -150,11 +150,20 @@ const galleryImages = computed<ProductImage[]>(() => {
 
 // Quantity & local state
 const quantity = ref(1);
-const activeTab = ref<'description' | 'specification' | 'reviews'>('description');
+const PRODUCT_TABS = [
+  { key: 'description', label: 'Description' },
+  { key: 'specification', label: 'Specification' },
+  { key: 'reviews', label: 'Reviews' },
+  { key: 'faqs', label: 'FAQs' }
+] as const;
+type ProductTab = (typeof PRODUCT_TABS)[number]['key'];
+const activeTab = ref<ProductTab>('description');
 
-// `#reviews` (e.g. the post-login return from "Sign in to Review") opens the Reviews tab.
+// `#reviews` (e.g. the post-login return from "Sign in to Review") opens the Reviews tab;
+// `#faqs` opens the FAQs tab.
 onMounted(() => {
   if (route.hash === '#reviews') activeTab.value = 'reviews';
+  else if (route.hash === '#faqs') activeTab.value = 'faqs';
 });
 
 const selectedImage = ref<string>('');
@@ -1126,18 +1135,19 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
           <!-- Details Tabs -->
           <main class="pt-6 sm:pt-8 lg:pt-10 border-t mt-4 sm:mt-6 lg:mt-8">
             <!-- Tabs Navigation -->
+            <span id="faqs" class="block scroll-mt-28" aria-hidden="true"></span>
             <div id="reviews" class="flex border-b scroll-mt-28 overflow-x-auto custom-submenu-scrollbar">
               <button 
-                v-for="tab in (['description', 'specification', 'reviews'] as const)" 
-                :key="tab"
-                @click="activeTab = tab"
+                v-for="tab in PRODUCT_TABS" 
+                :key="tab.key"
+                @click="activeTab = tab.key"
                 :class="cn(
                   'px-4 sm:px-5 lg:px-6 py-2.5 sm:py-3 lg:py-4 text-xs sm:text-sm font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all relative shrink-0 cursor-pointer',
-                  activeTab === tab ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                  activeTab === tab.key ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
                 )"
               >
-                {{ tab }}
-                <div v-if="activeTab === tab" class="absolute bottom-0 left-0 right-0 h-0.5 sm:h-1 bg-primary rounded-t-full"></div>
+                {{ tab.label }}
+                <div v-if="activeTab === tab.key" class="absolute bottom-0 left-0 right-0 h-0.5 sm:h-1 bg-primary rounded-t-full"></div>
               </button>
             </div>
 
@@ -1272,6 +1282,13 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
               <!-- Reviews Tab -->
               <CommerceProductReviews
                 v-if="activeTab === 'reviews'"
+                :product-id="product.id"
+                :product-name="decodeHtmlEntities(product.name)"
+              />
+
+              <!-- FAQs Tab -->
+              <CommerceProductQuestions
+                v-if="activeTab === 'faqs'"
                 :product-id="product.id"
                 :product-name="decodeHtmlEntities(product.name)"
               />
