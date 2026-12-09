@@ -1288,7 +1288,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
             <h3 id="related-products-heading" class="text-[20px] font-display font-bold">Related <span class="text-primary italic">Products</span></h3>
           </div>
 
-          <div class="flex-1 min-h-0 lg:overflow-y-auto lg:overscroll-contain custom-submenu-scrollbar p-1.5">
+          <div class="flex-1 min-h-0 lg:overflow-y-auto lg:overscroll-contain related-products-scroll p-1.5">
             <div v-if="showRelatedSkeleton" class="space-y-1.5 p-1" aria-busy="true">
               <div v-for="n in 6" :key="n" class="h-[84px] rounded-xl bg-muted/40 animate-pulse" />
             </div>
@@ -1361,3 +1361,15 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
     </UiAdminModal>
   </div>
 </template>
+
+<style scoped>
+/* The related column scrolls without a visible scrollbar, like the dashboard's pie-chart legends. */
+.related-products-scroll {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.related-products-scroll::-webkit-scrollbar {
+  display: none;
+}
+</style>
