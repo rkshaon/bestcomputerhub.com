@@ -1,8 +1,9 @@
 <!-- File: /components/commerce/checkout/CheckoutAddressStep.vue -->
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
-import { MapPin, Plus, Check, Loader2, ChevronLeft } from 'lucide-vue-next';
+import { MapPin, Plus, Check, Loader2, ChevronLeft, Phone } from 'lucide-vue-next';
 import { cn } from '@/utils';
+import { normalizePhone, isValidPhone, isBangladeshMobile, PHONE_FORMAT_MESSAGE } from '@/utils/phone';
 import { useCustomerAddressService } from '@/composables/useCustomerAddressService';
 import { useInfinitePagination } from '@/composables/useInfinitePagination';
 import { toastSuccess, toastError, handleApiError } from '@/composables/useToast';
@@ -81,8 +82,36 @@ watch(isLoadingAddresses, (loading, wasLoading) => {
 
 const taggingAddressId = ref<number | null>(null);
 
+// A saved address without a valid phone cannot be ordered to: ask for one first.
+const phoneAddress = ref<CustomerAddress | null>(null);
+const phoneDraft = ref('');
+const phoneError = ref('');
+const phoneInputRef = ref<HTMLInputElement | null>(null);
+
+const replaceAddress = (address: CustomerAddress, updated: Partial<CustomerAddress>): CustomerAddress => {
+  const merged: CustomerAddress = { ...address, ...updated };
+  const index = addresses.value.findIndex((item) => item.id === address.id);
+  if (index > -1) addresses.value.splice(index, 1, merged);
+  return merged;
+};
+
+const cancelPhone = () => {
+  phoneAddress.value = null;
+  phoneDraft.value = '';
+  phoneError.value = '';
+};
+
 const handleSelect = async (address: CustomerAddress) => {
   if (taggingAddressId.value !== null) return;
+
+  if (!isValidPhone(address.phone)) {
+    phoneAddress.value = address;
+    phoneDraft.value = address.phone ?? '';
+    phoneError.value = '';
+    requestAnimationFrame(() => phoneInputRef.value?.focus());
+    return;
+  }
+  cancelPhone();
 
   if (address.shipping_zone === props.zone.id) {
     emit('update:modelValue', address);
@@ -93,12 +122,34 @@ const handleSelect = async (address: CustomerAddress) => {
   taggingAddressId.value = address.id;
   try {
     const updated = await addressService.updateCustomerAddress(address.id, { shipping_zone: props.zone.id });
-    const merged: CustomerAddress = { ...address, ...updated };
-    const index = addresses.value.findIndex((item) => item.id === address.id);
-    if (index > -1) addresses.value.splice(index, 1, merged);
-    emit('update:modelValue', merged);
+    emit('update:modelValue', replaceAddress(address, updated ?? {}));
   } catch (err) {
     handleApiError(err, 'Failed to assign the delivery area to this address.');
+  } finally {
+    taggingAddressId.value = null;
+  }
+};
+
+const savePhone = async () => {
+  const address = phoneAddress.value;
+  if (!address || taggingAddressId.value !== null) return;
+  if (!isBangladeshMobile(phoneDraft.value)) {
+    phoneError.value = PHONE_FORMAT_MESSAGE;
+    return;
+  }
+  phoneError.value = '';
+  taggingAddressId.value = address.id;
+  try {
+    // Save the delivery area too when the address has none yet.
+    const updated = await addressService.updateCustomerAddress(address.id, {
+      phone: normalizePhone(phoneDraft.value),
+      ...(address.shipping_zone === props.zone.id ? {} : { shipping_zone: props.zone.id })
+    });
+    toastSuccess('Phone number saved.');
+    cancelPhone();
+    emit('update:modelValue', replaceAddress(address, updated ?? {}));
+  } catch (err) {
+    handleApiError(err, 'Failed to save the phone number.');
   } finally {
     taggingAddressId.value = null;
   }
@@ -136,13 +187,17 @@ const handleCreate = async () => {
     toastError('Please fill in all required address fields.');
     return;
   }
+  if (!isBangladeshMobile(newAddress.phone)) {
+    toastError(PHONE_FORMAT_MESSAGE);
+    return;
+  }
 
   try {
     const created = await addressService.createCustomerAddress({
       address_type: 'SHIPPING',
       first_name: newAddress.first_name.trim(),
       last_name: newAddress.last_name.trim(),
-      phone: newAddress.phone.trim(),
+      phone: normalizePhone(newAddress.phone),
       address_1: newAddress.address_1.trim(),
       address_2: newAddress.address_2?.trim() ?? '',
       city: newAddress.city.trim(),
@@ -246,6 +301,7 @@ const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-mu
               </span>
               <span class="block">{{ address.country }}</span>
               <span v-if="address.phone" class="block">Phone: {{ address.phone }}</span>
+              <span v-if="!isValidPhone(address.phone)" class="block font-bold text-warning">Phone number needed</span>
             </span>
             <span class="flex items-center gap-2 pt-1">
               <span
@@ -258,6 +314,45 @@ const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-mu
             </span>
           </button>
         </div>
+
+        <!-- Add a phone to the chosen saved address -->
+        <form
+          v-if="phoneAddress"
+          class="p-4 rounded-2xl border border-warning/30 bg-warning/5 space-y-3"
+          novalidate
+          @submit.prevent="savePhone"
+        >
+          <p class="text-sm">
+            <span class="font-bold">Add a phone number to this address.</span>
+            <span class="text-muted-foreground"> We need it to contact you about the delivery.</span>
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <div class="flex-1 space-y-1">
+              <label for="checkout-saved-phone" class="sr-only">Phone number</label>
+              <input
+                id="checkout-saved-phone"
+                ref="phoneInputRef"
+                v-model="phoneDraft"
+                type="tel"
+                autocomplete="tel"
+                inputmode="tel"
+                placeholder="01XXXXXXXXX"
+                :aria-invalid="Boolean(phoneError)"
+                aria-describedby="checkout-saved-phone-error"
+                :class="inputClass"
+              />
+              <p v-if="phoneError" id="checkout-saved-phone-error" class="text-xs text-destructive">{{ phoneError }}</p>
+            </div>
+            <div class="flex gap-2 shrink-0">
+              <UiButton type="button" variant="ghost" class="h-11 rounded-xl" @click="cancelPhone">Cancel</UiButton>
+              <UiButton type="submit" class="h-11 rounded-xl gap-1.5" :disabled="taggingAddressId !== null">
+                <Loader2 v-if="taggingAddressId === phoneAddress.id" class="w-4 h-4 animate-spin" aria-hidden="true" />
+                <Phone v-else class="w-4 h-4" aria-hidden="true" />
+                Save &amp; use address
+              </UiButton>
+            </div>
+          </div>
+        </form>
 
         <UiInfiniteScroll
           :has-more="hasMore"

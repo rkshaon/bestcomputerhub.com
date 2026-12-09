@@ -13,6 +13,7 @@ import {
   Phone
 } from 'lucide-vue-next';
 import { cn } from '@/utils';
+import { normalizePhone, isBangladeshMobile, PHONE_FORMAT_MESSAGE } from '@/utils/phone';
 import { useAuthStore } from '@/stores/auth';
 import { useCustomerAddressService } from '@/composables/useCustomerAddressService';
 import { useShippingService } from '@/composables/useShippingService';
@@ -232,6 +233,9 @@ const validateForm = (): boolean => {
   if (!form.phone.trim()) {
     fieldErrors.phone = 'Phone number is required.';
     valid = false;
+  } else if (!isBangladeshMobile(form.phone)) {
+    fieldErrors.phone = PHONE_FORMAT_MESSAGE;
+    valid = false;
   }
   if (!form.address_1.trim()) {
     fieldErrors.address_1 = 'Street address is required.';
@@ -275,7 +279,7 @@ const handleSubmit = async () => {
     first_name: form.first_name.trim(),
     last_name: form.last_name.trim(),
     company: form.company.trim(),
-    phone: form.phone.trim(),
+    phone: normalizePhone(form.phone),
     address_1: form.address_1.trim(),
     address_2: form.address_2.trim(),
     city: form.city.trim(),

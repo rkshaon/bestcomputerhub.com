@@ -358,6 +358,29 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `normalizePhone`, `isValidPhone`, `isBangladeshMobile` & `PHONE_FORMAT_MESSAGE`
+- **File Location**: `/utils/phone.ts`
+- **Category**: Validator / Normalizer
+- **Scope**: Storefront address forms (checkout address step, `/my-account/addresses/`) and signup (`/signup/`)
+- **Purpose**: Phone handling that matches the backend. The backend (`EcommerceBackend/core/phone.py`) accepts one generic form, because it serves several storefronts. This storefront additionally requires a Bangladeshi mobile number.
+- **Parameters & Return Value**:
+  - `normalizePhone(value): string` — removes spaces, hyphens, dots and parentheses and keeps a leading `+`; `''` for a blank value.
+  - `isValidPhone(value): boolean` — the backend rule (7-15 digits, optional `+`). Use it to decide whether a **saved** address is usable at checkout.
+  - `isBangladeshMobile(value): boolean` — `01[3-9]XXXXXXXX`, optionally prefixed `880`/`+880` instead of `0`. Use it on numbers customers **enter**.
+  - `PHONE_FORMAT_MESSAGE` — the error text for a number failing `isBangladeshMobile`.
+- **Example Usage**:
+  ```ts
+  import { normalizePhone, isBangladeshMobile, PHONE_FORMAT_MESSAGE } from '@/utils/phone';
+
+  if (!isBangladeshMobile(form.phone)) error.value = PHONE_FORMAT_MESSAGE;
+  else payload.phone = normalizePhone(form.phone);
+  ```
+- **Files or Features Currently Using It**: `<CheckoutAddressStep>`, `/pages/my-account/addresses.vue`, `/pages/signup.vue` (the mobile number is required at signup). Tests: `/tests/phone.test.ts`.
+- **Side Effects**: None (Pure functions).
+- **Accesses Browser State**: No.
+
+---
+
 ### `mapOrderDetail`, `mapOrderSummary`, `toMoney`, `calculateDeliveredRevenuePercentage`, `formatDeliveredRevenuePercentage`, `normalizeComparisonGrowth`, `normalizeOrderStatus`, `normalizePaymentStatus`, `getOrderStatusBadgeMeta` & `getAvailableOrderStatusOptions`
 - **File Location**: `/utils/order.ts`
 - **Category**: Normalizer / Mapper

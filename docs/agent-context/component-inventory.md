@@ -922,6 +922,8 @@ Components are classified using four standard metadata properties:
   - Stream saved addresses with `useInfinitePagination` + `<UiInfiniteScroll>` (`GET /api/v1/customer-addresses/`, 10 per page).
   - Show only `SHIPPING` addresses tagged with the chosen `zone.id` or not tagged yet; count and mention hidden addresses from other zones.
   - On picking an untagged address, `PATCH` its `shipping_zone` via `useCustomerAddressService.updateCustomerAddress()` before emitting it.
+  - A saved address without a valid phone (`isValidPhone`) is marked "Phone number needed". Picking it opens an inline phone form instead of selecting it. Saving `PATCH`es `phone`, plus `shipping_zone` when the address has none yet, and then emits the address. The backend refuses orders to an address without a valid phone.
+  - The new-address form requires a Bangladeshi mobile number (`isBangladeshMobile`) and sends it normalised.
   - New-address `<form>` (semantic submit, labelled inputs, autocomplete attributes) posting `address_type: 'SHIPPING'` + `shipping_zone`; opens automatically when nothing reusable exists; prefills names from props.
 - **What It Explicitly Does Not Own**: Zone selection, shipping options, totals.
 - **State Owned**: `mode` (`list` | `new`), paginated `addresses`, `taggingAddressId`, `newAddress` form model.
@@ -929,7 +931,7 @@ Components are classified using four standard metadata properties:
 - **Related Composables/Services**: `useCustomerAddressService`, `useInfinitePagination`, `useToast`, `<UiInfiniteScroll>`, `<UiButton>`.
 - **Responsive Responsibility**: 1/2-column address grid, scrollable list (`max-h-[22rem]`), stacked form fields on mobile.
 - **Reusability Level**: Medium
-- **Important Behavior to Preserve**: `v-model` emits only a zone-tagged address; `:key="zone.id"` on the parent remounts it when the area changes; `state` is sent as entered (no `'N/A'` filler).
+- **Important Behavior to Preserve**: `v-model` emits only a zone-tagged address with a valid phone; `:key="zone.id"` on the parent remounts it when the area changes; `state` is sent as entered (no `'N/A'` filler).
 - **Known Architectural Risks**: None.
 
 ---
