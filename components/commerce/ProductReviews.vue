@@ -1,13 +1,12 @@
 <!-- File: /components/commerce/ProductReviews.vue -->
 <script setup lang="ts">
 import { ref, computed, reactive, onMounted } from 'vue';
-import { Star, MessageSquarePlus, Clock, BadgeCheck, Loader2, X } from 'lucide-vue-next';
+import { Star, MessageSquarePlus, BadgeCheck, Loader2, X } from 'lucide-vue-next';
 import { cn, formatDate } from '@/utils';
 import { useAuthStore } from '@/stores/auth';
 import { useReviewService } from '@/composables/useReviewService';
 import { useInfinitePagination } from '@/composables/useInfinitePagination';
 import { toastSuccess, extractErrorMessage } from '@/composables/useToast';
-import { REVIEW_STATUS } from '@/types';
 import type { ProductReview, ProductReviewSummary } from '@/types';
 import UiButton from '@/components/ui/Button.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
@@ -152,7 +151,7 @@ const submitReview = async () => {
       title: form.title.trim(),
       body: form.body.trim()
     });
-    toastSuccess('Thanks for your review! It will be published once approved.');
+    toastSuccess('Thanks for your review!');
     closeForm();
     await refreshReviews();
   } catch (err: unknown) {
@@ -213,7 +212,7 @@ onMounted(loadSummary);
       <div class="flex items-start justify-between gap-3">
         <div>
           <h4 class="text-[18px] font-bold">Write a review</h4>
-          <p class="text-xs text-muted-foreground mt-0.5">Reviews are published after moderation.</p>
+          <p class="text-xs text-muted-foreground mt-0.5">Share your experience with other customers.</p>
         </div>
         <button
           type="button"
@@ -311,10 +310,7 @@ onMounted(loadSummary);
       <article
         v-for="review in reviews"
         :key="review.id"
-        :class="cn(
-          'p-4 sm:p-6 bg-card border rounded-2xl sm:rounded-[2rem] space-y-3',
-          review.status === REVIEW_STATUS.PENDING && 'border-dashed border-primary/30'
-        )"
+        class="p-4 sm:p-6 bg-card border rounded-2xl sm:rounded-[2rem] space-y-3"
       >
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-center gap-3">
@@ -340,13 +336,6 @@ onMounted(loadSummary);
               :class="cn('w-4 h-4', s <= review.rating ? 'text-yellow-500 fill-current' : 'text-muted-foreground/40')"
             />
           </div>
-        </div>
-
-        <div
-          v-if="review.status === REVIEW_STATUS.PENDING"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-[11px] font-bold"
-        >
-          <Clock class="w-3.5 h-3.5" /> Awaiting moderation — only you can see this review
         </div>
 
         <h4 class="text-[18px] font-bold leading-snug break-words">{{ review.title }}</h4>

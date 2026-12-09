@@ -670,7 +670,7 @@ Components are classified using four standard metadata properties:
 - **Props / Events**: `productId: number | string`, `productName: string`; no events.
 - **Main Responsibilities**:
   - Average rating and count from `getReviewSummary` (never computed from the loaded reviews).
-  - Paginated review list via `useInfinitePagination` + `<UiInfiniteScroll>`; the signed-in customer's own Pending review is labelled "Awaiting moderation".
+  - Paginated review list via `useInfinitePagination` + `<UiInfiniteScroll>`; the signed-in customer's own Pending review is shown like any other review (no moderation label).
   - Write-a-review form (star rating radio group, title, body) with client required-field checks and backend field errors; signed-out users are sent to `/login/?redirect=<product>#reviews`. Hidden once the customer's review is in the list.
 - **What It Explicitly Does Not Own**: Moderation, helpful votes, edit/delete of reviews (no storefront flow).
 - **State Owned**: Summary, form fields/errors, submitting flag.
