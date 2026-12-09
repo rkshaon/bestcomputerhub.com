@@ -48,7 +48,8 @@ import {
   Cpu,
   Layers,
   LayoutList,
-  SlidersHorizontal
+  SlidersHorizontal,
+  MessageSquareText
 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useUIStore } from '@/stores/ui';
@@ -123,7 +124,8 @@ const iconMap = {
   Cpu,
   Layers,
   LayoutList,
-  SlidersHorizontal
+  SlidersHorizontal,
+  MessageSquareText
 };
 
 type IconKey = keyof typeof iconMap;
@@ -177,6 +179,7 @@ const navigationGroups: AdminNavGroup[] = [
       { name: 'Categories', iconKey: 'FolderTree', href: '/admin/categories' },
       { name: 'Brands', iconKey: 'Award', href: '/admin/brands' },
       { name: 'Attributes', iconKey: 'SlidersHorizontal', href: '/admin/attributes' },
+      { name: 'Reviews', iconKey: 'MessageSquareText', href: '/admin/reviews' },
       { name: 'Inventory', iconKey: 'Boxes', href: '/admin/inventory' }
     ]
   },

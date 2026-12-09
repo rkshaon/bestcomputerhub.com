@@ -71,3 +71,44 @@ export interface ReviewEligibility {
   can_review: boolean;
   reason: ReviewIneligibleReason | null;
 }
+
+// ── Admin moderation (`review_api.view_review`, `approve_review`, `reject_review`) ──
+
+export interface AdminReviewProduct {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+/** Reviewer on the admin list: includes contact details (admin-only endpoint). */
+export interface AdminReviewAuthor {
+  id: number;
+  full_name: string;
+  email: string;
+  username: string | null;
+}
+
+/** One row of `GET /api/v1/reviews/` (and `GET /api/v1/reviews/{id}/`). */
+export interface AdminReview extends Omit<ProductReview, 'created_by'> {
+  product: AdminReviewProduct;
+  created_by: AdminReviewAuthor | null;
+  approved_at: string | null;
+  approved_by: ReviewAuthor | null;
+  updated_at: string;
+}
+
+export interface AdminReviewQueryParams {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  status?: ReviewStatus;
+  rating?: number;
+  product?: number;
+}
+
+export interface PaginatedAdminReviewsResponse {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: AdminReview[];
+}
