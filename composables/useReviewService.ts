@@ -8,7 +8,10 @@ import type {
   ProductReviewQueryParams,
   CreateProductReviewPayload,
   PaginatedProductReviewsResponse,
-  ReviewEligibility
+  ReviewEligibility,
+  AdminReview,
+  AdminReviewQueryParams,
+  PaginatedAdminReviewsResponse
 } from '@/types';
 
 const REVIEWS_ENDPOINT = '/api/v1/reviews/';
@@ -21,6 +24,10 @@ const productEndpoint = (productId: number | string) => `/api/v1/products/${prod
  * Creating requires authentication and an order of the product (not cancelled or
  * returned); every new review starts as Pending. `getReviewEligibility` tells the
  * UI beforehand whether the signed-in customer may review.
+ *
+ * Admin moderation: `getAdminReviewsPage` / `getAdminReview` need
+ * `review_api.view_review`; `approveReview` / `rejectReview` need
+ * `review_api.approve_review` / `review_api.reject_review`.
  */
 export const useReviewService = () => {
   const apiClient = useApiClient();
@@ -89,12 +96,52 @@ export const useReviewService = () => {
       })
     );
 
+  // ── Admin moderation ──────────────────────────────────────────────────
+
+  const getAdminReviewsPage = (params: AdminReviewQueryParams = {}): Promise<PaginatedAdminReviewsResponse> =>
+    run('Failed to load reviews.', async () => {
+      const query: Record<string, string | number> = {};
+      for (const [key, value] of Object.entries(params)) {
+        if (value === undefined || value === null || value === '') continue;
+        query[key] = typeof value === 'string' ? value.trim() : value;
+      }
+      const data = await apiClient.request<Partial<PaginatedAdminReviewsResponse>>(REVIEWS_ENDPOINT, {
+        method: 'GET',
+        params: query
+      });
+      return {
+        count: Number.isFinite(data?.count) ? Number(data?.count) : 0,
+        next: data?.next ?? null,
+        previous: data?.previous ?? null,
+        results: Array.isArray(data?.results) ? data.results : []
+      };
+    });
+
+  const getAdminReview = (id: number): Promise<AdminReview> =>
+    run('Failed to load review.', () =>
+      apiClient.request<AdminReview>(`${REVIEWS_ENDPOINT}${id}/`, { method: 'GET' })
+    );
+
+  const approveReview = (id: number): Promise<void> =>
+    run('Failed to approve review.', async () => {
+      await apiClient.request(`${REVIEWS_ENDPOINT}${id}/approve/`, { method: 'POST' });
+    });
+
+  const rejectReview = (id: number): Promise<void> =>
+    run('Failed to reject review.', async () => {
+      await apiClient.request(`${REVIEWS_ENDPOINT}${id}/reject/`, { method: 'POST' });
+    });
+
   return {
     isLoading,
     errorMsg,
     getProductReviews,
     getReviewSummary,
     getReviewEligibility,
-    createReview
+    createReview,
+    getAdminReviewsPage,
+    getAdminReview,
+    approveReview,
+    rejectReview
   };
 };
