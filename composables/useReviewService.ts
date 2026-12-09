@@ -1,0 +1,84 @@
+// File: /composables/useReviewService.ts
+import { ref } from 'vue';
+import { useApiClient } from './useApiClient';
+import { extractErrorMessage } from './useToast';
+import type {
+  CreatedProductReview,
+  ProductReviewSummary,
+  ProductReviewQueryParams,
+  CreateProductReviewPayload,
+  PaginatedProductReviewsResponse
+} from '@/types';
+
+const REVIEWS_ENDPOINT = '/api/v1/reviews/';
+const productEndpoint = (productId: number | string) => `/api/v1/products/${productId}/`;
+
+/**
+ * Storefront product reviews.
+ * Reading is public; the review list also returns the signed-in customer's own
+ * pending review, so it is sent with credentials when a session exists.
+ * Creating requires authentication; every new review starts as Pending.
+ */
+export const useReviewService = () => {
+  const apiClient = useApiClient();
+  const isLoading = ref(false);
+  const errorMsg = ref<string | null>(null);
+
+  const run = async <T>(fallback: string, task: () => Promise<T>): Promise<T> => {
+    isLoading.value = true;
+    errorMsg.value = null;
+    try {
+      return await task();
+    } catch (err: unknown) {
+      errorMsg.value = extractErrorMessage(err, fallback);
+      throw err;
+    } finally {
+      isLoading.value = false;
+    }
+  };
+
+  const getProductReviews = (
+    productId: number | string,
+    params: ProductReviewQueryParams = {}
+  ): Promise<PaginatedProductReviewsResponse> =>
+    run('Failed to load reviews.', async () => {
+      const data = await apiClient.request<Partial<PaginatedProductReviewsResponse>>(
+        `${productEndpoint(productId)}reviews/`,
+        { method: 'GET', params: { ...params } }
+      );
+      return {
+        count: Number.isFinite(data?.count) ? Number(data?.count) : 0,
+        next: data?.next ?? null,
+        previous: data?.previous ?? null,
+        results: Array.isArray(data?.results) ? data.results : []
+      };
+    });
+
+  const getReviewSummary = (productId: number | string): Promise<ProductReviewSummary> =>
+    run('Failed to load review summary.', async () => {
+      const data = await apiClient.request<Partial<ProductReviewSummary>>(
+        `${productEndpoint(productId)}review-summary/`,
+        { method: 'GET', isPublic: true }
+      );
+      return {
+        average_rating: data?.average_rating ?? null,
+        total_reviews: Number(data?.total_reviews ?? 0)
+      };
+    });
+
+  const createReview = (payload: CreateProductReviewPayload): Promise<CreatedProductReview> =>
+    run('Failed to submit review.', () =>
+      apiClient.request<CreatedProductReview>(REVIEWS_ENDPOINT, {
+        method: 'POST',
+        body: payload
+      })
+    );
+
+  return {
+    isLoading,
+    errorMsg,
+    getProductReviews,
+    getReviewSummary,
+    createReview
+  };
+};
