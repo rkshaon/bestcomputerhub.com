@@ -5,11 +5,11 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 199 |
-| GET | 83 |
-| POST | 62 |
-| PATCH | 27 |
-| DELETE | 24 |
+| Total Unique Operations | 209 |
+| GET | 86 |
+| POST | 67 |
+| PATCH | 28 |
+| DELETE | 25 |
 | PUT | 3 |
 
 ## 1. API Architecture
@@ -56,6 +56,16 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/reviews/{id}/` | GET | Reviews | `useReviewService` |
 | `/api/v1/reviews/{id}/approve/` | POST | Reviews | `useReviewService` |
 | `/api/v1/reviews/{id}/reject/` | POST | Reviews | `useReviewService` |
+| `/api/v1/products/{id}/questions/` | GET | Product Questions | `useProductQuestionService` |
+| `/api/v1/products/{id}/questions/` | POST | Product Questions | `useProductQuestionService` |
+| `/api/v1/product-questions/` | GET | Product Questions | `useProductQuestionService` |
+| `/api/v1/product-questions/` | POST | Product Questions | `useProductQuestionService` |
+| `/api/v1/product-questions/{id}/` | GET | Product Questions | `useProductQuestionService` |
+| `/api/v1/product-questions/{id}/` | PATCH | Product Questions | `useProductQuestionService` |
+| `/api/v1/product-questions/{id}/` | DELETE | Product Questions | `useProductQuestionService` |
+| `/api/v1/product-questions/{id}/answer/` | POST | Product Questions | `useProductQuestionService` |
+| `/api/v1/product-questions/{id}/publish/` | POST | Product Questions | `useProductQuestionService` |
+| `/api/v1/product-questions/{id}/hide/` | POST | Product Questions | `useProductQuestionService` |
 | `/api/v1/products/{id}/` | GET | Products | `useProductService` |
 | `/api/v1/product-images/` | GET | Products | `useProductService` |
 | `/api/v1/product-images/summary/` | GET | Products | `useProductService` |
@@ -368,6 +378,28 @@ This document serves as the authoritative inventory of all API operations for th
 - **Query Parameters**: `page`, `page_size`, `search` (title, body, customer name), `status` (1 Pending, 2 Approved, 3 Rejected), `rating`, `product`
 - **Response Structure**: `AdminReview`: the storefront review fields plus `product { id, name, slug }`, reviewer `{ id, full_name, email, username }`, `approved_at`, `approved_by { id, full_name }`, `updated_at`. Soft-deleted reviews are excluded.
 - **Approve/Reject**: `200 { detail }`. Approving a rejected review returns `400` when the customer has a newer active review of the product. A rejected review lets the customer submit a new one. No delete from the admin panel.
+
+### Domain: Product Questions (`useProductQuestionService`)
+
+#### Product Questions (public read)
+- **Endpoint**: `/api/v1/products/{id}/questions/`
+- **Method**: `GET` (no auth required; sent with the session when one exists so the signed-in asker's own pending questions are included)
+- **Query Parameters**: `page`, `page_size`
+- **Response Structure**: paginated `ProductQuestion` (`{ id, question, answer, asker_name, source: 'CUSTOMER' | 'STAFF', status: 'PUBLISHED' | 'PENDING', created_at, answered_at }`), ordered by staff display order, then newest. Never carries the asker's account, email or phone.
+
+#### Ask a Question
+- **Endpoint**: `/api/v1/products/{id}/questions/`
+- **Method**: `POST` (no auth required)
+- **Body**: signed in: `{ question }`. Guest: `{ question, name, email?, phone? }`, with at least one of `email`/`phone`. The phone is normalised by the backend (separators removed, optional leading `+`, 7-15 digits).
+- **Behaviour**: `201` with the question (`status: 'PENDING'`). It is public only once staff answer it. A guest is linked to the account with that email or phone, or to a new password-less account; that account cannot sign in until its owner uses "Forgot password" (phone-only accounts cannot sign in at all). Field errors arrive as `{ errors: { question|name|email|phone|contact: [...] } }`. Rate-limited: `429` after 5/hour per guest, 20/hour per signed-in user.
+
+#### Question Management (admin)
+- **Endpoints**: `/api/v1/product-questions/` (`GET` paginated, `POST`), `/api/v1/product-questions/{id}/` (`GET`, `PATCH`, `DELETE`), `.../{id}/answer/`, `.../{id}/publish/`, `.../{id}/hide/` (`POST`)
+- **Permissions**: `product_question_api.view_productquestion` (list, detail), `add_productquestion` (create), `change_productquestion` (`PATCH`, answer, publish, hide), `delete_productquestion` (delete)
+- **Query Parameters**: `page`, `page_size`, `search` (question, answer, asker name, contact email/phone, product name), `status` (`PENDING`, `PUBLISHED`, `HIDDEN`), `source` (`CUSTOMER`, `STAFF`), `product`
+- **Response Structure**: `AdminProductQuestion`: `{ id, product { id, name, slug }, question, answer, status, source, display_order, asker_name, asked_by { id, full_name, email, username } | null, contact_email, contact_phone, answered_by { id, full_name } | null, answered_at, created_at, updated_at }`
+- **Create**: `{ product, question, answer, display_order? }` creates a staff FAQ, published at once (`201`).
+- **Answer**: `{ answer }` saves the answer and publishes. **Publish** needs an answer (`400` otherwise). **Hide** removes the question from the storefront. `PATCH { question?, answer?, display_order? }` cannot clear a published question's answer (`400`). **Delete** is a soft delete (`204`).
 
 ### Domain: Cart (`useCartService`)
 

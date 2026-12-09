@@ -682,6 +682,29 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<CommerceProductQuestions>`
+- **Exact File Location**: `/components/commerce/ProductQuestions.vue`
+- **Component Type**: Domain component / Feature
+- **Scope**: Storefront
+- **Purpose**: The product page FAQs tab: answered product questions as an accordion, and the ask-a-question form.
+- **Routes/Pages Used**: Product detail page (`/product/[slug]/`), rendered only while the FAQs tab is active. `#faqs` in the URL opens the tab.
+- **Props / Events**: `productId: number | string`, `productName: string`; no events.
+- **Main Responsibilities**:
+  - Infinite list of published questions (first answered one open), plus the signed-in asker's own pending questions marked "Awaiting answer".
+  - Ask form: the question only when signed in; a guest also gives a name and an email or a phone (at least one), validated like the backend (phone: separators removed, optional `+`, 7-15 digits).
+  - A guest's question is not listed after sending; a confirmation explains it appears once answered. A signed-in asker's list refreshes to show it.
+  - Maps backend field errors, and a `429` to a "try again later" message.
+- **What It Explicitly Does Not Own**: Answering or moderation (admin page), account creation for guests (backend).
+- **State Owned**: Local form state and accordion open state.
+- **Calls API**: Yes, via `useProductQuestionService`.
+- **Related Composables/Services**: `useProductQuestionService`, `useInfinitePagination`, `useAuthStore`, `useToast`.
+- **Responsive Responsibility**: Contact fields stack on mobile, two columns from `sm`.
+- **Reusability Level**: Low
+- **Important Behavior to Preserve**: Never show contact details; the public payload carries none.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<CommerceProductReviews>`
 - **Exact File Location**: `/components/commerce/ProductReviews.vue`
 - **Component Type**: Domain component / Feature
