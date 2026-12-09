@@ -68,6 +68,13 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     editPermission: 'product_api.change_attribute',
     deletePermission: 'product_api.delete_attribute'
   },
+  reviews: {
+    key: 'reviews',
+    route: '/admin/reviews',
+    name: 'Reviews',
+    iconKey: 'MessageSquareText',
+    viewPermission: 'review_api.view_review'
+  },
   banners: {
     key: 'banners',
     route: '/admin/banners',
