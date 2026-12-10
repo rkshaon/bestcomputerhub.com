@@ -158,18 +158,30 @@ export interface BackendOrderDetail {
     last_name?: string;
     email?: string;
     phone?: string;
+    /** Customer order API. */
     type?: string;
     status?: string;
+    /** Admin sale API (`GET /api/v1/sales/{id}/`). */
+    customer_type?: string;
+    is_active?: boolean;
     notes?: string;
   } | null;
   items: BackendOrderItem[];
-  shipping_address: BackendOrderShippingAddress | null;
+  /** Customer order API. */
+  shipping_address?: BackendOrderShippingAddress | null;
+  /** Admin sale API; `{}` on staff-created orders. */
+  shipping_address_snapshot?: Partial<BackendOrderShippingAddress> | null;
   subtotal_amount: ApiMoney;
   discount_amount: ApiMoney;
   tax_amount: ApiMoney;
   shipping_amount: ApiMoney;
   total_amount: ApiMoney;
-  shipping_method: BackendOrderShippingMethod | null;
+  /** Customer order API. */
+  shipping_method?: BackendOrderShippingMethod | null;
+  /** Admin sale API; `{}` on staff-created orders. */
+  shipping_method_snapshot?: Partial<BackendOrderShippingMethod> | null;
+  /** Admin sale API. */
+  payment_method?: { id: number; code: string; name: string } | null;
   notes: string;
   created_at: string;
   updated_at: string;
