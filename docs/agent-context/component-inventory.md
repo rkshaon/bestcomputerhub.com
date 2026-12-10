@@ -620,12 +620,33 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<CommerceRelatedProductRow>`
+- **Exact File Location**: `/components/commerce/RelatedProductRow.vue`
+- **Component Type**: Domain component / Data-display
+- **Scope**: Storefront
+- **Purpose**: One compact row in the product page's related-products sidebar.
+- **Routes/Pages Used**: Product detail page (`/product/[slug]/`).
+- **Props / Events**: `product: Product`; no events.
+- **Main Responsibilities**:
+  - Render a 64px thumbnail (package icon when there is no image), the title decoded with `decodeHtmlEntities` and clamped to two lines, the price, and the regular price struck through only when it is above the selling price.
+  - Provide the "Buy Now" icon button (`useCartStore().addToCart`).
+- **What It Explicitly Does Not Own**: Loading the list, scrolling or pagination (the page owns these).
+- **State Owned**: None.
+- **Calls API**: No.
+- **Related Composables/Services**: `useCartStore`, `formatCurrency`, `decodeHtmlEntities`.
+- **Responsive Responsibility**: Fixed compact row; fits the narrow sidebar column at every width.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: The title is a `<p>`, not a heading, so the sidebar stays out of the page's heading outline.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<RelatedProductCard>`
 - **Exact File Location**: `/components/commerce/RelatedProductCard.vue`
 - **Component Type**: Domain component / Data-display
 - **Scope**: Storefront
 - **Purpose**: Compact product card representation used for related recommendations and upsell sections.
-- **Routes/Pages Used**: Product detail page (`/product/[slug]/`).
+- **Routes/Pages Used**: Blog post page (`/blog/[slug]/`). The product detail page uses `<CommerceRelatedProductRow>` instead.
 - **Main Responsibilities**:
   - Render product thumbnail image, brand name, formatted title with `decodeHtmlEntities`, and prices via `formatCurrency`.
   - Provide quick "Buy Now" action button.
@@ -636,6 +657,71 @@ Components are classified using four standard metadata properties:
 - **Responsive Responsibility**: Compact height (`h-32 sm:h-36`) image area for dense grid placement.
 - **Reusability Level**: Medium
 - **Important Behavior to Preserve**: Decodes HTML entities in titles and formats price values.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CommerceCategoryAttributeFilters>`
+- **Exact File Location**: `/components/commerce/CategoryAttributeFilters.vue`
+- **Component Type**: Domain component / Filter UI
+- **Scope**: Storefront
+- **Purpose**: Renders backend attribute facets (e.g. "RAM Type: DDR4 (12)") as checkbox groups in a listing sidebar, plus "Active Filters" chips with a Clear action.
+- **Routes/Pages Used**: Category page (`/product-category/[...slug]/`).
+- **Props / Events**: `facets: AttributeFacet[]`, `selections: AttributeSelections`, `loading?`, `visibleValueLimit?` (default 6, then "Show all N"); emits `toggle(attributeSlug, valueSlug)` and `clear`.
+- **Main Responsibilities**:
+  - One collapsible group per facet (`aria-expanded`), checkbox per value with the backend `count`; zero-count unselected values are disabled.
+  - Active-filter chips built from the facets (label `Attribute: Value`), each removable.
+- **What It Explicitly Does Not Own**: Fetching facets, selection state, debouncing or URL sync (the page owns them via `useAttributeService.getAttributeFacets` and `/utils/attributeFilters.ts`). Never computes counts.
+- **State Owned**: Collapsed groups and "show all" toggles only.
+- **Calls API**: No.
+- **Related Composables/Services**: `useAttributeService`, `/utils/attributeFilters.ts`.
+- **Responsive Responsibility**: Fits the sidebar column; on mobile the page hides the whole filter panel behind a Show/Hide toggle.
+- **Reusability Level**: High (any listing with attribute facets).
+- **Important Behavior to Preserve**: Headings follow the H4 scale (`text-[18px]`) like the other sidebar filters.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CommerceProductQuestions>`
+- **Exact File Location**: `/components/commerce/ProductQuestions.vue`
+- **Component Type**: Domain component / Feature
+- **Scope**: Storefront
+- **Purpose**: The product page FAQs tab: answered product questions as an accordion, and the ask-a-question form.
+- **Routes/Pages Used**: Product detail page (`/product/[slug]/`), rendered only while the FAQs tab is active. `#faqs` in the URL opens the tab.
+- **Props / Events**: `productId: number | string`, `productName: string`; no events.
+- **Main Responsibilities**:
+  - Infinite list of published questions (first answered one open), plus the signed-in asker's own pending questions marked "Awaiting answer".
+  - Ask form: the question only when signed in; a guest also gives a name and an email or a phone (at least one), validated like the backend (phone: separators removed, optional `+`, 7-15 digits).
+  - A guest's question is not listed after sending; a confirmation explains it appears once answered. A signed-in asker's list refreshes to show it.
+  - Maps backend field errors, and a `429` to a "try again later" message.
+- **What It Explicitly Does Not Own**: Answering or moderation (admin page), account creation for guests (backend).
+- **State Owned**: Local form state and accordion open state.
+- **Calls API**: Yes, via `useProductQuestionService`.
+- **Related Composables/Services**: `useProductQuestionService`, `useInfinitePagination`, `useAuthStore`, `useToast`.
+- **Responsive Responsibility**: Contact fields stack on mobile, two columns from `sm`.
+- **Reusability Level**: Low
+- **Important Behavior to Preserve**: Never show contact details; the public payload carries none.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CommerceProductReviews>`
+- **Exact File Location**: `/components/commerce/ProductReviews.vue`
+- **Component Type**: Domain component / Feature
+- **Scope**: Storefront
+- **Purpose**: The product page Reviews tab: backend rating summary, review list and the write-a-review form.
+- **Routes/Pages Used**: Product detail page (`/product/[slug]/`), rendered only while the Reviews tab is active (so its requests run on demand). `#reviews` in the URL opens the tab.
+- **Props / Events**: `productId: number | string`, `productName: string`; no events.
+- **Main Responsibilities**:
+  - Average rating and count from `getReviewSummary` (never computed from the loaded reviews).
+  - Paginated review list via `useInfinitePagination` + `<UiInfiniteScroll>`; the signed-in customer's own Pending review is shown like any other review (no moderation label).
+  - Write-a-review form (star rating radio group, title, body) with client required-field checks and backend field errors; signed-out users are sent to `/login/?redirect=<product>#reviews`. For a signed-in customer the button depends on `getReviewEligibility`: shown only when `can_review`; `NOT_PURCHASED` shows a note that only customers who ordered the product can review it; `ALREADY_REVIEWED` (or the customer's review in the list) shows "You have reviewed this product".
+- **What It Explicitly Does Not Own**: Moderation, helpful votes, edit/delete of reviews (no storefront flow).
+- **State Owned**: Summary, review eligibility, form fields/errors, submitting flag.
+- **Calls API**: Yes, through `useReviewService`.
+- **Related Composables/Services**: `useReviewService`, `useInfinitePagination`, `useAuthStore`, `formatDate`.
+- **Reusability Level**: Medium (product page).
+- **Important Behavior to Preserve**: Shows only backend data — no placeholder reviews, ratings or counts. The author is shown by `full_name` only.
 - **Known Architectural Risks**: None.
 
 ---
@@ -826,6 +912,26 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<CheckoutBillingAddress>`
+- **Exact File Location**: `/components/commerce/checkout/CheckoutBillingAddress.vue`
+- **Component Type**: Domain component / Form component
+- **Scope**: Storefront
+- **Purpose**: Pick or create the order's billing address on the checkout review step, shown when "Billing address same as shipping address" is unticked.
+- **Routes/Pages Used**: `/checkout/` (step 4).
+- **Main Responsibilities**:
+  - Stream saved addresses with `useInfinitePagination` + `<UiInfiniteScroll>` and show only `BILLING` ones as a radio group.
+  - New billing address form posting `address_type: 'BILLING'` (phone required, `isBangladeshMobile`, sent normalised), then emitting the created address. Opens automatically when the customer has no billing address.
+- **What It Explicitly Does Not Own**: The "same as shipping" checkbox, validation and order placement (the checkout page sends `billing_address_id`).
+- **State Owned**: `mode` (`list` | `new`), paginated `addresses`, `newAddress` form model.
+- **Calls API**: Yes (`useCustomerAddressService`).
+- **Related Composables/Services**: `useCustomerAddressService`, `useInfinitePagination`, `useToast`, `/utils/phone.ts`.
+- **Responsive Responsibility**: 1/2-column address grid, scrollable list (`max-h-[18rem]`), stacked form fields on mobile.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: `v-model` emits only a `BILLING` address: the backend refuses any other type as `billing_address_id`.
+- **Known Architectural Risks**: The address list API has no type filter, so shipping addresses are fetched and filtered out client-side.
+
+---
+
 ### `<CheckoutAddressStep>`
 - **Exact File Location**: `/components/commerce/checkout/CheckoutAddressStep.vue`
 - **Component Type**: Domain component / Form component
@@ -836,6 +942,8 @@ Components are classified using four standard metadata properties:
   - Stream saved addresses with `useInfinitePagination` + `<UiInfiniteScroll>` (`GET /api/v1/customer-addresses/`, 10 per page).
   - Show only `SHIPPING` addresses tagged with the chosen `zone.id` or not tagged yet; count and mention hidden addresses from other zones.
   - On picking an untagged address, `PATCH` its `shipping_zone` via `useCustomerAddressService.updateCustomerAddress()` before emitting it.
+  - A saved address without a valid phone (`isValidPhone`) is marked "Phone number needed". Picking it opens an inline phone form instead of selecting it. Saving `PATCH`es `phone`, plus `shipping_zone` when the address has none yet, and then emits the address. The backend refuses orders to an address without a valid phone.
+  - The new-address form requires a Bangladeshi mobile number (`isBangladeshMobile`) and sends it normalised.
   - New-address `<form>` (semantic submit, labelled inputs, autocomplete attributes) posting `address_type: 'SHIPPING'` + `shipping_zone`; opens automatically when nothing reusable exists; prefills names from props.
 - **What It Explicitly Does Not Own**: Zone selection, shipping options, totals.
 - **State Owned**: `mode` (`list` | `new`), paginated `addresses`, `taggingAddressId`, `newAddress` form model.
@@ -843,7 +951,7 @@ Components are classified using four standard metadata properties:
 - **Related Composables/Services**: `useCustomerAddressService`, `useInfinitePagination`, `useToast`, `<UiInfiniteScroll>`, `<UiButton>`.
 - **Responsive Responsibility**: 1/2-column address grid, scrollable list (`max-h-[22rem]`), stacked form fields on mobile.
 - **Reusability Level**: Medium
-- **Important Behavior to Preserve**: `v-model` emits only a zone-tagged address; `:key="zone.id"` on the parent remounts it when the area changes; `state` is sent as entered (no `'N/A'` filler).
+- **Important Behavior to Preserve**: `v-model` emits only a zone-tagged address with a valid phone; `:key="zone.id"` on the parent remounts it when the area changes; `state` is sent as entered (no `'N/A'` filler).
 - **Known Architectural Risks**: None.
 
 ---
@@ -1130,6 +1238,7 @@ Components are classified using four standard metadata properties:
   - Encapsulate Product Create and Edit form UI, inputs, categories picker, and RichText editors (Short Description, Full Description, Specifications).
   - Manage form state initialization, pre-population, and field validation.
   - Formulate minimal PATCH update payloads by comparing modified fields against original values (`isHtmlEquivalent`).
+  - Hold structured attributes through `<ProductAttributesEditor>` and send `attribute_value_ids` (the full replacement set) on create when non-empty, and on edit only when the sorted id set changed.
   - Dispatch create (`productService.createProduct`) and update (`productService.updateProduct`) API mutations.
 - **What It Explicitly Does Not Own**: URL query parameter resolution or active product resolution (handled by parent page's `useAdminModalState`).
 - **State Owned**: Form field refs, field validation errors, original form values baseline, category dropdown pagination state, submission loading state.
@@ -1138,6 +1247,25 @@ Components are classified using four standard metadata properties:
 - **Responsive Responsibility**: Max-width desktop sizing (`max-w-xl` or `max-w-3xl`), scrollable modal body (`max-h-[70vh]`), responsive grid controls.
 - **Reusability Level**: High
 - **Important Behavior to Preserve**: Strict PATCH delta submission logic and HTML entity / empty paragraph cleaning.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductAttributesEditor>`
+- **Exact File Location**: `/features/admin/products/components/ProductAttributesEditor.vue`
+- **Component Type**: Form sub-component / Admin
+- **Scope**: Admin
+- **Purpose**: Edits a product's structured attributes inside `<ProductFormModal>`: add an attribute from a searchable picker, then pick or type its values (shown as removable chips).
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`, create and edit modals).
+- **Props / Model**: `v-model: ProductAttribute[]` (same shape as product detail `attributes`), `disabled?`.
+- **Main Responsibilities**:
+  - Attribute picker and per-attribute value picker, both `useInfinitePagination` + `<UiInfiniteScroll>`, fetched only when opened (`autoFetch: false`), search debounced 300ms.
+  - "Create attribute '…'" (`product_api.add_attribute`) and "Add '…'" value (`product_api.add_attributevalue`, get-or-create, so "16 gb" reuses "16GB").
+- **What It Explicitly Does Not Own**: Saving the product (the parent derives `attribute_value_ids`); attribute/value rename or delete (the `/admin/attributes` page).
+- **Calls API**: Yes (`useAttributeService`: list attributes/values, create attribute, get-or-create value).
+- **Related Composables/Services**: `useAttributeService`, `useAdminPermissions`, `useInfinitePagination`.
+- **Reusability Level**: Medium (product forms).
+- **Important Behavior to Preserve**: Attributes left without a value are not saved (they contribute no ids).
 - **Known Architectural Risks**: None.
 
 ---

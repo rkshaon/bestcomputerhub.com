@@ -150,7 +150,22 @@ const galleryImages = computed<ProductImage[]>(() => {
 
 // Quantity & local state
 const quantity = ref(1);
-const activeTab = ref<'description' | 'specification' | 'reviews'>('description');
+const PRODUCT_TABS = [
+  { key: 'description', label: 'Description' },
+  { key: 'specification', label: 'Specification' },
+  { key: 'reviews', label: 'Reviews' },
+  { key: 'faqs', label: 'FAQs' }
+] as const;
+type ProductTab = (typeof PRODUCT_TABS)[number]['key'];
+const activeTab = ref<ProductTab>('description');
+
+// `#reviews` (e.g. the post-login return from "Sign in to Review") opens the Reviews tab;
+// `#faqs` opens the FAQs tab.
+onMounted(() => {
+  if (route.hash === '#reviews') activeTab.value = 'reviews';
+  else if (route.hash === '#faqs') activeTab.value = 'faqs';
+});
+
 const selectedImage = ref<string>('');
 const isManageGalleryOpen = ref(false);
 const galleryGalleryRef = ref<any>(null);
@@ -368,6 +383,27 @@ const categoryUrl = computed(() => {
   return '/products/';
 });
 
+// Structured attributes (backend `attributes`) grouped into specification sections.
+// Group order follows the backend attribute order; an empty group is "General".
+const attributeSpecGroups = computed(() => {
+  const groups: Array<{ name: string; rows: Array<{ id: number; label: string; value: string }> }> = [];
+  for (const attribute of product.value?.attributes ?? []) {
+    if (!attribute.values.length) continue;
+    const groupName = attribute.group.trim() || 'General';
+    let group = groups.find((g) => g.name === groupName);
+    if (!group) {
+      group = { name: groupName, rows: [] };
+      groups.push(group);
+    }
+    group.rows.push({
+      id: attribute.id,
+      label: attribute.unit ? `${attribute.name} (${attribute.unit})` : attribute.name,
+      value: attribute.values.map((v) => v.value).join(', ')
+    });
+  }
+  return groups;
+});
+
 // Normalized specifications for display
 const normalizedSpecs = computed(() => {
   if (!product.value?.specifications) return [];
@@ -390,49 +426,87 @@ const normalizedSpecs = computed(() => {
   return [];
 });
 
-// Similar Trending Products
-const similarProducts = ref<Product[]>([]);
-const isSimilarLoading = ref(false);
+// Related products: the product's leaf category, loaded page by page in the sidebar.
+const RELATED_PAGE_SIZE = 10;
 
-const loadSimilarProducts = async () => {
-  if (!product.value) return;
-  isSimilarLoading.value = true;
-  try {
-    let catFilter: string | number | undefined;
+const relatedCategory = computed<string | number | undefined>(() => {
+  if (!product.value) return undefined;
+  let catFilter: string | number | undefined;
 
-    // Use the last object in product.categories as the leaf category
-    if (Array.isArray(product.value.categories) && product.value.categories.length > 0) {
-      const lastCat = product.value.categories[product.value.categories.length - 1];
-      if (lastCat && typeof lastCat === 'object') {
-        catFilter = lastCat.id ?? lastCat.pk;
-      } else if (typeof lastCat === 'number' || typeof lastCat === 'string') {
-        catFilter = lastCat;
-      }
+  // Use the last object in product.categories as the leaf category
+  if (Array.isArray(product.value.categories) && product.value.categories.length > 0) {
+    const lastCat = product.value.categories[product.value.categories.length - 1];
+    if (lastCat && typeof lastCat === 'object') {
+      catFilter = lastCat.id ?? lastCat.pk;
+    } else if (typeof lastCat === 'number' || typeof lastCat === 'string') {
+      catFilter = lastCat;
     }
-
-    // Preserve existing safe fallback if product.categories is empty or unavailable
-    if (catFilter === undefined || catFilter === '') {
-      catFilter = originCategory.value?.id || product.value.category;
-    }
-
-    const res = await productService.getProductsList({
-      category: catFilter,
-      page_size: 4
-    });
-    similarProducts.value = res.results
-      .filter(p => String(p.id) !== String(product.value?.id) && p.slug !== product.value?.slug)
-      .slice(0, 4);
-  } catch {
-    similarProducts.value = [];
-  } finally {
-    isSimilarLoading.value = false;
   }
-};
 
+  // Preserve existing safe fallback if product.categories is empty or unavailable
+  if (catFilter === undefined || catFilter === '') {
+    catFilter = originCategory.value?.id || product.value.category;
+  }
+  return catFilter;
+});
+
+const {
+  items: relatedItems,
+  hasMore: relatedHasMore,
+  isLoading: isRelatedLoading,
+  isFetchingNextPage: isRelatedFetchingMore,
+  error: relatedError,
+  loadNextPage: loadMoreRelated,
+  refresh: refreshRelated,
+  reset: resetRelated
+} = useInfinitePagination<Product>({
+  fetcher: ({ page }) =>
+    productService.getProductsList({ category: relatedCategory.value, page, page_size: RELATED_PAGE_SIZE }),
+  pageSize: RELATED_PAGE_SIZE,
+  autoFetch: false,
+  dedupeKey: (p) => p.id
+});
+
+// The product being viewed belongs to the same category: leave it out.
+const relatedProducts = computed(() =>
+  relatedItems.value.filter(
+    (p) => String(p.id) !== String(product.value?.id) && p.slug !== product.value?.slug
+  )
+);
+
+// Which product the related list was last loaded for; until it matches, show the skeleton.
+const relatedLoadedFor = ref<string | number | null>(null);
+const showRelatedSkeleton = computed(
+  () => relatedProducts.value.length === 0 && (isRelatedLoading.value || relatedLoadedFor.value !== product.value?.id)
+);
+
+// The sidebar only has its own scroll from lg up. Below that it sits in the page flow,
+// where loading more on reaching it would keep pushing the footer away: show one page.
+const isDesktopLayout = ref(false);
+let desktopQuery: MediaQueryList | null = null;
+const syncDesktopLayout = () => {
+  isDesktopLayout.value = !!desktopQuery?.matches;
+};
+onMounted(() => {
+  desktopQuery = window.matchMedia('(min-width: 1024px)');
+  syncDesktopLayout();
+  desktopQuery.addEventListener('change', syncDesktopLayout);
+});
+onUnmounted(() => {
+  desktopQuery?.removeEventListener('change', syncDesktopLayout);
+});
+
+// Client-only: the related list is not part of the server-rendered page.
 watch(
   () => product.value?.id,
-  () => {
-    loadSimilarProducts();
+  async (id) => {
+    if (!import.meta.client) return;
+    if (id === undefined) {
+      resetRelated();
+      return;
+    }
+    await refreshRelated();
+    relatedLoadedFor.value = id;
   },
   { immediate: true }
 );
@@ -730,524 +804,539 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
 
     <!-- Product Loaded Content -->
     <div v-else class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 xl:gap-16">
-        <!-- Gallery / Image View -->
-        <div class="space-y-3 sm:space-y-4">
-          <div class="flex flex-col-reverse sm:flex-row items-center sm:items-start justify-center sm:justify-start gap-2 sm:gap-3">
-            <!-- Image Thumbnails (if multiple images exist) -->
-            <div 
-              v-if="galleryImages.length > 1" 
-              class="flex sm:flex-col gap-2 sm:gap-3 overflow-x-auto sm:overflow-y-auto max-h-[500px] shrink-0 custom-submenu-scrollbar pb-2 sm:pb-0 pr-0 sm:pr-1 w-full sm:w-auto justify-center sm:justify-start"
-            >
-              <button 
-                v-for="(img, idx) in galleryImages" 
-                :key="img.id ?? idx" 
-                @click="img.image && (selectedImage = img.image)"
-                :class="[
-                  'w-16 h-16 sm:w-20 sm:h-20 md:w-20 md:h-20 shrink-0 rounded-xl sm:rounded-2xl overflow-hidden border-2 transition-all p-1 bg-muted/20 cursor-pointer',
-                  selectedImage === img.image ? 'border-primary ring-2 ring-primary/20' : 'border-muted hover:border-primary/50'
-                ]"
-                :aria-label="img.alt_text ? `View ${img.alt_text}` : `View product image ${idx + 1}`"
-              >
-                <img 
-                  :src="img.image" 
-                  :alt="img.alt_text || `${decodeHtmlEntities(product.name)} thumbnail ${idx + 1}`" 
-                  class="w-full h-full object-contain" 
-                />
-              </button>
-            </div>
-
-            <!-- Main Product Image -->
-            <div class="flex-1 min-w-0 w-full sm:max-w-[380px] lg:max-w-[420px] aspect-square mx-auto sm:mx-0 rounded-2xl sm:rounded-3xl lg:rounded-[2rem] overflow-hidden bg-muted/40 border group relative flex items-center justify-center p-2">
-              <img 
-                v-if="selectedImage" 
-                :src="selectedImage" 
-                :alt="selectedImageAlt" 
-                class="w-full h-full object-contain transition-transform duration-700 group-hover:scale-105" 
-              />
-              <div v-else class="w-full h-full flex flex-col items-center justify-center p-8 text-center text-muted-foreground/60 space-y-3">
-                <Package class="w-16 h-16 stroke-1 text-muted-foreground/40" />
-                <div class="space-y-1">
-                  <p class="font-bold text-sm text-foreground uppercase tracking-wider">{{ decodeHtmlEntities(productBrandName) || decodeHtmlEntities(product.name) }}</p>
-                  <p class="text-xs text-muted-foreground">Standard Specification Unit</p>
-                </div>
-              </div>
-
-              <!-- Badges -->
-              <div class="absolute top-3 left-3 sm:top-6 sm:left-6 flex flex-col gap-2 sm:gap-3">
-                <span v-if="product.isNew" class="bg-primary text-primary-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">New Arrival</span>
-                <span v-if="product.onSale || (product.originalPrice && product.originalPrice > product.price)" class="bg-destructive text-destructive-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">Promotional Pricing</span>
-                <span v-if="isItemInCart || product.in_cart" class="bg-emerald-600 text-white px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl flex items-center gap-1">
-                  <Check class="w-3 h-3" /> In Cart
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <button
-            v-if="canManageGallery"
-            @click="galleryGalleryRef?.openFullGallery()"
-            class="w-full h-10 flex items-center justify-center gap-2 rounded-xl bg-primary/10 text-primary hover:bg-primary/20 text-sm font-bold cursor-pointer"
-          >
-            <Images class="w-4 h-4" /> Manage Gallery
-          </button>
-          
-          <ProductImageGallery
-            v-if="canManageGallery"
-            ref="galleryGalleryRef"
-            :product="product"
-            :hide-inline-preview="true"
-            @gallery-updated="() => refreshProductImages()"
-          />
-        </div>
-
-        <!-- Info & Actions -->
-        <div class="space-y-4 sm:space-y-5 lg:space-y-6">
-          <div class="space-y-2 sm:space-y-3">
-            <div v-if="product.rating" class="flex flex-wrap items-center gap-2">
-              <div class="flex items-center gap-1.5 px-2.5 py-1 bg-muted/80 rounded-full">
-                <Star class="w-3.5 h-3.5 text-yellow-500 fill-current shrink-0" />
-                <span class="text-xs sm:text-sm font-bold">{{ product.rating }}</span>
-                <span v-if="product.reviewCount" class="text-[11px] sm:text-xs text-muted-foreground">({{ product.reviewCount }} Reviews)</span>
-              </div>
-            </div>
-
-            <!-- Product Name Heading / Editor -->
-            <div class="relative group/edit">
-              <template v-if="editingField === 'name'">
-                <div class="flex items-center gap-2">
-                  <input 
-                    v-model="editNameValue"
-                    ref="nameInputRef"
-                    type="text"
-                    @blur="requestSave('name')"
-                    @keydown.enter="saveField('name')"
-                    @keydown.esc="cancelEditing"
-                    :disabled="isFieldSaving === 'name'"
-                    class="text-2xl font-display font-black tracking-tight leading-snug w-full bg-background border border-input rounded-xl px-3 py-1.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
-                  />
-                  <div v-if="isFieldSaving === 'name'" class="shrink-0">
-                    <Loader2 class="w-5 h-5 animate-spin text-primary" />
-                  </div>
-                </div>
-              </template>
-              <template v-else>
-                <h1 class="text-2xl font-display font-black tracking-tight leading-snug break-words flex items-center gap-2.5">
-                  <span>{{ decodeHtmlEntities(product.name) }}</span>
-                  <button 
-                    v-if="canEditProductFromStorefront" 
-                    @click="startEditing('name')"
-                    class="p-1 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0 cursor-pointer"
-                    title="Edit Product Name"
-                  >
-                    <Edit2 class="w-4 h-4 sm:w-5 sm:h-5" />
-                  </button>
-                </h1>
-              </template>
-            </div>
-
-            <!-- Metadata & Attributes as Compact Chips -->
-            <div class="flex flex-wrap items-center gap-1.5 pt-2 pb-0 border-t mt-1">
-              <!-- Availability Chip -->
-              <div class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-card rounded-md border border-border text-xs">
-                <!--
-                <span class="text-muted-foreground font-medium">Availability:</span>
-                -->
-                <span class="font-semibold text-foreground flex items-center gap-1.5">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
-                  {{ product.stock > 0 ? `${product.stock} Units In Stock` : 'Available' }}
-                </span>
-              </div>
-
-              <!-- Brand Chip -->
-              <div class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-card rounded-md border border-border text-xs">
-                <span class="text-muted-foreground font-medium">Brand:</span>
-                <NuxtLink 
-                  v-if="productBrandName && productBrandSlug" 
-                  :to="`/brand/${productBrandSlug}/`" 
-                  class="font-semibold text-primary hover:underline"
-                >
-                  {{ decodeHtmlEntities(productBrandName) }}
-                </NuxtLink>
-                <span v-else-if="productBrandName" class="font-semibold text-foreground">
-                  {{ decodeHtmlEntities(productBrandName) }}
-                </span>
-                <span v-else class="font-semibold text-muted-foreground/60">
-                  N/A
-                </span>
-              </div>
-
-              <!-- SKU Chip -->
-              <div class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-card rounded-md border border-border text-xs">
-                <span class="text-muted-foreground font-medium">SKU:</span>
-                <span class="font-semibold font-mono text-foreground">
-                  {{ product.sku || `ID-${product.id}` }}
-                </span>
-              </div>
-            </div>
-
-            <!-- Short Description / Editor -->
-            <div class="space-y-1.5 pt-2 border-t mt-1">
-              <div class="flex items-center gap-2" v-if="canEditProductFromStorefront">
-                <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Short Description</span>
-                <button 
-                  v-if="editingField !== 'short_description'"
-                  @click="startEditing('short_description')"
-                  class="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                  title="Edit Short Description"
-                >
-                  <Edit2 class="w-3 h-3" />
-                </button>
-                <div v-else-if="isFieldSaving === 'short_description'" class="flex items-center gap-1 text-[10px] text-amber-500 font-bold uppercase tracking-wider">
-                  <Loader2 class="w-3 h-3 animate-spin" /> Saving...
-                </div>
-              </div>
-              
-              <div v-if="editingField === 'short_description'">
-                <div @focusout="handleFocusOut($event, 'short_description')" class="w-full">
-                  <UiRichTextEditor 
-                    v-model="editShortDescValue"
-                    min-height="min-h-[120px]"
-                    :disabled="isFieldSaving === 'short_description'"
-                    placeholder="Enter short description..."
-                  />
-                </div>
-              </div>
-              <div v-else>
-                <div v-if="product.short_description" class="prose prose-sm prose-slate dark:prose-invert max-w-none text-sm text-[14px] text-muted-foreground leading-relaxed" v-html="product.short_description"></div>
-                <div v-else-if="product.description" class="text-sm text-[14px] text-muted-foreground leading-relaxed line-clamp-3" v-html="product.description"></div>
-              </div>
-            </div>
-
-            <!-- Value Highlights Grid -->
-            <!-- TEMPORARILY DISABLED: Product Detail Value Highlights Grid (Authentic Hardware & Enterprise Reliability) -->
-            <!-- Restore when marketing value highlight blocks are required. -->
-            <!--
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 pt-4 sm:pt-6 border-t mt-4 sm:mt-6">
-              <div class="space-y-1.5 sm:space-y-2">
-                <h4 class="text-xs sm:text-sm font-bold uppercase tracking-widest flex items-center gap-2 text-foreground">
-                   <ShieldCheck class="w-4 h-4 text-primary shrink-0" /> Authentic Hardware
-                </h4>
-                <p class="text-xs text-muted-foreground leading-relaxed">Sourced through verified commercial distribution channels with full manufacturer technical compliance.</p>
-              </div>
-              <div class="space-y-1.5 sm:space-y-2">
-                <h4 class="text-xs sm:text-sm font-bold uppercase tracking-widest flex items-center gap-2 text-foreground">
-                   <Zap class="w-4 h-4 text-primary shrink-0" /> Enterprise Reliability
-                </h4>
-                <p class="text-xs text-muted-foreground leading-relaxed">Built for continuous operations, tested against standardized workloads to ensure stable thermal and power envelopes.</p>
-              </div>
-            </div>
-            -->
-          </div>
-
-          <!-- Pricing & Actions -->
-          <div class="p-3 sm:p-4 lg:p-5 rounded-2xl sm:rounded-3xl bg-muted/30 border border-muted space-y-3 sm:space-y-4">
-            <div class="relative group/edit flex flex-wrap items-baseline gap-2 sm:gap-4">
-              <template v-if="editingField === 'price'">
-                <div class="flex items-center gap-2 w-full sm:w-auto">
-                  <div class="relative">
-                     <span class="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-slate-400 pointer-events-none">Tk</span>
-                     <input 
-                      v-model.number="editPriceValue"
-                      ref="priceInputRef"
-                      type="number"
-                      @blur="requestSave('price')"
-                      @keydown.enter="saveField('price')"
-                      @keydown.esc="cancelEditing"
-                      :disabled="isFieldSaving === 'price'"
-                      class="text-xl sm:text-2xl font-display font-black tracking-tight leading-snug w-[200px] sm:w-[240px] bg-background border border-input rounded-xl pl-10 sm:pl-12 pr-3 py-1.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
-                    />
-                  </div>
-                  <div v-if="isFieldSaving === 'price'" class="flex items-center gap-1.5 text-xs text-amber-500 font-bold uppercase tracking-wider shrink-0 px-2 py-1">
-                    <Loader2 class="w-4 h-4 animate-spin" />
-                  </div>
-                </div>
-              </template>
-              <template v-else>
-                <div class="flex items-center gap-2">
-                  <span class="text-xl sm:text-2xl font-display font-black text-foreground group-hover/edit:text-primary transition-colors">
-                    {{ formatCurrency(product.current_selling_price || product.price) }}
-                  </span>
-                  <button 
-                    v-if="canEditProductFromStorefront"
-                    @click="startEditing('price')"
-                    class="opacity-0 group-hover/edit:opacity-100 p-1.5 sm:p-2 bg-muted hover:bg-primary/20 rounded-lg text-muted-foreground hover:text-primary transition-all cursor-pointer"
-                    title="Edit Price"
-                  >
-                    <Edit2 class="w-4 h-4" />
-                  </button>
-                </div>
-                <span v-if="product.originalPrice && product.originalPrice > (product.current_selling_price || product.price)" class="text-xs sm:text-sm text-muted-foreground line-through decoration-destructive/30">
-                  {{ formatCurrency(product.originalPrice) }}
-                </span>
-                <span v-if="product.originalPrice && product.originalPrice > (product.current_selling_price || product.price)" class="px-2 py-0.5 bg-green-500/10 text-green-600 dark:text-green-400 text-[11px] font-bold rounded-md">
-                  SAVE {{ Math.round((1 - (product.current_selling_price || product.price) / product.originalPrice) * 100) }}%
-                </span>
-              </template>
-            </div>
-
-            <!-- Price History Timeline (Public Safe: price & changed_at only) -->
-            <div v-if="product.price_histories && product.price_histories.length > 0" class="space-y-2 text-xs text-muted-foreground bg-background/60 p-2.5 rounded-xl border border-border/40">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2 font-medium text-foreground">
-                  <Clock class="w-3.5 h-3.5 text-primary shrink-0" />
-                  <span>Price History</span>
-                </div>
-                <span class="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                  {{ product.price_histories.length }} Record{{ product.price_histories.length > 1 ? 's' : '' }}
-                </span>
-              </div>
-              <div class="divide-y divide-border/20 max-h-32 overflow-y-auto pr-1 space-y-1 pt-1 custom-submenu-scrollbar">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 xl:gap-8 items-start">
+        <!-- Product details: gallery, info and tabs (scrolls with the page) -->
+        <div class="lg:col-span-8 xl:col-span-9 min-w-0">
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-8 xl:gap-10">
+            <!-- Gallery / Image View -->
+            <div class="space-y-3 sm:space-y-4">
+              <div class="flex flex-col-reverse sm:flex-row items-center sm:items-start justify-center sm:justify-start gap-2 sm:gap-3">
+                <!-- Image Thumbnails (if multiple images exist) -->
                 <div 
-                  v-for="(history, idx) in product.price_histories" 
-                  :key="idx" 
-                  class="flex items-center justify-between py-1 text-[11px]"
+                  v-if="galleryImages.length > 1" 
+                  class="flex sm:flex-col gap-2 sm:gap-3 overflow-x-auto sm:overflow-y-auto max-h-[500px] shrink-0 custom-submenu-scrollbar pb-2 sm:pb-0 pr-0 sm:pr-1 w-full sm:w-auto justify-center sm:justify-start"
                 >
-                  <span class="font-bold text-foreground">{{ formatCurrency(Number(history.price)) }}</span>
-                  <span class="text-muted-foreground">{{ formatDate(history.changed_at) }}</span>
+                  <button 
+                    v-for="(img, idx) in galleryImages" 
+                    :key="img.id ?? idx" 
+                    @click="img.image && (selectedImage = img.image)"
+                    :class="[
+                      'w-16 h-16 sm:w-20 sm:h-20 md:w-20 md:h-20 shrink-0 rounded-xl sm:rounded-2xl overflow-hidden border-2 transition-all p-1 bg-muted/20 cursor-pointer',
+                      selectedImage === img.image ? 'border-primary ring-2 ring-primary/20' : 'border-muted hover:border-primary/50'
+                    ]"
+                    :aria-label="img.alt_text ? `View ${img.alt_text}` : `View product image ${idx + 1}`"
+                  >
+                    <img 
+                      :src="img.image" 
+                      :alt="img.alt_text || `${decodeHtmlEntities(product.name)} thumbnail ${idx + 1}`" 
+                      class="w-full h-full object-contain" 
+                    />
+                  </button>
                 </div>
-              </div>
-            </div>
 
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
-              <div class="flex items-center justify-between sm:justify-start gap-3 bg-background border h-10 sm:h-11 rounded-xl px-3 py-1.5 w-full sm:w-auto shrink-0">
-                <button 
-                  @click="quantity = Math.max(1, quantity - 1)" 
-                  class="p-1.5 hover:bg-muted rounded-lg transition-colors cursor-pointer" 
-                  aria-label="Decrease quantity"
-                >
-                  <Minus class="w-4 h-4" />
-                </button>
-                <span class="font-bold text-center min-w-[2rem] text-sm">{{ quantity }}</span>
-                <button 
-                  @click="quantity++" 
-                  class="p-1.5 hover:bg-muted rounded-lg transition-colors cursor-pointer" 
-                  aria-label="Increase quantity"
-                >
-                  <Plus class="w-4 h-4" />
-                </button>
-              </div>
-              
-              <UiButton 
-                @click="addToCart" 
-                class="h-10 sm:h-11 w-full sm:w-auto sm:flex-grow px-4 sm:px-6 gap-2 rounded-xl text-sm sm:text-base font-bold"
-              >
-                <ShoppingCart class="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-                {{ isItemInCart ? 'Add More to Cart' : 'Buy Now' }}
-              </UiButton>
-            </div>
-
-            <!-- Trust Badges -->
-            <!--
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 pt-4 border-t">
-              <div v-for="(item, idx) in [
-                { icon: Truck, text: 'Express Delivery' },
-                { icon: ShieldCheck, text: 'Official Warranty' },
-                { icon: RotateCcw, text: 'Return Policy' },
-                { icon: Info, text: 'All Taxes Included' }
-              ]" :key="idx" class="flex flex-col items-center text-center gap-1.5 p-1.5 rounded-xl">
-                <component :is="item.icon" class="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground shrink-0" />
-                <span class="text-[10px] sm:text-[11px] font-bold uppercase text-muted-foreground leading-tight">{{ item.text }}</span>
-              </div>
-            </div>
-            -->
-          </div>
-        </div>
-      </div>
-
-      <!-- Split Layout: Details Tabs Content + Similar Products Sidebar -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-16 pt-6 sm:pt-8 lg:pt-10 border-t items-start mt-4 sm:mt-6 lg:mt-8">
-        <!-- Main: Details Tabs -->
-        <main class="lg:col-span-8 xl:col-span-9">
-          <!-- Tabs Navigation -->
-          <div class="flex border-b overflow-x-auto custom-submenu-scrollbar">
-            <button 
-              v-for="tab in (['description', 'specification', 'reviews'] as const)" 
-              :key="tab"
-              @click="activeTab = tab"
-              :class="cn(
-                'px-4 sm:px-5 lg:px-6 py-2.5 sm:py-3 lg:py-4 text-xs sm:text-sm font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all relative shrink-0 cursor-pointer',
-                activeTab === tab ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
-              )"
-            >
-              {{ tab }}
-              <div v-if="activeTab === tab" class="absolute bottom-0 left-0 right-0 h-0.5 sm:h-1 bg-primary rounded-t-full"></div>
-            </button>
-          </div>
-
-          <!-- Tab Content -->
-          <div class="py-4 sm:py-6 lg:py-8 animate-in fade-in slide-in-from-left-4 duration-500">
-            <!-- Description Tab -->
-            <div v-if="activeTab === 'description'" class="space-y-6 sm:space-y-8">
-              <div class="flex items-center justify-between border-b pb-2 mb-4" v-if="canEditProductFromStorefront">
-                <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Description Control</span>
-                <button 
-                  v-if="editingField !== 'description'"
-                  @click="startEditing('description')"
-                  class="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
-                  title="Edit Description"
-                >
-                  <Edit2 class="w-3.5 h-3.5" />
-                  <span>Edit Description</span>
-                </button>
-                <div v-else-if="isFieldSaving === 'description'" class="flex items-center gap-1.5 text-xs text-amber-500 font-bold uppercase tracking-wider">
-                  <Loader2 class="w-3.5 h-3.5 animate-spin" /> Saving...
-                </div>
-              </div>
-
-              <div v-if="editingField === 'description'">
-                <div @focusout="handleFocusOut($event, 'description')" class="w-full">
-                  <UiRichTextEditor 
-                    v-model="editDescValue"
-                    min-height="min-h-[220px]"
-                    :disabled="isFieldSaving === 'description'"
-                    placeholder="Enter description..."
+                <!-- Main Product Image -->
+                <div class="flex-1 min-w-0 w-full sm:max-w-[380px] lg:max-w-[420px] aspect-square mx-auto sm:mx-0 rounded-2xl sm:rounded-3xl lg:rounded-[2rem] overflow-hidden bg-muted/40 border group relative flex items-center justify-center p-2">
+                  <img 
+                    v-if="selectedImage" 
+                    :src="selectedImage" 
+                    :alt="selectedImageAlt" 
+                    class="w-full h-full object-contain transition-transform duration-700 group-hover:scale-105" 
                   />
-                </div>
-              </div>
-              <div v-else>
-                <div class="prose prose-sm prose-slate dark:prose-invert max-w-none">
-                  <div v-if="product.description" v-html="product.description" class="text-sm text-[14px] text-muted-foreground leading-relaxed"></div>
-                  <p v-else class="text-sm text-[14px] text-muted-foreground leading-relaxed">
-                    Authentic hardware component engineered to rigorous enterprise standards with comprehensive manufacturer validation.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <!-- Specification Tab -->
-            <div v-if="activeTab === 'specification'" class="space-y-4 sm:space-y-6">
-              <div class="flex items-center justify-between border-b pb-2 mb-4" v-if="canEditProductFromStorefront">
-                <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Specifications Control</span>
-                <button 
-                  v-if="editingField !== 'specifications'"
-                  @click="startEditing('specifications')"
-                  class="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
-                  title="Edit Specifications"
-                >
-                  <Edit2 class="w-3.5 h-3.5" />
-                  <span>Edit Specifications</span>
-                </button>
-                <div v-else-if="isFieldSaving === 'specifications'" class="flex items-center gap-1.5 text-xs text-amber-500 font-bold uppercase tracking-wider">
-                  <Loader2 class="w-3.5 h-3.5 animate-spin" /> Saving...
-                </div>
-              </div>
-
-              <div v-if="editingField === 'specifications'">
-                <div @focusout="handleFocusOut($event, 'specifications')" class="w-full">
-                  <UiRichTextEditor 
-                    v-model="editSpecsValue"
-                    min-height="min-h-[220px]"
-                    :disabled="isFieldSaving === 'specifications'"
-                    :allow-tables="true"
-                    placeholder="Enter specifications HTML..."
-                  />
-                </div>
-              </div>
-              <div v-else class="space-y-4 sm:space-y-6">
-                <!-- Render HTML specifications if string -->
-                <div v-if="typeof product.specifications === 'string' && product.specifications.trim()" class="prose prose-slate dark:prose-invert max-w-none">
-                  <div v-html="product.specifications" class="text-base text-muted-foreground bg-card border rounded-2xl sm:rounded-[2.5rem] p-4 sm:p-6 overflow-x-auto"></div>
-                </div>
-
-                <!-- Fallback to normalized specs if it's an array/object -->
-                <div v-else-if="normalizedSpecs.length > 0" class="bg-card border rounded-2xl sm:rounded-[2.5rem] overflow-hidden">
-                  <div class="grid grid-cols-1">
-                    <div 
-                      v-for="(spec, idx) in normalizedSpecs" 
-                      :key="spec.key" 
-                      :class="cn(
-                        'flex flex-col sm:flex-row sm:items-center justify-between p-3 sm:p-4 px-4 sm:px-6 lg:px-8 gap-1 sm:gap-4 transition-colors hover:bg-muted/30',
-                        idx !== normalizedSpecs.length - 1 && 'border-b border-muted'
-                      )"
-                    >
-                      <span class="text-muted-foreground font-bold uppercase tracking-widest text-[10px] sm:text-xs shrink-0">{{ spec.key }}</span>
-                      <span class="font-bold text-sm sm:text-base lg:text-lg text-foreground sm:text-right break-words">{{ spec.value }}</span>
+                  <div v-else class="w-full h-full flex flex-col items-center justify-center p-8 text-center text-muted-foreground/60 space-y-3">
+                    <Package class="w-16 h-16 stroke-1 text-muted-foreground/40" />
+                    <div class="space-y-1">
+                      <p class="font-bold text-sm text-foreground uppercase tracking-wider">{{ decodeHtmlEntities(productBrandName) || decodeHtmlEntities(product.name) }}</p>
+                      <p class="text-xs text-muted-foreground">Standard Specification Unit</p>
                     </div>
                   </div>
-                </div>
 
-                <!-- Empty Specs State -->
-                <div v-else class="p-8 sm:p-12 text-center bg-card border rounded-2xl sm:rounded-[2.5rem] space-y-3">
-                  <Layers class="w-10 h-10 mx-auto text-muted-foreground/50" />
-                  <p class="text-sm font-semibold text-foreground">Detailed technical specifications will be posted shortly.</p>
-                  <p class="text-xs text-muted-foreground">Contact technical support for specific electrical or dimensional parameters.</p>
-                </div>
-              </div>
-              
-              <div class="flex items-start sm:items-center gap-3 sm:gap-4 p-4 sm:p-5 lg:p-6 bg-primary/5 rounded-2xl sm:rounded-3xl border border-primary/10">
-                 <Info class="w-5 h-5 sm:w-6 sm:h-6 text-primary shrink-0 mt-0.5 sm:mt-0" />
-                 <p class="text-xs sm:text-sm text-muted-foreground font-medium leading-relaxed">Specifications are manufacturer certified. Actual system performance may vary with integration topology and environmental parameters.</p>
-              </div>
-            </div>
-
-            <!-- Reviews Tab -->
-            <div v-if="activeTab === 'reviews'" class="space-y-4 sm:space-y-8">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 bg-muted/20 p-4 sm:p-6 rounded-2xl sm:rounded-[2.5rem] border">
-                <div class="space-y-1 sm:space-y-2">
-                  <h4 class="text-xl sm:text-2xl md:text-3xl font-display font-bold">Customer Feedback</h4>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <div class="flex">
-                      <Star v-for="s in 5" :key="s" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-yellow-500 fill-current" />
-                    </div>
-                    <span class="text-xs sm:text-sm font-bold">
-                      {{ product.rating ? `${product.rating} Rating` : 'Verified Product' }}
-                      {{ product.reviewCount ? `Based on ${product.reviewCount} Reviews` : '' }}
+                  <!-- Badges -->
+                  <div class="absolute top-3 left-3 sm:top-6 sm:left-6 flex flex-col gap-2 sm:gap-3">
+                    <span v-if="product.isNew" class="bg-primary text-primary-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">New Arrival</span>
+                    <span v-if="product.onSale || (product.originalPrice && product.originalPrice > product.price)" class="bg-destructive text-destructive-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">Promotional Pricing</span>
+                    <span v-if="isItemInCart || product.in_cart" class="bg-emerald-600 text-white px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl flex items-center gap-1">
+                      <Check class="w-3 h-3" /> In Cart
                     </span>
                   </div>
                 </div>
-                <UiButton variant="outline" class="rounded-full font-bold px-6 sm:px-8 h-10 sm:h-12 border-primary/20 text-primary hover:bg-primary/5 text-xs sm:text-sm w-full sm:w-auto shrink-0">Submit Review</UiButton>
               </div>
 
-              <div class="space-y-3 sm:space-y-4">
-                <div class="p-4 sm:p-6 bg-card border rounded-2xl sm:rounded-[2.5rem] space-y-3 sm:space-y-4 hover:shadow-xl hover:shadow-primary/5 transition-all">
-                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div class="flex items-center gap-3 sm:gap-4">
-                      <div class="w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-muted flex items-center justify-center font-bold text-base sm:text-xl text-primary shrink-0">BC</div>
-                      <div class="space-y-0.5 sm:space-y-1">
-                        <p class="font-bold text-base sm:text-lg">Verified Customer</p>
-                        <p class="text-[9px] sm:text-[10px] text-muted-foreground uppercase font-bold tracking-[0.15em] sm:tracking-[0.2em]">Authentic Purchase & Deployment</p>
-                      </div>
-                    </div>
-                    <div class="flex items-center gap-1">
-                      <Star v-for="s in 5" :key="s" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-yellow-500 fill-current" />
-                    </div>
-                  </div>
-                  <p class="text-sm sm:text-base lg:text-lg text-muted-foreground leading-relaxed italic border-l-2 sm:border-l-4 border-primary/20 pl-4 sm:pl-6">
-                    "Authentic product in original retail packaging with valid warranty. Delivered on time and performing exactly as specified."
-                  </p>
-                  <div class="flex items-center gap-4 text-xs font-bold text-muted-foreground pt-2">
-                    <span>Helpful?</span>
-                    <button class="hover:text-primary transition-colors cursor-pointer">Yes (8)</button>
-                    <button class="hover:text-primary transition-colors cursor-pointer">No (0)</button>
+              <button
+                v-if="canManageGallery"
+                @click="galleryGalleryRef?.openFullGallery()"
+                class="w-full h-10 flex items-center justify-center gap-2 rounded-xl bg-primary/10 text-primary hover:bg-primary/20 text-sm font-bold cursor-pointer"
+              >
+                <Images class="w-4 h-4" /> Manage Gallery
+              </button>
+          
+              <ProductImageGallery
+                v-if="canManageGallery"
+                ref="galleryGalleryRef"
+                :product="product"
+                :hide-inline-preview="true"
+                @gallery-updated="() => refreshProductImages()"
+              />
+            </div>
+
+            <!-- Info & Actions -->
+            <div class="space-y-4 sm:space-y-5 lg:space-y-6">
+              <div class="space-y-2 sm:space-y-3">
+                <div v-if="product.rating" class="flex flex-wrap items-center gap-2">
+                  <div class="flex items-center gap-1.5 px-2.5 py-1 bg-muted/80 rounded-full">
+                    <Star class="w-3.5 h-3.5 text-yellow-500 fill-current shrink-0" />
+                    <span class="text-xs sm:text-sm font-bold">{{ product.rating }}</span>
+                    <span v-if="product.reviewCount" class="text-[11px] sm:text-xs text-muted-foreground">({{ product.reviewCount }} Reviews)</span>
                   </div>
                 </div>
+
+                <!-- Product Name Heading / Editor -->
+                <div class="relative group/edit">
+                  <template v-if="editingField === 'name'">
+                    <div class="flex items-center gap-2">
+                      <input 
+                        v-model="editNameValue"
+                        ref="nameInputRef"
+                        type="text"
+                        @blur="requestSave('name')"
+                        @keydown.enter="saveField('name')"
+                        @keydown.esc="cancelEditing"
+                        :disabled="isFieldSaving === 'name'"
+                        class="text-2xl font-display font-black tracking-tight leading-snug w-full bg-background border border-input rounded-xl px-3 py-1.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                      />
+                      <div v-if="isFieldSaving === 'name'" class="shrink-0">
+                        <Loader2 class="w-5 h-5 animate-spin text-primary" />
+                      </div>
+                    </div>
+                  </template>
+                  <template v-else>
+                    <h1 class="text-2xl font-display font-black tracking-tight leading-snug break-words flex items-center gap-2.5">
+                      <span>{{ decodeHtmlEntities(product.name) }}</span>
+                      <button 
+                        v-if="canEditProductFromStorefront" 
+                        @click="startEditing('name')"
+                        class="p-1 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0 cursor-pointer"
+                        title="Edit Product Name"
+                      >
+                        <Edit2 class="w-4 h-4 sm:w-5 sm:h-5" />
+                      </button>
+                    </h1>
+                  </template>
+                </div>
+
+                <!-- Metadata & Attributes as Compact Chips -->
+                <div class="flex flex-wrap items-center gap-1.5 pt-2 pb-0 border-t mt-1">
+                  <!-- Availability Chip -->
+                  <div class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-card rounded-md border border-border text-xs">
+                    <!--
+                    <span class="text-muted-foreground font-medium">Availability:</span>
+                    -->
+                    <span class="font-semibold text-foreground flex items-center gap-1.5">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                      {{ product.stock > 0 ? `${product.stock} Units In Stock` : 'Available' }}
+                    </span>
+                  </div>
+
+                  <!-- Brand Chip -->
+                  <div class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-card rounded-md border border-border text-xs">
+                    <span class="text-muted-foreground font-medium">Brand:</span>
+                    <NuxtLink 
+                      v-if="productBrandName && productBrandSlug" 
+                      :to="`/brand/${productBrandSlug}/`" 
+                      class="font-semibold text-primary hover:underline"
+                    >
+                      {{ decodeHtmlEntities(productBrandName) }}
+                    </NuxtLink>
+                    <span v-else-if="productBrandName" class="font-semibold text-foreground">
+                      {{ decodeHtmlEntities(productBrandName) }}
+                    </span>
+                    <span v-else class="font-semibold text-muted-foreground/60">
+                      N/A
+                    </span>
+                  </div>
+
+                  <!-- SKU Chip -->
+                  <div class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-card rounded-md border border-border text-xs">
+                    <span class="text-muted-foreground font-medium">SKU:</span>
+                    <span class="font-semibold font-mono text-foreground">
+                      {{ product.sku || `ID-${product.id}` }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Short Description / Editor -->
+                <div class="space-y-1.5 pt-2 border-t mt-1">
+                  <div class="flex items-center gap-2" v-if="canEditProductFromStorefront">
+                    <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Short Description</span>
+                    <button 
+                      v-if="editingField !== 'short_description'"
+                      @click="startEditing('short_description')"
+                      class="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                      title="Edit Short Description"
+                    >
+                      <Edit2 class="w-3 h-3" />
+                    </button>
+                    <div v-else-if="isFieldSaving === 'short_description'" class="flex items-center gap-1 text-[10px] text-amber-500 font-bold uppercase tracking-wider">
+                      <Loader2 class="w-3 h-3 animate-spin" /> Saving...
+                    </div>
+                  </div>
+              
+                  <div v-if="editingField === 'short_description'">
+                    <div @focusout="handleFocusOut($event, 'short_description')" class="w-full">
+                      <UiRichTextEditor 
+                        v-model="editShortDescValue"
+                        min-height="min-h-[120px]"
+                        :disabled="isFieldSaving === 'short_description'"
+                        placeholder="Enter short description..."
+                      />
+                    </div>
+                  </div>
+                  <div v-else>
+                    <div v-if="product.short_description" class="prose prose-sm prose-slate dark:prose-invert max-w-none text-sm text-[14px] text-muted-foreground leading-relaxed" v-html="product.short_description"></div>
+                    <div v-else-if="product.description" class="text-sm text-[14px] text-muted-foreground leading-relaxed line-clamp-3" v-html="product.description"></div>
+                  </div>
+                </div>
+
+                <!-- Value Highlights Grid -->
+                <!-- TEMPORARILY DISABLED: Product Detail Value Highlights Grid (Authentic Hardware & Enterprise Reliability) -->
+                <!-- Restore when marketing value highlight blocks are required. -->
+                <!--
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 pt-4 sm:pt-6 border-t mt-4 sm:mt-6">
+                  <div class="space-y-1.5 sm:space-y-2">
+                    <h4 class="text-xs sm:text-sm font-bold uppercase tracking-widest flex items-center gap-2 text-foreground">
+                       <ShieldCheck class="w-4 h-4 text-primary shrink-0" /> Authentic Hardware
+                    </h4>
+                    <p class="text-xs text-muted-foreground leading-relaxed">Sourced through verified commercial distribution channels with full manufacturer technical compliance.</p>
+                  </div>
+                  <div class="space-y-1.5 sm:space-y-2">
+                    <h4 class="text-xs sm:text-sm font-bold uppercase tracking-widest flex items-center gap-2 text-foreground">
+                       <Zap class="w-4 h-4 text-primary shrink-0" /> Enterprise Reliability
+                    </h4>
+                    <p class="text-xs text-muted-foreground leading-relaxed">Built for continuous operations, tested against standardized workloads to ensure stable thermal and power envelopes.</p>
+                  </div>
+                </div>
+                -->
+              </div>
+
+              <!-- Pricing & Actions -->
+              <div class="p-3 sm:p-4 lg:p-5 rounded-2xl sm:rounded-3xl bg-muted/30 border border-muted space-y-3 sm:space-y-4">
+                <div class="relative group/edit flex flex-wrap items-baseline gap-2 sm:gap-4">
+                  <template v-if="editingField === 'price'">
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                      <div class="relative">
+                         <span class="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-slate-400 pointer-events-none">Tk</span>
+                         <input 
+                          v-model.number="editPriceValue"
+                          ref="priceInputRef"
+                          type="number"
+                          @blur="requestSave('price')"
+                          @keydown.enter="saveField('price')"
+                          @keydown.esc="cancelEditing"
+                          :disabled="isFieldSaving === 'price'"
+                          class="text-xl sm:text-2xl font-display font-black tracking-tight leading-snug w-[200px] sm:w-[240px] bg-background border border-input rounded-xl pl-10 sm:pl-12 pr-3 py-1.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                        />
+                      </div>
+                      <div v-if="isFieldSaving === 'price'" class="flex items-center gap-1.5 text-xs text-amber-500 font-bold uppercase tracking-wider shrink-0 px-2 py-1">
+                        <Loader2 class="w-4 h-4 animate-spin" />
+                      </div>
+                    </div>
+                  </template>
+                  <template v-else>
+                    <div class="flex items-center gap-2">
+                      <span class="text-xl sm:text-2xl font-display font-black text-foreground group-hover/edit:text-primary transition-colors">
+                        {{ formatCurrency(product.current_selling_price || product.price) }}
+                      </span>
+                      <button 
+                        v-if="canEditProductFromStorefront"
+                        @click="startEditing('price')"
+                        class="opacity-0 group-hover/edit:opacity-100 p-1.5 sm:p-2 bg-muted hover:bg-primary/20 rounded-lg text-muted-foreground hover:text-primary transition-all cursor-pointer"
+                        title="Edit Price"
+                      >
+                        <Edit2 class="w-4 h-4" />
+                      </button>
+                    </div>
+                    <span v-if="product.originalPrice && product.originalPrice > (product.current_selling_price || product.price)" class="text-xs sm:text-sm text-muted-foreground line-through decoration-destructive/30">
+                      {{ formatCurrency(product.originalPrice) }}
+                    </span>
+                    <span v-if="product.originalPrice && product.originalPrice > (product.current_selling_price || product.price)" class="px-2 py-0.5 bg-green-500/10 text-green-600 dark:text-green-400 text-[11px] font-bold rounded-md">
+                      SAVE {{ Math.round((1 - (product.current_selling_price || product.price) / product.originalPrice) * 100) }}%
+                    </span>
+                  </template>
+                </div>
+
+                <!-- Price History Timeline (Public Safe: price & changed_at only) -->
+                <div v-if="product.price_histories && product.price_histories.length > 0" class="space-y-2 text-xs text-muted-foreground bg-background/60 p-2.5 rounded-xl border border-border/40">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 font-medium text-foreground">
+                      <Clock class="w-3.5 h-3.5 text-primary shrink-0" />
+                      <span>Price History</span>
+                    </div>
+                    <span class="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                      {{ product.price_histories.length }} Record{{ product.price_histories.length > 1 ? 's' : '' }}
+                    </span>
+                  </div>
+                  <div class="divide-y divide-border/20 max-h-32 overflow-y-auto pr-1 space-y-1 pt-1 custom-submenu-scrollbar">
+                    <div 
+                      v-for="(history, idx) in product.price_histories" 
+                      :key="idx" 
+                      class="flex items-center justify-between py-1 text-[11px]"
+                    >
+                      <span class="font-bold text-foreground">{{ formatCurrency(Number(history.price)) }}</span>
+                      <span class="text-muted-foreground">{{ formatDate(history.changed_at) }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+                  <div class="flex items-center justify-between sm:justify-start gap-3 bg-background border h-10 sm:h-11 rounded-xl px-3 py-1.5 w-full sm:w-auto shrink-0">
+                    <button 
+                      @click="quantity = Math.max(1, quantity - 1)" 
+                      class="p-1.5 hover:bg-muted rounded-lg transition-colors cursor-pointer" 
+                      aria-label="Decrease quantity"
+                    >
+                      <Minus class="w-4 h-4" />
+                    </button>
+                    <span class="font-bold text-center min-w-[2rem] text-sm">{{ quantity }}</span>
+                    <button 
+                      @click="quantity++" 
+                      class="p-1.5 hover:bg-muted rounded-lg transition-colors cursor-pointer" 
+                      aria-label="Increase quantity"
+                    >
+                      <Plus class="w-4 h-4" />
+                    </button>
+                  </div>
+              
+                  <UiButton 
+                    @click="addToCart" 
+                    class="h-10 sm:h-11 w-full sm:w-auto sm:flex-grow px-4 sm:px-6 gap-2 rounded-xl text-sm sm:text-base font-bold"
+                  >
+                    <ShoppingCart class="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+                    {{ isItemInCart ? 'Add More to Cart' : 'Buy Now' }}
+                  </UiButton>
+                </div>
+
+                <!-- Trust Badges -->
+                <!--
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 pt-4 border-t">
+                  <div v-for="(item, idx) in [
+                    { icon: Truck, text: 'Express Delivery' },
+                    { icon: ShieldCheck, text: 'Official Warranty' },
+                    { icon: RotateCcw, text: 'Return Policy' },
+                    { icon: Info, text: 'All Taxes Included' }
+                  ]" :key="idx" class="flex flex-col items-center text-center gap-1.5 p-1.5 rounded-xl">
+                    <component :is="item.icon" class="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground shrink-0" />
+                    <span class="text-[10px] sm:text-[11px] font-bold uppercase text-muted-foreground leading-tight">{{ item.text }}</span>
+                  </div>
+                </div>
+                -->
               </div>
             </div>
           </div>
-        </main>
 
-        <!-- Sidebar: Similar Trending Products -->
-        <aside class="lg:col-span-4 xl:col-span-3 space-y-4 sm:space-y-6 lg:sticky lg:top-28">
-          <div class="space-y-1.5 sm:space-y-2">
-            <h3 class="text-xl sm:text-2xl font-display font-bold">Related <span class="text-primary italic">Products</span></h3>
-            <p class="text-xs text-muted-foreground leading-relaxed">Frequently evaluated alongside this component for related deployments.</p>
-          </div>
-          
-          <div v-if="similarProducts.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3 sm:gap-4">
-            <CommerceRelatedProductCard 
-              v-for="p in similarProducts" 
-              :key="p.id" 
-              :product="p" 
-            />
-          </div>
-          <div v-else class="p-6 bg-muted/20 rounded-2xl border border-dashed text-center">
-            <p class="text-xs text-muted-foreground">Browse our full hardware catalog for matching components.</p>
+          <!-- Details Tabs -->
+          <main class="pt-6 sm:pt-8 lg:pt-10 border-t mt-4 sm:mt-6 lg:mt-8">
+            <!-- Tabs Navigation -->
+            <span id="faqs" class="block scroll-mt-28" aria-hidden="true"></span>
+            <div id="reviews" class="flex border-b scroll-mt-28 overflow-x-auto custom-submenu-scrollbar">
+              <button 
+                v-for="tab in PRODUCT_TABS" 
+                :key="tab.key"
+                @click="activeTab = tab.key"
+                :class="cn(
+                  'px-4 sm:px-5 lg:px-6 py-2.5 sm:py-3 lg:py-4 text-xs sm:text-sm font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all relative shrink-0 cursor-pointer',
+                  activeTab === tab.key ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                )"
+              >
+                {{ tab.label }}
+                <div v-if="activeTab === tab.key" class="absolute bottom-0 left-0 right-0 h-0.5 sm:h-1 bg-primary rounded-t-full"></div>
+              </button>
+            </div>
+
+            <!-- Tab Content -->
+            <div class="py-4 sm:py-6 lg:py-8 animate-in fade-in slide-in-from-left-4 duration-500">
+              <!-- Description Tab -->
+              <div v-if="activeTab === 'description'" class="space-y-6 sm:space-y-8">
+                <div class="flex items-center justify-between border-b pb-2 mb-4" v-if="canEditProductFromStorefront">
+                  <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Description Control</span>
+                  <button 
+                    v-if="editingField !== 'description'"
+                    @click="startEditing('description')"
+                    class="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+                    title="Edit Description"
+                  >
+                    <Edit2 class="w-3.5 h-3.5" />
+                    <span>Edit Description</span>
+                  </button>
+                  <div v-else-if="isFieldSaving === 'description'" class="flex items-center gap-1.5 text-xs text-amber-500 font-bold uppercase tracking-wider">
+                    <Loader2 class="w-3.5 h-3.5 animate-spin" /> Saving...
+                  </div>
+                </div>
+
+                <div v-if="editingField === 'description'">
+                  <div @focusout="handleFocusOut($event, 'description')" class="w-full">
+                    <UiRichTextEditor 
+                      v-model="editDescValue"
+                      min-height="min-h-[220px]"
+                      :disabled="isFieldSaving === 'description'"
+                      placeholder="Enter description..."
+                    />
+                  </div>
+                </div>
+                <div v-else>
+                  <div class="prose prose-sm prose-slate dark:prose-invert max-w-none">
+                    <div v-if="product.description" v-html="product.description" class="text-sm text-[14px] text-muted-foreground leading-relaxed"></div>
+                    <p v-else class="text-sm text-[14px] text-muted-foreground leading-relaxed">
+                      Authentic hardware component engineered to rigorous enterprise standards with comprehensive manufacturer validation.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Specification Tab -->
+              <div v-if="activeTab === 'specification'" class="space-y-4 sm:space-y-6">
+                <div class="flex items-center justify-between border-b pb-2 mb-4" v-if="canEditProductFromStorefront">
+                  <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Specifications Control</span>
+                  <button 
+                    v-if="editingField !== 'specifications'"
+                    @click="startEditing('specifications')"
+                    class="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+                    title="Edit Specifications"
+                  >
+                    <Edit2 class="w-3.5 h-3.5" />
+                    <span>Edit Specifications</span>
+                  </button>
+                  <div v-else-if="isFieldSaving === 'specifications'" class="flex items-center gap-1.5 text-xs text-amber-500 font-bold uppercase tracking-wider">
+                    <Loader2 class="w-3.5 h-3.5 animate-spin" /> Saving...
+                  </div>
+                </div>
+
+                <div v-if="editingField === 'specifications'">
+                  <div @focusout="handleFocusOut($event, 'specifications')" class="w-full">
+                    <UiRichTextEditor 
+                      v-model="editSpecsValue"
+                      min-height="min-h-[220px]"
+                      :disabled="isFieldSaving === 'specifications'"
+                      :allow-tables="true"
+                      placeholder="Enter specifications HTML..."
+                    />
+                  </div>
+                </div>
+                <div v-else class="space-y-4 sm:space-y-6">
+                  <!-- Structured attributes grouped by specification section -->
+                  <div v-if="attributeSpecGroups.length > 0" class="bg-card border rounded-2xl sm:rounded-[2.5rem] overflow-hidden">
+                    <section v-for="group in attributeSpecGroups" :key="group.name">
+                      <h3 class="px-4 sm:px-6 lg:px-8 py-2.5 bg-muted/50 border-b border-muted text-[20px] font-bold tracking-tight text-foreground">
+                        {{ group.name }}
+                      </h3>
+                      <dl class="grid grid-cols-1">
+                        <div
+                          v-for="row in group.rows"
+                          :key="row.id"
+                          class="flex flex-col sm:flex-row sm:items-center justify-between p-3 sm:p-4 px-4 sm:px-6 lg:px-8 gap-1 sm:gap-4 border-b border-muted transition-colors hover:bg-muted/30"
+                        >
+                          <dt class="text-muted-foreground font-bold uppercase tracking-widest text-[10px] sm:text-xs shrink-0">{{ row.label }}</dt>
+                          <dd class="font-bold text-sm sm:text-base text-foreground sm:text-right break-words">{{ row.value }}</dd>
+                        </div>
+                      </dl>
+                    </section>
+                  </div>
+
+                  <!-- Legacy specifications: fallback when no structured attributes (always shown to editors) -->
+                  <template v-if="attributeSpecGroups.length === 0 || canEditProductFromStorefront">
+                  <!-- Render HTML specifications if string -->
+                  <div v-if="typeof product.specifications === 'string' && product.specifications.trim()" class="prose prose-slate dark:prose-invert max-w-none">
+                    <div v-html="product.specifications" class="text-base text-muted-foreground bg-card border rounded-2xl sm:rounded-[2.5rem] p-4 sm:p-6 overflow-x-auto"></div>
+                  </div>
+
+                  <!-- Fallback to normalized specs if it's an array/object -->
+                  <div v-else-if="normalizedSpecs.length > 0" class="bg-card border rounded-2xl sm:rounded-[2.5rem] overflow-hidden">
+                    <div class="grid grid-cols-1">
+                      <div 
+                        v-for="(spec, idx) in normalizedSpecs" 
+                        :key="spec.key" 
+                        :class="cn(
+                          'flex flex-col sm:flex-row sm:items-center justify-between p-3 sm:p-4 px-4 sm:px-6 lg:px-8 gap-1 sm:gap-4 transition-colors hover:bg-muted/30',
+                          idx !== normalizedSpecs.length - 1 && 'border-b border-muted'
+                        )"
+                      >
+                        <span class="text-muted-foreground font-bold uppercase tracking-widest text-[10px] sm:text-xs shrink-0">{{ spec.key }}</span>
+                        <span class="font-bold text-sm sm:text-base lg:text-lg text-foreground sm:text-right break-words">{{ spec.value }}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Empty Specs State -->
+                  <div v-else-if="attributeSpecGroups.length === 0" class="p-8 sm:p-12 text-center bg-card border rounded-2xl sm:rounded-[2.5rem] space-y-3">
+                    <Layers class="w-10 h-10 mx-auto text-muted-foreground/50" />
+                    <p class="text-sm font-semibold text-foreground">Detailed technical specifications will be posted shortly.</p>
+                    <p class="text-xs text-muted-foreground">Contact technical support for specific electrical or dimensional parameters.</p>
+                  </div>
+                  </template>
+                </div>
+              
+                <div class="flex items-start sm:items-center gap-3 sm:gap-4 p-4 sm:p-5 lg:p-6 bg-primary/5 rounded-2xl sm:rounded-3xl border border-primary/10">
+                   <Info class="w-5 h-5 sm:w-6 sm:h-6 text-primary shrink-0 mt-0.5 sm:mt-0" />
+                   <p class="text-xs sm:text-sm text-muted-foreground font-medium leading-relaxed">Specifications are manufacturer certified. Actual system performance may vary with integration topology and environmental parameters.</p>
+                </div>
+              </div>
+
+              <!-- Reviews Tab -->
+              <CommerceProductReviews
+                v-if="activeTab === 'reviews'"
+                :product-id="product.id"
+                :product-name="decodeHtmlEntities(product.name)"
+              />
+
+              <!-- FAQs Tab -->
+              <CommerceProductQuestions
+                v-if="activeTab === 'faqs'"
+                :product-id="product.id"
+                :product-name="decodeHtmlEntities(product.name)"
+              />
+            </div>
+          </main>
+        </div>
+
+        <!-- Related products: sticky column with its own scroll on desktop -->
+        <aside
+          class="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-32 lg:max-h-[calc(100vh-9rem)] flex flex-col bg-card border rounded-2xl overflow-hidden"
+          aria-labelledby="related-products-heading"
+        >
+          <div class="px-4 py-3 border-b shrink-0">
+            <h3 id="related-products-heading" class="text-[20px] font-display font-bold">Related <span class="text-primary italic">Products</span></h3>
           </div>
 
-          <UiButton variant="ghost" class="w-full rounded-full font-bold group h-11 text-xs sm:text-sm" :to="categoryUrl">
-            View Category Products <ChevronRight class="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-          </UiButton>
+          <div class="flex-1 min-h-0 lg:overflow-y-auto lg:overscroll-contain related-products-scroll p-1.5">
+            <div v-if="showRelatedSkeleton" class="space-y-1.5 p-1" aria-busy="true">
+              <div v-for="n in 6" :key="n" class="h-[84px] rounded-xl bg-muted/40 animate-pulse" />
+            </div>
+            <template v-else-if="relatedProducts.length > 0">
+              <div class="divide-y divide-border/60">
+                <CommerceRelatedProductRow
+                  v-for="p in relatedProducts"
+                  :key="p.id"
+                  :product="p"
+                />
+              </div>
+              <UiInfiniteScroll
+                v-if="isDesktopLayout"
+                :has-more="relatedHasMore"
+                :is-loading="isRelatedFetchingMore"
+                :error="relatedError"
+                :show-end-text="false"
+                @load-more="loadMoreRelated"
+                @retry="loadMoreRelated"
+              />
+            </template>
+            <div v-else class="m-2 p-6 bg-muted/20 rounded-xl border border-dashed text-center">
+              <p class="text-xs text-muted-foreground">Browse our full hardware catalog for matching components.</p>
+            </div>
+          </div>
+
+          <div class="p-2 border-t shrink-0">
+            <UiButton variant="ghost" class="w-full rounded-full font-bold group h-10 text-xs" :to="categoryUrl">
+              View Category Products <ChevronRight class="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+            </UiButton>
+          </div>
         </aside>
       </div>
     </div>
@@ -1289,3 +1378,15 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
     </UiAdminModal>
   </div>
 </template>
+
+<style scoped>
+/* The related column scrolls without a visible scrollbar, like the dashboard's pie-chart legends. */
+.related-products-scroll {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.related-products-scroll::-webkit-scrollbar {
+  display: none;
+}
+</style>

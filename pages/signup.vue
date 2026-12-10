@@ -4,6 +4,7 @@ import { ref } from 'vue';
 import { User, Mail, Lock, Phone, ArrowRight, ShieldCheck, Loader2, CheckCircle2, Eye, EyeOff } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useAnalytics } from '@/composables/useAnalytics';
+import { normalizePhone, isBangladeshMobile, PHONE_FORMAT_MESSAGE } from '@/utils/phone';
 
 useSeoMeta({
   title: 'Create Account',
@@ -32,9 +33,15 @@ const redirectTarget = computed(() => {
 });
 
 const handleSignUp = async () => {
-  if (!firstName.value || !email.value || !password.value || !confirmPassword.value) {
+  if (!firstName.value || !email.value || !phone.value.trim() || !password.value || !confirmPassword.value) {
     error.value = 'Please fill in all required fields';
     toastWarning('Please fill in all required fields.');
+    return;
+  }
+
+  if (!isBangladeshMobile(phone.value)) {
+    error.value = PHONE_FORMAT_MESSAGE;
+    toastError(PHONE_FORMAT_MESSAGE);
     return;
   }
 
@@ -55,7 +62,7 @@ const handleSignUp = async () => {
       email: email.value,
       password: password.value,
       confirmPassword: confirmPassword.value,
-      phone: phone.value
+      phone: normalizePhone(phone.value)
     });
     isSuccess.value = true;
     useAnalytics().trackSignUp('email');
@@ -217,7 +224,7 @@ const handleSignUp = async () => {
 
               <!-- Phone Field -->
               <div class="space-y-1.5">
-                <label for="signup-phone" class="block text-xs font-semibold text-foreground">Business Phone (Optional)</label>
+                <label for="signup-phone" class="block text-xs font-semibold text-foreground">Mobile Number</label>
                 <div class="relative group">
                   <div class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors pointer-events-none">
                     <Phone class="w-4 h-4" />
@@ -225,9 +232,11 @@ const handleSignUp = async () => {
                   <input
                     id="signup-phone"
                     v-model="phone"
-                    type="text"
+                    type="tel"
+                    inputmode="tel"
                     autocomplete="tel"
-                    placeholder="+1 (555) 019-2834"
+                    required
+                    placeholder="01XXXXXXXXX"
                     class="w-full h-11 bg-background dark:bg-input border border-input rounded-xl pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/20 transition-colors"
                   />
                 </div>

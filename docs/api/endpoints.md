@@ -5,11 +5,11 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 181 |
-| GET | 74 |
-| POST | 57 |
-| PATCH | 25 |
-| DELETE | 22 |
+| Total Unique Operations | 209 |
+| GET | 86 |
+| POST | 67 |
+| PATCH | 28 |
+| DELETE | 25 |
 | PUT | 3 |
 
 ## 1. API Architecture
@@ -38,6 +38,34 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/products/` | GET | Products | `useProductService` |
 | `/api/v1/products/categories/` | GET | Products | `useProductService` |
 | `/api/v1/products/top-selling/` | GET | Products | `useProductService` |
+| `/api/v1/products/attribute-facets/` | GET | Attributes | `useAttributeService` |
+| `/api/v1/attributes/` | GET | Attributes | `useAttributeService` |
+| `/api/v1/attributes/` | POST | Attributes | `useAttributeService` |
+| `/api/v1/attributes/{id}/` | GET | Attributes | `useAttributeService` |
+| `/api/v1/attributes/{id}/` | PATCH | Attributes | `useAttributeService` |
+| `/api/v1/attributes/{id}/` | DELETE | Attributes | `useAttributeService` |
+| `/api/v1/attribute-values/` | GET | Attributes | `useAttributeService` |
+| `/api/v1/attribute-values/` | POST | Attributes | `useAttributeService` |
+| `/api/v1/attribute-values/{id}/` | PATCH | Attributes | `useAttributeService` |
+| `/api/v1/attribute-values/{id}/` | DELETE | Attributes | `useAttributeService` |
+| `/api/v1/products/{id}/reviews/` | GET | Reviews | `useReviewService` |
+| `/api/v1/products/{id}/review-summary/` | GET | Reviews | `useReviewService` |
+| `/api/v1/products/{id}/review-eligibility/` | GET | Reviews | `useReviewService` |
+| `/api/v1/reviews/` | POST | Reviews | `useReviewService` |
+| `/api/v1/reviews/` | GET | Reviews | `useReviewService` |
+| `/api/v1/reviews/{id}/` | GET | Reviews | `useReviewService` |
+| `/api/v1/reviews/{id}/approve/` | POST | Reviews | `useReviewService` |
+| `/api/v1/reviews/{id}/reject/` | POST | Reviews | `useReviewService` |
+| `/api/v1/products/{id}/questions/` | GET | Product Questions | `useProductQuestionService` |
+| `/api/v1/products/{id}/questions/` | POST | Product Questions | `useProductQuestionService` |
+| `/api/v1/product-questions/` | GET | Product Questions | `useProductQuestionService` |
+| `/api/v1/product-questions/` | POST | Product Questions | `useProductQuestionService` |
+| `/api/v1/product-questions/{id}/` | GET | Product Questions | `useProductQuestionService` |
+| `/api/v1/product-questions/{id}/` | PATCH | Product Questions | `useProductQuestionService` |
+| `/api/v1/product-questions/{id}/` | DELETE | Product Questions | `useProductQuestionService` |
+| `/api/v1/product-questions/{id}/answer/` | POST | Product Questions | `useProductQuestionService` |
+| `/api/v1/product-questions/{id}/publish/` | POST | Product Questions | `useProductQuestionService` |
+| `/api/v1/product-questions/{id}/hide/` | POST | Product Questions | `useProductQuestionService` |
 | `/api/v1/products/{id}/` | GET | Products | `useProductService` |
 | `/api/v1/product-images/` | GET | Products | `useProductService` |
 | `/api/v1/product-images/summary/` | GET | Products | `useProductService` |
@@ -233,8 +261,8 @@ This document serves as the authoritative inventory of all API operations for th
 #### Get Sale Details
 - **Endpoint**: `/api/v1/sales/{id}/`
 - **Method**: `GET`
-- **Response Structure**: `BackendOrderDetail`
-- **Normalization**: Maps backend detail object to frontend `Order` type via `mapOrderDetail`.
+- **Response Structure**: `BackendOrderDetail`. The address and method arrive as `shipping_address_snapshot` / `shipping_method_snapshot` (`{}` on staff-created orders), the customer type and status as `customer.customer_type` / `customer.is_active`, plus `channel` and `payment_method.code`.
+- **Normalization**: Maps backend detail object to frontend `Order` type via `mapOrderDetail`, which accepts both this shape and the customer order API's (`shipping_address`, `shipping_method`).
 
 #### Update Order Status
 - **Endpoint**: `/api/v1/sales/{id}/update-status/`
@@ -245,6 +273,7 @@ This document serves as the authoritative inventory of all API operations for th
 #### Mark Order as Paid
 - **Endpoint**: `/api/v1/sales/{id}/mark-paid/`
 - **Method**: `POST`
+- **When**: the backend accepts it only for a DELIVERED, `WEBSITE`, Cash on Delivery (`COD`) order whose payment is still `UNPAID`, from a user with `sale_api.collect_sale_payment`. `<AdminOrderActions>` shows the button only then.
 - **Response Structure**: `Order`
 
 #### Get Sales Performance Report
@@ -276,7 +305,7 @@ This document serves as the authoritative inventory of all API operations for th
 #### List Products
 - **Endpoint**: `/api/v1/products/`
 - **Method**: `GET`
-- **Query Parameters**: `page` (integer), `page_size` (integer), `search` (string), `categories` (comma-separated integer IDs), `brands` (comma-separated integer IDs), `is_zero` (boolean; omitted when unfiltered, `true` or `false` when filtered)
+- **Query Parameters**: `page` (integer), `page_size` (integer), `search` (string), `categories` (comma-separated integer IDs), `brands` (comma-separated integer IDs), `is_zero` (boolean; omitted when unfiltered, `true` or `false` when filtered), `attr_<attribute-slug>` (comma-separated value slugs; OR within one attribute, AND across attributes)
 - **Response Structure**: `PaginatedResponse<Product>`
 
 #### Bulk Product Categories Lookup
@@ -290,6 +319,88 @@ This document serves as the authoritative inventory of all API operations for th
 - **Method**: `GET`
 - **Query Parameters**: `days` (number, default `90`)
 - **Response Structure**: `TopSellingProductsReport` (`period: { days, start_date, end_date }`, `products: Array<{ product_name, slug, default_image, sold_units, order_count }>`)
+
+### Domain: Attributes (`useAttributeService`)
+
+#### Attribute Facets (public)
+- **Endpoint**: `/api/v1/products/attribute-facets/`
+- **Method**: `GET` (no auth)
+- **Query Parameters**: same scope as List Products: `categories`, `brands`, `search`, `attr_<attribute-slug>`
+- **Response Structure**: unpaginated `AttributeFacet[]` (`{ id, name, slug, group, unit, values: [{ id, value, slug, count, selected }] }`). Only filterable attributes. Counts are disjunctive: a value's count applies every other attribute's selection but not its own. Selected values are always returned.
+
+#### Attributes (admin)
+- **Endpoints**: `/api/v1/attributes/` (`GET` paginated, `POST`), `/api/v1/attributes/{id}/` (`GET`, `PATCH`, `DELETE`)
+- **Permissions**: `product_api.view_attribute`, `add_attribute`, `change_attribute`, `delete_attribute`
+- **Query Parameters**: `page`, `page_size`, `search` (name, group), `is_filterable`, `group`, `ordering`
+- **Body**: `{ name, group?, unit?, is_filterable?, display_order? }`; `slug` is read-only and never changes after create.
+- **Response Structure**: `Attribute` (with `values_count`)
+- **Delete**: `400` while an active product uses any of its values.
+
+#### Attribute Values (admin)
+- **Endpoints**: `/api/v1/attribute-values/` (`GET` paginated, `POST`), `/api/v1/attribute-values/{id}/` (`PATCH`, `DELETE`)
+- **Permissions**: `product_api.view_attributevalue`, `add_attributevalue`, `change_attributevalue`, `delete_attributevalue`
+- **Query Parameters**: `page`, `page_size`, `search`, `attribute` (id)
+- **Create**: `{ attribute, value }` is get-or-create: `201` with a new value, `200` with the existing one when it matches ignoring case, spaces, hyphens and underscores.
+- **Update**: `{ value?, display_order? }`
+- **Response Structure**: `AttributeValue` (with `product_count`)
+- **Delete**: `400` while an active product uses the value.
+
+#### Product attributes on product endpoints
+- Product detail returns `attributes: ProductAttribute[]` grouped per attribute.
+- Product create/update accept `attribute_value_ids: number[]`, which replaces the product's full set.
+
+### Domain: Reviews (`useReviewService`)
+
+#### Product Reviews (public read)
+- **Endpoint**: `/api/v1/products/{id}/reviews/`
+- **Method**: `GET` (no auth required; sent with the session when one exists so the customer's own pending review is included)
+- **Query Parameters**: `page`, `page_size`
+- **Response Structure**: paginated `ProductReview` (`{ id, rating, title, body, status, status_label, is_verified_purchase, created_at, created_by: { id, full_name } }`). Approved reviews plus the caller's own `status: 1` (Pending) review. The author never carries email or username.
+
+#### Review Summary (public)
+- **Endpoint**: `/api/v1/products/{id}/review-summary/`
+- **Method**: `GET` (no auth)
+- **Response Structure**: `ProductReviewSummary` (`{ average_rating: number | null, total_reviews }`), approved reviews only. Product detail does not carry rating fields; use this endpoint.
+
+#### Review Eligibility
+- **Endpoint**: `/api/v1/products/{id}/review-eligibility/`
+- **Method**: `GET` (authenticated)
+- **Response Structure**: `ReviewEligibility` (`{ can_review, reason }`), `reason` being `NOT_PURCHASED`, `ALREADY_REVIEWED` or `null`. Only a customer with an order of the product (any channel, not cancelled or returned) may review it; staff accounts follow the same rule.
+
+#### Create Review
+- **Endpoint**: `/api/v1/reviews/`
+- **Method**: `POST` (authenticated)
+- **Body**: `{ product, rating (1-5), title, body }`
+- **Behaviour**: requires an order of the product (otherwise `400`, message "Only customers who have ordered this product can review it."). The review is created Pending and is public only after moderation. `400 { detail: "You have already reviewed this product." }` on a second review; field errors arrive as `{ errors: { rating|title|body: [...] } }`.
+
+#### Review Moderation (admin)
+- **Endpoints**: `/api/v1/reviews/` (`GET` paginated), `/api/v1/reviews/{id}/` (`GET`), `/api/v1/reviews/{id}/approve/` (`POST`), `/api/v1/reviews/{id}/reject/` (`POST`)
+- **Permissions**: `review_api.view_review` (list, detail), `review_api.approve_review`, `review_api.reject_review` (one does not grant the other)
+- **Query Parameters**: `page`, `page_size`, `search` (title, body, customer name), `status` (1 Pending, 2 Approved, 3 Rejected), `rating`, `product`
+- **Response Structure**: `AdminReview`: the storefront review fields plus `product { id, name, slug }`, reviewer `{ id, full_name, email, username }`, `approved_at`, `approved_by { id, full_name }`, `updated_at`. Soft-deleted reviews are excluded.
+- **Approve/Reject**: `200 { detail }`. Approving a rejected review returns `400` when the customer has a newer active review of the product. A rejected review lets the customer submit a new one. No delete from the admin panel.
+
+### Domain: Product Questions (`useProductQuestionService`)
+
+#### Product Questions (public read)
+- **Endpoint**: `/api/v1/products/{id}/questions/`
+- **Method**: `GET` (no auth required; sent with the session when one exists so the signed-in asker's own pending questions are included)
+- **Query Parameters**: `page`, `page_size`
+- **Response Structure**: paginated `ProductQuestion` (`{ id, question, answer, asker_name, source: 'CUSTOMER' | 'STAFF', status: 'PUBLISHED' | 'PENDING', created_at, answered_at }`), ordered by staff display order, then newest. Never carries the asker's account, email or phone.
+
+#### Ask a Question
+- **Endpoint**: `/api/v1/products/{id}/questions/`
+- **Method**: `POST` (no auth required)
+- **Body**: signed in: `{ question }`. Guest: `{ question, name, email?, phone? }`, with at least one of `email`/`phone`. The phone is normalised by the backend (separators removed, optional leading `+`, 7-15 digits).
+- **Behaviour**: `201` with the question (`status: 'PENDING'`). It is public only once staff answer it. A guest is linked to the account with that email or phone, or to a new password-less account; that account cannot sign in until its owner uses "Forgot password" (phone-only accounts cannot sign in at all). Field errors arrive as `{ errors: { question|name|email|phone|contact: [...] } }`. Rate-limited: `429` after 5/hour per guest, 20/hour per signed-in user.
+
+#### Question Management (admin)
+- **Endpoints**: `/api/v1/product-questions/` (`GET` paginated, `POST`), `/api/v1/product-questions/{id}/` (`GET`, `PATCH`, `DELETE`), `.../{id}/answer/`, `.../{id}/publish/`, `.../{id}/hide/` (`POST`)
+- **Permissions**: `product_question_api.view_productquestion` (list, detail), `add_productquestion` (create), `change_productquestion` (`PATCH`, answer, publish, hide), `delete_productquestion` (delete)
+- **Query Parameters**: `page`, `page_size`, `search` (question, answer, asker name, contact email/phone, product name), `status` (`PENDING`, `PUBLISHED`, `HIDDEN`), `source` (`CUSTOMER`, `STAFF`), `product`
+- **Response Structure**: `AdminProductQuestion`: `{ id, product { id, name, slug }, question, answer, status, source, display_order, asker_name, asked_by { id, full_name, email, username } | null, contact_email, contact_phone, answered_by { id, full_name } | null, answered_at, created_at, updated_at }`
+- **Create**: `{ product, question, answer, display_order? }` creates a staff FAQ, published at once (`201`).
+- **Answer**: `{ answer }` saves the answer and publishes. **Publish** needs an answer (`400` otherwise). **Hide** removes the question from the storefront. `PATCH { question?, answer?, display_order? }` cannot clear a published question's answer (`400`). **Delete** is a soft delete (`204`).
 
 ### Domain: Cart (`useCartService`)
 
@@ -318,13 +429,13 @@ This document serves as the authoritative inventory of all API operations for th
 #### Validate Checkout
 - **Endpoint**: `/api/v1/checkout/validate/`
 - **Method**: `POST`
-- **Request Body**: `CheckoutValidatePayload`
+- **Request Body**: `CheckoutValidatePayload`. The optional `billing_address_id` must be one of the customer's saved `BILLING` addresses; `null` means "same as shipping".
 - **Response Structure**: `CheckoutValidateResponse`
 
 #### Confirm Order
 - **Endpoint**: `/api/v1/checkout/confirm/`
 - **Method**: `POST`
-- **Request Body**: `CheckoutConfirmPayload`
+- **Request Body**: `CheckoutConfirmPayload`, including the optional `billing_address_id` (as in validate). A changed billing address needs a new idempotency key.
 - **Headers**: `Idempotency-Key` (required)
 - **Response Structure**: `Order`
 

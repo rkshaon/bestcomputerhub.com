@@ -29,6 +29,7 @@ import CheckoutDeliveryAreaStep from '@/components/commerce/checkout/CheckoutDel
 import CheckoutAddressStep from '@/components/commerce/checkout/CheckoutAddressStep.vue';
 import CheckoutShippingOptions from '@/components/commerce/checkout/CheckoutShippingOptions.vue';
 import CheckoutOrderSummary from '@/components/commerce/checkout/CheckoutOrderSummary.vue';
+import CheckoutBillingAddress from '@/components/commerce/checkout/CheckoutBillingAddress.vue';
 import type { AvailableShippingZone, CustomerAddress, ShippingOption, ShippingOptionsResponse } from '@/types';
 import type { CheckoutValidateResponse } from '@/types/checkout';
 import type { Order } from '@/types/order';
@@ -122,13 +123,23 @@ const isPlacing = ref(false);
 const placedOrder = ref<Order | null>(null);
 const isLoadingOrder = ref(false);
 
+// Billing address: the shipping address unless the customer picks a
+// saved BILLING address (the backend copies shipping when none is sent).
+const billingSameAsShipping = ref(true);
+const billingAddress = ref<CustomerAddress | null>(null);
+const billingAddressId = computed<number | null>(() =>
+  billingSameAsShipping.value ? null : (billingAddress.value?.id ?? null)
+);
+const billingMissing = computed(() => !billingSameAsShipping.value && billingAddressId.value === null);
+
 const runValidation = async (): Promise<boolean> => {
   if (!selectedAddress.value || selectedMethodId.value === null) return false;
   isValidating.value = true;
   try {
     validation.value = await checkoutService.validateCheckout({
       shipping_address_id: selectedAddress.value.id,
-      shipping_method_id: selectedMethodId.value
+      shipping_method_id: selectedMethodId.value,
+      billing_address_id: billingAddressId.value
     });
     return validation.value.is_valid;
   } catch (err) {
@@ -141,8 +152,13 @@ const runValidation = async (): Promise<boolean> => {
 };
 
 // A new idempotency key is required whenever the order inputs change.
-watch([() => selectedAddress.value?.id, selectedMethodId, notes], () => {
+watch([() => selectedAddress.value?.id, selectedMethodId, notes, billingAddressId], () => {
   idempotencyKey.value = null;
+});
+
+// Re-check the order when the billing address changes on the review step.
+watch(billingAddressId, (id, previousId) => {
+  if (step.value === 4 && id !== previousId && !billingMissing.value) runValidation();
 });
 
 // Keep the active step in view: a tall step (address form) can leave the
@@ -156,6 +172,10 @@ const grandTotal = computed(() => (validation.value?.is_valid ? Number(validatio
 const placeOrder = async () => {
   if (!selectedAddress.value || selectedMethodId.value === null) {
     toastError('Please choose a delivery address and option first.');
+    return;
+  }
+  if (billingMissing.value) {
+    toastError('Choose a billing address, or tick "Billing address same as shipping address".');
     return;
   }
   if (!validation.value?.is_valid) {
@@ -172,6 +192,7 @@ const placeOrder = async () => {
     const order = await checkoutService.createOrder({
       shipping_address_id: selectedAddress.value.id,
       shipping_method_id: selectedMethodId.value,
+      billing_address_id: billingAddressId.value,
       idempotency_key: idempotencyKey.value,
       notes: notes.value.trim()
     });
@@ -593,6 +614,25 @@ onMounted(async () => {
                   </div>
                 </div>
 
+                <div class="space-y-3">
+                  <h3 class="text-[18px] font-bold">Billing address</h3>
+                  <label class="flex items-center gap-3 text-sm cursor-pointer select-none">
+                    <input
+                      v-model="billingSameAsShipping"
+                      type="checkbox"
+                      class="w-4 h-4 rounded border-input accent-primary focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                    Billing address same as shipping address
+                  </label>
+                  <CheckoutBillingAddress
+                    v-if="!billingSameAsShipping"
+                    v-model="billingAddress"
+                    :default-first-name="profileFirstName"
+                    :default-last-name="profileLastName"
+                  />
+                  <p v-if="billingMissing" class="text-xs text-warning font-medium">Choose or add a billing address to place your order.</p>
+                </div>
+
                 <div>
                   <label for="checkout-notes" class="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1">Order notes (optional)</label>
                   <textarea
@@ -623,7 +663,7 @@ onMounted(async () => {
                 </UiButton>
                 <UiButton
                   class="flex-grow h-12 rounded-2xl font-bold gap-2"
-                  :disabled="isPlacing || isValidating || !validation?.is_valid"
+                  :disabled="isPlacing || isValidating || billingMissing || !validation?.is_valid"
                   @click="placeOrder"
                 >
                   <Loader2 v-if="isPlacing" class="w-5 h-5 animate-spin" aria-hidden="true" />

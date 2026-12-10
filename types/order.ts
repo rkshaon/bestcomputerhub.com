@@ -79,10 +79,16 @@ export interface Order {
   totalAmount: number;
   status: OrderStatus;
   paymentStatus: OrderPaymentStatus;
+  /** Backend sale channel (`WEBSITE`, `WALK_IN`, ...), when the API sends it. */
+  channel?: string;
+  /** Payment method code (`COD`, ...), when the API sends it. */
+  paymentMethodCode?: string;
   createdAt: string;
   updatedAt?: string;
   notes?: string;
   shippingAddress: OrderShippingAddress | null;
+  /** `null` when the order stored no billing address (older and staff orders). */
+  billingAddress?: OrderShippingAddress | null;
   shippingMethod: {
     id: string;
     name: string;

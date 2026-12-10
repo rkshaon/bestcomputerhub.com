@@ -24,6 +24,8 @@ export type BackendPaymentStatus = 'UNPAID' | 'COLLECTED';
 export interface CheckoutValidatePayload {
   shipping_address_id: number;
   shipping_method_id: number;
+  /** A saved BILLING address; `null`/omitted means "same as shipping". */
+  billing_address_id?: number | null;
 }
 
 export interface CheckoutCartItem {
@@ -73,6 +75,8 @@ export interface CheckoutValidateResponse {
 export interface CheckoutConfirmPayload {
   shipping_address_id: number;
   shipping_method_id: number;
+  /** A saved BILLING address; `null`/omitted means "same as shipping". */
+  billing_address_id?: number | null;
   /** One key per checkout attempt; reuse it for retries of that attempt. */
   idempotency_key: string;
   notes?: string;
@@ -158,18 +162,34 @@ export interface BackendOrderDetail {
     last_name?: string;
     email?: string;
     phone?: string;
+    /** Customer order API. */
     type?: string;
     status?: string;
+    /** Admin sale API (`GET /api/v1/sales/{id}/`). */
+    customer_type?: string;
+    is_active?: boolean;
     notes?: string;
   } | null;
   items: BackendOrderItem[];
-  shipping_address: BackendOrderShippingAddress | null;
+  /** Customer order API. */
+  shipping_address?: BackendOrderShippingAddress | null;
+  /** Admin sale API; `{}` on staff-created orders. */
+  shipping_address_snapshot?: Partial<BackendOrderShippingAddress> | null;
+  /** Customer order API; `null` on orders placed before billing addresses were stored. */
+  billing_address?: BackendOrderShippingAddress | null;
+  /** Admin sale API; `{}` on older and staff-created orders. */
+  billing_address_snapshot?: Partial<BackendOrderShippingAddress> | null;
   subtotal_amount: ApiMoney;
   discount_amount: ApiMoney;
   tax_amount: ApiMoney;
   shipping_amount: ApiMoney;
   total_amount: ApiMoney;
-  shipping_method: BackendOrderShippingMethod | null;
+  /** Customer order API. */
+  shipping_method?: BackendOrderShippingMethod | null;
+  /** Admin sale API; `{}` on staff-created orders. */
+  shipping_method_snapshot?: Partial<BackendOrderShippingMethod> | null;
+  /** Admin sale API. */
+  payment_method?: { id: number; code: string; name: string } | null;
   notes: string;
   created_at: string;
   updated_at: string;

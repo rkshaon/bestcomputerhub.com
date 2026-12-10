@@ -358,13 +358,36 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `normalizePhone`, `isValidPhone`, `isBangladeshMobile` & `PHONE_FORMAT_MESSAGE`
+- **File Location**: `/utils/phone.ts`
+- **Category**: Validator / Normalizer
+- **Scope**: Storefront address forms (checkout address step, `/my-account/addresses/`) and signup (`/signup/`)
+- **Purpose**: Phone handling that matches the backend. The backend (`EcommerceBackend/core/phone.py`) accepts one generic form, because it serves several storefronts. This storefront additionally requires a Bangladeshi mobile number.
+- **Parameters & Return Value**:
+  - `normalizePhone(value): string` — removes spaces, hyphens, dots and parentheses and keeps a leading `+`; `''` for a blank value.
+  - `isValidPhone(value): boolean` — the backend rule (7-15 digits, optional `+`). Use it to decide whether a **saved** address is usable at checkout.
+  - `isBangladeshMobile(value): boolean` — `01[3-9]XXXXXXXX`, optionally prefixed `880`/`+880` instead of `0`. Use it on numbers customers **enter**.
+  - `PHONE_FORMAT_MESSAGE` — the error text for a number failing `isBangladeshMobile`.
+- **Example Usage**:
+  ```ts
+  import { normalizePhone, isBangladeshMobile, PHONE_FORMAT_MESSAGE } from '@/utils/phone';
+
+  if (!isBangladeshMobile(form.phone)) error.value = PHONE_FORMAT_MESSAGE;
+  else payload.phone = normalizePhone(form.phone);
+  ```
+- **Files or Features Currently Using It**: `<CheckoutAddressStep>`, `/pages/my-account/addresses.vue`, `/pages/signup.vue` (the mobile number is required at signup). Tests: `/tests/phone.test.ts`.
+- **Side Effects**: None (Pure functions).
+- **Accesses Browser State**: No.
+
+---
+
 ### `mapOrderDetail`, `mapOrderSummary`, `toMoney`, `calculateDeliveredRevenuePercentage`, `formatDeliveredRevenuePercentage`, `normalizeComparisonGrowth`, `normalizeOrderStatus`, `normalizePaymentStatus`, `getOrderStatusBadgeMeta` & `getAvailableOrderStatusOptions`
 - **File Location**: `/utils/order.ts`
 - **Category**: Normalizer / Mapper
 - **Scope**: Storefront & Admin orders (Checkout success screen, `/my-account/` order history, `/my-account/orders/[id]/`, `/admin/`, `/admin/orders/[id]`)
 - **Purpose**: Converts the backend storefront order contract (`BackendOrderDetail`, `BackendOrderSummary` in `/types/checkout.ts`, documented in `ZayrahLife-Backend/docs/checkout-api.md`) into the frontend `Order` model: `invoice_number` → `orderNumber`, backend `pricing.*` → `subtotal` / `shippingCharge` / `totalAmount`, address and method snapshots, and upper-case statuses (`OUT_OF_DELIVERY`) → lower-case `OrderStatus` (`out_of_delivery`). `getAvailableOrderStatusOptions` resolves valid next order status options from `GET /api/v1/sales/statuses/` (`statuses` and `transitions`) case-insensitively while preserving uppercase backend `value` strings. `getOrderStatusBadgeMeta` resolves readable labels and semantic `<UiBadge>` variants for all known and fallback order statuses. Also provides safe delivered revenue percentage calculation (`calculateDeliveredRevenuePercentage`), formatting (`formatDeliveredRevenuePercentage`), and comparison growth normalization (`normalizeComparisonGrowth`) for the Admin Sales Performance report.
 - **Parameters & Return Value**:
-  - `mapOrderDetail(raw: BackendOrderDetail): Order` — full order with items, address snapshot, pricing and `allowedNextStatuses`.
+  - `mapOrderDetail(raw: BackendOrderDetail): Order` — full order with items, address snapshot, pricing and `allowedNextStatuses`. Accepts the customer order API (`shipping_address`, `shipping_method`, `customer.type`/`status`) and the admin sale API (`shipping_address_snapshot`, `shipping_method_snapshot`, `customer.customer_type`/`is_active`); an empty snapshot (`{}`) maps to `null`. Also sets `channel`, `paymentMethodCode` and `billingAddress` (from `billing_address` or `billing_address_snapshot`; `null` when the order stored none, which `<OrderDetailView>` shows as "Same as shipping address" when a shipping address exists). Tests: `/tests/order-detail-mapper.test.ts`.
   - `mapOrderSummary(raw: BackendOrderSummary): Order` — list row; `items` is empty and `itemCount` carries `item_count`.
   - `toMoney(value: number | string | null | undefined): number` — parses DRF decimal strings or JSON numbers safely into finite numbers, `0` when absent or invalid.
   - `calculateDeliveredRevenuePercentage(deliveredOrderAmount, totalRevenue): number` — computes `(delivered / total) * 100` rounded to 1 decimal place (`0` when `total <= 0` or inputs are invalid).
@@ -804,12 +827,33 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `parseAttributeSelections`, `attributeSelectionsToQuery`, `mergeAttributeSelectionsIntoQuery`, `toggleAttributeSelection`, `countAttributeSelections`, `attributeSelectionsKey`, `appendAttributeParams` & `ATTRIBUTE_QUERY_PREFIX`
+- **File Location**: `/utils/attributeFilters.ts`
+- **Category**: Pure helpers / URL ↔ filter state
+- **Scope**: Storefront attribute filters (#246)
+- **Purpose**: Convert between the attribute filter URL format `attr_<attribute-slug>=<value-slug>,<value-slug>` and `AttributeSelections` (`Record<attributeSlug, valueSlug[]>`, `/types/attribute.ts`). `parseAttributeSelections(route.query)` drops invalid slugs and empty groups; `attributeSelectionsToQuery` sorts keys and values so URLs are stable; `mergeAttributeSelectionsIntoQuery` replaces only `attr_*` keys; `toggleAttributeSelection` returns a new object (never mutates); `attributeSelectionsKey` is an order-independent key for change detection and request de-duplication; `appendAttributeParams` adds the params to an outgoing `URLSearchParams`.
+- **Example Usage**:
+  ```ts
+  const selections = ref(parseAttributeSelections(route.query));
+  selections.value = toggleAttributeSelection(selections.value, 'ram-type', 'ddr5');
+  router.replace({ query: mergeAttributeSelectionsIntoQuery(route.query, selections.value) });
+  ```
+- **Files or Features Currently Using It**: `useProductService.getProductsList`, `useAttributeService.getAttributeFacets`, `/pages/product-category/[...slug].vue`.
+- **Side Effects**: None (pure functions). Tested in `/tests/attribute-filters.test.ts`.
+- **What It Explicitly Does Not Do**: No API calls and no Vue state. Never decides which values match: OR within one attribute and AND across attributes is applied by the backend.
+- **Reusability Level**: High (any listing that filters by attributes).
+
+---
+
 ## 8. Domain Service Composables Summary
 
 | Composable Service | Primary Domain Responsibility | Endpoint Scope | Key Responsibilities & Normalizations |
 | :--- | :--- | :--- | :--- |
-| `useProductService` | Products & Images | `/api/v1/products/`, `/api/v1/products/categories/`, `/api/v1/products/top-selling/`, `/api/v1/product-images/`, `/api/v1/product-images/summary/` | Product list queries (including boolean `is_zero` filter), bulk product category lookup (`getProductsCategories` & `mergeProductCategories` by `product_ids` or `slugs`), brand ID filtering (`brands`), price mapping (`current_selling_price`), primary image fallback, top-selling products report (`getTopSellingProducts` with `days` query parameter), product image summary statistics (`getProductImageSummary`), boolean filters (`is_high_resolution`, `is_ratio_mismatch`), trailing slashes, bulk product image uploads, direct image replacement (`replaceProductImage`). Exposes `mapProductResponse` (raw `ProductListSerializer`/`ProductDetailSerializer` payload → frontend `Product`) for reuse by other services consuming the same product shape (e.g. `useSystemBuilderService.getStepProducts`). |
+| `useProductService` | Products & Images | `/api/v1/products/`, `/api/v1/products/categories/`, `/api/v1/products/top-selling/`, `/api/v1/product-images/`, `/api/v1/product-images/summary/` | Product list queries (including boolean `is_zero` filter), bulk product category lookup (`getProductsCategories` & `mergeProductCategories` by `product_ids` or `slugs`), brand ID filtering (`brands`), attribute filtering (`filters.attributes` sent as `attr_<slug>=<values>`), product detail `attributes` (grouped per attribute), price mapping (`current_selling_price`), primary image fallback, top-selling products report (`getTopSellingProducts` with `days` query parameter), product image summary statistics (`getProductImageSummary`), boolean filters (`is_high_resolution`, `is_ratio_mismatch`), trailing slashes, bulk product image uploads, direct image replacement (`replaceProductImage`). Exposes `mapProductResponse` (raw `ProductListSerializer`/`ProductDetailSerializer` payload → frontend `Product`) for reuse by other services consuming the same product shape (e.g. `useSystemBuilderService.getStepProducts`). |
 | `useProductImageReplace` (`/composables/useProductImageReplace.ts`) | Admin Direct Image Replacement | `/api/v1/product-images/{id}/replace-image/` (via `useProductService.replaceProductImage`) | Encapsulates `product_api.change_productimage` check, file-picker ref/trigger, image MIME validation, duplicate-submission lock (`isReplacingImage`, `replacingImageId`), toast feedback, and `onSuccess` refresh callback; reused by `<ProductImageGallery>` and `/pages/admin/product-images/index.vue`. |
+| `useAttributeService` | Product Attributes & Filter Facets | `/api/v1/attributes/`, `/api/v1/attribute-values/`, `/api/v1/products/attribute-facets/` | Admin attribute CRUD (`getAttributesPage`, `getAttribute`, `createAttribute`, `updateAttribute`, `deleteAttribute`); attribute values (`getAttributeValuesPage` filtered by `attribute`, `getOrCreateAttributeValue` — the backend returns the existing value when one matches ignoring case, spaces, hyphens and underscores, `updateAttributeValue`, `deleteAttributeValue`). Deletes are refused by the backend (400) while an active product uses the value or attribute. Public `getAttributeFacets({ categories, brands, search, attributes })` (`isPublic: true`, unpaginated `AttributeFacet[]` with backend counts) uses the same scope as the product list. Types in `/types/attribute.ts`. |
+| `useReviewService` | Product Reviews | `/api/v1/products/{id}/reviews/`, `/api/v1/products/{id}/review-summary/`, `/api/v1/products/{id}/review-eligibility/`, `/api/v1/reviews/`, `/api/v1/reviews/{id}/`, `/api/v1/reviews/{id}/approve/`, `/api/v1/reviews/{id}/reject/` | `getProductReviews(productId, { page, page_size })` (paginated; sent with the session so the customer's own Pending review is included), public `getReviewSummary(productId)` (`isPublic: true`, average and count over approved reviews), `getReviewEligibility(productId)` (authenticated; `{ can_review, reason: 'NOT_PURCHASED' | 'ALREADY_REVIEWED' | null }`), `createReview({ product, rating, title, body })` (authenticated; requires an order of the product; created Pending). Admin: `getAdminReviewsPage({ page, page_size, search, status, rating, product })` and `getAdminReview(id)` (`review_api.view_review`), `approveReview(id)` (`approve_review`), `rejectReview(id)` (`reject_review`). Reviewer is `{ id, full_name }` only. Types in `/types/review.ts`. |
+| `useProductQuestionService` | Product Questions | `/api/v1/products/{id}/questions/`, `/api/v1/product-questions/`, `/api/v1/product-questions/{id}/`, `/api/v1/product-questions/{id}/answer/`, `/api/v1/product-questions/{id}/publish/`, `/api/v1/product-questions/{id}/hide/` | Storefront: `getProductQuestions(productId, { page, page_size })` (paginated; sent with the session so the signed-in asker's own Pending questions are included), `askProductQuestion(productId, { question, name?, email?, phone? })` (open to guests, who send a name and an email or phone; rate-limited, `429`). Admin: `getAdminQuestionsPage({ page, page_size, search, status, source, product })` and `getAdminQuestion(id)` (`view_productquestion`), `createStaffQuestion({ product, question, answer, display_order })` (`add_`; published at once), `updateQuestion(id, { question, answer, display_order })`, `answerQuestion(id, answer)` (publishes), `publishQuestion(id)`, `hideQuestion(id)` (`change_`), `deleteQuestion(id)` (`delete_`). Types in `/types/productQuestion.ts`. |
 | `useCategoryService` | Categories & Tree | `/api/v1/categories/`, `/api/v1/categories/tree/`, `/api/v1/categories/{id-or-slug}/price-range/` | Category hierarchy tree traversal, sibling-level accordion expansion (`expandedCategoryIds`), demand-driven lazy child batching, breadcrumb path construction (`getCategoryPath`), category price range fetching (`getCategoryPriceRange`), trailing slashes. |
 | `useBrandService` | Brands | `/api/v1/brands/`, `/api/v1/brands/category/{category_id}/` | Brand listing, active status filtering, brand CRUD operations, category-specific brand listing (`getBrandsByCategory`), brand response mapping. |
 | `useBlogService` | Blog Posts, Categories & Tags | `/api/v1/blog/posts/`, `/api/v1/blog/posts/{id}/tags/`, `/api/v1/blog/posts/categories/`, `/api/v1/blog/posts/most-viewed/`, `/api/v1/blog/tags/`, `/api/v1/blog/tags/{id}/fix-name/`, `/api/v1/blog/posts/{id}/categories/`, `/api/v1/blog/posts/{id}/categories/{cat_id}/` | Blog post queries by tag/category/author, post detail by ID/slug, per-post tags lookup by ID or slug (`getBlogPostTags`), paginated blog categories (`getBlogCategories`), paginated most viewed blog posts (`getMostViewedBlogPosts`), blog post category assignment (`assignBlogPostCategories`), blog post category removal (`removeBlogPostCategory`), blog tag CRUD operations, inappropriate tag detection (`isBlogTagInappropriate`), and backend tag name fixing (`fixBlogTagName`). |
