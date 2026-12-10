@@ -78,3 +78,20 @@ test('admin customer type and status are read from customer_type / is_active', (
   assert.equal(order.customerType, 'WEBSITE');
   assert.equal(order.customerStatus, 'Inactive');
 });
+
+test('billing address: admin snapshot, customer API, and none on older orders', () => {
+  const billing = { ...address, address_1: '9 Billing Rd', city: 'Chattogram' };
+
+  const adminOrder = mapOrderDetail(admin({ shipping_address_snapshot: address, billing_address_snapshot: billing }));
+  assert.equal(adminOrder.billingAddress?.street, '9 Billing Rd');
+  assert.equal(adminOrder.shippingAddress?.street, 'House 1, Road 2');
+
+  const customerOrder = mapOrderDetail(admin({ shipping_address: address, billing_address: billing }));
+  assert.equal(customerOrder.billingAddress?.city, 'Chattogram');
+
+  const olderOrder = mapOrderDetail(admin({ shipping_address_snapshot: address, billing_address_snapshot: {} }));
+  assert.equal(olderOrder.billingAddress, null);
+
+  const customerOlder = mapOrderDetail(admin({ shipping_address: address, billing_address: null }));
+  assert.equal(customerOlder.billingAddress, null);
+});

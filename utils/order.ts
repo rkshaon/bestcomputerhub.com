@@ -6,6 +6,7 @@ import type {
   OrderItem,
   OrderStatus,
   OrderPaymentStatus,
+  OrderShippingAddress,
   OrderStatusOption,
   TrackedOrder,
   TrackedOrderItem
@@ -222,6 +223,22 @@ function getCustomerStatus(customer: BackendOrderDetail['customer']): string | u
   return undefined;
 }
 
+function mapAddress(address: Partial<BackendOrderShippingAddress> | null): OrderShippingAddress | null {
+  if (!address) return null;
+  return {
+    firstName: address.first_name,
+    lastName: address.last_name,
+    company: address.company,
+    street: address.address_1 ?? '',
+    street2: address.address_2,
+    city: address.city ?? '',
+    state: address.state,
+    zipCode: address.postcode ?? '',
+    country: address.country ?? '',
+    phone: address.phone
+  };
+}
+
 /**
  * Maps `GET /api/v1/orders/{id}/`, the `POST /checkout/confirm/` body, or the
  * admin `GET /api/v1/sales/{id}/` (which names the address and method
@@ -233,6 +250,7 @@ export function mapOrderDetail(raw: BackendOrderDetail): Order {
     raw.shipping_address_snapshot
   );
   const method = firstFilled<Partial<BackendOrderShippingMethod>>(raw.shipping_method, raw.shipping_method_snapshot);
+  const billing = firstFilled<Partial<BackendOrderShippingAddress>>(raw.billing_address, raw.billing_address_snapshot);
   const items = Array.isArray(raw.items) ? raw.items.map(mapOrderItem) : [];
   return {
     id: String(raw.id),
@@ -262,20 +280,8 @@ export function mapOrderDetail(raw: BackendOrderDetail): Order {
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
     notes: raw.notes ?? '',
-    shippingAddress: address
-      ? {
-          firstName: address.first_name,
-          lastName: address.last_name,
-          company: address.company,
-          street: address.address_1 ?? '',
-          street2: address.address_2,
-          city: address.city ?? '',
-          state: address.state,
-          zipCode: address.postcode ?? '',
-          country: address.country ?? '',
-          phone: address.phone
-        }
-      : null,
+    shippingAddress: mapAddress(address),
+    billingAddress: mapAddress(billing),
     shippingMethod: method?.name
       ? {
           id: method.id !== undefined ? String(method.id) : '',

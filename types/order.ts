@@ -87,6 +87,8 @@ export interface Order {
   updatedAt?: string;
   notes?: string;
   shippingAddress: OrderShippingAddress | null;
+  /** `null` when the order stored no billing address (older and staff orders). */
+  billingAddress?: OrderShippingAddress | null;
   shippingMethod: {
     id: string;
     name: string;
