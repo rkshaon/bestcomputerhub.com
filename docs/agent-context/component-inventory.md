@@ -912,6 +912,26 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<CheckoutBillingAddress>`
+- **Exact File Location**: `/components/commerce/checkout/CheckoutBillingAddress.vue`
+- **Component Type**: Domain component / Form component
+- **Scope**: Storefront
+- **Purpose**: Pick or create the order's billing address on the checkout review step, shown when "Billing address same as shipping address" is unticked.
+- **Routes/Pages Used**: `/checkout/` (step 4).
+- **Main Responsibilities**:
+  - Stream saved addresses with `useInfinitePagination` + `<UiInfiniteScroll>` and show only `BILLING` ones as a radio group.
+  - New billing address form posting `address_type: 'BILLING'` (phone required, `isBangladeshMobile`, sent normalised), then emitting the created address. Opens automatically when the customer has no billing address.
+- **What It Explicitly Does Not Own**: The "same as shipping" checkbox, validation and order placement (the checkout page sends `billing_address_id`).
+- **State Owned**: `mode` (`list` | `new`), paginated `addresses`, `newAddress` form model.
+- **Calls API**: Yes (`useCustomerAddressService`).
+- **Related Composables/Services**: `useCustomerAddressService`, `useInfinitePagination`, `useToast`, `/utils/phone.ts`.
+- **Responsive Responsibility**: 1/2-column address grid, scrollable list (`max-h-[18rem]`), stacked form fields on mobile.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: `v-model` emits only a `BILLING` address: the backend refuses any other type as `billing_address_id`.
+- **Known Architectural Risks**: The address list API has no type filter, so shipping addresses are fetched and filtered out client-side.
+
+---
+
 ### `<CheckoutAddressStep>`
 - **Exact File Location**: `/components/commerce/checkout/CheckoutAddressStep.vue`
 - **Component Type**: Domain component / Form component
