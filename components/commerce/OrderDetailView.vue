@@ -103,12 +103,17 @@ const currentStatus = computed(() => {
         <h3 class="text-lg font-bold">Shipping Information</h3>
         <div class="text-sm text-muted-foreground" v-if="order.shippingAddress">
           <p class="font-bold text-foreground">{{ order.shippingAddress.firstName }} {{ order.shippingAddress.lastName }}</p>
+          <p v-if="order.shippingAddress.company">{{ order.shippingAddress.company }}</p>
           <p>{{ order.shippingAddress.street }}</p>
-          <p>{{ order.shippingAddress.city }}, {{ order.shippingAddress.zipCode }}</p>
+          <p v-if="order.shippingAddress.street2">{{ order.shippingAddress.street2 }}</p>
+          <p>{{ [order.shippingAddress.city, order.shippingAddress.state].filter(Boolean).join(', ') }}{{ order.shippingAddress.zipCode ? ` ${order.shippingAddress.zipCode}` : '' }}</p>
           <p>{{ order.shippingAddress.country }}</p>
-          <p class="mt-2">{{ order.shippingAddress.phone }}</p>
+          <p v-if="order.shippingAddress.phone" class="mt-2">
+            <a :href="`tel:${order.shippingAddress.phone}`" class="font-bold text-sky-600 hover:underline">{{ order.shippingAddress.phone }}</a>
+          </p>
         </div>
-        <p class="text-sm font-bold mt-4">Shipping Method: <span class="font-normal">{{ order.shippingMethod?.name || 'Standard' }}</span></p>
+        <p v-else class="text-sm text-muted-foreground">No shipping address on this order.</p>
+        <p class="text-sm font-bold mt-4">Shipping Method: <span class="font-normal">{{ order.shippingMethod?.name || 'Not set' }}</span></p>
       </div>
       <div class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4">
         <h3 class="text-lg font-bold">Payment Information</h3>
