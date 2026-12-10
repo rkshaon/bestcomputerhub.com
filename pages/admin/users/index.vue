@@ -63,6 +63,7 @@ const { toastSuccess, toastError } = useToast();
 
 const searchQuery = ref(String(route.query.search || ''));
 const debouncedSearchQuery = refDebounced(searchQuery, 300);
+const roleFilter = ref(route.query.role ? String(route.query.role) : '');
 const isDeleting = ref(false);
 const viewMode = ref<'grid' | 'list'>('list');
 
@@ -91,7 +92,8 @@ const fetchListUsers = async () => {
     const res = await userService.getUsers({
       page: currentPage.value,
       page_size: itemsPerPage.value,
-      search: searchQuery.value
+      search: searchQuery.value,
+      role: roleFilter.value ? Number(roleFilter.value) : undefined
     });
     listUsers.value = res.results;
     listTotalCount.value = res.count;
@@ -124,7 +126,8 @@ const {
     const res = await userService.getUsers({
       page: params.page,
       page_size: 12,
-      search: searchQuery.value
+      search: searchQuery.value,
+      role: params.role ? Number(params.role) : undefined
     });
     const totalPages = Math.ceil(res.count / 12) || 1;
     return {
@@ -135,6 +138,7 @@ const {
     };
   },
   search: searchQuery,
+  extraParams: computed(() => ({ role: roleFilter.value || undefined })),
   autoFetch: false
 });
 
@@ -202,6 +206,15 @@ watch(debouncedSearchQuery, async () => {
   }
 });
 
+// Watch role filter (immediate, not debounced: explicit select change)
+watch(roleFilter, async () => {
+  if (viewMode.value === 'list') {
+    currentPage.value = 1;
+    await fetchListUsers();
+  }
+  // Grid view refetches via the pagination composable's own extraParams watcher
+});
+
 // Reset pagination on itemsPerPage change
 watch(itemsPerPage, () => {
   currentPage.value = 1;
@@ -215,11 +228,14 @@ watch([currentPage, itemsPerPage], async () => {
 });
 
 // Sync route parameters
-watch([searchQuery, currentPage, itemsPerPage, viewMode], () => {
+watch([searchQuery, roleFilter, currentPage, itemsPerPage, viewMode], () => {
   const query: Record<string, any> = { ...route.query };
 
   if (searchQuery.value) query.search = searchQuery.value;
   else delete query.search;
+
+  if (roleFilter.value) query.role = roleFilter.value;
+  else delete query.role;
 
   if (viewMode.value === 'list' && currentPage.value !== 1) query.page = String(currentPage.value);
   else delete query.page;
@@ -415,6 +431,20 @@ const staffAccountsCount = computed(() => {
             >
               <List class="w-3.5 h-3.5" />
             </button>
+          </div>
+
+          <!-- Role Filter -->
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground hidden sm:inline">Role:</span>
+            <select
+              v-model="roleFilter"
+              class="h-9 px-2.5 bg-background border border-input rounded-lg text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer w-full sm:w-48"
+            >
+              <option value="">All Roles</option>
+              <option v-for="r in roleService.roles.value" :key="r.id" :value="String(r.id)">
+                {{ r.name }}
+              </option>
+            </select>
           </div>
         </div>
 

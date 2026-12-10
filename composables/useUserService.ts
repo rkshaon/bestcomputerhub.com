@@ -14,7 +14,7 @@ export const useUserService = () => {
   const apiClient = useApiClient();
 
   // 1. Get Users List (GET /api/v1/users/)
-  const getUsers = async (params?: { page?: number; page_size?: number; search?: string }): Promise<PaginatedUsers> => {
+  const getUsers = async (params?: { page?: number; page_size?: number; search?: string; role?: number }): Promise<PaginatedUsers> => {
     isLoading.value = true;
     errorMsg.value = null;
 
@@ -23,6 +23,7 @@ export const useUserService = () => {
       if (params?.page) queryObj.page = params.page;
       if (params?.page_size) queryObj.page_size = params.page_size;
       if (params?.search) queryObj.search = params.search;
+      if (params?.role) queryObj.role = params.role;
 
       const data = await apiClient.request<PaginatedUsers | UserItem[]>('/api/v1/users/', {
         method: 'GET',
