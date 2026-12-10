@@ -30,6 +30,17 @@ const availableStatuses = computed<OrderStatusOption[]>(() =>
   })
 );
 
+// Mirrors the backend's mark-paid rule: a delivered website Cash on
+// Delivery order whose payment is not collected yet.
+const canMarkPaid = computed(
+  () =>
+    props.order.status === 'delivered' &&
+    props.order.paymentStatus === 'unpaid' &&
+    props.order.channel?.toUpperCase() === 'WEBSITE' &&
+    props.order.paymentMethodCode?.toUpperCase() === 'COD' &&
+    permissions.hasPermission('sale_api.collect_sale_payment')
+);
+
 const markPaid = async () => {
   if (!confirm('Are you sure you want to mark this order as paid?')) return;
   
@@ -69,7 +80,7 @@ const updateStatus = async (status: string) => {
     
     <div class="flex flex-col gap-2">
       <UiButton 
-        v-if="order.paymentStatus === 'unpaid' && permissions.hasPermission('sale_api.change_sale')" 
+        v-if="canMarkPaid" 
         @click="markPaid" 
         :disabled="isProcessing"
         variant="primary"
