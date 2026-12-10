@@ -19,7 +19,7 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     route: '/admin',
     name: 'Dashboard',
     iconKey: 'LayoutDashboard',
-    viewPermission: ['dashboard.view_dashboard', 'view_dashboard', 'analytics.view_dashboard', 'admin.view_dashboard']
+    viewPermission: null
   },
   products: {
     key: 'products',
