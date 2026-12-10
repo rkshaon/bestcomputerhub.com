@@ -261,8 +261,8 @@ This document serves as the authoritative inventory of all API operations for th
 #### Get Sale Details
 - **Endpoint**: `/api/v1/sales/{id}/`
 - **Method**: `GET`
-- **Response Structure**: `BackendOrderDetail`
-- **Normalization**: Maps backend detail object to frontend `Order` type via `mapOrderDetail`.
+- **Response Structure**: `BackendOrderDetail`. The address and method arrive as `shipping_address_snapshot` / `shipping_method_snapshot` (`{}` on staff-created orders), the customer type and status as `customer.customer_type` / `customer.is_active`, plus `channel` and `payment_method.code`.
+- **Normalization**: Maps backend detail object to frontend `Order` type via `mapOrderDetail`, which accepts both this shape and the customer order API's (`shipping_address`, `shipping_method`).
 
 #### Update Order Status
 - **Endpoint**: `/api/v1/sales/{id}/update-status/`
@@ -273,6 +273,7 @@ This document serves as the authoritative inventory of all API operations for th
 #### Mark Order as Paid
 - **Endpoint**: `/api/v1/sales/{id}/mark-paid/`
 - **Method**: `POST`
+- **When**: the backend accepts it only for a DELIVERED, `WEBSITE`, Cash on Delivery (`COD`) order whose payment is still `UNPAID`, from a user with `sale_api.collect_sale_payment`. `<AdminOrderActions>` shows the button only then.
 - **Response Structure**: `Order`
 
 #### Get Sales Performance Report
