@@ -14,6 +14,8 @@ import type {
   ApiMoney,
   BackendOrderDetail,
   BackendOrderItem,
+  BackendOrderShippingAddress,
+  BackendOrderShippingMethod,
   BackendOrderSummary
 } from '@/types/checkout';
 
@@ -203,9 +205,34 @@ function mapOrderItem(item: BackendOrderItem): OrderItem {
   };
 }
 
-/** Maps `GET /api/v1/orders/{id}/` or the `POST /checkout/confirm/` body. */
+/** The first candidate that is a non-empty object (`{}` means "none"). */
+function firstFilled<T extends object>(...candidates: (T | null | undefined)[]): T | null {
+  for (const candidate of candidates) {
+    if (candidate && typeof candidate === 'object' && Object.keys(candidate).length > 0) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+function getCustomerStatus(customer: BackendOrderDetail['customer']): string | undefined {
+  if (!customer) return undefined;
+  if (customer.status) return customer.status;
+  if (typeof customer.is_active === 'boolean') return customer.is_active ? 'Active' : 'Inactive';
+  return undefined;
+}
+
+/**
+ * Maps `GET /api/v1/orders/{id}/`, the `POST /checkout/confirm/` body, or the
+ * admin `GET /api/v1/sales/{id}/` (which names the address and method
+ * `shipping_address_snapshot` / `shipping_method_snapshot`).
+ */
 export function mapOrderDetail(raw: BackendOrderDetail): Order {
-  const address = raw.shipping_address;
+  const address = firstFilled<Partial<BackendOrderShippingAddress>>(
+    raw.shipping_address,
+    raw.shipping_address_snapshot
+  );
+  const method = firstFilled<Partial<BackendOrderShippingMethod>>(raw.shipping_method, raw.shipping_method_snapshot);
   const items = Array.isArray(raw.items) ? raw.items.map(mapOrderItem) : [];
   return {
     id: String(raw.id),
@@ -214,8 +241,8 @@ export function mapOrderDetail(raw: BackendOrderDetail): Order {
     customerName: getCustomerName(raw.customer),
     customerEmail: raw.customer?.email ?? undefined,
     customerPhone: raw.customer?.phone ?? undefined,
-    customerType: raw.customer?.type ?? undefined,
-    customerStatus: raw.customer?.status ?? undefined,
+    customerType: raw.customer?.type ?? raw.customer?.customer_type ?? undefined,
+    customerStatus: getCustomerStatus(raw.customer),
     customerNotes: raw.customer?.notes ?? undefined,
     items,
     itemCount: items.length,
@@ -230,6 +257,8 @@ export function mapOrderDetail(raw: BackendOrderDetail): Order {
     } : undefined,
     status: normalizeOrderStatus(raw.status),
     paymentStatus: normalizePaymentStatus(raw.payment_status),
+    channel: raw.channel || undefined,
+    paymentMethodCode: raw.payment_method?.code || undefined,
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
     notes: raw.notes ?? '',
@@ -238,20 +267,20 @@ export function mapOrderDetail(raw: BackendOrderDetail): Order {
           firstName: address.first_name,
           lastName: address.last_name,
           company: address.company,
-          street: address.address_1,
+          street: address.address_1 ?? '',
           street2: address.address_2,
-          city: address.city,
+          city: address.city ?? '',
           state: address.state,
-          zipCode: address.postcode,
-          country: address.country,
+          zipCode: address.postcode ?? '',
+          country: address.country ?? '',
           phone: address.phone
         }
       : null,
-    shippingMethod: raw.shipping_method
+    shippingMethod: method?.name
       ? {
-          id: String(raw.shipping_method.id),
-          name: raw.shipping_method.name,
-          code: raw.shipping_method.code
+          id: method.id !== undefined ? String(method.id) : '',
+          name: method.name,
+          code: method.code
         }
       : null,
     allowedNextStatuses: Array.isArray(raw.allowed_next_statuses)
