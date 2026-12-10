@@ -11,7 +11,7 @@ import {
   RefreshCcw
 } from 'lucide-vue-next';
 import { formatCurrency, cn, decodeHtmlEntities } from '@/utils';
-import type { Order, OrderItem } from '@/types/order';
+import type { Order, OrderItem, OrderShippingAddress } from '@/types/order';
 
 const props = defineProps<{
   order: Order;
@@ -40,6 +40,17 @@ const statusConfig = {
   cancelled: { icon: AlertCircle, color: 'text-rose-600', bg: 'bg-rose-50', label: 'Cancelled' },
   refunded: { icon: CreditCard, color: 'text-slate-600', bg: 'bg-slate-50', label: 'Refunded' },
 };
+
+/** Name, company, street lines, city/state/postcode, country: blank parts left out. */
+const addressLines = (address: OrderShippingAddress): string[] =>
+  [
+    [address.firstName, address.lastName].filter(Boolean).join(' '),
+    address.company,
+    address.street,
+    address.street2,
+    [[address.city, address.state].filter(Boolean).join(', '), address.zipCode].filter(Boolean).join(' '),
+    address.country
+  ].filter((line): line is string => Boolean(line && line.trim()));
 
 const currentStatus = computed(() => {
   const st = props.order?.status || 'pending';
@@ -98,31 +109,37 @@ const currentStatus = computed(() => {
       </div>
     </div>
 
+    <!-- Shipping and billing addresses -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-      <div class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4">
-        <h3 class="text-lg font-bold">Shipping Information</h3>
-        <div class="text-sm text-muted-foreground" v-if="order.shippingAddress">
-          <p class="font-bold text-foreground">{{ order.shippingAddress.firstName }} {{ order.shippingAddress.lastName }}</p>
-          <p v-if="order.shippingAddress.company">{{ order.shippingAddress.company }}</p>
-          <p>{{ order.shippingAddress.street }}</p>
-          <p v-if="order.shippingAddress.street2">{{ order.shippingAddress.street2 }}</p>
-          <p>{{ [order.shippingAddress.city, order.shippingAddress.state].filter(Boolean).join(', ') }}{{ order.shippingAddress.zipCode ? ` ${order.shippingAddress.zipCode}` : '' }}</p>
-          <p>{{ order.shippingAddress.country }}</p>
-          <p v-if="order.shippingAddress.phone" class="mt-2">
+      <section class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4" aria-labelledby="order-shipping-address">
+        <h3 id="order-shipping-address" class="text-lg font-bold">Shipping Address</h3>
+        <address v-if="order.shippingAddress" class="not-italic text-sm text-muted-foreground space-y-0.5">
+          <p v-for="(line, index) in addressLines(order.shippingAddress)" :key="index" :class="index === 0 ? 'font-bold text-foreground' : ''">{{ line }}</p>
+          <p v-if="order.shippingAddress.phone" class="pt-2">
             <a :href="`tel:${order.shippingAddress.phone}`" class="font-bold text-sky-600 hover:underline">{{ order.shippingAddress.phone }}</a>
           </p>
-        </div>
+        </address>
         <p v-else class="text-sm text-muted-foreground">No shipping address on this order.</p>
-        <p class="text-sm font-bold mt-4">Shipping Method: <span class="font-normal">{{ order.shippingMethod?.name || 'Not set' }}</span></p>
-      </div>
-      <div class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4">
-        <h3 class="text-lg font-bold">Payment Information</h3>
-        <p class="text-sm font-bold text-muted-foreground">Status: <span class="text-foreground uppercase">{{ order.paymentStatus }}</span></p>
-      </div>
+        <p class="text-sm font-bold pt-2">Shipping Method: <span class="font-normal">{{ order.shippingMethod?.name || 'Not set' }}</span></p>
+      </section>
+
+      <section class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4" aria-labelledby="order-billing-address">
+        <h3 id="order-billing-address" class="text-lg font-bold">Billing Address</h3>
+        <address v-if="order.billingAddress" class="not-italic text-sm text-muted-foreground space-y-0.5">
+          <p v-for="(line, index) in addressLines(order.billingAddress)" :key="index" :class="index === 0 ? 'font-bold text-foreground' : ''">{{ line }}</p>
+          <p v-if="order.billingAddress.phone" class="pt-2">
+            <a :href="`tel:${order.billingAddress.phone}`" class="font-bold text-sky-600 hover:underline">{{ order.billingAddress.phone }}</a>
+          </p>
+        </address>
+        <!-- Orders placed before billing addresses were stored billed to the shipping address. -->
+        <p v-else-if="order.shippingAddress" class="text-sm text-muted-foreground">Same as shipping address.</p>
+        <p v-else class="text-sm text-muted-foreground">No billing address on this order.</p>
+      </section>
     </div>
-    
-    <div class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4">
-      <h3 class="text-lg font-bold">Customer Information</h3>
+
+    <!-- Customer details -->
+    <section class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4" aria-labelledby="order-customer-details">
+      <h3 id="order-customer-details" class="text-lg font-bold">Customer Details</h3>
       <div class="text-sm space-y-2">
         <p><span class="text-muted-foreground">Name:</span> <span class="font-bold">{{ order.customerName || 'Guest' }}</span></p>
         <p v-if="order.customerEmail"><span class="text-muted-foreground">Email:</span> <a :href="`mailto:${order.customerEmail}`" class="font-bold text-sky-600 hover:underline">{{ order.customerEmail }}</a></p>
@@ -132,8 +149,13 @@ const currentStatus = computed(() => {
         <p v-if="order.customerStatus"><span class="text-muted-foreground">Status:</span> <span class="font-bold">{{ order.customerStatus }}</span></p>
         <p v-if="order.customerNotes" class="text-xs text-muted-foreground mt-2 italic">Note: {{ order.customerNotes }}</p>
       </div>
-    </div>
-    
+    </section>
+
+    <section class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4" aria-labelledby="order-payment">
+      <h3 id="order-payment" class="text-lg font-bold">Payment Information</h3>
+      <p class="text-sm font-bold text-muted-foreground">Status: <span class="text-foreground uppercase">{{ order.paymentStatus }}</span></p>
+    </section>
+
     <div v-if="order.accounting" class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4">
         <h3 class="text-lg font-bold">Accounting Information</h3>
         <div class="grid grid-cols-2 gap-4 text-sm">
