@@ -429,13 +429,13 @@ This document serves as the authoritative inventory of all API operations for th
 #### Validate Checkout
 - **Endpoint**: `/api/v1/checkout/validate/`
 - **Method**: `POST`
-- **Request Body**: `CheckoutValidatePayload`
+- **Request Body**: `CheckoutValidatePayload`. The optional `billing_address_id` must be one of the customer's saved `BILLING` addresses; `null` means "same as shipping".
 - **Response Structure**: `CheckoutValidateResponse`
 
 #### Confirm Order
 - **Endpoint**: `/api/v1/checkout/confirm/`
 - **Method**: `POST`
-- **Request Body**: `CheckoutConfirmPayload`
+- **Request Body**: `CheckoutConfirmPayload`, including the optional `billing_address_id` (as in validate). A changed billing address needs a new idempotency key.
 - **Headers**: `Idempotency-Key` (required)
 - **Response Structure**: `Order`
 
