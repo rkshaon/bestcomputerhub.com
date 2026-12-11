@@ -3,6 +3,7 @@
 import { ref, computed, watch, nextTick } from 'vue';
 import { X, AlertCircle, Loader2 } from 'lucide-vue-next';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
+import CategoryParentPicker from './CategoryParentPicker.vue';
 import { useCategoryService } from '@/composables/useCategoryService';
 import { toastSuccess, toastError, extractErrorMessage } from '@/composables/useToast';
 import type { Category } from '@/types';
@@ -59,11 +60,6 @@ const originalCategoryDetails = ref<{
   show_in_menu: boolean;
 } | null>(null);
 
-const parentCategoryOptions = computed(() => {
-  const list = props.categories || [];
-  return list.filter(c => !c.parentCategoryId && (props.mode !== 'edit' || String(c.id) !== String(formPayload.value.id)));
-});
-
 const populateForm = () => {
   formError.value = null;
   if (props.mode === 'create') {
@@ -108,6 +104,31 @@ const populateForm = () => {
       order: cat.order ?? 0,
       show_in_menu: cat.show_in_menu ?? true
     };
+    if (!cat.parentCategoryId) loadCurrentParent(String(cat.id));
+  }
+};
+
+// The category detail response carries no parent, so edit mode reads it from
+// the category's path (root -> ... -> parent -> category).
+const isParentLoading = ref(false);
+let parentRequest = 0;
+
+const loadCurrentParent = async (categoryId: string) => {
+  const request = ++parentRequest;
+  isParentLoading.value = true;
+  try {
+    const path = await categoryService.getCategoryPath(categoryId);
+    if (request !== parentRequest || String(formPayload.value.id) !== categoryId) return;
+    const parent = path.length > 1 ? path[path.length - 2] : null;
+    if (!parent || formPayload.value.parentCategoryId) return;
+    formPayload.value.parentCategoryId = String(parent.id);
+    if (originalCategoryDetails.value) {
+      originalCategoryDetails.value.parentCategoryId = String(parent.id);
+    }
+  } catch {
+    // Leave the picker on "None"; an untouched picker sends no parent change.
+  } finally {
+    if (request === parentRequest) isParentLoading.value = false;
   }
 };
 
@@ -350,15 +371,11 @@ const handleFormSubmit = () => {
             <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">
               {{ mode === 'create' ? 'Parent Category' : 'Parent Category Mapping' }}
             </label>
-            <select 
+            <CategoryParentPicker
               v-model="formPayload.parentCategoryId"
-              class="w-full h-14 px-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-semibold text-slate-950 dark:text-slate-50 cursor-pointer"
-            >
-              <option value="">None (Top-Level Category Grouping)</option>
-              <option v-for="catOption in parentCategoryOptions" :key="catOption.id" :value="catOption.id">
-                Nested under: {{ catOption.name }}
-              </option>
-            </select>
+              :exclude-id="mode === 'edit' ? formPayload.id : null"
+              :loading="mode === 'edit' && isParentLoading"
+            />
           </div>
 
           <div class="space-y-2">
