@@ -8,6 +8,16 @@ test('describes a Songbird answer by its text and status', () => {
   assert.equal(describeGatewayAnswer({ Text: 'REJECTD' }), 'REJECTD');
 });
 
+test('adds the gateway reason when it says something new', () => {
+  assert.equal(
+    describeGatewayAnswer({ Status: '-59', Text: 'REJECTD', Message_ID: '-1', StatusDescription: 'IP Not Allowed' }),
+    'REJECTD (-59): IP Not Allowed'
+  );
+  assert.equal(describeGatewayAnswer({ Status: '0', Text: 'ACCEPTD', StatusDescription: '' }), 'ACCEPTD (0)');
+  assert.equal(describeGatewayAnswer({ Status: '4', Text: 'SENT', StatusDescription: 'sent' }), 'SENT (4)');
+  assert.equal(describeGatewayAnswer({ Status: '7', StatusDescription: 'Low balance' }), 'Low balance (7)');
+});
+
 test('falls back to JSON for other shapes and is empty for nothing', () => {
   assert.equal(describeGatewayAnswer({ code: 7 }), '{"code":7}');
   assert.equal(describeGatewayAnswer({}), '');
