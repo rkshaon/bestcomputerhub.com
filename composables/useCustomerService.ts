@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import { extractErrorMessage } from './useToast';
-import type { CustomerDetail, CustomerQueryParams, CustomerSummary, NewCustomersReport, PaginatedCustomers } from '@/types';
+import type { CustomerCart, CustomerDetail, CustomerQueryParams, CustomerSummary, NewCustomersReport, PaginatedCustomers, PaginatedCustomerWishlist } from '@/types';
 
 export const useCustomerService = () => {
   const apiClient = useApiClient();
@@ -112,10 +112,29 @@ export const useCustomerService = () => {
   const getCustomerSummary = (id: number | string): Promise<CustomerSummary> =>
     apiClient.request<CustomerSummary>(`/api/v1/customers/${id}/summary/`, { method: 'GET' });
 
+  /**
+   * The customer's current cart (staff, read-only): GET /api/v1/customers/{id}/cart/
+   * Needs customer_api.view_customerprofile and cart_api.view_cart.
+   */
+  const getCustomerCart = (id: number | string): Promise<CustomerCart> =>
+    apiClient.request<CustomerCart>(`/api/v1/customers/${id}/cart/`, { method: 'GET' });
+
+  /**
+   * The customer's wishlist (staff, read-only, paginated): GET /api/v1/customers/{id}/wishlist/
+   * Needs customer_api.view_customerprofile and wishlist_api.view_wishlist.
+   */
+  const getCustomerWishlist = (id: number | string, page = 1, pageSize = 10): Promise<PaginatedCustomerWishlist> =>
+    apiClient.request<PaginatedCustomerWishlist>(`/api/v1/customers/${id}/wishlist/`, {
+      method: 'GET',
+      query: { page, page_size: pageSize }
+    });
+
   return {
     getCustomers,
     getCustomer,
     getCustomerSummary,
+    getCustomerCart,
+    getCustomerWishlist,
     getNewCustomersReport,
     isLoading,
     errorMsg

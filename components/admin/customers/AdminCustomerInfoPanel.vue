@@ -1,0 +1,88 @@
+<!-- File: /components/admin/customers/AdminCustomerInfoPanel.vue -->
+<script setup lang="ts">
+import { Mail, Phone, UserRound, Facebook, CalendarDays, Clock, StickyNote } from 'lucide-vue-next';
+import type { CustomerDetail } from '@/types';
+
+/** Left panel of the admin customer details page: basic profile info. */
+defineProps<{ customer: CustomerDetail }>();
+
+const TYPE_LABELS: Record<string, string> = { WEBSITE: 'Website', POS: 'POS', FACEBOOK: 'Facebook' };
+
+const formatDate = (value: string | null | undefined): string => {
+  if (!value) return '—';
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime())
+    ? '—'
+    : parsed.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+};
+
+const rowClass = 'flex items-start gap-3 text-sm';
+const iconClass = 'w-4 h-4 text-muted-foreground shrink-0 mt-0.5';
+const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-muted-foreground';
+</script>
+
+<template>
+  <aside class="bg-card border border-border rounded-2xl p-5 shadow-sm space-y-4" aria-labelledby="customer-info-heading">
+    <h2 id="customer-info-heading" class="text-base font-bold">Customer Information</h2>
+    <dl class="space-y-4">
+      <div :class="rowClass">
+        <Mail :class="iconClass" aria-hidden="true" />
+        <div class="min-w-0">
+          <dt :class="labelClass">Email</dt>
+          <dd class="break-all">
+            <a v-if="customer.email" :href="`mailto:${customer.email}`" class="text-primary hover:underline">{{ customer.email }}</a>
+            <span v-else class="text-muted-foreground">—</span>
+          </dd>
+        </div>
+      </div>
+      <div :class="rowClass">
+        <Phone :class="iconClass" aria-hidden="true" />
+        <div class="min-w-0">
+          <dt :class="labelClass">Phone</dt>
+          <dd class="break-all">
+            <a v-if="customer.phone" :href="`tel:${customer.phone}`" class="text-primary hover:underline">{{ customer.phone }}</a>
+            <span v-else class="text-muted-foreground">—</span>
+          </dd>
+        </div>
+      </div>
+      <div :class="rowClass">
+        <UserRound :class="iconClass" aria-hidden="true" />
+        <div>
+          <dt :class="labelClass">Type · Status</dt>
+          <dd>{{ TYPE_LABELS[customer.customer_type] ?? customer.customer_type }} · {{ customer.is_active ? 'Active' : 'Inactive' }}</dd>
+        </div>
+      </div>
+      <div :class="rowClass">
+        <Facebook :class="iconClass" aria-hidden="true" />
+        <div class="min-w-0">
+          <dt :class="labelClass">Facebook</dt>
+          <dd class="break-all">
+            <a v-if="customer.facebook_profile_url" :href="customer.facebook_profile_url" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">View profile</a>
+            <span v-else class="text-muted-foreground">—</span>
+          </dd>
+        </div>
+      </div>
+      <div :class="rowClass">
+        <CalendarDays :class="iconClass" aria-hidden="true" />
+        <div>
+          <dt :class="labelClass">Member since</dt>
+          <dd>{{ formatDate(customer.created_at) }}</dd>
+        </div>
+      </div>
+      <div :class="rowClass">
+        <Clock :class="iconClass" aria-hidden="true" />
+        <div>
+          <dt :class="labelClass">Last updated</dt>
+          <dd>{{ formatDate(customer.updated_at) }}</dd>
+        </div>
+      </div>
+      <div :class="rowClass">
+        <StickyNote :class="iconClass" aria-hidden="true" />
+        <div class="min-w-0">
+          <dt :class="labelClass">Staff note</dt>
+          <dd class="whitespace-pre-line break-words" :class="customer.notes ? '' : 'text-muted-foreground'">{{ customer.notes || 'No note.' }}</dd>
+        </div>
+      </div>
+    </dl>
+  </aside>
+</template>

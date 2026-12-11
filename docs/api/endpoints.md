@@ -162,6 +162,8 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/customers/reports/new-customers/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/summary/` | GET | Customers | `useCustomerService` |
+| `/api/v1/customers/{id}/cart/` | GET | Customers | `useCustomerService` |
+| `/api/v1/customers/{id}/wishlist/` | GET | Customers | `useCustomerService` |
 | `/api/v1/orders/` | GET | Orders | `useOrderService` |
 | `/api/v1/orders/{id}/` | GET | Orders | `useOrderService` |
 | `/api/v1/orders/{id}/cancel/` | POST | Orders | `useOrderService` |
@@ -515,6 +517,21 @@ This document serves as the authoritative inventory of all API operations for th
   - `return_rate`: returned ÷ (delivered + returned) in %, or `null`.
   - `last_order`: `{ id, invoice_number, sale_date, status }` or `null`.
 - **Used by**: `<AdminCustomerSummaryCards>` on `/admin/customers/{id}/`.
+
+#### Get Customer Cart (staff)
+- **Endpoint**: `/api/v1/customers/{id}/cart/`
+- **Method**: `GET`
+- **Permissions**: `customer_api.view_customerprofile` and `cart_api.view_cart`
+- **Response Structure**: `CustomerCart`. The current (active) cart only: `items[]` with a slim `product`, plus `quantity` and `line_total`; also `total_quantity` and `subtotal`. `id` is `null` and `items` is empty when there's no active cart; viewing never creates one.
+- **Used by**: `<AdminCustomerCartTab>`.
+
+#### Get Customer Wishlist (staff)
+- **Endpoint**: `/api/v1/customers/{id}/wishlist/`
+- **Method**: `GET`
+- **Request Parameters**: `page`, `page_size`
+- **Permissions**: `customer_api.view_customerprofile` and `wishlist_api.view_wishlist`
+- **Response Structure**: `PaginatedCustomerWishlist` (`CustomerWishlistItem`: `id`, slim `product`, `added_at`), newest first.
+- **Used by**: `<AdminCustomerWishlistTab>`.
 
 #### Get New Customers Daily Report
 - **Endpoint**: `/api/v1/customers/reports/new-customers/`

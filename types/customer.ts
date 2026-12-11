@@ -149,3 +149,42 @@ export interface CustomerSummary {
     status: string;
   } | null;
 }
+
+/** Slim product in the staff cart and wishlist views. */
+export interface CustomerActivityProduct {
+  id: number;
+  name: string;
+  slug: string;
+  current_selling_price: string;
+  default_image: { id: number; image: string | null; alt_text: string } | null;
+}
+
+/** GET /api/v1/customers/{id}/cart/: the customer's current cart only. */
+export interface CustomerCart {
+  /** null when the customer has no active cart. */
+  id: number | null;
+  updated_at: string | null;
+  items: Array<{
+    id: number;
+    product: CustomerActivityProduct;
+    quantity: number;
+    line_total: string;
+    added_at: string;
+  }>;
+  total_quantity: number;
+  subtotal: string;
+}
+
+/** One item of GET /api/v1/customers/{id}/wishlist/ (paginated). */
+export interface CustomerWishlistItem {
+  id: number;
+  product: CustomerActivityProduct;
+  added_at: string;
+}
+
+export interface PaginatedCustomerWishlist {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: CustomerWishlistItem[];
+}
