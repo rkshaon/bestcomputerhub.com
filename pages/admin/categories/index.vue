@@ -272,7 +272,6 @@ const categorySummary = ref<CategorySummaryResponse>({
 });
 
 // Overlay control triggers
-const isCreateModalOpen = ref(false);
 const isEditModalOpen = ref(false);
 const isViewModalOpen = ref(false);
 const isImportModalOpen = ref(false);
@@ -426,6 +425,14 @@ watch(() => categoryModalState.isEdit.value, (isOpen) => {
   isEditModalOpen.value = isOpen;
 }, { immediate: true });
 
+// A shared or reloaded ?modal=create link still needs the create permission.
+watch(() => categoryModalState.isCreate.value, (isOpen) => {
+  if (isOpen && !canCreateCategory.value) {
+    toastError('You do not have permission to create categories.');
+    categoryModalState.closeModal({ replace: true });
+  }
+}, { immediate: true });
+
 const isDeleting = ref(false);
 
 const categoryToDelete = computed<Category | null>(() => {
@@ -464,10 +471,7 @@ const closeEditModal = async () => {
 };
 
 const handleCloseFormModal = async () => {
-  if (isCreateModalOpen.value) {
-    isCreateModalOpen.value = false;
-  }
-  if (categoryModalState.isEdit.value) {
+  if (categoryModalState.isCreate.value || categoryModalState.isEdit.value) {
     await categoryModalState.closeModal();
   }
 };
@@ -988,12 +992,12 @@ watch(() => route.query, async (newQuery) => {
 });
 
 // Modal toggles
-const triggerCreateModal = () => {
+const triggerCreateModal = async () => {
   if (!canCreateCategory.value) {
     toastError('You do not have permission to create categories.');
     return;
   }
-  isCreateModalOpen.value = true;
+  await categoryModalState.openCreate();
 };
 
 const triggerEditModal = async (cat: Category) => {
@@ -2250,8 +2254,8 @@ watch(viewMode, () => {
 
     <!-- Create & Edit Category Modal -->
     <CategoryFormModal
-      :is-open="isCreateModalOpen || categoryModalState.isEdit.value"
-      :mode="isCreateModalOpen ? 'create' : 'edit'"
+      :is-open="categoryModalState.isCreate.value || categoryModalState.isEdit.value"
+      :mode="categoryModalState.isCreate.value ? 'create' : 'edit'"
       :category="categoryModalState.activeEntity.value || selectedCategory"
       :categories="allCategoriesList"
       :is-resolving="categoryModalState.isResolving.value"
