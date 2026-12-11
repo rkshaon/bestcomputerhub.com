@@ -1334,7 +1334,7 @@ Components are classified using four standard metadata properties:
 - **Purpose**: Modal dialog form for creating and editing catalog category records.
 - **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`).
 - **Main Responsibilities**:
-  - Render form fields for classification name, slug code, parent category dropdown, order priority index, visual symbol icon emoji, image URL, short description title, short description text, and operational memo rich text editor.
+  - Render form fields for classification name, slug code, parent category picker (`<CategoryParentPicker>`), order priority index, visual symbol icon emoji, image URL, short description title, short description text, and operational memo rich text editor.
   - Handle auto-slug generation in create mode and validation for required category name and slug.
   - Formulate minimal PATCH update payloads by comparing modified fields against original baseline values.
   - Dispatch create (`categoryService.createCategory`) and update (`categoryService.updateCategory`) API mutations.
@@ -1344,7 +1344,30 @@ Components are classified using four standard metadata properties:
 - **Related Composables/Services**: `useCategoryService`, `useToast`, `UiRichTextEditor`.
 - **Responsive Responsibility**: Max-width desktop modal sizing (`max-w-xl`), scrollable form body (`max-h-[60vh]`), responsive grid inputs.
 - **Reusability Level**: High
-- **Important Behavior to Preserve**: Minimal PATCH delta submission for edit updates and automatic slug generation in create mode.
+- **Important Behavior to Preserve**: Minimal PATCH delta submission for edit updates and automatic slug generation in create mode. The category detail response has no parent, so edit mode loads the current parent from `categoryService.getCategoryPath` (second-last path item) and sets it on both the form and the baseline, so an untouched picker sends no `parent`.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CategoryParentPicker>`
+- **Exact File Location**: `/features/admin/categories/components/CategoryParentPicker.vue`
+- **Component Type**: Form control / Searchable dropdown
+- **Scope**: Admin
+- **Purpose**: Choose a category's parent from every category, not only root categories.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`) via `<CategoryFormModal>`.
+- **Main Responsibilities**:
+  - `v-model` of the parent id (`''` = top-level); "None (top-level category)" is always the first option.
+  - Search through `GET /api/v1/categories/?search=` (debounced by `useInfinitePagination`), 10 per page, loading more on scroll via `<UiInfiniteScroll>`; each option shows its slug, since nested categories often share a name.
+  - `excludeId` hides the category being edited; `loading` disables the control while the current parent is looked up.
+  - Shows the selected parent's name, fetching it with `getCategoryDetails` when it is not in the loaded page.
+  - Esc and outside click close the list; Esc does not reach the modal while the list is open.
+- **What It Explicitly Does Not Own**: Loop prevention (the backend rejects a parent that is a descendant), saving.
+- **State Owned**: Open state, search query, paginated options, selected label.
+- **Calls API**: Yes (`categoryService.getCategoriesList`, `categoryService.getCategoryDetails`).
+- **Related Composables/Services**: `useCategoryService`, `useInfinitePagination`, `@vueuse/core` `onClickOutside`.
+- **Responsive Responsibility**: Full-width trigger; list capped at `max-h-60` with its own scroll.
+- **Reusability Level**: Medium (category-specific).
+- **Important Behavior to Preserve**: Searches all levels, not only roots.
 - **Known Architectural Risks**: None.
 
 ---
