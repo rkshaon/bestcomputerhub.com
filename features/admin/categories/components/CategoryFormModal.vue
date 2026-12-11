@@ -6,6 +6,7 @@ import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
 import CategoryParentPicker from './CategoryParentPicker.vue';
 import { useCategoryService } from '@/composables/useCategoryService';
 import { toastSuccess, toastError, extractErrorMessage } from '@/composables/useToast';
+import { previewCategorySlug } from '@/utils/categorySlug';
 import type { Category } from '@/types';
 
 interface Props {
@@ -145,14 +146,11 @@ watch(
   { immediate: true }
 );
 
+// Create mode: the slug is a read-only preview. It is not sent; the backend
+// generates it from the name and adds a number if it is already taken.
 const generateCustomSlug = () => {
   if (props.mode === 'create') {
-    formPayload.value.slug = formPayload.value.name
-      .toLowerCase()
-      .trim()
-      .replace(/[^\w\s-]/g, '')
-      .replace(/[\s_]+/g, '-')
-      .replace(/^-+|-+$/g, '');
+    formPayload.value.slug = previewCategorySlug(formPayload.value.name);
   }
 };
 
@@ -162,16 +160,11 @@ const submitCreateCategory = async () => {
     formError.value = 'Category Name is a required designation.';
     return;
   }
-  if (!formPayload.value.slug.trim()) {
-    formError.value = 'Category Identifier Code (Slug) is required.';
-    return;
-  }
 
   isSubmitPending.value = true;
   try {
-    await categoryService.createCategory({
+    const created = await categoryService.createCategory({
       name: formPayload.value.name.trim(),
-      slug: formPayload.value.slug.trim(),
       short_description_title: formPayload.value.short_description_title?.trim() || '',
       short_description: formPayload.value.short_description?.trim() || '',
       description: formPayload.value.description,
@@ -181,7 +174,11 @@ const submitCreateCategory = async () => {
       order: Number(formPayload.value.order) || 0
     });
 
-    toastSuccess(`Category [${formPayload.value.name}] generated successfully.`);
+    toastSuccess(
+      created?.slug
+        ? `Category [${formPayload.value.name}] created with slug "${created.slug}".`
+        : `Category [${formPayload.value.name}] created successfully.`
+    );
     emit('saved');
     emit('close');
   } catch (err: any) {
@@ -356,14 +353,27 @@ const handleFormSubmit = () => {
           </div>
 
           <div class="space-y-2">
-            <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Identity Code label (Slug)</label>
+            <label for="category-slug-input" class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Identity Code label (Slug)</label>
             <input 
+              v-if="mode === 'create'"
+              id="category-slug-input"
+              :value="formPayload.slug"
+              type="text"
+              readonly
+              tabindex="-1"
+              aria-describedby="category-slug-help"
+              placeholder="Generated from the name"
+              class="w-full h-14 px-5 bg-slate-100 dark:bg-slate-900/60 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl outline-none text-sm font-semibold text-slate-500 dark:text-slate-400 font-mono cursor-not-allowed select-all"
+            />
+            <input 
+              v-else
+              id="category-slug-input"
               v-model="formPayload.slug" 
               type="text" 
               placeholder="e.g. deep-learning-nodes" 
               class="w-full h-14 px-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-semibold text-slate-950 dark:text-slate-50 font-mono"
             />
-            <p v-if="mode === 'create'" class="text-[10px] text-slate-400 ml-1">Unique alphanumeric label for router paths.</p>
+            <p v-if="mode === 'create'" id="category-slug-help" class="text-[10px] text-slate-400 ml-1">Generated from the name. If it is already taken, a number is added when saved (e.g. hp-1).</p>
             <p v-else class="text-[10px] text-slate-400 ml-1 font-medium">Caution: Modifying identity paths can override mapped products categorization.</p>
           </div>
 

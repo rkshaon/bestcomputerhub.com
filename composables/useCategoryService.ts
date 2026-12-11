@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import { useProductService } from './useProductService';
 import { extractErrorMessage } from './useToast';
+import { previewCategorySlug } from '@/utils/categorySlug';
 import type { Category, PaginatedResponse, CategoryFilters, PaginatedCategoriesResponse, CategoryImportResponse, CategorySummaryResponse, BulkMenuUpdateResponse, CategoryPathItem, CategoryPathResponse, CategoryPriceRange, FeaturedCategory, FeaturedCategoriesReorderRequest, FeaturedCategoriesReorderResponse } from '@/types';
 
 const CATEGORIES_STORAGE_KEY = 'techcore_mock_categories_registry';
@@ -400,7 +401,7 @@ export const useCategoryService = () => {
     }
   };
 
-  const createCategory = async (payload: { name: string; slug: string; short_description_title?: string; short_description?: string; description: string; parentCategoryId?: string; icon?: string; image?: string; order?: number }): Promise<Category> => {
+  const createCategory = async (payload: { name: string; slug?: string; short_description_title?: string; short_description?: string; description: string; parentCategoryId?: string; icon?: string; image?: string; order?: number }): Promise<Category> => {
     isLoading.value = true;
     errorMsg.value = null;
 
@@ -410,28 +411,22 @@ export const useCategoryService = () => {
       isLoading.value = false;
       throw err;
     }
-    if (!payload.slug?.trim()) {
-      const err = new Error('Category slug identifier is required.');
-      errorMsg.value = err.message;
-      isLoading.value = false;
-      throw err;
-    }
-
+    // Without a slug the backend generates a unique one from the name.
     if (checkMockMode()) {
       await new Promise(resolve => setTimeout(resolve, 800));
       isLoading.value = false;
 
       const categoriesList = getMockCategories();
-      if (categoriesList.some(c => c.slug.toLowerCase() === payload.slug.toLowerCase())) {
-        const err = new Error(`Protocol Violation: Category slug "${payload.slug}" is already registered.`);
-        errorMsg.value = err.message;
-        throw err;
+      const baseSlug = (payload.slug?.trim() || previewCategorySlug(payload.name)).toLowerCase() || 'category';
+      let mockSlug = baseSlug;
+      for (let n = 1; categoriesList.some(c => c.slug.toLowerCase() === mockSlug); n++) {
+        mockSlug = `${baseSlug}-${n}`;
       }
 
       const newCategory: Category = {
         id: 'cat_' + Math.floor(Math.random() * 1000000),
         name: payload.name.trim(),
-        slug: payload.slug.trim().toLowerCase(),
+        slug: mockSlug,
         short_description_title: payload.short_description_title !== undefined ? payload.short_description_title.trim() : '',
         short_description: payload.short_description !== undefined ? payload.short_description.trim() : '',
         description: payload.description?.trim() || '',
