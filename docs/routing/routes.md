@@ -74,6 +74,7 @@ Administrative access is managed in `/composables/useAdminPermissions.ts` using 
 | `orders` | `/admin/orders` | `sale_api.view_sale`, `store.view_order`, ... |
 | `customers` | `/admin/customers` | `store.view_customer`, `customer_api.view_customerprofile` |
 | `orderNotifications`| `/admin/order-notifications`| `email_api.view_ordernotificationrecipient` |
+| `sms`| `/admin/sms`| `sms_api.view_smslog` (test send: `sms_api.send_test_sms`; check delivery: `sms_api.check_sms_delivery`) |
 | `...` | `...` | *(See `useAdminPermissions.ts` for all 21 modules)* |
 
 ### 3.2 Permission Evaluation Rules
