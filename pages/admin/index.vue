@@ -1101,8 +1101,104 @@ const kpiCardLayoutClasses = {
           </UiCard>
         </div>
 
+      </div>
+
+      <!-- Symmetric 12-Column Row: New Customers (6) + Sales by Brand (6). Each card has its own
+           permission; when only one is visible it takes the full row. -->
+      <div v-if="canViewCustomerReport || canViewSalesPerformance" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- New Customers -->
+        <UiCard
+          v-if="canViewCustomerReport"
+          :class="canViewSalesPerformance ? 'lg:col-span-6' : 'lg:col-span-12'"
+          class="min-w-0 p-4 sm:p-5 rounded-xl flex flex-col justify-between gap-4"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3.5">
+            <div>
+              <h3 class="text-base font-display font-bold">New Customers</h3>
+              <p class="text-xs text-muted-foreground mt-0.5">
+                <template v-if="isNewCustomersLoading">
+                  Loading new customer registrations for the last {{ performanceDays }} days...
+                </template>
+                <template v-else>
+                  Daily new customer registrations for the last {{ newCustomersPeriodDays }} days
+                </template>
+              </p>
+            </div>
+            <span
+              v-if="!isNewCustomersLoading && !newCustomersError && newCustomersDateRange"
+              class="text-[11px] text-muted-foreground tabular-nums shrink-0"
+            >
+              {{ newCustomersDateRange }}
+            </span>
+          </div>
+
+          <!-- Independent New Customers Loading State -->
+          <div v-if="isNewCustomersLoading" class="flex-1 min-h-[240px] flex items-center justify-center gap-3">
+            <Loader2 class="w-5 h-5 text-primary animate-spin" />
+            <span class="text-xs font-bold text-muted-foreground">Loading new customers report...</span>
+          </div>
+
+          <!-- Independent New Customers Error State with Retry -->
+          <div
+            v-else-if="newCustomersError"
+            class="flex-1 min-h-[240px] flex flex-col items-center justify-center gap-3 rounded-xl bg-destructive/10 border border-destructive/20 p-5 text-center text-destructive text-xs font-bold"
+          >
+            <div class="flex items-center gap-2">
+              <AlertCircle class="w-4 h-4 shrink-0" />
+              <span>{{ newCustomersError }}</span>
+            </div>
+            <button
+              type="button"
+              @click="fetchNewCustomersReport"
+              :disabled="isNewCustomersLoading"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background/80 hover:bg-background border border-destructive/30 text-destructive text-xs font-bold transition-colors cursor-pointer"
+            >
+              <RotateCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isNewCustomersLoading }" />
+              <span>Retry</span>
+            </button>
+          </div>
+
+          <!-- Empty State -->
+          <div
+            v-else-if="newCustomersDailyTrend.length === 0"
+            class="flex-1 min-h-[240px] flex items-center justify-center rounded-xl border border-dashed border-border/70 px-4 text-center text-xs text-muted-foreground"
+          >
+            No new customer data available for this period.
+          </div>
+
+          <!-- Bar Chart Area -->
+          <template v-else>
+            <div class="flex-1 flex flex-col justify-center min-w-0">
+              <AdminBarChart
+                :labels="newCustomersSeries.labels"
+                :datasets="newCustomersDatasets"
+                :options="newCustomersChartOptions"
+                height-class="h-56 sm:h-64 pt-1"
+                empty-message="No new customer data available for this period."
+                :y-axis-formatter="formatNewCustomersYAxis"
+                :tooltip-value-formatter="formatNewCustomersTooltipValue"
+                :tooltip-title-formatter="formatNewCustomersTooltipTitle"
+                aria-label="New customers daily bar chart"
+              />
+            </div>
+
+            <div class="flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground pt-2.5 border-t border-border">
+              <span>
+                Showing {{ newCustomersDailyTrend.length }} {{ newCustomersDailyTrend.length === 1 ? 'day' : 'days' }}
+              </span>
+              <span class="font-bold text-foreground tabular-nums">
+                Peak: {{ newCustomersSeries.peak.toLocaleString('en-US') }} {{ newCustomersSeries.peak === 1 ? 'customer' : 'customers' }} / day
+              </span>
+            </div>
+          </template>
+        </UiCard>
+
         <!-- Sales by Brand -->
-        <UiCard class="min-w-0 p-4 sm:p-5 rounded-xl flex flex-col justify-between gap-4">
+        <UiCard
+          v-if="canViewSalesPerformance"
+          :class="canViewCustomerReport ? 'lg:col-span-6' : 'lg:col-span-12'"
+          class="min-w-0 p-4 sm:p-5 rounded-xl flex flex-col justify-between gap-4"
+        >
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3.5">
               <div>
                 <h3 class="text-base font-display font-bold">Sales by Brand</h3>
@@ -1177,7 +1273,10 @@ const kpiCardLayoutClasses = {
               </div>
             </template>
         </UiCard>
+      </div>
 
+      <!-- Sales Performance Report Section (continued) -->
+      <div v-if="canViewSalesPerformance" class="space-y-4">
         <!-- Asymmetric 12-Column Reports Row: Recent Orders (8) + Top Selling Products (4) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           <!-- Recent Orders (8 cols) -->
@@ -1537,92 +1636,6 @@ const kpiCardLayoutClasses = {
             </template>
           </UiCard>
         </div>
-      </div>
-
-      <!-- Customer Report Section -->
-      <div v-if="canViewCustomerReport" class="space-y-4">
-        <!-- New Customers -->
-        <UiCard class="p-4 sm:p-5 rounded-xl flex flex-col justify-between gap-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3.5">
-            <div>
-              <h3 class="text-base font-display font-bold">New Customers</h3>
-              <p class="text-xs text-muted-foreground mt-0.5">
-                <template v-if="isNewCustomersLoading">
-                  Loading new customer registrations for the last {{ performanceDays }} days...
-                </template>
-                <template v-else>
-                  Daily new customer registrations for the last {{ newCustomersPeriodDays }} days
-                </template>
-              </p>
-            </div>
-            <span
-              v-if="!isNewCustomersLoading && !newCustomersError && newCustomersDateRange"
-              class="text-[11px] text-muted-foreground tabular-nums shrink-0"
-            >
-              {{ newCustomersDateRange }}
-            </span>
-          </div>
-
-          <!-- Independent New Customers Loading State -->
-          <div v-if="isNewCustomersLoading" class="flex-1 min-h-[240px] flex items-center justify-center gap-3">
-            <Loader2 class="w-5 h-5 text-primary animate-spin" />
-            <span class="text-xs font-bold text-muted-foreground">Loading new customers report...</span>
-          </div>
-
-          <!-- Independent New Customers Error State with Retry -->
-          <div
-            v-else-if="newCustomersError"
-            class="flex-1 min-h-[240px] flex flex-col items-center justify-center gap-3 rounded-xl bg-destructive/10 border border-destructive/20 p-5 text-center text-destructive text-xs font-bold"
-          >
-            <div class="flex items-center gap-2">
-              <AlertCircle class="w-4 h-4 shrink-0" />
-              <span>{{ newCustomersError }}</span>
-            </div>
-            <button
-              type="button"
-              @click="fetchNewCustomersReport"
-              :disabled="isNewCustomersLoading"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background/80 hover:bg-background border border-destructive/30 text-destructive text-xs font-bold transition-colors cursor-pointer"
-            >
-              <RotateCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isNewCustomersLoading }" />
-              <span>Retry</span>
-            </button>
-          </div>
-
-          <!-- Empty State -->
-          <div
-            v-else-if="newCustomersDailyTrend.length === 0"
-            class="flex-1 min-h-[240px] flex items-center justify-center rounded-xl border border-dashed border-border/70 px-4 text-center text-xs text-muted-foreground"
-          >
-            No new customer data available for this period.
-          </div>
-
-          <!-- Bar Chart Area -->
-          <template v-else>
-            <div class="flex-1 flex flex-col justify-center min-w-0">
-              <AdminBarChart
-                :labels="newCustomersSeries.labels"
-                :datasets="newCustomersDatasets"
-                :options="newCustomersChartOptions"
-                height-class="h-56 sm:h-64 pt-1"
-                empty-message="No new customer data available for this period."
-                :y-axis-formatter="formatNewCustomersYAxis"
-                :tooltip-value-formatter="formatNewCustomersTooltipValue"
-                :tooltip-title-formatter="formatNewCustomersTooltipTitle"
-                aria-label="New customers daily bar chart"
-              />
-            </div>
-
-            <div class="flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground pt-2.5 border-t border-border">
-              <span>
-                Showing {{ newCustomersDailyTrend.length }} {{ newCustomersDailyTrend.length === 1 ? 'day' : 'days' }}
-              </span>
-              <span class="font-bold text-foreground tabular-nums">
-                Peak: {{ newCustomersSeries.peak.toLocaleString('en-US') }} {{ newCustomersSeries.peak === 1 ? 'customer' : 'customers' }} / day
-              </span>
-            </div>
-          </template>
-        </UiCard>
       </div>
 
       <!-- Permission Fallback -->
