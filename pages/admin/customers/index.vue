@@ -277,9 +277,12 @@ onMounted(() => {
               {{ getCustomerInitials(customer) }}
             </div>
             <div class="flex flex-col min-w-0">
-              <span class="text-sm font-semibold text-foreground truncate">
+              <NuxtLink
+                :to="`/admin/customers/${customer.id}`"
+                class="text-sm font-semibold text-foreground truncate hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+              >
                 {{ customer.full_name || customer.email }}
-              </span>
+              </NuxtLink>
               <span class="text-[11px] text-muted-foreground font-mono">
                 ID: #{{ customer.id }}
               </span>
