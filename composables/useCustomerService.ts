@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import { extractErrorMessage } from './useToast';
-import type { CustomerQueryParams, NewCustomersReport, PaginatedCustomers } from '@/types';
+import type { CustomerDetail, CustomerQueryParams, CustomerSummary, NewCustomersReport, PaginatedCustomers } from '@/types';
 
 export const useCustomerService = () => {
   const apiClient = useApiClient();
@@ -99,8 +99,23 @@ export const useCustomerService = () => {
     };
   };
 
+  /**
+   * One customer profile (staff): GET /api/v1/customers/{id}/
+   */
+  const getCustomer = (id: number | string): Promise<CustomerDetail> =>
+    apiClient.request<CustomerDetail>(`/api/v1/customers/${id}/`, { method: 'GET' });
+
+  /**
+   * Order figures for one customer: GET /api/v1/customers/{id}/summary/
+   * Needs customer_api.view_customerprofile and sale_api.view_sale.
+   */
+  const getCustomerSummary = (id: number | string): Promise<CustomerSummary> =>
+    apiClient.request<CustomerSummary>(`/api/v1/customers/${id}/summary/`, { method: 'GET' });
+
   return {
     getCustomers,
+    getCustomer,
+    getCustomerSummary,
     getNewCustomersReport,
     isLoading,
     errorMsg
