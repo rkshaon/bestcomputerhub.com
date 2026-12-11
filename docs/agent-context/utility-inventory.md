@@ -387,7 +387,7 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Scope**: Admin SMS page (`/pages/admin/sms/index.vue`)
 - **Purpose**: Display helpers for the raw gateway answers stored on an SMS log.
 - **Parameters & Return Value**:
-  - `describeGatewayAnswer(raw)`: `{ Status: '0', Text: 'ACCEPTD' }` → `"ACCEPTD (0)"`; other shapes → compact JSON; empty or non-object → `''`.
+  - `describeGatewayAnswer(raw)`: `{ Status: '0', Text: 'ACCEPTD' }` → `"ACCEPTD (0)"`; with Songbird's `StatusDescription` → `"REJECTD (-59): IP Not Allowed"` (left out when blank or equal to Text); other shapes → compact JSON; empty or non-object → `''`.
   - `describeSendAnswer(log)`: the same for `provider_response.send`.
   - `canCheckDelivery(log)`: `true` only for status 3 (Sent) with a gateway message ID.
   - `smsStatusClass(status)`: badge classes for Pending / Processing / Sent / Failed.
