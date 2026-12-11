@@ -23,3 +23,4 @@ export * from './system-builder';
 export * from './attribute';
 export * from './review';
 export * from './productQuestion';
+export * from './sms';
