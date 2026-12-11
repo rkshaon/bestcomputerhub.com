@@ -1,0 +1,202 @@
+<!-- File: /pages/admin/customers/[id].vue -->
+<script setup lang="ts">
+import { ref, computed, watch, onMounted } from 'vue';
+import { ChevronLeft, Loader2, Lock } from 'lucide-vue-next';
+import { cn } from '@/utils';
+import { useCustomerService } from '@/composables/useCustomerService';
+import { useAdminPermissions } from '@/composables/useAdminPermissions';
+import { extractErrorMessage } from '@/composables/useToast';
+import AdminCustomerSummaryCards from '@/components/admin/customers/AdminCustomerSummaryCards.vue';
+import AdminCustomerInfoPanel from '@/components/admin/customers/AdminCustomerInfoPanel.vue';
+import AdminCustomerOrdersTab from '@/components/admin/customers/AdminCustomerOrdersTab.vue';
+import AdminCustomerCartTab from '@/components/admin/customers/AdminCustomerCartTab.vue';
+import AdminCustomerWishlistTab from '@/components/admin/customers/AdminCustomerWishlistTab.vue';
+import type { CustomerDetail, CustomerSummary } from '@/types';
+
+definePageMeta({
+  layout: 'admin'
+});
+
+const route = useRoute();
+const router = useRouter();
+const customerId = String(route.params.id);
+const customerService = useCustomerService();
+const { hasPermission } = useAdminPermissions();
+
+// The summary reveals order figures: the backend also requires view_sale.
+const canViewSummary = computed(() => hasPermission('sale_api.view_sale'));
+
+const customer = ref<CustomerDetail | null>(null);
+const isLoadingCustomer = ref(true);
+const customerError = ref<string | null>(null);
+
+const summary = ref<CustomerSummary | null>(null);
+const isLoadingSummary = ref(false);
+const summaryError = ref<string | null>(null);
+
+const fetchCustomer = async () => {
+  isLoadingCustomer.value = true;
+  customerError.value = null;
+  try {
+    customer.value = await customerService.getCustomer(customerId);
+  } catch (err) {
+    customerError.value = extractErrorMessage(err, 'This customer could not be loaded.');
+  } finally {
+    isLoadingCustomer.value = false;
+  }
+};
+
+const fetchSummary = async () => {
+  if (!canViewSummary.value) return;
+  isLoadingSummary.value = true;
+  summaryError.value = null;
+  try {
+    summary.value = await customerService.getCustomerSummary(customerId);
+  } catch (err) {
+    summaryError.value = extractErrorMessage(err, 'The customer summary could not be loaded.');
+  } finally {
+    isLoadingSummary.value = false;
+  }
+};
+
+const displayName = computed(() => customer.value?.full_name?.trim() || customer.value?.email || `Customer #${customerId}`);
+
+// Tabs: each is shown only with its permission (the backend enforces the same).
+type TabKey = 'orders' | 'cart' | 'wishlist';
+const tabs = computed(() =>
+  [
+    { key: 'orders' as const, label: 'Orders', allowed: hasPermission('sale_api.view_sale') },
+    { key: 'cart' as const, label: 'Cart', allowed: hasPermission('cart_api.view_cart') },
+    { key: 'wishlist' as const, label: 'Wishlist', allowed: hasPermission('wishlist_api.view_wishlist') }
+  ].filter((tab) => tab.allowed)
+);
+const activeTab = computed<TabKey | null>(() => {
+  const requested = String(route.query.tab ?? '');
+  return tabs.value.find((tab) => tab.key === requested)?.key ?? tabs.value[0]?.key ?? null;
+});
+// Load a tab only once it has been opened, then keep it.
+const openedTabs = ref(new Set<TabKey>());
+watch(activeTab, (key) => { if (key) openedTabs.value.add(key); }, { immediate: true });
+
+const selectTab = (key: TabKey) => {
+  router.replace({ query: { ...route.query, tab: key } });
+};
+
+const focusTab = (event: KeyboardEvent) => {
+  const keys = tabs.value.map((tab) => tab.key);
+  const current = keys.indexOf(activeTab.value as TabKey);
+  const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+  if (!step || current < 0) return;
+  event.preventDefault();
+  const next = keys[(current + step + keys.length) % keys.length];
+  if (next) {
+    selectTab(next);
+    requestAnimationFrame(() => document.getElementById(`customer-tab-${next}`)?.focus());
+  }
+};
+
+const CUSTOMER_TYPE_LABELS: Record<string, string> = {
+  WEBSITE: 'Website',
+  POS: 'POS',
+  FACEBOOK: 'Facebook'
+};
+
+onMounted(() => {
+  fetchCustomer();
+  fetchSummary();
+});
+</script>
+
+<template>
+  <div class="max-w-6xl mx-auto space-y-6 animate-in fade-in duration-500">
+    <NuxtLink to="/admin/customers" class="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-primary">
+      <ChevronLeft class="w-4 h-4" aria-hidden="true" />
+      Customers
+    </NuxtLink>
+
+    <div v-if="isLoadingCustomer" class="py-16 flex items-center justify-center gap-2 text-sm text-muted-foreground" role="status">
+      <Loader2 class="w-4 h-4 animate-spin text-primary" aria-hidden="true" />
+      Loading customer...
+    </div>
+
+    <div v-else-if="customerError || !customer" class="p-6 rounded-2xl border border-destructive/30 bg-destructive/5 text-sm" role="alert">
+      <p class="font-medium">{{ customerError || 'This customer could not be loaded.' }}</p>
+      <button type="button" class="mt-2 text-xs font-bold text-primary hover:underline" @click="fetchCustomer">Try again</button>
+    </div>
+
+    <template v-else>
+      <!-- Header -->
+      <header class="space-y-2">
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 class="text-3xl font-display font-extrabold tracking-tight text-foreground">{{ displayName }}</h1>
+          <span
+            :class="cn(
+              'px-2.5 py-0.5 rounded-full text-xs font-bold',
+              customer.is_active ? 'bg-emerald-500/10 text-emerald-600' : 'bg-muted text-muted-foreground'
+            )"
+          >
+            {{ customer.is_active ? 'Active' : 'Inactive' }}
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+          <span class="font-mono">#{{ customer.id }}</span>
+          <span class="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-bold">{{ CUSTOMER_TYPE_LABELS[customer.customer_type] ?? customer.customer_type }}</span>
+        </div>
+      </header>
+
+      <!-- Summary cards -->
+      <AdminCustomerSummaryCards
+        v-if="canViewSummary"
+        :summary="summary"
+        :is-loading="isLoadingSummary"
+        :error="summaryError"
+        @retry="fetchSummary"
+      />
+      <div v-else class="p-5 rounded-2xl border border-dashed bg-muted/30 text-sm text-muted-foreground flex items-center gap-2">
+        <Lock class="w-4 h-4 shrink-0" aria-hidden="true" />
+        You need permission to view sales to see this customer's order summary.
+      </div>
+
+      <!-- Basic info (left) and tabs (right) -->
+      <div class="grid grid-cols-1 lg:grid-cols-[18rem_minmax(0,1fr)] gap-6 items-start">
+        <AdminCustomerInfoPanel :customer="customer" />
+
+        <section v-if="tabs.length" class="bg-card border border-border rounded-2xl shadow-sm min-w-0">
+          <div class="flex gap-1 px-3 border-b border-border overflow-x-auto overflow-y-hidden" role="tablist" aria-label="Customer activity" @keydown="focusTab">
+            <button
+              v-for="tab in tabs"
+              :id="`customer-tab-${tab.key}`"
+              :key="tab.key"
+              type="button"
+              role="tab"
+              :aria-selected="activeTab === tab.key"
+              :aria-controls="`customer-panel-${tab.key}`"
+              :tabindex="activeTab === tab.key ? 0 : -1"
+              :class="cn(
+                'px-4 py-3 text-sm font-semibold border-b-2 -mb-px whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-t',
+                activeTab === tab.key ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'
+              )"
+              @click="selectTab(tab.key)"
+            >
+              {{ tab.label }}
+            </button>
+          </div>
+          <div
+            v-for="tab in tabs"
+            v-show="activeTab === tab.key"
+            :id="`customer-panel-${tab.key}`"
+            :key="tab.key"
+            role="tabpanel"
+            :aria-labelledby="`customer-tab-${tab.key}`"
+          >
+            <template v-if="openedTabs.has(tab.key)">
+              <AdminCustomerOrdersTab v-if="tab.key === 'orders'" :customer-id="customerId" />
+              <AdminCustomerCartTab v-else-if="tab.key === 'cart'" :customer-id="customerId" />
+              <AdminCustomerWishlistTab v-else :customer-id="customerId" />
+            </template>
+          </div>
+        </section>
+      </div>
+    </template>
+  </div>
+</template>

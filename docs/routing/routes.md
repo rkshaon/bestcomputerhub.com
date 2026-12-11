@@ -53,6 +53,7 @@ All admin routes are guarded by `middleware/auth.global.ts`, requiring `authStor
 | `/admin/reviews/` | `/pages/admin/reviews/index.vue` | admin | Required | `review_api.view_review` (actions: `review_api.approve_review`, `review_api.reject_review`) |
 | `/admin/product-questions/` | `/pages/admin/product-questions/index.vue` | admin | Required | `product_question_api.view_productquestion` (actions: `add_`, `change_`, `delete_productquestion`) |
 | `/admin/orders/` | `/pages/admin/orders/index.vue` | admin | Required | `sale_api.view_sale` |
+| `/admin/customers/{id}/` | `/pages/admin/customers/[id].vue` | admin | Required | `customer_api.view_customerprofile`. The summary cards and Orders tab also need `sale_api.view_sale`, the Cart tab `cart_api.view_cart`, the Wishlist tab `wishlist_api.view_wishlist`. `?tab=orders\|cart\|wishlist` selects the open tab. |
 | `/admin/forbidden/`| `/pages/admin/forbidden.vue` | admin | Required | None |
 
 ---

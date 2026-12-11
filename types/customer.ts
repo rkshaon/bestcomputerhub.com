@@ -113,3 +113,78 @@ export interface NewCustomersReport {
   daily_trend: NewCustomersDailyPoint[];
 }
 
+
+/** GET /api/v1/customers/{id}/ (staff detail). */
+export interface CustomerDetail extends CustomerItem {
+  first_name: string;
+  middle_name: string;
+  last_name: string;
+  notes: string;
+  is_active: boolean;
+  updated_at: string;
+}
+
+/**
+ * GET /api/v1/customers/{id}/summary/: the customer's active orders on
+ * every channel. Money and the rate are decimal strings.
+ */
+export interface CustomerSummary {
+  customer_id: number;
+  /** Sum of DELIVERED orders. */
+  net_ltv: string;
+  /** net_ltv ÷ delivered orders; null when none were delivered. */
+  average_order_value: string | null;
+  /** Every order, any status. */
+  total_orders: number;
+  cancelled_orders: number;
+  delivered_orders: number;
+  returned_orders: number;
+  /** Returned out of delivered + returned, in %; null when both are 0. */
+  return_rate: string | null;
+  /** Most recent order of any status. */
+  last_order: {
+    id: number;
+    invoice_number: string | null;
+    sale_date: string;
+    status: string;
+  } | null;
+}
+
+/** Slim product in the staff cart and wishlist views. */
+export interface CustomerActivityProduct {
+  id: number;
+  name: string;
+  slug: string;
+  current_selling_price: string;
+  default_image: { id: number; image: string | null; alt_text: string } | null;
+}
+
+/** GET /api/v1/customers/{id}/cart/: the customer's current cart only. */
+export interface CustomerCart {
+  /** null when the customer has no active cart. */
+  id: number | null;
+  updated_at: string | null;
+  items: Array<{
+    id: number;
+    product: CustomerActivityProduct;
+    quantity: number;
+    line_total: string;
+    added_at: string;
+  }>;
+  total_quantity: number;
+  subtotal: string;
+}
+
+/** One item of GET /api/v1/customers/{id}/wishlist/ (paginated). */
+export interface CustomerWishlistItem {
+  id: number;
+  product: CustomerActivityProduct;
+  added_at: string;
+}
+
+export interface PaginatedCustomerWishlist {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: CustomerWishlistItem[];
+}

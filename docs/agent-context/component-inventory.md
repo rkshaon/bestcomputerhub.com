@@ -1057,6 +1057,41 @@ Components are classified using four standard metadata properties:
 
 ## 4. Admin Management & CRUD Components (`/components/admin/` & `/features/admin/`)
 
+### `<AdminCustomerInfoPanel>`, `<AdminCustomerOrdersTab>`, `<AdminCustomerCartTab>` & `<AdminCustomerWishlistTab>`
+- **Exact File Location**: `/components/admin/customers/`
+- **Component Type**: Domain / Display components
+- **Scope**: Admin
+- **Purpose**: The rest of the admin customer details page (`/admin/customers/{id}`):
+  - `<AdminCustomerInfoPanel>`: left panel with email, phone, type and status, Facebook, member since, last updated and the staff note. Takes the `customer` prop and makes no API call.
+  - `<AdminCustomerOrdersTab>`: the customer's orders from `useSalesService().getSales({ customer })`, paginated 10 per page: order number (links to `/admin/orders/{id}`), date, status badge and total.
+  - `<AdminCustomerCartTab>`: the current cart from `getCustomerCart`: product, price, quantity, line total and subtotal.
+  - `<AdminCustomerWishlistTab>`: the wishlist from `getCustomerWishlist`, paginated: product, price and date added.
+- **Props**: `customerId` for the three tabs, `customer` for the panel.
+- **Page wiring**:
+  - The page shows a tab only with its permission: `sale_api.view_sale`, `cart_api.view_cart` or `wishlist_api.view_wishlist`.
+  - It keeps the open tab in `?tab=`, mounts a tab the first time it opens and then keeps it, and supports arrow-key navigation.
+- **Read-only**: nothing here changes data.
+- **Images**: product images that fail to load fall back to a placeholder icon.
+
+---
+
+### `<AdminCustomerSummaryCards>`
+- **Exact File Location**: `/components/admin/customers/AdminCustomerSummaryCards.vue`
+- **Component Type**: Domain / Display component
+- **Scope**: Admin
+- **Purpose**: Five summary cards on the admin customer details page: Net LTV, Total Orders (with the cancelled count), Avg Order Value, Return Rate and Last Order (how long ago, linking to `/admin/orders/{id}`).
+- **Routes/Pages Used**: `/admin/customers/{id}/`.
+- **Main Responsibilities**: Render a `CustomerSummary`, with skeleton cards while loading, an error with a retry, and `—` for figures the backend returns as `null` (no delivered or returned orders, no orders).
+- **What It Explicitly Does Not Own**: Fetching (the page calls `useCustomerService().getCustomerSummary`) and the `sale_api.view_sale` check (the page shows a notice instead of the cards).
+- **Props**: `summary: CustomerSummary | null`, `isLoading?: boolean`, `error?: string | null`. **Emits**: `retry`.
+- **Calls API**: No.
+- **Related Composables/Services**: `/utils/customerSummary.ts`, `formatCurrency`.
+- **Responsive Responsibility**: 2 columns on mobile (Last Order spans both), 5 in one row from `lg`.
+- **Reusability Level**: Low (admin customer page).
+- **Important Behavior to Preserve**: The figures are computed by the backend; do not recompute them from an order list.
+
+---
+
 ### `<CategoryTreeAdmin>`
 - **Exact File Location**: `/components/admin/CategoryTreeAdmin.vue`
 - **Component Type**: Domain / Feature component / Admin tree

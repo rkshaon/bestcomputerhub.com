@@ -381,6 +381,21 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `daysSince`, `formatDaysAgo` & `formatReturnRate`
+- **File Location**: `/utils/customerSummary.ts`
+- **Category**: Formatter
+- **Scope**: Admin customer details page (`<AdminCustomerSummaryCards>`)
+- **Purpose**: Display helpers for `GET /api/v1/customers/{id}/summary/`.
+- **Parameters & Return Value**:
+  - `daysSince(date, today?)`: whole calendar days since a `YYYY-MM-DD` date; `null` for any other format.
+  - `formatDaysAgo(date, today?)`: "Today", "Yesterday", "12 days ago", "4 months ago", "3 years ago"; `—` for a bad date.
+  - `formatReturnRate(rate)`: `"25.0"` → `"25.0%"`; `null` → `—`.
+- **Files or Features Currently Using It**: `<AdminCustomerSummaryCards>`. Tests: `/tests/customer-summary.test.ts`.
+- **Side Effects**: None (pure functions).
+- **Accesses Browser State**: No.
+
+---
+
 ### `mapOrderDetail`, `mapOrderSummary`, `toMoney`, `calculateDeliveredRevenuePercentage`, `formatDeliveredRevenuePercentage`, `normalizeComparisonGrowth`, `normalizeOrderStatus`, `normalizePaymentStatus`, `getOrderStatusBadgeMeta` & `getAvailableOrderStatusOptions`
 - **File Location**: `/utils/order.ts`
 - **Category**: Normalizer / Mapper
