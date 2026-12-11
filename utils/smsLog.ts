@@ -4,17 +4,25 @@ import type { SmsLog, SmsStatus } from '@/types';
 /**
  * Short text for a raw gateway answer, as stored on an SMS log
  * (`provider_response.send`, `delivery_report`). Songbird answers with
- * `{ Status, Text, ... }`; any other shape falls back to compact JSON.
+ * `{ Status, Text, StatusDescription, ... }`, shown as
+ * "REJECTD (-59): IP Not Allowed"; the description is left out when blank or
+ * the same as Text. Any other shape falls back to compact JSON.
  */
 export function describeGatewayAnswer(raw: unknown): string {
   if (!raw || typeof raw !== 'object') return '';
   const answer = raw as Record<string, unknown>;
   if (Object.keys(answer).length === 0) return '';
-  const text = answer.Text ?? answer.text ?? answer.StatusDescription ?? answer.status_text;
+  const asText = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+  const text = asText(answer.Text ?? answer.text ?? answer.status_text);
+  const description = asText(answer.StatusDescription);
   const status = answer.Status ?? answer.status;
-  if (typeof text === 'string' && text.trim()) {
-    return status !== undefined && status !== null && String(status) !== '' ? `${text.trim()} (${status})` : text.trim();
+  const statusPart = status !== undefined && status !== null && String(status) !== '' ? ` (${status})` : '';
+
+  if (text) {
+    const reason = description && description.toLowerCase() !== text.toLowerCase() ? `: ${description}` : '';
+    return `${text}${statusPart}${reason}`;
   }
+  if (description) return `${description}${statusPart}`;
   return JSON.stringify(answer);
 }
 
