@@ -381,6 +381,19 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `previewCategorySlug`
+- **File Location**: `/utils/categorySlug.ts`
+- **Category**: Formatter
+- **Scope**: Admin category create form (`<CategoryFormModal>`), mock-mode `createCategory`
+- **Purpose**: Show the slug the backend will generate for a category name. Mirrors Django's `slugify()`: accents dropped (NFKD, ASCII only), lowercase, characters other than letters/digits/`_`/spaces/hyphens removed, runs of spaces and hyphens collapsed to one hyphen, leading/trailing `-`/`_` trimmed.
+- **Parameters & Return Value**: `previewCategorySlug(name: string): string`. Returns `''` for a name with no ASCII letters or digits.
+- **Files or Features Currently Using It**: `<CategoryFormModal>` (create mode), `useCategoryService.createCategory` (mock mode). Tests: `/tests/category-slug-preview.test.ts`.
+- **Side Effects**: None (pure function).
+- **Accesses Browser State**: No.
+- **What It Explicitly Does Not Do**: Check uniqueness. The create request sends no slug; the backend adds a number when the slug is taken, so the saved slug may differ from the preview.
+
+---
+
 ### `daysSince`, `formatDaysAgo` & `formatReturnRate`
 - **File Location**: `/utils/customerSummary.ts`
 - **Category**: Formatter
