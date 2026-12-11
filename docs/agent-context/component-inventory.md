@@ -1335,7 +1335,7 @@ Components are classified using four standard metadata properties:
 - **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`).
 - **Main Responsibilities**:
   - Render form fields for classification name, slug code, parent category picker (`<CategoryParentPicker>`), order priority index, visual symbol icon emoji, image URL, short description title, short description text, and operational memo rich text editor.
-  - Handle auto-slug generation in create mode and validation for required category name and slug.
+  - Create mode: the slug is a read-only preview from `previewCategorySlug(name)` and is not sent; the backend generates it and adds a number if taken, and the success toast shows the saved slug. Edit mode: editable slug, required.
   - Formulate minimal PATCH update payloads by comparing modified fields against original baseline values.
   - Dispatch create (`categoryService.createCategory`) and update (`categoryService.updateCategory`) API mutations.
 - **What It Explicitly Does Not Own**: Category list table, category tree hierarchy view, bulk CSV import modal, featured categories icon manager, or URL modal query parameter resolution (managed by parent page's `useAdminModalState`).
@@ -1344,7 +1344,7 @@ Components are classified using four standard metadata properties:
 - **Related Composables/Services**: `useCategoryService`, `useToast`, `UiRichTextEditor`.
 - **Responsive Responsibility**: Max-width desktop modal sizing (`max-w-xl`), scrollable form body (`max-h-[60vh]`), responsive grid inputs.
 - **Reusability Level**: High
-- **Important Behavior to Preserve**: Minimal PATCH delta submission for edit updates and automatic slug generation in create mode. The category detail response has no parent, so edit mode loads the current parent from `categoryService.getCategoryPath` (second-last path item) and sets it on both the form and the baseline, so an untouched picker sends no `parent`.
+- **Important Behavior to Preserve**: Minimal PATCH delta submission for edit updates; create never sends a slug (the backend owns slug generation and uniqueness). The category detail response has no parent, so edit mode loads the current parent from `categoryService.getCategoryPath` (second-last path item) and sets it on both the form and the baseline, so an untouched picker sends no `parent`.
 - **Known Architectural Risks**: None.
 
 ---
