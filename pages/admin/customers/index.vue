@@ -268,7 +268,9 @@ onMounted(() => {
         :data="customers"
         :is-loading="isLoading"
         key-field="id"
+        row-class="cursor-pointer hover:bg-muted/40"
         empty-message="No customer accounts match your search or filter criteria."
+        @row-click="(customer) => navigateTo(`/admin/customers/${customer.id}`)"
       >
         <!-- Customer Name & Avatar Column -->
         <template #cell-full_name="{ item: customer }">
@@ -279,7 +281,8 @@ onMounted(() => {
             <div class="flex flex-col min-w-0">
               <NuxtLink
                 :to="`/admin/customers/${customer.id}`"
-                class="text-sm font-semibold text-foreground truncate hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                class="text-sm font-semibold text-primary truncate hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                @click.stop
               >
                 {{ customer.full_name || customer.email }}
               </NuxtLink>
@@ -319,6 +322,7 @@ onMounted(() => {
           <a
             v-if="customer.facebook_profile_url"
             :href="customer.facebook_profile_url"
+            @click.stop
             target="_blank"
             rel="noopener noreferrer"
             class="inline-flex items-center gap-1 text-xs text-primary font-medium hover:underline"
