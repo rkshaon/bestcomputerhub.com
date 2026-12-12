@@ -100,30 +100,28 @@ onBeforeUnmount(() => {
         {{ isSending ? 'Sending...' : 'Verify Phone' }}
       </UiButton>
     </template>
-    <form v-if="verified === false && codeSent" class="basis-full space-y-2 pt-1" novalidate @submit.prevent="submitCode">
-      <label for="phone-code" class="block text-xs font-bold uppercase tracking-widest text-muted-foreground">
-        Enter the {{ PHONE_CODE_LENGTH }}-digit code sent to {{ phone }}
-      </label>
-      <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
-        <input
-          id="phone-code"
-          :value="code"
-          type="text"
-          inputmode="numeric"
-          autocomplete="one-time-code"
-          :maxlength="PHONE_CODE_LENGTH"
-          :disabled="isConfirming"
-          placeholder="------"
-          class="w-36 h-11 bg-background border border-input rounded-xl px-4 text-base font-mono tracking-[0.3em] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          @input="onCodeInput"
-        />
-        <UiButton type="submit" size="sm" class="rounded-full text-xs font-bold" :disabled="code.length !== PHONE_CODE_LENGTH || isConfirming">
-          {{ isConfirming ? 'Checking...' : 'Verify' }}
-        </UiButton>
-        <UiButton type="button" variant="ghost" size="sm" class="rounded-full text-xs" :disabled="!canResend" @click="sendCode">
-          {{ canResend ? 'Resend code' : `Resend in ${secondsLeft}s` }}
-        </UiButton>
-      </div>
+    <!-- The code box joins the same row as the badge (the form and its wrapper are `contents`). -->
+    <form v-if="verified === false && codeSent" class="contents" novalidate @submit.prevent="submitCode">
+      <label for="phone-code" class="sr-only">Enter the {{ PHONE_CODE_LENGTH }}-digit code sent to {{ phone }}</label>
+      <input
+        id="phone-code"
+        :value="code"
+        type="text"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        :maxlength="PHONE_CODE_LENGTH"
+        :disabled="isConfirming"
+        :placeholder="`${PHONE_CODE_LENGTH}-digit code`"
+        :title="`Enter the ${PHONE_CODE_LENGTH}-digit code sent to ${phone}`"
+        class="w-32 h-8 bg-background border border-input rounded-full px-3 text-xs font-mono text-center text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        @input="onCodeInput"
+      />
+      <UiButton type="submit" size="sm" class="rounded-full text-xs font-bold" :disabled="code.length !== PHONE_CODE_LENGTH || isConfirming">
+        {{ isConfirming ? 'Checking...' : 'Verify' }}
+      </UiButton>
+      <UiButton type="button" variant="ghost" size="sm" class="rounded-full text-xs" :disabled="!canResend" @click="sendCode">
+        {{ canResend ? 'Resend code' : `Resend in ${secondsLeft}s` }}
+      </UiButton>
     </form>
     <p v-if="errorMessage" class="basis-full text-xs font-medium text-destructive text-center md:text-left" role="alert">{{ errorMessage }}</p>
   </div>
