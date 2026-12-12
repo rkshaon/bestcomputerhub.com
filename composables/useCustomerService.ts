@@ -38,6 +38,12 @@ export const useCustomerService = () => {
       if (params.search && params.search.trim()) {
         queryParams.append('search', params.search.trim());
       }
+      if (typeof params.duplicate_phone === 'boolean') {
+        queryParams.append('duplicate_phone', String(params.duplicate_phone));
+      }
+      if (typeof params.duplicate_email === 'boolean') {
+        queryParams.append('duplicate_email', String(params.duplicate_email));
+      }
 
       const queryString = queryParams.toString();
       const endpoint = queryString ? `/api/v1/customers/?${queryString}` : '/api/v1/customers/';

@@ -172,6 +172,9 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/email/order-notification-recipients/` | POST | Notifications | `useOrderNotificationService` |
 | `/api/v1/email/order-notification-recipients/{id}/` | PATCH | Notifications | `useOrderNotificationService` |
 | `/api/v1/email/order-notification-recipients/{id}/` | DELETE | Notifications | `useOrderNotificationService` |
+| `/api/v1/sms-logs/` | GET | SMS | `useSmsService` |
+| `/api/v1/sms-logs/send-test/` | POST | SMS | `useSmsService` |
+| `/api/v1/sms-logs/{id}/check-status/` | POST | SMS | `useSmsService` |
 | `/api/v1/auth/email-verification/status/` | GET | Auth | `useEmailVerification` |
 | `/api/v1/auth/email-verification/request/` | POST | Auth | `useEmailVerification` |
 | `/api/v1/permissions/` | GET | Permissions | `usePermissionService` |

@@ -201,6 +201,15 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     editPermission: 'email_api.change_ordernotificationrecipient',
     deletePermission: 'email_api.delete_ordernotificationrecipient'
   },
+  sms: {
+    key: 'sms',
+    route: '/admin/sms',
+    name: 'SMS',
+    iconKey: 'Smartphone',
+    viewPermission: 'sms_api.view_smslog',
+    createPermission: 'sms_api.send_test_sms',
+    editPermission: 'sms_api.check_sms_delivery'
+  },
   customers: {
     key: 'customers',
     route: '/admin/customers',

@@ -50,7 +50,8 @@ import {
   LayoutList,
   SlidersHorizontal,
   MessageSquareText,
-  MessageCircleQuestion
+  MessageCircleQuestion,
+  Smartphone
 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useUIStore } from '@/stores/ui';
@@ -127,7 +128,8 @@ const iconMap = {
   LayoutList,
   SlidersHorizontal,
   MessageSquareText,
-  MessageCircleQuestion
+  MessageCircleQuestion,
+  Smartphone
 };
 
 type IconKey = keyof typeof iconMap;
@@ -168,6 +170,7 @@ const navigationGroups: AdminNavGroup[] = [
     items: [
       { name: 'Orders', iconKey: 'ShoppingCart', href: '/admin/orders' },
       { name: 'Order Notifications', iconKey: 'Mail', href: '/admin/order-notifications/' },
+      { name: 'SMS', iconKey: 'Smartphone', href: '/admin/sms/' },
       { name: 'Customers', iconKey: 'Users', href: '/admin/customers' }
     ]
   },
