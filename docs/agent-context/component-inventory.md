@@ -221,7 +221,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Shared UI / Form control
 - **Scope**: Shared
 - **Purpose**: Phone box with a fixed `+880` prefix; the person types only the remaining 10 digits.
-- **Routes/Pages Used**: `/signup/` (required) and the admin user form `<UserFormModal>` (optional).
+- **Routes/Pages Used**: `/signup/` (required), the admin user form `<UserFormModal>` (optional) and the `/my-account/` profile form (optional; clearing it removes the account phone).
 - **Main Responsibilities**:
   - `v-model` holds only the 10 digits (`1712345678`). Typing or pasting `01712…`, `+880…` or `+88 01712-…` is cleaned to those digits through `toLocalPhone`; letters are dropped and the length is capped at 10.
   - Props: `id`, `disabled`, `required`, `placeholder`, `compact` (smaller admin-form size).
