@@ -10,6 +10,7 @@ import {
 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useEmailVerification } from '@/composables/useEmailVerification';
+import AccountPhoneVerification from '@/components/account/AccountPhoneVerification.vue';
 
 useSeoMeta({
   title: 'My Account',
@@ -79,6 +80,15 @@ const handleLogout = async () => {
                 {{ loadingResend ? 'Sending...' : 'Resend Verification Email' }}
               </UiButton>
             </div>
+            <!-- Same as the email notice: only while the phone is not verified. -->
+            <AccountPhoneVerification
+              v-if="authStore.user?.phone && authStore.user?.phone_verified === false"
+              :phone="authStore.user.phone"
+              :verified="authStore.user.phone_verified"
+              centered
+              class="pt-2"
+              @verified="authStore.fetchUserProfile()"
+            />
           </div>
 
           <div class="flex items-center justify-center md:justify-end shrink-0">

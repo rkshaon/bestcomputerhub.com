@@ -219,10 +219,10 @@ Components are classified using four standard metadata properties:
 ### `<AccountPhoneVerification>`
 - **Exact File Location**: `/components/account/AccountPhoneVerification.vue`
 - **Component Type**: Account / Verification
-- **Scope**: Storefront `/my-account/` (profile card, read view)
+- **Scope**: Storefront `/my-account/`: the account header, under the name next to the email notice (only while the phone is not verified, `centered`), and the profile card's Phone row (both states)
 - **Purpose**: Verified / Not verified badge for the account phone, with the SMS code flow.
 - **Main Responsibilities**:
-  - Props `phone` and `verified` (`phone_verified` from the profile). Renders nothing without a phone.
+  - Props `phone`, `verified` (`phone_verified` from the profile) and `centered` (centre the rows on small screens). Renders nothing without a phone.
   - **Verify phone** sends a code, then shows a 6-digit box with Verify and a Resend that waits 2 minutes (the backend enforces the same).
   - Backend messages (wrong code and attempts left, wait, too many codes, expired) show under the box.
   - Emits `verified` so the page reloads the profile.
