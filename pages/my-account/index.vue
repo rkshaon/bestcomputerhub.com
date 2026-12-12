@@ -5,9 +5,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useUserService } from '@/composables/useUserService';
 import { useEmailVerification } from '@/composables/useEmailVerification';
 import { useToast, extractErrorMessage } from '@/composables/useToast';
-import UiPhoneInput from '@/components/ui/UiPhoneInput.vue';
 import AccountPhoneVerification from '@/components/account/AccountPhoneVerification.vue';
-import { isValidLocalPhone, toLocalPhone, toStoredPhone, LOCAL_PHONE_MESSAGE } from '@/utils/phone';
 import type { UpdateSelfProfilePayload } from '@/types';
 
 const authStore = useAuthStore();
@@ -24,18 +22,14 @@ const form = reactive({
   first_name: '',
   middle_name: '',
   last_name: '',
-  username: '',
-  email: '',
-  phone: ''
+  username: ''
 });
 
-const fieldErrors = reactive<Record<'first_name' | 'middle_name' | 'last_name' | 'username' | 'email' | 'phone', string>>({
+const fieldErrors = reactive<Record<'first_name' | 'middle_name' | 'last_name' | 'username', string>>({
   first_name: '',
   middle_name: '',
   last_name: '',
-  username: '',
-  email: '',
-  phone: ''
+  username: ''
 });
 
 const formError = ref<string | null>(null);
@@ -46,8 +40,6 @@ const syncFormFromUser = () => {
   form.middle_name = user?.middle_name ?? '';
   form.last_name = user?.last_name ?? '';
   form.username = user?.username ?? '';
-  form.email = user?.email ?? '';
-  form.phone = toLocalPhone(user?.phone);
 };
 
 const clearErrors = () => {
@@ -55,8 +47,6 @@ const clearErrors = () => {
   fieldErrors.middle_name = '';
   fieldErrors.last_name = '';
   fieldErrors.username = '';
-  fieldErrors.email = '';
-  fieldErrors.phone = '';
   formError.value = null;
 };
 
@@ -130,40 +120,17 @@ const validateForm = (): boolean => {
     valid = false;
   }
 
-  const trimmedEmail = form.email.trim();
-  const hadOriginalEmail = !!(authStore.user?.email || '').trim();
-  if (!trimmedEmail && hadOriginalEmail) {
-    fieldErrors.email = 'Email address is required.';
-    valid = false;
-  } else if (trimmedEmail) {
-    if (trimmedEmail.length > 254) {
-      fieldErrors.email = 'Email address must be 254 characters or fewer.';
-      valid = false;
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      fieldErrors.email = 'Please enter a valid email address.';
-      valid = false;
-    }
-  }
-
-  // The phone is optional; when given it must be the full 10 digits.
-  if (form.phone && !isValidLocalPhone(form.phone)) {
-    fieldErrors.phone = LOCAL_PHONE_MESSAGE;
-    valid = false;
-  }
-
   return valid;
 };
 
 const applyServerErrors = (err: any) => {
   const data = err?.data || err?.response?._data;
   if (data && typeof data === 'object') {
-    const keys: Array<'first_name' | 'middle_name' | 'last_name' | 'username' | 'email' | 'phone'> = [
+    const keys: Array<'first_name' | 'middle_name' | 'last_name' | 'username'> = [
       'first_name',
       'middle_name',
       'last_name',
-      'username',
-      'email',
-      'phone'
+      'username'
     ];
     for (const key of keys) {
       const raw = (data as Record<string, unknown>)[key];
@@ -189,15 +156,8 @@ const handleSave = async () => {
       first_name: form.first_name.trim(),
       middle_name: form.middle_name.trim(),
       last_name: form.last_name.trim(),
-      username: form.username.trim(),
-      // Empty clears the phone; the backend stores it as none.
-      phone: form.phone ? toStoredPhone(form.phone) : ''
+      username: form.username.trim()
     };
-
-    const trimmedEmail = form.email.trim();
-    if (trimmedEmail) {
-      payload.email = trimmedEmail;
-    }
 
     await userService.updateSelfProfile(payload);
     await authStore.fetchUserProfile();
@@ -426,41 +386,24 @@ const inputClass = (hasError?: string) => [
             </p>
           </div>
 
+          <!-- Email and phone cannot be changed by the customer. -->
           <div class="space-y-2">
-            <label for="profile-email" class="block text-xs font-bold uppercase tracking-widest text-muted-foreground">
-              Email Address
-            </label>
-            <input
-              id="profile-email"
-              v-model="form.email"
-              type="email"
-              autocomplete="email"
-              maxlength="254"
-              :disabled="isSubmitting"
-              :aria-invalid="!!fieldErrors.email"
-              :aria-describedby="fieldErrors.email ? 'profile-email-error' : undefined"
-              :class="inputClass(fieldErrors.email)"
-              placeholder="Enter email address"
-            />
-            <p v-if="fieldErrors.email" id="profile-email-error" class="text-xs font-medium text-destructive">
-              {{ fieldErrors.email }}
+            <span class="block text-xs font-bold uppercase tracking-widest text-muted-foreground">Email Address</span>
+            <p class="h-12 flex items-center px-4 rounded-xl border border-border bg-muted/40 text-base text-foreground break-all">
+              {{ authStore.user?.email || 'Not provided' }}
             </p>
           </div>
 
           <div class="space-y-2">
-            <label for="profile-phone" class="block text-xs font-bold uppercase tracking-widest text-muted-foreground">
-              Phone Number
-            </label>
-            <UiPhoneInput
-              id="profile-phone"
-              v-model="form.phone"
-              class="!h-12"
-              :disabled="isSubmitting"
-            />
-            <p v-if="fieldErrors.phone" id="profile-phone-error" class="text-xs font-medium text-destructive">
-              {{ fieldErrors.phone }}
+            <span class="block text-xs font-bold uppercase tracking-widest text-muted-foreground">Phone Number</span>
+            <p class="h-12 flex items-center px-4 rounded-xl border border-border bg-muted/40 text-base text-foreground">
+              {{ authStore.user?.phone || 'Not provided' }}
             </p>
           </div>
+
+          <p class="md:col-span-2 text-xs text-muted-foreground">
+            Your email address and phone number cannot be changed here. Please contact us if they need to be updated.
+          </p>
         </div>
 
         <div class="pt-6 border-t border-border flex flex-wrap items-center justify-end gap-3">
