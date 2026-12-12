@@ -17,6 +17,8 @@ import {
   EyeOff 
 } from 'lucide-vue-next';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
+import UiPhoneInput from '@/components/ui/UiPhoneInput.vue';
+import { isValidLocalPhone, toLocalPhone, toStoredPhone, LOCAL_PHONE_MESSAGE } from '@/utils/phone';
 import Button from '@/components/ui/Button.vue';
 import { useUserService } from '@/composables/useUserService';
 import { useRoleService } from '@/composables/useRoleService';
@@ -62,6 +64,7 @@ const firstName = ref('');
 const middleName = ref('');
 const lastName = ref('');
 const email = ref('');
+const phone = ref('');
 const username = ref('');
 const password = ref('');
 const confirmPassword = ref('');
@@ -304,6 +307,7 @@ watch(
         }
 
         email.value = props.user.email || '';
+        phone.value = toLocalPhone(props.user.phone);
         username.value = props.user.username || '';
         password.value = '';
         confirmPassword.value = '';
@@ -323,6 +327,7 @@ watch(
         middleName.value = '';
         lastName.value = '';
         email.value = '';
+        phone.value = '';
         username.value = '';
         password.value = '';
         confirmPassword.value = '';
@@ -420,6 +425,11 @@ const handleSubmit = async () => {
     formError.value = 'Username is required.';
     return;
   }
+  // The phone is optional; when given it must be the full 10 digits.
+  if (phone.value && !isValidLocalPhone(phone.value)) {
+    formError.value = LOCAL_PHONE_MESSAGE;
+    return;
+  }
 
   if (props.isEdit) {
     if (!props.user) {
@@ -431,6 +441,7 @@ const handleSubmit = async () => {
       first_name: firstName.value.trim(),
       middle_name: middleName.value.trim(),
       last_name: lastName.value.trim(),
+      phone: phone.value ? toStoredPhone(phone.value) : '',
       username: username.value.trim()
     };
 
@@ -462,6 +473,7 @@ const handleSubmit = async () => {
       middle_name: middleName.value.trim(),
       last_name: lastName.value.trim(),
       email: email.value.trim(),
+      ...(phone.value ? { phone: toStoredPhone(phone.value) } : {}),
       username: username.value.trim(),
       password: password.value,
       confirm_password: confirmPassword.value,
@@ -615,6 +627,12 @@ const handleSubmit = async () => {
                   />
                   <Mail class="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
                 </div>
+              </div>
+
+              <!-- Phone (optional) -->
+              <div class="space-y-1.5">
+                <label class="text-xs font-semibold text-foreground">Phone Number</label>
+                <UiPhoneInput v-model="phone" compact :disabled="isView" />
               </div>
 
               <!-- Username -->
