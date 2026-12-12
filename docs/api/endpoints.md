@@ -163,6 +163,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/customers/reports/new-customers/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/summary/` | GET | Customers | `useCustomerService` |
+| `/api/v1/customers/{id}/convert-to-staff/` | POST | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/cart/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/wishlist/` | GET | Customers | `useCustomerService` |
 | `/api/v1/orders/` | GET | Orders | `useOrderService` |
@@ -509,6 +510,13 @@ This document serves as the authoritative inventory of all API operations for th
 - **Method**: `GET`
 - **Response Structure**: `CustomerDetail`
 - **Used by**: `/admin/customers/{id}/` header.
+
+#### Convert Customer to Staff
+- **Endpoint**: `/api/v1/customers/{id}/convert-to-staff/`
+- **Method**: `POST` (no body)
+- **Permissions**: `customer_api.convert_customer_to_staff`
+- **Response Structure**: `CustomerDetail` with `role: 'STAFF'`. Only the role changes: the customer's data is kept, no role (group) is assigned, and it cannot be undone from the admin. A `400` means the account is already staff/owner or inactive.
+- **Used by**: the "Convert to staff" button on `/admin/customers/{id}/` (shown only with the permission and only while `role` is `CUSTOMER`).
 
 #### Get Customer Summary
 - **Endpoint**: `/api/v1/customers/{id}/summary/`
