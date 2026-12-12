@@ -64,6 +64,8 @@ const { toastSuccess, toastError } = useToast();
 const searchQuery = ref(String(route.query.search || ''));
 const debouncedSearchQuery = refDebounced(searchQuery, 300);
 const roleFilter = ref(route.query.role ? String(route.query.role) : '');
+const duplicateEmailFilter = ref<boolean>(route.query.duplicate_email === 'true');
+const duplicateEmailParam = computed<boolean | undefined>(() => (duplicateEmailFilter.value ? true : undefined));
 const isDeleting = ref(false);
 const viewMode = ref<'grid' | 'list'>('list');
 
@@ -93,7 +95,8 @@ const fetchListUsers = async () => {
       page: currentPage.value,
       page_size: itemsPerPage.value,
       search: searchQuery.value,
-      role: roleFilter.value ? Number(roleFilter.value) : undefined
+      role: roleFilter.value ? Number(roleFilter.value) : undefined,
+      duplicate_email: duplicateEmailParam.value
     });
     listUsers.value = res.results;
     listTotalCount.value = res.count;
@@ -127,7 +130,8 @@ const {
       page: params.page,
       page_size: 12,
       search: searchQuery.value,
-      role: params.role ? Number(params.role) : undefined
+      role: params.role ? Number(params.role) : undefined,
+      duplicate_email: duplicateEmailParam.value
     });
     const totalPages = Math.ceil(res.count / 12) || 1;
     return {
@@ -138,7 +142,7 @@ const {
     };
   },
   search: searchQuery,
-  extraParams: computed(() => ({ role: roleFilter.value || undefined })),
+  extraParams: computed(() => ({ role: roleFilter.value || undefined, duplicate_email: duplicateEmailParam.value })),
   autoFetch: false
 });
 
@@ -215,6 +219,15 @@ watch(roleFilter, async () => {
   // Grid view refetches via the pagination composable's own extraParams watcher
 });
 
+// Watch duplicate email filter (explicit toggle, not debounced)
+watch(duplicateEmailFilter, async () => {
+  if (viewMode.value === 'list') {
+    currentPage.value = 1;
+    await fetchListUsers();
+  }
+  // Grid view refetches via the pagination composable's own extraParams watcher
+});
+
 // Reset pagination on itemsPerPage change
 watch(itemsPerPage, () => {
   currentPage.value = 1;
@@ -228,7 +241,7 @@ watch([currentPage, itemsPerPage], async () => {
 });
 
 // Sync route parameters
-watch([searchQuery, roleFilter, currentPage, itemsPerPage, viewMode], () => {
+watch([searchQuery, roleFilter, duplicateEmailFilter, currentPage, itemsPerPage, viewMode], () => {
   const query: Record<string, any> = { ...route.query };
 
   if (searchQuery.value) query.search = searchQuery.value;
@@ -236,6 +249,9 @@ watch([searchQuery, roleFilter, currentPage, itemsPerPage, viewMode], () => {
 
   if (roleFilter.value) query.role = roleFilter.value;
   else delete query.role;
+
+  if (duplicateEmailFilter.value) query.duplicate_email = 'true';
+  else delete query.duplicate_email;
 
   if (viewMode.value === 'list' && currentPage.value !== 1) query.page = String(currentPage.value);
   else delete query.page;
@@ -446,6 +462,24 @@ const staffAccountsCount = computed(() => {
               </option>
             </select>
           </div>
+
+          <!-- Boolean Status Toggle Filter: DUPLICATE email -->
+          <button
+            id="users-duplicate-email-filter"
+            type="button"
+            @click="duplicateEmailFilter = !duplicateEmailFilter"
+            :class="[
+              'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
+              duplicateEmailFilter
+                ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
+                : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
+            ]"
+            :aria-pressed="duplicateEmailFilter"
+            title="Filter to users with a duplicate email address only"
+          >
+            <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="duplicateEmailFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
+            <span>DUPLICATE email</span>
+          </button>
         </div>
 
         <!-- Items per page selector (List view only) -->
