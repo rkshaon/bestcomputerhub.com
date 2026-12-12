@@ -122,6 +122,8 @@ export interface CustomerDetail extends CustomerItem {
   role?: 'CUSTOMER' | 'STAFF' | 'OWNER';
   /** True when the account's own phone (`User.phone`) is verified. */
   phone_verified?: boolean;
+  /** The account behind the profile (for its phone verification history). */
+  user_id?: number;
   first_name: string;
   middle_name: string;
   last_name: string;

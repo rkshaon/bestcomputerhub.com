@@ -18,6 +18,7 @@ import {
 } from 'lucide-vue-next';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiPhoneInput from '@/components/ui/UiPhoneInput.vue';
+import AdminPhoneVerificationHistory from '@/components/admin/AdminPhoneVerificationHistory.vue';
 import { isValidLocalPhone, toLocalPhone, toStoredPhone, LOCAL_PHONE_MESSAGE } from '@/utils/phone';
 import Button from '@/components/ui/Button.vue';
 import { useUserService } from '@/composables/useUserService';
@@ -53,6 +54,7 @@ const { canEditInModule, hasPermission } = useAdminPermissions();
 const { toastSuccess, toastError, handleApiError } = useToast();
 
 const canEditRoles = computed(() => canEditInModule('users'));
+const canViewPhoneHistory = computed(() => hasPermission('sms_api.view_phoneverification'));
 const canChangeUserPassword = computed(() => hasPermission('user_api.change_user_password'));
 const canChangeUserEmail = computed(() => hasPermission('user_api.change_user_email'));
 const canChangeUserUsername = computed(() => hasPermission('user_api.change_user_username'));
@@ -859,6 +861,16 @@ const handleSubmit = async () => {
 
             <div v-else class="text-xs text-muted-foreground py-4 text-center border border-dashed border-border rounded-xl">
               No security roles available in catalog.
+            </div>
+          </div>
+
+          <!-- Phone verification history (existing users, with permission) -->
+          <div v-if="(isView || isEdit) && user?.id && canViewPhoneHistory" class="space-y-3">
+            <h3 class="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+              Phone verification history
+            </h3>
+            <div class="border border-border rounded-xl overflow-hidden">
+              <AdminPhoneVerificationHistory :user-id="user.id" />
             </div>
           </div>
 
