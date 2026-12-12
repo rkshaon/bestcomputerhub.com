@@ -145,6 +145,7 @@ export const useAuthStore = defineStore('auth', {
             email_verified: typeof profile.email_verified === 'boolean' ? profile.email_verified : undefined,
             avatar: profile.avatar || undefined,
             phone: profile.phone || undefined,
+            phone_verified: typeof profile.phone_verified === 'boolean' ? profile.phone_verified : undefined,
             role: roleVal,
             roles: rolesList,
             groups: groupsList,

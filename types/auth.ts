@@ -10,6 +10,7 @@ export interface User {
   username?: string;
   email: string;
   email_verified?: boolean;
+  phone_verified?: boolean;
   avatar?: string;
   phone?: string;
   role?: string;
@@ -79,6 +80,7 @@ export interface UserProfileResponse {
   name?: string;
   email: string | null;
   email_verified?: boolean;
+  phone_verified?: boolean;
   avatar?: string;
   phone?: string;
   role?: string;
