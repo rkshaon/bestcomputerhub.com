@@ -43,7 +43,7 @@ definePageMeta({
 const tableColumns: UiTableColumn<UserItem>[] = [
   { key: 'user', label: 'User', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
   { key: 'status', label: 'Status', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
-  { key: 'contact', label: 'Email / Username', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
+  { key: 'contact', label: 'Email / Phone / Username', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
   { key: 'groups', label: 'Security Groups', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
   { key: 'actions', label: 'Actions', align: 'right', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
 ];
@@ -579,6 +579,10 @@ const staffAccountsCount = computed(() => {
                   <span class="truncate">{{ user.email }}</span>
                 </div>
 
+                <div v-if="user.phone" class="text-[11px] font-mono text-muted-foreground/80 mt-1">
+                  {{ user.phone }}
+                </div>
+
                 <div v-if="user.username" class="text-[11px] font-mono text-muted-foreground/80 mt-1">
                   @{{ user.username }}
                 </div>
@@ -699,6 +703,7 @@ const staffAccountsCount = computed(() => {
           <template #cell-contact="{ item: user }">
             <div class="flex flex-col max-w-[200px] sm:max-w-xs">
               <span class="text-xs text-foreground font-medium truncate">{{ user.email }}</span>
+              <span v-if="user.phone" class="text-[10px] font-mono text-muted-foreground">{{ user.phone }}</span>
               <span v-if="user.username" class="text-[10px] font-mono text-muted-foreground">@{{ user.username }}</span>
             </div>
           </template>

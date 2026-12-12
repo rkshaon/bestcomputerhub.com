@@ -12,6 +12,7 @@ export interface UserItem {
   middle_name?: string;
   last_name?: string;
   email: string;
+  phone?: string | null;
   username: string;
   groups?: (UserGroup | number)[];
   permissions?: string[];
@@ -30,6 +31,7 @@ export interface CreateUserPayload {
   middle_name?: string;
   last_name?: string;
   email: string;
+  phone?: string;
   username: string;
   password: string;
   confirm_password: string;
@@ -41,6 +43,7 @@ export interface UpdateUserPayload {
   middle_name?: string;
   last_name?: string;
   email?: string;
+  phone?: string | null;
   username?: string;
   password?: string;
   confirm_password?: string;

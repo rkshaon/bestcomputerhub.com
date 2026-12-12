@@ -358,7 +358,7 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
-### `normalizePhone`, `isValidPhone`, `isBangladeshMobile` & `PHONE_FORMAT_MESSAGE`
+### `normalizePhone`, `isValidPhone`, `isBangladeshMobile`, `PHONE_FORMAT_MESSAGE` & the account-phone helpers
 - **File Location**: `/utils/phone.ts`
 - **Category**: Validator / Normalizer
 - **Scope**: Storefront address forms (checkout address step, `/my-account/addresses/`) and signup (`/signup/`)
@@ -368,14 +368,23 @@ When selecting or implementing helper functions, agents must respect these struc
   - `isValidPhone(value): boolean` — the backend rule (7-15 digits, optional `+`). Use it to decide whether a **saved** address is usable at checkout.
   - `isBangladeshMobile(value): boolean` — `01[3-9]XXXXXXXX`, optionally prefixed `880`/`+880` instead of `0`. Use it on numbers customers **enter**.
   - `PHONE_FORMAT_MESSAGE` — the error text for a number failing `isBangladeshMobile`.
+  - **Account phone (`User.phone`)**, stored as `+880` and 10 digits (`+8801712345678`), asked as the 10 digits after a fixed `+880`:
+    - `PHONE_PREFIX` (`+880`), `PHONE_LOCAL_LENGTH` (10), `LOCAL_PHONE_MESSAGE`.
+    - `toLocalPhone(value): string` — digits only, a leading `880` and a leading `0` dropped, at most 10.
+    - `isValidLocalPhone(local): boolean` — 10 digits of a mobile number (`1[3-9]XXXXXXXX`).
+    - `toStoredPhone(local): string` — `+880` + the 10 digits, the value sent to the backend.
 - **Example Usage**:
   ```ts
   import { normalizePhone, isBangladeshMobile, PHONE_FORMAT_MESSAGE } from '@/utils/phone';
 
   if (!isBangladeshMobile(form.phone)) error.value = PHONE_FORMAT_MESSAGE;
   else payload.phone = normalizePhone(form.phone);
+
+  // Account phone (signup, admin user form): <UiPhoneInput v-model="local" />
+  if (!isValidLocalPhone(local)) error.value = LOCAL_PHONE_MESSAGE;
+  else payload.phone = toStoredPhone(local);
   ```
-- **Files or Features Currently Using It**: `<CheckoutAddressStep>`, `/pages/my-account/addresses.vue`, `/pages/signup.vue` (the mobile number is required at signup). Tests: `/tests/phone.test.ts`.
+- **Files or Features Currently Using It**: `<CheckoutAddressStep>`, `/pages/my-account/addresses.vue` (address phones); `/pages/signup.vue` and `<UserFormModal>` through `<UiPhoneInput>` (account phone; required at signup, optional in the admin form). Tests: `/tests/phone.test.ts`.
 - **Side Effects**: None (Pure functions).
 - **Accesses Browser State**: No.
 
