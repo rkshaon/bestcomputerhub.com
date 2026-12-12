@@ -34,6 +34,16 @@ const fieldErrors = reactive<Record<'first_name' | 'middle_name' | 'last_name' |
 
 const formError = ref<string | null>(null);
 
+// Read view shows one full name; the edit form keeps the three parts.
+const fullName = computed(() => {
+  const user = authStore.user;
+  if (user?.full_name?.trim()) return user.full_name.trim();
+  return [user?.first_name, user?.middle_name, user?.last_name]
+    .map((part) => (part ?? '').trim())
+    .filter(Boolean)
+    .join(' ');
+});
+
 const syncFormFromUser = () => {
   const user = authStore.user;
   form.first_name = user?.first_name ?? '';
@@ -205,23 +215,9 @@ const inputClass = (hasError?: string) => [
       <template v-if="!isEditing">
         <dl class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
           <div class="space-y-1.5">
-            <dt class="text-xs font-bold uppercase tracking-widest text-muted-foreground">First Name</dt>
+            <dt class="text-xs font-bold uppercase tracking-widest text-muted-foreground">Full Name</dt>
             <dd class="text-base font-medium text-foreground">
-              {{ authStore.user?.first_name || 'Not provided' }}
-            </dd>
-          </div>
-
-          <div class="space-y-1.5">
-            <dt class="text-xs font-bold uppercase tracking-widest text-muted-foreground">Middle Name</dt>
-            <dd class="text-base font-medium text-foreground">
-              {{ authStore.user?.middle_name || 'Not provided' }}
-            </dd>
-          </div>
-
-          <div class="space-y-1.5">
-            <dt class="text-xs font-bold uppercase tracking-widest text-muted-foreground">Last Name</dt>
-            <dd class="text-base font-medium text-foreground">
-              {{ authStore.user?.last_name || 'Not provided' }}
+              {{ fullName || 'Not provided' }}
             </dd>
           </div>
 
