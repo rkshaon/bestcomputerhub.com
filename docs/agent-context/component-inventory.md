@@ -216,6 +216,23 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<AccountPhoneVerification>`
+- **Exact File Location**: `/components/account/AccountPhoneVerification.vue`
+- **Component Type**: Account / Verification
+- **Scope**: Storefront `/my-account/` (profile card, read view)
+- **Purpose**: Verified / Not verified badge for the account phone, with the SMS code flow.
+- **Main Responsibilities**:
+  - Props `phone` and `verified` (`phone_verified` from the profile). Renders nothing without a phone.
+  - **Verify phone** sends a code, then shows a 6-digit box with Verify and a Resend that waits 2 minutes (the backend enforces the same).
+  - Backend messages (wrong code and attempts left, wait, too many codes, expired) show under the box.
+  - Emits `verified` so the page reloads the profile.
+- **What It Explicitly Does Not Own**: Changing the phone (the profile edit form does).
+- **Calls API**: Yes, through `usePhoneVerification`.
+- **Related Composables/Services**: `usePhoneVerification`, `useToast`.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<UiPhoneInput>`
 - **Exact File Location**: `/components/ui/UiPhoneInput.vue`
 - **Component Type**: Shared UI / Form control

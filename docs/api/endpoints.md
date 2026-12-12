@@ -178,6 +178,8 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sms-logs/{id}/check-status/` | POST | SMS | `useSmsService` |
 | `/api/v1/auth/email-verification/status/` | GET | Auth | `useEmailVerification` |
 | `/api/v1/auth/email-verification/request/` | POST | Auth | `useEmailVerification` |
+| `/api/v1/auth/phone-verification/request/` | POST | Auth | `usePhoneVerification` |
+| `/api/v1/auth/phone-verification/confirm/` | POST | Auth | `usePhoneVerification` |
 | `/api/v1/permissions/` | GET | Permissions | `usePermissionService` |
 | `/api/v1/roles/` | GET | Roles | `useRoleService` |
 | `/api/v1/roles/` | POST | Roles | `useRoleService` |
@@ -602,6 +604,20 @@ This document serves as the authoritative inventory of all API operations for th
 #### Request Email Verification
 - **Endpoint**: `/api/v1/auth/email-verification/request/`
 - **Method**: `POST`
+
+### Domain: Phone verification (`usePhoneVerification`)
+
+#### Request a Phone Verification Code
+- **Endpoint**: `/api/v1/auth/phone-verification/request/`
+- **Method**: `POST` (no body). Sends a 6-digit SMS code to the signed-in user's `User.phone`.
+- **Errors (`400`/`429`)**: no phone, already verified, wait 2 minutes between codes, at most 5 per hour. The message is shown to the user.
+- **Used by**: `<AccountPhoneVerification>` on `/my-account`.
+
+#### Confirm a Phone Verification Code
+- **Endpoint**: `/api/v1/auth/phone-verification/confirm/`
+- **Method**: `POST`
+- **Request Body**: `{ code: string }` (6 digits)
+- **Errors (`400`)**: wrong code (with attempts left, 5 allowed), expired or no active code. Verification is read from `phone_verified` on `/api/v1/users/me/`, the users list/detail and the customer detail.
 
 #### Auth: Login, Refresh, Register, Logout, Password Reset
 *(Handled centrally in `useApiClient`; backend verification required for full schema)*
