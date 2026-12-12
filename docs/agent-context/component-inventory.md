@@ -216,6 +216,24 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<UiPhoneInput>`
+- **Exact File Location**: `/components/ui/UiPhoneInput.vue`
+- **Component Type**: Shared UI / Form control
+- **Scope**: Shared
+- **Purpose**: Phone box with a fixed `+880` prefix; the person types only the remaining 10 digits.
+- **Routes/Pages Used**: `/signup/` (required) and the admin user form `<UserFormModal>` (optional).
+- **Main Responsibilities**:
+  - `v-model` holds only the 10 digits (`1712345678`). Typing or pasting `01712…`, `+880…` or `+88 01712-…` is cleaned to those digits through `toLocalPhone`; letters are dropped and the length is capped at 10.
+  - Props: `id`, `disabled`, `required`, `placeholder`, `compact` (smaller admin-form size).
+- **What It Explicitly Does Not Own**: Validation messages and the value sent to the API: callers check `isValidLocalPhone` and send `toStoredPhone(value)` (`+8801712345678`).
+- **State Owned**: None.
+- **Calls API**: No
+- **Related Composables/Services**: `/utils/phone.ts`.
+- **Reusability Level**: High (Bangladesh prefix; change `PHONE_PREFIX` for another country).
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<UiInfiniteScroll>`
 - **Exact File Location**: `/components/ui/UiInfiniteScroll.vue`
 - **Component Type**: Shared UI / Data-display
