@@ -216,6 +216,16 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<AdminPhoneVerificationHistory>`
+- **Exact File Location**: `/components/admin/AdminPhoneVerificationHistory.vue`
+- **Component Type**: Admin / Read-only list
+- **Scope**: Admin customer details page (Phone verification tab) and the user details/edit dialog (`UserFormModal`), each only with `sms_api.view_phoneverification`
+- **Purpose**: Shows when codes were sent to an account and what happened: sent time, phone, wrong codes, status (Verified / Waiting for code / Expired / Locked) and verified time.
+- **Props**: `userId` (the account id; for a customer, `user_id` from the customer detail).
+- **Calls API**: Yes, through `usePhoneVerificationHistory`; paginated (10 per page), with a retry on error.
+
+---
+
 ### `<AccountPhoneVerification>`
 - **Exact File Location**: `/components/account/AccountPhoneVerification.vue`
 - **Component Type**: Account / Verification

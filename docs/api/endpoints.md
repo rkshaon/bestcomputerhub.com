@@ -619,6 +619,12 @@ This document serves as the authoritative inventory of all API operations for th
 - **Request Body**: `{ code: string }` (6 digits)
 - **Errors (`400`)**: wrong code (with attempts left, 5 allowed), expired or no active code. Verification is read from `phone_verified` on `/api/v1/users/me/`, the users list/detail and the customer detail.
 
+#### Phone Verification History (staff)
+- **Endpoint**: `/api/v1/phone-verifications/?user=<id>&page=&page_size=`
+- **Method**: `GET` (read-only). Needs `sms_api.view_phoneverification`.
+- **Response**: paginated `{ id, user, phone, attempts, expires_at, verified_at, created_at, status }`, newest first. `status` is `VERIFIED`, `PENDING`, `EXPIRED` or `LOCKED`. The code is never returned.
+- **Used by**: `<AdminPhoneVerificationHistory>` through `usePhoneVerificationHistory`. The customer detail returns `user_id` for the customer page.
+
 #### Auth: Login, Refresh, Register, Logout, Password Reset
 *(Handled centrally in `useApiClient`; backend verification required for full schema)*
 
