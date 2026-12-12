@@ -13,6 +13,8 @@ export interface UserItem {
   last_name?: string;
   email: string;
   phone?: string | null;
+  /** True when `phone` has been verified by an SMS code. */
+  phone_verified?: boolean;
   username: string;
   groups?: (UserGroup | number)[];
   permissions?: string[];

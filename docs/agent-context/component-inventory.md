@@ -216,6 +216,33 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<AdminPhoneVerificationHistory>`
+- **Exact File Location**: `/components/admin/AdminPhoneVerificationHistory.vue`
+- **Component Type**: Admin / Read-only list
+- **Scope**: Admin customer details page (Phone verification tab) and the user details/edit dialog (`UserFormModal`), each only with `sms_api.view_phoneverification`
+- **Purpose**: Shows when codes were sent to an account and what happened: sent time, phone, wrong codes, status (Verified / Waiting for code / Expired / Locked) and verified time.
+- **Props**: `userId` (the account id; for a customer, `user_id` from the customer detail).
+- **Calls API**: Yes, through `usePhoneVerificationHistory`; paginated (10 per page), with a retry on error.
+
+---
+
+### `<AccountPhoneVerification>`
+- **Exact File Location**: `/components/account/AccountPhoneVerification.vue`
+- **Component Type**: Account / Verification
+- **Scope**: Storefront `/my-account/`: the account header, under the name next to the email notice (only while the phone is not verified, `centered`), and the profile card's Phone row (both states)
+- **Purpose**: Verified / Not verified badge for the account phone, with the SMS code flow.
+- **Main Responsibilities**:
+  - Props `phone`, `verified` (`phone_verified` from the profile) and `centered` (centre the rows on small screens). Renders nothing without a phone.
+  - **Verify phone** sends a code, then shows a 6-digit box with Verify and a Resend that waits 2 minutes (the backend enforces the same).
+  - Backend messages (wrong code and attempts left, wait, too many codes, expired) show under the box.
+  - Emits `verified` so the page reloads the profile.
+- **What It Explicitly Does Not Own**: Changing the phone (the profile edit form does).
+- **Calls API**: Yes, through `usePhoneVerification`.
+- **Related Composables/Services**: `usePhoneVerification`, `useToast`.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<UiPhoneInput>`
 - **Exact File Location**: `/components/ui/UiPhoneInput.vue`
 - **Component Type**: Shared UI / Form control

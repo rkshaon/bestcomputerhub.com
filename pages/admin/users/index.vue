@@ -581,6 +581,16 @@ const staffAccountsCount = computed(() => {
 
                 <div v-if="user.phone" class="text-[11px] font-mono text-muted-foreground/80 mt-1">
                   {{ user.phone }}
+                  <span
+                  v-if="user.phone_verified === true"
+                  class="ml-1 inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400 font-sans font-bold"
+                  title="Phone verified"
+                ><CheckCircle2 class="w-3 h-3" aria-hidden="true" /> Verified</span>
+                <span
+                  v-else-if="user.phone_verified === false"
+                  class="ml-1 text-amber-600 dark:text-amber-400 font-sans font-bold"
+                  title="Phone not verified"
+                >Not verified</span>
                 </div>
 
                 <div v-if="user.username" class="text-[11px] font-mono text-muted-foreground/80 mt-1">
@@ -703,7 +713,19 @@ const staffAccountsCount = computed(() => {
           <template #cell-contact="{ item: user }">
             <div class="flex flex-col max-w-[200px] sm:max-w-xs">
               <span class="text-xs text-foreground font-medium truncate">{{ user.email }}</span>
-              <span v-if="user.phone" class="text-[10px] font-mono text-muted-foreground">{{ user.phone }}</span>
+              <span v-if="user.phone" class="text-[10px] font-mono text-muted-foreground">
+                {{ user.phone }}
+                <span
+                  v-if="user.phone_verified === true"
+                  class="ml-1 inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400 font-sans font-bold"
+                  title="Phone verified"
+                ><CheckCircle2 class="w-2.5 h-2.5" aria-hidden="true" /> Verified</span>
+                <span
+                  v-else-if="user.phone_verified === false"
+                  class="ml-1 text-amber-600 dark:text-amber-400 font-sans font-bold"
+                  title="Phone not verified"
+                >Not verified</span>
+              </span>
               <span v-if="user.username" class="text-[10px] font-mono text-muted-foreground">@{{ user.username }}</span>
             </div>
           </template>

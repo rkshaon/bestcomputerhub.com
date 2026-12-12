@@ -6,6 +6,7 @@ import { useUserService } from '@/composables/useUserService';
 import { useEmailVerification } from '@/composables/useEmailVerification';
 import { useToast, extractErrorMessage } from '@/composables/useToast';
 import UiPhoneInput from '@/components/ui/UiPhoneInput.vue';
+import AccountPhoneVerification from '@/components/account/AccountPhoneVerification.vue';
 import { isValidLocalPhone, toLocalPhone, toStoredPhone, LOCAL_PHONE_MESSAGE } from '@/utils/phone';
 import type { UpdateSelfProfilePayload } from '@/types';
 
@@ -273,8 +274,15 @@ const inputClass = (hasError?: string) => [
 
           <div class="space-y-1.5">
             <dt class="text-xs font-bold uppercase tracking-widest text-muted-foreground">Phone Number</dt>
-            <dd class="text-base font-medium text-foreground">
-              {{ authStore.user?.phone || 'Not provided' }}
+            <dd class="space-y-2">
+              <span class="text-base font-medium text-foreground">
+                {{ authStore.user?.phone || 'Not provided' }}
+              </span>
+              <AccountPhoneVerification
+                :phone="authStore.user?.phone"
+                :verified="authStore.user?.phone_verified"
+                @verified="authStore.fetchUserProfile()"
+              />
             </dd>
           </div>
 
