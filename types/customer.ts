@@ -27,6 +27,8 @@ export interface CustomerQueryParams {
   customer_type?: CustomerType | '';
   is_active?: boolean | string;
   search?: string;
+  duplicate_phone?: boolean;
+  duplicate_email?: boolean;
 }
 
 export interface Customer extends User {

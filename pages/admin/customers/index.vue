@@ -43,6 +43,12 @@ const activeStatusFilter = ref<string>(
   route.query.is_active ? String(route.query.is_active) : ''
 );
 
+const duplicatePhoneFilter = ref<boolean>(route.query.duplicate_phone === 'true');
+const duplicateEmailFilter = ref<boolean>(route.query.duplicate_email === 'true');
+
+const duplicatePhoneParam = computed<boolean | undefined>(() => (duplicatePhoneFilter.value ? true : undefined));
+const duplicateEmailParam = computed<boolean | undefined>(() => (duplicateEmailFilter.value ? true : undefined));
+
 const currentPage = ref<number>(
   route.query.page ? parseInt(String(route.query.page), 10) || 1 : 1
 );
@@ -128,7 +134,9 @@ const fetchCustomers = async () => {
       page_size: itemsPerPage.value,
       customer_type: customerTypeFilter.value || undefined,
       is_active: activeStatusFilter.value || undefined,
-      search: debouncedSearchQuery.value || undefined
+      search: debouncedSearchQuery.value || undefined,
+      duplicate_phone: duplicatePhoneParam.value,
+      duplicate_email: duplicateEmailParam.value
     });
 
     customers.value = res.results || [];
@@ -154,6 +162,12 @@ const updateUrlQuery = () => {
   if (activeStatusFilter.value) query.is_active = activeStatusFilter.value;
   else delete query.is_active;
 
+  if (duplicatePhoneFilter.value) query.duplicate_phone = 'true';
+  else delete query.duplicate_phone;
+
+  if (duplicateEmailFilter.value) query.duplicate_email = 'true';
+  else delete query.duplicate_email;
+
   if (currentPage.value > 1) query.page = String(currentPage.value);
   else delete query.page;
 
@@ -164,7 +178,7 @@ const updateUrlQuery = () => {
 };
 
 // Filter/Search change watcher resets pagination to page 1
-watch([debouncedSearchQuery, customerTypeFilter, activeStatusFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, customerTypeFilter, activeStatusFilter, duplicatePhoneFilter, duplicateEmailFilter, itemsPerPage], () => {
   if (currentPage.value !== 1) {
     currentPage.value = 1;
   } else {
@@ -245,6 +259,42 @@ onMounted(() => {
               <option value="true">Active</option>
               <option value="false">Inactive</option>
             </select>
+
+            <!-- Boolean Status Toggle Filter: DUPLICATE phone -->
+            <button
+              id="customers-duplicate-phone-filter"
+              type="button"
+              @click="duplicatePhoneFilter = !duplicatePhoneFilter"
+              :class="[
+                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
+                duplicatePhoneFilter
+                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
+                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              ]"
+              :aria-pressed="duplicatePhoneFilter"
+              title="Filter to customers with a duplicate phone number only"
+            >
+              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="duplicatePhoneFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
+              <span>DUPLICATE phone</span>
+            </button>
+
+            <!-- Boolean Status Toggle Filter: DUPLICATE email -->
+            <button
+              id="customers-duplicate-email-filter"
+              type="button"
+              @click="duplicateEmailFilter = !duplicateEmailFilter"
+              :class="[
+                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
+                duplicateEmailFilter
+                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
+                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              ]"
+              :aria-pressed="duplicateEmailFilter"
+              title="Filter to customers with a duplicate email only"
+            >
+              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="duplicateEmailFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
+              <span>DUPLICATE email</span>
+            </button>
 
             <!-- Page Size Selector -->
             <select
