@@ -112,6 +112,14 @@ export const useCustomerService = () => {
     apiClient.request<CustomerDetail>(`/api/v1/customers/${id}/`, { method: 'GET' });
 
   /**
+   * Turn a customer into staff: POST /api/v1/customers/{id}/convert-to-staff/
+   * Needs customer_api.convert_customer_to_staff. Only the role changes
+   * (data is kept, no role/group is assigned); it cannot be undone here.
+   */
+  const convertToStaff = (id: number | string): Promise<CustomerDetail> =>
+    apiClient.request<CustomerDetail>(`/api/v1/customers/${id}/convert-to-staff/`, { method: 'POST' });
+
+  /**
    * Order figures for one customer: GET /api/v1/customers/{id}/summary/
    * Needs customer_api.view_customerprofile and sale_api.view_sale.
    */
@@ -138,6 +146,7 @@ export const useCustomerService = () => {
   return {
     getCustomers,
     getCustomer,
+    convertToStaff,
     getCustomerSummary,
     getCustomerCart,
     getCustomerWishlist,

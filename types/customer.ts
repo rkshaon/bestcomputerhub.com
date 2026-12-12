@@ -118,6 +118,8 @@ export interface NewCustomersReport {
 
 /** GET /api/v1/customers/{id}/ (staff detail). */
 export interface CustomerDetail extends CustomerItem {
+  /** The account's role: only a `CUSTOMER` can be converted to staff. */
+  role?: 'CUSTOMER' | 'STAFF' | 'OWNER';
   first_name: string;
   middle_name: string;
   last_name: string;
