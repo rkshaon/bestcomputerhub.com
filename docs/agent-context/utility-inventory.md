@@ -384,7 +384,7 @@ When selecting or implementing helper functions, agents must respect these struc
   if (!isValidLocalPhone(local)) error.value = LOCAL_PHONE_MESSAGE;
   else payload.phone = toStoredPhone(local);
   ```
-- **Files or Features Currently Using It**: `<CheckoutAddressStep>`, `/pages/my-account/addresses.vue` (address phones); `/pages/signup.vue` and `<UserFormModal>` through `<UiPhoneInput>` (account phone; required at signup, optional in the admin form). Tests: `/tests/phone.test.ts`.
+- **Files or Features Currently Using It**: `<CheckoutAddressStep>`, `/pages/my-account/addresses.vue` (address phones); `/pages/signup.vue`, `<UserFormModal>` and `/pages/my-account/index.vue` through `<UiPhoneInput>` (account phone; required at signup, optional in the admin form and the profile). Tests: `/tests/phone.test.ts`.
 - **Side Effects**: None (Pure functions).
 - **Accesses Browser State**: No.
 
