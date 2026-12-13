@@ -168,6 +168,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/customers/{id}/convert-to-staff/` | POST | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/cart/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/wishlist/` | GET | Customers | `useCustomerService` |
+| `/api/v1/customers/{id}/addresses/` | GET | Customers | `useCustomerService` (`getCustomerAddresses`: the customer's saved addresses, staff, read-only; needs `customer_api.view_customeraddress`) |
 | `/api/v1/orders/` | GET | Orders | `useOrderService` |
 | `/api/v1/orders/{id}/` | GET | Orders | `useOrderService` |
 | `/api/v1/orders/{id}/cancel/` | POST | Orders | `useOrderService` |
