@@ -159,7 +159,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/customer-addresses/` | GET | Customers | `useCustomerAddressService` |
 | `/api/v1/customer-addresses/` | POST | Customers | `useCustomerAddressService` |
 | `/api/v1/customer-addresses/{id}/` | PATCH | Customers | `useCustomerAddressService` |
-| `/api/v1/customers/` | GET | Customers | `useCustomerService` (`getCustomers`: `page`, `page_size`, `search`, `customer_type`, `is_active`, `duplicate_phone`, `duplicate_email`, `has_phone`: customers whose user account has a phone) |
+| `/api/v1/customers/` | GET | Customers | `useCustomerService` (`getCustomers`: `page`, `page_size`, `search`, `customer_type`, `is_active`, `duplicate_phone`, `duplicate_email`, `has_phone`: `true` customers whose user account has a phone, `false` those without) |
 | `/api/v1/customers/reports/new-customers/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/me/sms-preferences/` | GET, PATCH | Customers | `useCustomerService` (`getMySmsPreferences`, `updateMySmsPreferences`: the signed-in customer's promotional SMS opt-out `{ sms_marketing_opt_out, sms_marketing_changed_at, sms_marketing_changed_by }`) |
