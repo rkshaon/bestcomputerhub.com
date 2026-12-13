@@ -4,6 +4,7 @@ import { ref, watch } from 'vue';
 import { Loader2 } from 'lucide-vue-next';
 import { usePhoneVerificationHistory, type PhoneVerificationRecord } from '@/composables/usePhoneVerificationHistory';
 import { extractErrorMessage } from '@/composables/useToast';
+import UiCopyButton from '@/components/ui/UiCopyButton.vue';
 import UiBadge from '@/components/ui/UiBadge.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 
@@ -82,7 +83,7 @@ watch(() => props.userId, () => { page.value = 1; load(); }, { immediate: true }
           <tbody class="divide-y divide-border">
             <tr v-for="record in records" :key="record.id" class="hover:bg-muted/40">
               <td class="px-4 py-3 text-muted-foreground whitespace-nowrap">{{ formatDateTime(record.created_at) }}</td>
-              <td class="px-4 py-3 font-mono text-xs whitespace-nowrap">{{ record.phone }}</td>
+              <td class="px-4 py-3 font-mono text-xs whitespace-nowrap">{{ record.phone }}<UiCopyButton :value="record.phone" label="phone number" class="ml-1" /></td>
               <td class="px-4 py-3">{{ record.attempts }}</td>
               <td class="px-4 py-3">
                 <UiBadge :variant="STATUS[record.status].variant" size="sm">{{ STATUS[record.status].label }}</UiBadge>

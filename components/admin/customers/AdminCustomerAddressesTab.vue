@@ -5,6 +5,7 @@ import { Loader2, MapPin, Phone } from 'lucide-vue-next';
 import { cn } from '@/utils';
 import { useCustomerService } from '@/composables/useCustomerService';
 import { extractErrorMessage } from '@/composables/useToast';
+import UiCopyButton from '@/components/ui/UiCopyButton.vue';
 import type { CustomerAddress } from '@/types';
 
 /** Addresses tab: the customer's saved shipping and billing addresses, read-only. */
@@ -74,6 +75,7 @@ onMounted(load);
         <p v-for="(line, index) in lines(address)" :key="index" class="text-sm text-foreground leading-snug">{{ line }}</p>
         <p v-if="address.phone" class="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Phone class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{{ address.phone }}
+          <UiCopyButton :value="address.phone" label="phone number" />
         </p>
         <p v-if="address.shipping_zone_name" class="text-xs text-muted-foreground">Delivery area: {{ address.shipping_zone_name }}</p>
       </li>
