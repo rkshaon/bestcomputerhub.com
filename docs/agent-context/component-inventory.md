@@ -216,6 +216,70 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<AdminPhoneVerificationHistory>`
+- **Exact File Location**: `/components/admin/AdminPhoneVerificationHistory.vue`
+- **Component Type**: Admin / Read-only list
+- **Scope**: Admin customer details page (Phone verification tab) and the user details/edit dialog (`UserFormModal`), each only with `sms_api.view_phoneverification`
+- **Purpose**: Shows when codes were sent to an account and what happened: sent time, phone, wrong codes, status (Verified / Waiting for code / Expired / Locked) and verified time.
+- **Props**: `userId` (the account id; for a customer, `user_id` from the customer detail).
+- **Calls API**: Yes, through `usePhoneVerificationHistory`; paginated (10 per page), with a retry on error.
+
+---
+
+### `<AdminSmsTabs>`, `<AdminSmsMessageField>` & `<AdminSmsCampaignForm>`
+- **Exact File Location**: `/components/admin/sms/`
+- **Component Type**: Admin / SMS
+- **Scope**: `/admin/sms` (Logs), `/admin/sms/templates`, `/admin/sms/campaigns` and `/admin/sms/campaigns/{id}`
+- **Purpose**: `AdminSmsTabs` (`active` prop) is the Logs · Campaigns · Templates tab bar, each tab shown by its view permission. `AdminSmsMessageField` (`v-model`, `id`) is a message box with `{first_name}`/`{full_name}`/`{store}` insert buttons and an estimated size with a Unicode warning. `AdminSmsCampaignForm` (`isOpen`, `campaign?`; emits `close`, `saved`) is the create/edit-draft modal: name, optional template, message, All or Selected customers (searchable picker with chips).
+- **Calls API**: `AdminSmsCampaignForm` through `useSmsService` and `useCustomerService`.
+
+---
+
+### `<AccountSmsPreferences>`
+- **Exact File Location**: `/components/account/AccountSmsPreferences.vue`
+- **Component Type**: Account / Preference
+- **Scope**: Storefront `/my-account/` profile card (read view), a row inside its `<dl>`
+- **Purpose**: A switch for promotional SMS (offers and greetings), saved immediately, with a note that order updates and verification codes are always sent.
+- **Behaviour**: Loads the preference on mount; renders nothing when the account has no customer profile (404). Toggling PATCHes and shows a toast; failures keep the old value.
+- **Calls API**: Yes, through `useCustomerService` (`/api/v1/customers/me/sms-preferences/`).
+
+---
+
+### `<AccountPhoneVerification>`
+- **Exact File Location**: `/components/account/AccountPhoneVerification.vue`
+- **Component Type**: Account / Verification
+- **Scope**: Storefront `/my-account/`: the account header, under the name next to the email notice (only while the phone is not verified, `notice`, in the same row as the email notice), and the profile card's Phone row (both states)
+- **Purpose**: Verified / Not verified badge for the account phone, with the SMS code flow.
+- **Main Responsibilities**:
+  - Props `phone`, `verified` (`phone_verified` from the profile) and `notice`. With `notice` it is the account-header style: only while unverified, "Phone Not Verified" plus a "Verify Phone" button like the email notice, whose elements join the parent's flex row (the code box sits inline in the same row; errors take a full line beneath). Renders nothing without a phone.
+  - **Verify phone** sends a code, then shows a 6-digit box with Verify and a Resend that waits 2 minutes (the backend enforces the same).
+  - Backend messages (wrong code and attempts left, wait, too many codes, expired) show under the box.
+  - Emits `verified` so the page reloads the profile.
+- **What It Explicitly Does Not Own**: Changing the phone (the profile edit form does).
+- **Calls API**: Yes, through `usePhoneVerification`.
+- **Related Composables/Services**: `usePhoneVerification`, `useToast`.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<UiPhoneInput>`
+- **Exact File Location**: `/components/ui/UiPhoneInput.vue`
+- **Component Type**: Shared UI / Form control
+- **Scope**: Shared
+- **Purpose**: Phone box with a fixed `+880` prefix; the person types only the remaining 10 digits.
+- **Routes/Pages Used**: `/signup/` (required), the admin user form `<UserFormModal>` (optional) and the `/my-account/` profile form (optional; clearing it removes the account phone).
+- **Main Responsibilities**:
+  - `v-model` holds only the 10 digits (`1712345678`). Typing or pasting `01712…`, `+880…` or `+88 01712-…` is cleaned to those digits through `toLocalPhone`; letters are dropped and the length is capped at 10.
+  - Props: `id`, `disabled`, `required`, `placeholder`, `compact` (smaller admin-form size).
+- **What It Explicitly Does Not Own**: Validation messages and the value sent to the API: callers check `isValidLocalPhone` and send `toStoredPhone(value)` (`+8801712345678`).
+- **State Owned**: None.
+- **Calls API**: No
+- **Related Composables/Services**: `/utils/phone.ts`.
+- **Reusability Level**: High (Bangladesh prefix; change `PHONE_PREFIX` for another country).
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<UiInfiniteScroll>`
 - **Exact File Location**: `/components/ui/UiInfiniteScroll.vue`
 - **Component Type**: Shared UI / Data-display
@@ -1056,6 +1120,8 @@ Components are classified using four standard metadata properties:
 ---
 
 ## 4. Admin Management & CRUD Components (`/components/admin/` & `/features/admin/`)
+
+> `<AdminCustomerInfoPanel>` also shows the **Promotional SMS** status (Subscribed / Opted out, with when and by whom) and, with `canChangeSmsOptOut` (`customer_api.change_customerprofile`), an Opt out / Opt back in button that emits `toggle-sms-opt-out` (handled by `pages/admin/customers/[id].vue`).
 
 ### `<AdminCustomerInfoPanel>`, `<AdminCustomerOrdersTab>`, `<AdminCustomerCartTab>` & `<AdminCustomerWishlistTab>`
 - **Exact File Location**: `/components/admin/customers/`

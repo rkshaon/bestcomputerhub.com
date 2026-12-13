@@ -43,7 +43,7 @@ definePageMeta({
 const tableColumns: UiTableColumn<UserItem>[] = [
   { key: 'user', label: 'User', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
   { key: 'status', label: 'Status', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
-  { key: 'contact', label: 'Email / Username', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
+  { key: 'contact', label: 'Email / Phone / Username', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
   { key: 'groups', label: 'Security Groups', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
   { key: 'actions', label: 'Actions', align: 'right', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
 ];
@@ -66,6 +66,8 @@ const debouncedSearchQuery = refDebounced(searchQuery, 300);
 const roleFilter = ref(route.query.role ? String(route.query.role) : '');
 const duplicateEmailFilter = ref<boolean>(route.query.duplicate_email === 'true');
 const duplicateEmailParam = computed<boolean | undefined>(() => (duplicateEmailFilter.value ? true : undefined));
+const duplicatePhoneFilter = ref<boolean>(route.query.duplicate_phone === 'true');
+const duplicatePhoneParam = computed<boolean | undefined>(() => (duplicatePhoneFilter.value ? true : undefined));
 const isDeleting = ref(false);
 const viewMode = ref<'grid' | 'list'>('list');
 
@@ -96,7 +98,8 @@ const fetchListUsers = async () => {
       page_size: itemsPerPage.value,
       search: searchQuery.value,
       role: roleFilter.value ? Number(roleFilter.value) : undefined,
-      duplicate_email: duplicateEmailParam.value
+      duplicate_email: duplicateEmailParam.value,
+      duplicate_phone: duplicatePhoneParam.value
     });
     listUsers.value = res.results;
     listTotalCount.value = res.count;
@@ -131,7 +134,8 @@ const {
       page_size: 12,
       search: searchQuery.value,
       role: params.role ? Number(params.role) : undefined,
-      duplicate_email: duplicateEmailParam.value
+      duplicate_email: duplicateEmailParam.value,
+      duplicate_phone: duplicatePhoneParam.value
     });
     const totalPages = Math.ceil(res.count / 12) || 1;
     return {
@@ -142,7 +146,11 @@ const {
     };
   },
   search: searchQuery,
-  extraParams: computed(() => ({ role: roleFilter.value || undefined, duplicate_email: duplicateEmailParam.value })),
+  extraParams: computed(() => ({
+    role: roleFilter.value || undefined,
+    duplicate_email: duplicateEmailParam.value,
+    duplicate_phone: duplicatePhoneParam.value
+  })),
   autoFetch: false
 });
 
@@ -219,8 +227,8 @@ watch(roleFilter, async () => {
   // Grid view refetches via the pagination composable's own extraParams watcher
 });
 
-// Watch duplicate email filter (explicit toggle, not debounced)
-watch(duplicateEmailFilter, async () => {
+// Watch the duplicate email / phone filters (explicit toggles, not debounced)
+watch([duplicateEmailFilter, duplicatePhoneFilter], async () => {
   if (viewMode.value === 'list') {
     currentPage.value = 1;
     await fetchListUsers();
@@ -241,7 +249,7 @@ watch([currentPage, itemsPerPage], async () => {
 });
 
 // Sync route parameters
-watch([searchQuery, roleFilter, duplicateEmailFilter, currentPage, itemsPerPage, viewMode], () => {
+watch([searchQuery, roleFilter, duplicateEmailFilter, duplicatePhoneFilter, currentPage, itemsPerPage, viewMode], () => {
   const query: Record<string, any> = { ...route.query };
 
   if (searchQuery.value) query.search = searchQuery.value;
@@ -252,6 +260,9 @@ watch([searchQuery, roleFilter, duplicateEmailFilter, currentPage, itemsPerPage,
 
   if (duplicateEmailFilter.value) query.duplicate_email = 'true';
   else delete query.duplicate_email;
+
+  if (duplicatePhoneFilter.value) query.duplicate_phone = 'true';
+  else delete query.duplicate_phone;
 
   if (viewMode.value === 'list' && currentPage.value !== 1) query.page = String(currentPage.value);
   else delete query.page;
@@ -463,6 +474,24 @@ const staffAccountsCount = computed(() => {
             </select>
           </div>
 
+          <!-- Boolean Status Toggle Filter: DUPLICATE phone -->
+          <button
+            id="users-duplicate-phone-filter"
+            type="button"
+            @click="duplicatePhoneFilter = !duplicatePhoneFilter"
+            :class="[
+              'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
+              duplicatePhoneFilter
+                ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
+                : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
+            ]"
+            :aria-pressed="duplicatePhoneFilter"
+            title="Filter to users that share a phone number with another account only"
+          >
+            <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="duplicatePhoneFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
+            <span>DUPLICATE phone</span>
+          </button>
+
           <!-- Boolean Status Toggle Filter: DUPLICATE email -->
           <button
             id="users-duplicate-email-filter"
@@ -577,6 +606,20 @@ const staffAccountsCount = computed(() => {
                 <div class="flex items-center gap-1.5 text-xs text-muted-foreground mt-1 font-medium">
                   <Mail class="w-3.5 h-3.5 text-muted-foreground/70" />
                   <span class="truncate">{{ user.email }}</span>
+                </div>
+
+                <div v-if="user.phone" class="text-[11px] font-mono text-muted-foreground/80 mt-1">
+                  {{ user.phone }}
+                  <span
+                  v-if="user.phone_verified === true"
+                  class="ml-1 inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400 font-sans font-bold"
+                  title="Phone verified"
+                ><CheckCircle2 class="w-3 h-3" aria-hidden="true" /> Verified</span>
+                <span
+                  v-else-if="user.phone_verified === false"
+                  class="ml-1 text-amber-600 dark:text-amber-400 font-sans font-bold"
+                  title="Phone not verified"
+                >Not verified</span>
                 </div>
 
                 <div v-if="user.username" class="text-[11px] font-mono text-muted-foreground/80 mt-1">
@@ -699,6 +742,19 @@ const staffAccountsCount = computed(() => {
           <template #cell-contact="{ item: user }">
             <div class="flex flex-col max-w-[200px] sm:max-w-xs">
               <span class="text-xs text-foreground font-medium truncate">{{ user.email }}</span>
+              <span v-if="user.phone" class="text-[10px] font-mono text-muted-foreground">
+                {{ user.phone }}
+                <span
+                  v-if="user.phone_verified === true"
+                  class="ml-1 inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400 font-sans font-bold"
+                  title="Phone verified"
+                ><CheckCircle2 class="w-2.5 h-2.5" aria-hidden="true" /> Verified</span>
+                <span
+                  v-else-if="user.phone_verified === false"
+                  class="ml-1 text-amber-600 dark:text-amber-400 font-sans font-bold"
+                  title="Phone not verified"
+                >Not verified</span>
+              </span>
               <span v-if="user.username" class="text-[10px] font-mono text-muted-foreground">@{{ user.username }}</span>
             </div>
           </template>

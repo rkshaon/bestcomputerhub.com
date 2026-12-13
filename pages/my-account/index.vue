@@ -5,6 +5,10 @@ import { useAuthStore } from '@/stores/auth';
 import { useUserService } from '@/composables/useUserService';
 import { useEmailVerification } from '@/composables/useEmailVerification';
 import { useToast, extractErrorMessage } from '@/composables/useToast';
+import UiPhoneInput from '@/components/ui/UiPhoneInput.vue';
+import { isValidLocalPhone, toStoredPhone, LOCAL_PHONE_MESSAGE } from '@/utils/phone';
+import AccountPhoneVerification from '@/components/account/AccountPhoneVerification.vue';
+import AccountSmsPreferences from '@/components/account/AccountSmsPreferences.vue';
 import type { UpdateSelfProfilePayload } from '@/types';
 
 const authStore = useAuthStore();
@@ -22,18 +26,39 @@ const form = reactive({
   middle_name: '',
   last_name: '',
   username: '',
-  email: ''
+  email: '',
+  phone: ''
 });
 
-const fieldErrors = reactive<Record<'first_name' | 'middle_name' | 'last_name' | 'username' | 'email', string>>({
+const fieldErrors = reactive<Record<'first_name' | 'middle_name' | 'last_name' | 'username' | 'email' | 'phone', string>>({
   first_name: '',
   middle_name: '',
   last_name: '',
   username: '',
-  email: ''
+  email: '',
+  phone: ''
 });
 
+// An email or phone can be added once, while the account has none; once set it cannot be changed here.
+const canAddEmail = computed(() => !authStore.user?.email);
+const canAddPhone = computed(() => !authStore.user?.phone);
+const lockedFieldsText = computed(() =>
+  [authStore.user?.email ? 'email address' : '', authStore.user?.phone ? 'phone number' : '']
+    .filter(Boolean)
+    .join(' and ')
+);
+
 const formError = ref<string | null>(null);
+
+// Read view shows one full name; the edit form keeps the three parts.
+const fullName = computed(() => {
+  const user = authStore.user;
+  if (user?.full_name?.trim()) return user.full_name.trim();
+  return [user?.first_name, user?.middle_name, user?.last_name]
+    .map((part) => (part ?? '').trim())
+    .filter(Boolean)
+    .join(' ');
+});
 
 const syncFormFromUser = () => {
   const user = authStore.user;
@@ -41,7 +66,8 @@ const syncFormFromUser = () => {
   form.middle_name = user?.middle_name ?? '';
   form.last_name = user?.last_name ?? '';
   form.username = user?.username ?? '';
-  form.email = user?.email ?? '';
+  form.email = '';
+  form.phone = '';
 };
 
 const clearErrors = () => {
@@ -50,6 +76,7 @@ const clearErrors = () => {
   fieldErrors.last_name = '';
   fieldErrors.username = '';
   fieldErrors.email = '';
+  fieldErrors.phone = '';
   formError.value = null;
 };
 
@@ -123,12 +150,9 @@ const validateForm = (): boolean => {
     valid = false;
   }
 
+  // Only a field that is empty on the account can be added (once).
   const trimmedEmail = form.email.trim();
-  const hadOriginalEmail = !!(authStore.user?.email || '').trim();
-  if (!trimmedEmail && hadOriginalEmail) {
-    fieldErrors.email = 'Email address is required.';
-    valid = false;
-  } else if (trimmedEmail) {
+  if (canAddEmail.value && trimmedEmail) {
     if (trimmedEmail.length > 254) {
       fieldErrors.email = 'Email address must be 254 characters or fewer.';
       valid = false;
@@ -138,18 +162,24 @@ const validateForm = (): boolean => {
     }
   }
 
+  if (canAddPhone.value && form.phone && !isValidLocalPhone(form.phone)) {
+    fieldErrors.phone = LOCAL_PHONE_MESSAGE;
+    valid = false;
+  }
+
   return valid;
 };
 
 const applyServerErrors = (err: any) => {
   const data = err?.data || err?.response?._data;
   if (data && typeof data === 'object') {
-    const keys: Array<'first_name' | 'middle_name' | 'last_name' | 'username' | 'email'> = [
+    const keys: Array<'first_name' | 'middle_name' | 'last_name' | 'username' | 'email' | 'phone'> = [
       'first_name',
       'middle_name',
       'last_name',
       'username',
-      'email'
+      'email',
+      'phone'
     ];
     for (const key of keys) {
       const raw = (data as Record<string, unknown>)[key];
@@ -178,10 +208,9 @@ const handleSave = async () => {
       username: form.username.trim()
     };
 
-    const trimmedEmail = form.email.trim();
-    if (trimmedEmail) {
-      payload.email = trimmedEmail;
-    }
+    // Sent only for a field that was empty and filled in; the backend ignores a value that is already set.
+    if (canAddEmail.value && form.email.trim()) payload.email = form.email.trim();
+    if (canAddPhone.value && form.phone) payload.phone = toStoredPhone(form.phone);
 
     await userService.updateSelfProfile(payload);
     await authStore.fetchUserProfile();
@@ -229,23 +258,9 @@ const inputClass = (hasError?: string) => [
       <template v-if="!isEditing">
         <dl class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
           <div class="space-y-1.5">
-            <dt class="text-xs font-bold uppercase tracking-widest text-muted-foreground">First Name</dt>
+            <dt class="text-xs font-bold uppercase tracking-widest text-muted-foreground">Full Name</dt>
             <dd class="text-base font-medium text-foreground">
-              {{ authStore.user?.first_name || 'Not provided' }}
-            </dd>
-          </div>
-
-          <div class="space-y-1.5">
-            <dt class="text-xs font-bold uppercase tracking-widest text-muted-foreground">Middle Name</dt>
-            <dd class="text-base font-medium text-foreground">
-              {{ authStore.user?.middle_name || 'Not provided' }}
-            </dd>
-          </div>
-
-          <div class="space-y-1.5">
-            <dt class="text-xs font-bold uppercase tracking-widest text-muted-foreground">Last Name</dt>
-            <dd class="text-base font-medium text-foreground">
-              {{ authStore.user?.last_name || 'Not provided' }}
+              {{ fullName || 'Not provided' }}
             </dd>
           </div>
 
@@ -253,6 +268,20 @@ const inputClass = (hasError?: string) => [
             <dt class="text-xs font-bold uppercase tracking-widest text-muted-foreground">Username</dt>
             <dd class="text-base font-medium text-foreground">
               {{ authStore.user?.username || 'Not provided' }}
+            </dd>
+          </div>
+
+          <div class="space-y-1.5">
+            <dt class="text-xs font-bold uppercase tracking-widest text-muted-foreground">Phone Number</dt>
+            <dd class="space-y-2">
+              <span class="text-base font-medium text-foreground">
+                {{ authStore.user?.phone || 'Not provided' }}
+              </span>
+              <AccountPhoneVerification
+                :phone="authStore.user?.phone"
+                :verified="authStore.user?.phone_verified"
+                @verified="authStore.fetchUserProfile()"
+              />
             </dd>
           </div>
 
@@ -293,6 +322,8 @@ const inputClass = (hasError?: string) => [
               </UiButton>
             </dd>
           </div>
+
+          <AccountSmsPreferences class="md:col-span-2 pt-2 border-t border-border" />
         </dl>
       </template>
 
@@ -396,26 +427,64 @@ const inputClass = (hasError?: string) => [
             </p>
           </div>
 
+          <!-- Email and phone: added once while empty, read-only once set. -->
           <div class="space-y-2">
-            <label for="profile-email" class="block text-xs font-bold uppercase tracking-widest text-muted-foreground">
+            <label v-if="canAddEmail" for="profile-email" class="block text-xs font-bold uppercase tracking-widest text-muted-foreground">
               Email Address
             </label>
-            <input
-              id="profile-email"
-              v-model="form.email"
-              type="email"
-              autocomplete="email"
-              maxlength="254"
-              :disabled="isSubmitting"
-              :aria-invalid="!!fieldErrors.email"
-              :aria-describedby="fieldErrors.email ? 'profile-email-error' : undefined"
-              :class="inputClass(fieldErrors.email)"
-              placeholder="Enter email address"
-            />
-            <p v-if="fieldErrors.email" id="profile-email-error" class="text-xs font-medium text-destructive">
-              {{ fieldErrors.email }}
+            <span v-else class="block text-xs font-bold uppercase tracking-widest text-muted-foreground">Email Address</span>
+            <template v-if="canAddEmail">
+              <input
+                id="profile-email"
+                v-model="form.email"
+                type="email"
+                autocomplete="email"
+                maxlength="254"
+                :disabled="isSubmitting"
+                :aria-invalid="!!fieldErrors.email"
+                :aria-describedby="fieldErrors.email ? 'profile-email-error' : 'profile-email-hint'"
+                :class="inputClass(fieldErrors.email)"
+                placeholder="Add your email address"
+              />
+              <p v-if="fieldErrors.email" id="profile-email-error" class="text-xs font-medium text-destructive">
+                {{ fieldErrors.email }}
+              </p>
+              <p v-else id="profile-email-hint" class="text-xs text-muted-foreground">
+                You can add this once. It cannot be changed afterwards.
+              </p>
+            </template>
+            <p v-else class="h-12 flex items-center px-4 rounded-xl border border-border bg-muted/40 text-base text-foreground break-all">
+              {{ authStore.user?.email }}
             </p>
           </div>
+
+          <div class="space-y-2">
+            <label v-if="canAddPhone" for="profile-phone" class="block text-xs font-bold uppercase tracking-widest text-muted-foreground">
+              Phone Number
+            </label>
+            <span v-else class="block text-xs font-bold uppercase tracking-widest text-muted-foreground">Phone Number</span>
+            <template v-if="canAddPhone">
+              <UiPhoneInput
+                id="profile-phone"
+                v-model="form.phone"
+                class="!h-12"
+                :disabled="isSubmitting"
+              />
+              <p v-if="fieldErrors.phone" id="profile-phone-error" class="text-xs font-medium text-destructive">
+                {{ fieldErrors.phone }}
+              </p>
+              <p v-else class="text-xs text-muted-foreground">
+                You can add this once. It cannot be changed afterwards.
+              </p>
+            </template>
+            <p v-else class="h-12 flex items-center px-4 rounded-xl border border-border bg-muted/40 text-base text-foreground">
+              {{ authStore.user?.phone }}
+            </p>
+          </div>
+
+          <p v-if="lockedFieldsText" class="md:col-span-2 text-xs text-muted-foreground">
+            Your {{ lockedFieldsText }} cannot be changed here. Please contact us if it needs to be updated.
+          </p>
         </div>
 
         <div class="pt-6 border-t border-border flex flex-wrap items-center justify-end gap-3">

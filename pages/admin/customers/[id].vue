@@ -1,16 +1,19 @@
 <!-- File: /pages/admin/customers/[id].vue -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
-import { ChevronLeft, Loader2, Lock } from 'lucide-vue-next';
+import { ChevronLeft, Loader2, Lock, UserCog } from 'lucide-vue-next';
 import { cn } from '@/utils';
 import { useCustomerService } from '@/composables/useCustomerService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
-import { extractErrorMessage } from '@/composables/useToast';
+import { extractErrorMessage, useToast } from '@/composables/useToast';
+import UiAdminModal from '@/components/ui/UiAdminModal.vue';
+import Button from '@/components/ui/Button.vue';
 import AdminCustomerSummaryCards from '@/components/admin/customers/AdminCustomerSummaryCards.vue';
 import AdminCustomerInfoPanel from '@/components/admin/customers/AdminCustomerInfoPanel.vue';
 import AdminCustomerOrdersTab from '@/components/admin/customers/AdminCustomerOrdersTab.vue';
 import AdminCustomerCartTab from '@/components/admin/customers/AdminCustomerCartTab.vue';
 import AdminCustomerWishlistTab from '@/components/admin/customers/AdminCustomerWishlistTab.vue';
+import AdminPhoneVerificationHistory from '@/components/admin/AdminPhoneVerificationHistory.vue';
 import type { CustomerDetail, CustomerSummary } from '@/types';
 
 definePageMeta({
@@ -22,6 +25,7 @@ const router = useRouter();
 const customerId = String(route.params.id);
 const customerService = useCustomerService();
 const { hasPermission } = useAdminPermissions();
+const { toastSuccess, handleApiError } = useToast();
 
 // The summary reveals order figures: the backend also requires view_sale.
 const canViewSummary = computed(() => hasPermission('sale_api.view_sale'));
@@ -59,15 +63,63 @@ const fetchSummary = async () => {
   }
 };
 
+// Promotional SMS opt-out: staff with change_customerprofile (the backend enforces it).
+const canChangeSmsOptOut = computed(() => hasPermission('customer_api.change_customerprofile') && !!customer.value?.is_active);
+const isChangingSmsOptOut = ref(false);
+
+const toggleSmsOptOut = async () => {
+  if (isChangingSmsOptOut.value || !customer.value || !canChangeSmsOptOut.value) return;
+  isChangingSmsOptOut.value = true;
+  try {
+    await customerService.setSmsMarketingOptOut(customerId, !customer.value.sms_marketing_opt_out);
+    customer.value = await customerService.getCustomer(customerId);
+    toastSuccess(customer.value.sms_marketing_opt_out ? 'Opted out of promotional SMS.' : 'Opted back in to promotional SMS.');
+  } catch (err) {
+    handleApiError(err, 'Failed to change the SMS preference.');
+  } finally {
+    isChangingSmsOptOut.value = false;
+  }
+};
+
+// Convert to staff: needs its own permission, and only a customer account.
+const canConvertToStaff = computed(
+  () =>
+    hasPermission('customer_api.convert_customer_to_staff') &&
+    customer.value?.role === 'CUSTOMER' &&
+    !!customer.value?.is_active
+);
+const isStaffAccount = computed(() => customer.value?.role === 'STAFF' || customer.value?.role === 'OWNER');
+const isConvertOpen = ref(false);
+const isConverting = ref(false);
+
+const convertToStaff = async () => {
+  if (isConverting.value || !canConvertToStaff.value) return;
+  isConverting.value = true;
+  try {
+    customer.value = await customerService.convertToStaff(customerId);
+    isConvertOpen.value = false;
+    toastSuccess('This customer is now a staff member. Assign a role in Users so they can use the admin.');
+  } catch (err) {
+    handleApiError(err, 'Failed to convert this customer to staff.');
+  } finally {
+    isConverting.value = false;
+  }
+};
+
 const displayName = computed(() => customer.value?.full_name?.trim() || customer.value?.email || `Customer #${customerId}`);
 
 // Tabs: each is shown only with its permission (the backend enforces the same).
-type TabKey = 'orders' | 'cart' | 'wishlist';
+type TabKey = 'orders' | 'cart' | 'wishlist' | 'phone';
 const tabs = computed(() =>
   [
     { key: 'orders' as const, label: 'Orders', allowed: hasPermission('sale_api.view_sale') },
     { key: 'cart' as const, label: 'Cart', allowed: hasPermission('cart_api.view_cart') },
-    { key: 'wishlist' as const, label: 'Wishlist', allowed: hasPermission('wishlist_api.view_wishlist') }
+    { key: 'wishlist' as const, label: 'Wishlist', allowed: hasPermission('wishlist_api.view_wishlist') },
+    {
+      key: 'phone' as const,
+      label: 'Phone verification',
+      allowed: hasPermission('sms_api.view_phoneverification') && !!customer.value?.user_id
+    }
   ].filter((tab) => tab.allowed)
 );
 const activeTab = computed<TabKey | null>(() => {
@@ -137,7 +189,25 @@ onMounted(() => {
           >
             {{ customer.is_active ? 'Active' : 'Inactive' }}
           </span>
+          <span v-if="isStaffAccount" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary">
+            {{ customer.role === 'OWNER' ? 'Owner' : 'Staff' }}
+          </span>
+          <Button
+            v-if="canConvertToStaff"
+            type="button"
+            variant="outline"
+            size="sm"
+            class="ml-auto gap-2"
+            @click="isConvertOpen = true"
+          >
+            <UserCog class="w-4 h-4" aria-hidden="true" />
+            Convert to staff
+          </Button>
         </div>
+        <p v-if="isStaffAccount" class="text-sm text-muted-foreground">
+          This account is also a staff member. Manage its access in
+          <NuxtLink :to="{ path: '/admin/users', query: { search: customer.email } }" class="font-semibold text-primary hover:underline">Users</NuxtLink>.
+        </p>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
           <span class="font-mono">#{{ customer.id }}</span>
           <span class="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-bold">{{ CUSTOMER_TYPE_LABELS[customer.customer_type] ?? customer.customer_type }}</span>
@@ -159,7 +229,12 @@ onMounted(() => {
 
       <!-- Basic info (left) and tabs (right) -->
       <div class="grid grid-cols-1 lg:grid-cols-[18rem_minmax(0,1fr)] gap-6 items-start">
-        <AdminCustomerInfoPanel :customer="customer" />
+        <AdminCustomerInfoPanel
+          :customer="customer"
+          :can-change-sms-opt-out="canChangeSmsOptOut"
+          :is-changing-sms-opt-out="isChangingSmsOptOut"
+          @toggle-sms-opt-out="toggleSmsOptOut"
+        />
 
         <section v-if="tabs.length" class="bg-card border border-border rounded-2xl shadow-sm min-w-0">
           <div class="flex gap-1 px-3 border-b border-border overflow-x-auto overflow-y-hidden" role="tablist" aria-label="Customer activity" @keydown="focusTab">
@@ -192,11 +267,42 @@ onMounted(() => {
             <template v-if="openedTabs.has(tab.key)">
               <AdminCustomerOrdersTab v-if="tab.key === 'orders'" :customer-id="customerId" />
               <AdminCustomerCartTab v-else-if="tab.key === 'cart'" :customer-id="customerId" />
-              <AdminCustomerWishlistTab v-else :customer-id="customerId" />
+              <AdminCustomerWishlistTab v-else-if="tab.key === 'wishlist'" :customer-id="customerId" />
+              <AdminPhoneVerificationHistory v-else-if="customer?.user_id" :user-id="customer.user_id" />
             </template>
           </div>
         </section>
       </div>
     </template>
+
+    <!-- Convert to staff confirmation -->
+    <UiAdminModal
+      :is-open="isConvertOpen && canConvertToStaff"
+      max-width="max-w-md"
+      :show-close-button="false"
+      @close="isConvertOpen = false"
+    >
+      <div class="p-6 space-y-6">
+        <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+          <UserCog class="w-6 h-6" aria-hidden="true" />
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-foreground">Convert {{ displayName }} to staff?</h3>
+          <ul class="text-xs text-muted-foreground mt-2 leading-relaxed list-disc pl-4 space-y-1">
+            <li>The account becomes a staff account and appears in Users.</li>
+            <li>The customer's orders, cart, addresses and profile are kept.</li>
+            <li>No role is assigned, so they have no admin access until you assign one in Users.</li>
+            <li>This cannot be undone from here.</li>
+          </ul>
+        </div>
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <Button variant="outline" size="sm" :disabled="isConverting" @click="isConvertOpen = false">Cancel</Button>
+          <Button variant="primary" size="sm" class="gap-2" :disabled="isConverting" @click="convertToStaff">
+            <Loader2 v-if="isConverting" class="w-4 h-4 animate-spin" aria-hidden="true" />
+            <span>{{ isConverting ? 'Converting...' : 'Convert to staff' }}</span>
+          </Button>
+        </div>
+      </div>
+    </UiAdminModal>
   </div>
 </template>

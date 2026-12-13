@@ -53,7 +53,7 @@ All admin routes are guarded by `middleware/auth.global.ts`, requiring `authStor
 | `/admin/reviews/` | `/pages/admin/reviews/index.vue` | admin | Required | `review_api.view_review` (actions: `review_api.approve_review`, `review_api.reject_review`) |
 | `/admin/product-questions/` | `/pages/admin/product-questions/index.vue` | admin | Required | `product_question_api.view_productquestion` (actions: `add_`, `change_`, `delete_productquestion`) |
 | `/admin/orders/` | `/pages/admin/orders/index.vue` | admin | Required | `sale_api.view_sale` |
-| `/admin/customers/{id}/` | `/pages/admin/customers/[id].vue` | admin | Required | `customer_api.view_customerprofile`. The summary cards and Orders tab also need `sale_api.view_sale`, the Cart tab `cart_api.view_cart`, the Wishlist tab `wishlist_api.view_wishlist`. `?tab=orders\|cart\|wishlist` selects the open tab. |
+| `/admin/customers/{id}/` | `/pages/admin/customers/[id].vue` | admin | Required | `customer_api.view_customerprofile`. The summary cards and Orders tab also need `sale_api.view_sale`, the Cart tab `cart_api.view_cart`, the Wishlist tab `wishlist_api.view_wishlist`, the Phone verification tab `sms_api.view_phoneverification`. `?tab=orders\|cart\|wishlist\|phone` selects the open tab. |
 | `/admin/forbidden/`| `/pages/admin/forbidden.vue` | admin | Required | None |
 
 ---
@@ -74,6 +74,10 @@ Administrative access is managed in `/composables/useAdminPermissions.ts` using 
 | `orders` | `/admin/orders` | `sale_api.view_sale`, `store.view_order`, ... |
 | `customers` | `/admin/customers` | `store.view_customer`, `customer_api.view_customerprofile` |
 | `orderNotifications`| `/admin/order-notifications`| `email_api.view_ordernotificationrecipient` |
+| `smsCampaigns`| `/admin/sms/campaigns`| `sms_api.view_smscampaign` (create `add_smscampaign`, edit a draft `change_smscampaign`; send, schedule, cancel and test send: `sms_api.send_sms_campaign`). Pages: list `/admin/sms/campaigns/`, detail `/admin/sms/campaigns/{id}/` |
+| `smsContactLists`| `/admin/sms/lists`| `sms_api.view_smscontactlist` (import `add_smscontactlist`, add numbers `change_smscontactlist`, delete `delete_smscontactlist`) |
+| `smsDoNotMessage`| `/admin/sms/do-not-message`| `sms_api.view_smsdonotmessage` (add / delete `smsdonotmessage`) |
+| `smsTemplates`| `/admin/sms/templates`| `sms_api.view_smstemplate` (add / change / delete `smstemplate`) |
 | `sms`| `/admin/sms`| `sms_api.view_smslog` (test send: `sms_api.send_test_sms`; check delivery: `sms_api.check_sms_delivery`) |
 | `...` | `...` | *(See `useAdminPermissions.ts` for all 21 modules)* |
 

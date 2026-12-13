@@ -201,6 +201,45 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     editPermission: 'email_api.change_ordernotificationrecipient',
     deletePermission: 'email_api.delete_ordernotificationrecipient'
   },
+  // Before `sms`: findModule() prefix-matches `/admin/sms` otherwise.
+  smsCampaigns: {
+    key: 'smsCampaigns',
+    route: '/admin/sms/campaigns',
+    name: 'SMS Campaigns',
+    iconKey: 'Smartphone',
+    viewPermission: 'sms_api.view_smscampaign',
+    createPermission: 'sms_api.add_smscampaign',
+    editPermission: 'sms_api.change_smscampaign'
+  },
+  smsTemplates: {
+    key: 'smsTemplates',
+    route: '/admin/sms/templates',
+    name: 'SMS Templates',
+    iconKey: 'Smartphone',
+    viewPermission: 'sms_api.view_smstemplate',
+    createPermission: 'sms_api.add_smstemplate',
+    editPermission: 'sms_api.change_smstemplate',
+    deletePermission: 'sms_api.delete_smstemplate'
+  },
+  smsContactLists: {
+    key: 'smsContactLists',
+    route: '/admin/sms/lists',
+    name: 'SMS Lists',
+    iconKey: 'Smartphone',
+    viewPermission: 'sms_api.view_smscontactlist',
+    createPermission: 'sms_api.add_smscontactlist',
+    editPermission: 'sms_api.change_smscontactlist',
+    deletePermission: 'sms_api.delete_smscontactlist'
+  },
+  smsDoNotMessage: {
+    key: 'smsDoNotMessage',
+    route: '/admin/sms/do-not-message',
+    name: 'SMS Do Not Message',
+    iconKey: 'Smartphone',
+    viewPermission: 'sms_api.view_smsdonotmessage',
+    createPermission: 'sms_api.add_smsdonotmessage',
+    deletePermission: 'sms_api.delete_smsdonotmessage'
+  },
   sms: {
     key: 'sms',
     route: '/admin/sms',

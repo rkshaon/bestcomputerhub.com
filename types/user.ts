@@ -12,6 +12,9 @@ export interface UserItem {
   middle_name?: string;
   last_name?: string;
   email: string;
+  phone?: string | null;
+  /** True when `phone` has been verified by an SMS code. */
+  phone_verified?: boolean;
   username: string;
   groups?: (UserGroup | number)[];
   permissions?: string[];
@@ -30,6 +33,7 @@ export interface CreateUserPayload {
   middle_name?: string;
   last_name?: string;
   email: string;
+  phone?: string;
   username: string;
   password: string;
   confirm_password: string;
@@ -41,6 +45,7 @@ export interface UpdateUserPayload {
   middle_name?: string;
   last_name?: string;
   email?: string;
+  phone?: string | null;
   username?: string;
   password?: string;
   confirm_password?: string;
@@ -51,8 +56,10 @@ export interface UpdateSelfProfilePayload {
   first_name?: string | null;
   middle_name?: string | null;
   last_name?: string | null;
-  email?: string | null;
   username?: string;
+  /** Accepted by the backend only while the account has none; never a change. */
+  email?: string;
+  phone?: string;
 }
 
 export interface ChangePasswordPayload {

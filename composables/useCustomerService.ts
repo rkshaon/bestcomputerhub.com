@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import { extractErrorMessage } from './useToast';
-import type { CustomerCart, CustomerDetail, CustomerQueryParams, CustomerSummary, NewCustomersReport, PaginatedCustomers, PaginatedCustomerWishlist } from '@/types';
+import type { CustomerCart, CustomerDetail, CustomerQueryParams, CustomerSummary, NewCustomersReport, PaginatedCustomers, PaginatedCustomerWishlist, SmsPreferences } from '@/types';
 
 export const useCustomerService = () => {
   const apiClient = useApiClient();
@@ -112,6 +112,37 @@ export const useCustomerService = () => {
     apiClient.request<CustomerDetail>(`/api/v1/customers/${id}/`, { method: 'GET' });
 
   /**
+   * The signed-in customer's promotional SMS preference:
+   * GET/PATCH /api/v1/customers/me/sms-preferences/ (no profile id needed).
+   */
+  const getMySmsPreferences = (): Promise<SmsPreferences> =>
+    apiClient.request<SmsPreferences>('/api/v1/customers/me/sms-preferences/', { method: 'GET' });
+
+  const updateMySmsPreferences = (optOut: boolean): Promise<SmsPreferences> =>
+    apiClient.request<SmsPreferences>('/api/v1/customers/me/sms-preferences/', {
+      method: 'PATCH',
+      body: { sms_marketing_opt_out: optOut }
+    });
+
+  /**
+   * Staff: opt a customer out of / back into promotional SMS,
+   * PATCH /api/v1/customers/{id}/ (needs customer_api.change_customerprofile).
+   */
+  const setSmsMarketingOptOut = (id: number | string, optOut: boolean): Promise<unknown> =>
+    apiClient.request(`/api/v1/customers/${id}/`, {
+      method: 'PATCH',
+      body: { sms_marketing_opt_out: optOut }
+    });
+
+  /**
+   * Turn a customer into staff: POST /api/v1/customers/{id}/convert-to-staff/
+   * Needs customer_api.convert_customer_to_staff. Only the role changes
+   * (data is kept, no role/group is assigned); it cannot be undone here.
+   */
+  const convertToStaff = (id: number | string): Promise<CustomerDetail> =>
+    apiClient.request<CustomerDetail>(`/api/v1/customers/${id}/convert-to-staff/`, { method: 'POST' });
+
+  /**
    * Order figures for one customer: GET /api/v1/customers/{id}/summary/
    * Needs customer_api.view_customerprofile and sale_api.view_sale.
    */
@@ -138,6 +169,10 @@ export const useCustomerService = () => {
   return {
     getCustomers,
     getCustomer,
+    getMySmsPreferences,
+    updateMySmsPreferences,
+    setSmsMarketingOptOut,
+    convertToStaff,
     getCustomerSummary,
     getCustomerCart,
     getCustomerWishlist,

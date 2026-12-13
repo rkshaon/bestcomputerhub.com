@@ -10,6 +10,7 @@ import {
 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useEmailVerification } from '@/composables/useEmailVerification';
+import AccountPhoneVerification from '@/components/account/AccountPhoneVerification.vue';
 
 useSeoMeta({
   title: 'My Account',
@@ -29,6 +30,9 @@ const isEmailVerified = computed<boolean | null>(() => {
   if (typeof authStore.user?.email_verified === 'boolean') return authStore.user.email_verified;
   return null;
 });
+
+const showEmailNotice = computed(() => isEmailVerified.value === false && !!authStore.user?.email);
+const showPhoneNotice = computed(() => !!authStore.user?.phone && authStore.user?.phone_verified === false);
 
 onMounted(() => {
   if (authStore.isLoggedIn) {
@@ -67,17 +71,27 @@ const handleLogout = async () => {
               <span v-if="authStore.user?.username" class="font-medium">@{{ authStore.user.username }}</span>
               <span v-if="authStore.user?.email" class="break-all">{{ authStore.user.email }}</span>
             </div>
-            <div v-if="isEmailVerified === false && authStore.user?.email" class="flex flex-wrap items-center justify-center md:justify-start gap-2 pt-2">
-              <UiBadge variant="warning">Email Not Verified</UiBadge>
-              <UiButton
-                variant="outline"
-                size="sm"
-                class="rounded-full text-xs font-bold"
-                :disabled="loadingResend"
-                @click="resendEmail"
-              >
-                {{ loadingResend ? 'Sending...' : 'Resend Verification Email' }}
-              </UiButton>
+            <!-- Email and phone verification notices share one row; each shows only while unverified. -->
+            <div v-if="showEmailNotice || showPhoneNotice" class="flex flex-wrap items-center justify-center md:justify-start gap-2 pt-2">
+              <template v-if="showEmailNotice">
+                <UiBadge variant="warning">Email Not Verified</UiBadge>
+                <UiButton
+                  variant="outline"
+                  size="sm"
+                  class="rounded-full text-xs font-bold"
+                  :disabled="loadingResend"
+                  @click="resendEmail"
+                >
+                  {{ loadingResend ? 'Sending...' : 'Resend Verification Email' }}
+                </UiButton>
+              </template>
+              <AccountPhoneVerification
+                v-if="showPhoneNotice"
+                notice
+                :phone="authStore.user?.phone"
+                :verified="authStore.user?.phone_verified"
+                @verified="authStore.fetchUserProfile()"
+              />
             </div>
           </div>
 

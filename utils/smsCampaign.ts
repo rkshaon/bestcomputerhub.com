@@ -1,0 +1,40 @@
+// File: /utils/smsCampaign.ts
+import type { SmsCampaignStatus } from '@/types';
+
+export const CAMPAIGN_STATUS_LABELS: Record<SmsCampaignStatus, string> = {
+  DRAFT: 'Draft',
+  SCHEDULED: 'Scheduled',
+  SENDING: 'Sending',
+  COMPLETED: 'Completed',
+  CANCELLED: 'Cancelled'
+};
+
+export const campaignStatusVariant = (status: SmsCampaignStatus): 'secondary' | 'info' | 'warning' | 'success' | 'error' =>
+  ({ DRAFT: 'secondary', SCHEDULED: 'info', SENDING: 'warning', COMPLETED: 'success', CANCELLED: 'error' } as const)[status];
+
+/** The audience of a campaign in a few words, for the list and the detail page. */
+export const audienceLabel = (campaign: { audience_type: string; customers: number[]; contact_lists?: number[] }): string => {
+  const parts: string[] = [];
+  if (campaign.audience_type === 'ALL') parts.push('All customers');
+  else if (campaign.audience_type === 'SELECTED') parts.push(`${campaign.customers.length} selected customers`);
+  const lists = campaign.contact_lists?.length ?? 0;
+  if (lists) parts.push(`${lists} imported ${lists === 1 ? 'list' : 'lists'}`);
+  return parts.join(' + ') || '—';
+};
+
+/** Campaign times are shown in Dhaka time, which is also how a schedule time is read. */
+export const formatCampaignTime = (value?: string | null): string => {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  return (
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Dhaka',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    }).format(d) + ' (Dhaka)'
+  );
+};

@@ -162,7 +162,10 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/customers/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/reports/new-customers/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/` | GET | Customers | `useCustomerService` |
+| `/api/v1/customers/me/sms-preferences/` | GET, PATCH | Customers | `useCustomerService` (`getMySmsPreferences`, `updateMySmsPreferences`: the signed-in customer's promotional SMS opt-out `{ sms_marketing_opt_out, sms_marketing_changed_at, sms_marketing_changed_by }`) |
+| `/api/v1/customers/{id}/` | PATCH | Customers | `useCustomerService` (`setSmsMarketingOptOut`: staff, `{ sms_marketing_opt_out }`, needs `customer_api.change_customerprofile`) |
 | `/api/v1/customers/{id}/summary/` | GET | Customers | `useCustomerService` |
+| `/api/v1/customers/{id}/convert-to-staff/` | POST | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/cart/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/wishlist/` | GET | Customers | `useCustomerService` |
 | `/api/v1/orders/` | GET | Orders | `useOrderService` |
@@ -172,18 +175,36 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/email/order-notification-recipients/` | POST | Notifications | `useOrderNotificationService` |
 | `/api/v1/email/order-notification-recipients/{id}/` | PATCH | Notifications | `useOrderNotificationService` |
 | `/api/v1/email/order-notification-recipients/{id}/` | DELETE | Notifications | `useOrderNotificationService` |
-| `/api/v1/sms-logs/` | GET | SMS | `useSmsService` |
+| `/api/v1/sms-logs/` | GET | SMS | `useSmsService` (`?campaign=<id>` limits it to one campaign's messages) |
+| `/api/v1/sms-templates/` | GET, POST | SMS | `useSmsService` (`getSmsTemplates`, `createSmsTemplate`) |
+| `/api/v1/sms-templates/{id}/` | PATCH, DELETE | SMS | `useSmsService` (`updateSmsTemplate`, `deleteSmsTemplate`) |
+| `/api/v1/sms-campaigns/` | GET, POST | SMS | `useSmsService` (`getSmsCampaigns`, `createSmsCampaign`) |
+| `/api/v1/sms-campaigns/{id}/` | GET, PATCH | SMS | `useSmsService` (`getSmsCampaign`, `updateSmsCampaign`; a draft only) |
+| `/api/v1/sms-campaigns/{id}/preview/` | GET | SMS | `useSmsService` (`previewSmsCampaign`: recipients, skipped by reason, total parts, samples, warnings) |
+| `/api/v1/sms-campaigns/{id}/send/` | POST | SMS | `useSmsService` (`sendSmsCampaign`: now, or `scheduled_at`; needs `sms_api.send_sms_campaign`) |
+| `/api/v1/sms-campaigns/{id}/cancel/` | POST | SMS | `useSmsService` (`cancelSmsCampaign`) |
+| `/api/v1/sms-campaigns/{id}/test-send/` | POST | SMS | `useSmsService` (`testSendSmsCampaign`) |
+| `/api/v1/sms-contact-lists/` | GET, POST | SMS | `useSmsService` (`getSmsContactLists`, `createSmsContactList`: multipart `file` or `text`, `name`, `source`, `consent_confirmed`, optional `add_leading_zero`) |
+| `/api/v1/sms-contact-lists/{id}/` | GET, DELETE | SMS | `useSmsService` (`getSmsContactList`, `deleteSmsContactList`; refused while an unfinished campaign uses the list) |
+| `/api/v1/sms-contact-lists/{id}/contacts/` | GET | SMS | `useSmsService` (`getSmsContacts`: paged, `search` on number or name) |
+| `/api/v1/sms-contact-lists/import-preview/` | POST | SMS | `useSmsService` (`previewSmsImport`: what an import would do; saves nothing; optional `add_leading_zero`, reported as `leading_zero_added`) |
+| `/api/v1/sms-contact-lists/{id}/import-preview/` | POST | SMS | `useSmsService` (`previewSmsImport` with a list id) |
+| `/api/v1/sms-contact-lists/{id}/import/` | POST | SMS | `useSmsService` (`appendSmsContacts`: needs `consent_confirmed`, optional `add_leading_zero`) |
+| `/api/v1/sms-do-not-message/` | GET, POST | SMS | `useSmsService` (`getSmsDoNotMessage`, `addSmsDoNotMessage`) |
+| `/api/v1/sms-do-not-message/{id}/` | DELETE | SMS | `useSmsService` (`removeSmsDoNotMessage`) |
 | `/api/v1/sms-logs/send-test/` | POST | SMS | `useSmsService` |
 | `/api/v1/sms-logs/{id}/check-status/` | POST | SMS | `useSmsService` |
 | `/api/v1/auth/email-verification/status/` | GET | Auth | `useEmailVerification` |
 | `/api/v1/auth/email-verification/request/` | POST | Auth | `useEmailVerification` |
+| `/api/v1/auth/phone-verification/request/` | POST | Auth | `usePhoneVerification` |
+| `/api/v1/auth/phone-verification/confirm/` | POST | Auth | `usePhoneVerification` |
 | `/api/v1/permissions/` | GET | Permissions | `usePermissionService` |
 | `/api/v1/roles/` | GET | Roles | `useRoleService` |
 | `/api/v1/roles/` | POST | Roles | `useRoleService` |
 | `/api/v1/roles/{id}/` | PATCH | Roles | `useRoleService` |
 | `/api/v1/roles/{id}/` | DELETE | Roles | `useRoleService` |
 | `/api/v1/roles/{id}/` | GET | Roles | `useRoleService` |
-| `/api/v1/users/` | GET | Users | `useUserService` |
+| `/api/v1/users/` | GET | Users | `useUserService` (`getUsers`: `page`, `page_size`, `search`, `role`, `duplicate_email`, `duplicate_phone`) |
 | `/api/v1/users/{id}/` | GET | Users | `useUserService` |
 | `/api/v1/users/` | POST | Users | `useUserService` |
 | `/api/v1/users/{id}/` | PATCH | Users | `useUserService` |
@@ -191,11 +212,11 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/users/{id}/assign-role/` | POST | Users | `useUserService` |
 | `/api/v1/users/{id}/remove-role/` | POST | Users | `useUserService` |
 | `/api/v1/users/me/change-password/` | PATCH | Users | `useUserService` |
-| `/api/v1/users/me/` | PATCH | Users | `useUserService` |
+| `/api/v1/users/me/` | PATCH | Users | `useUserService` (`updateSelfProfile`: name and username; `email` / `phone` are accepted only while the account has none, the storefront sends them only for a field that was empty, and the backend ignores them once set. `role` and `groups` are always ignored) |
 | `/api/v1/users/{id}/change-password/` | POST | Users | `useUserService` |
 | `/api/v1/users/{id}/change-username/` | POST | Users | `useUserService` |
 | `/api/v1/users/{id}/change-email/` | POST | Users | `useUserService` |
-| `/api/v1/auth/login/` | POST | Auth | `useApiClient` |
+| `/api/v1/auth/login/` | POST | Auth | `useApiClient` (`{ credential, password }`; the credential is an email, a username or a phone number such as `01XXXXXXXXX`; an unknown user and a wrong password both return `401 Invalid credential`, an inactive account `403 This account is deactivated.`) |
 | `/api/v1/auth/refresh/` | POST | Auth | `useApiClient` |
 | `/api/v1/auth/register/` | POST | Auth | `useApiClient` |
 | `/api/v1/auth/logout/` | POST | Auth | `useApiClient` |
@@ -510,6 +531,13 @@ This document serves as the authoritative inventory of all API operations for th
 - **Response Structure**: `CustomerDetail`
 - **Used by**: `/admin/customers/{id}/` header.
 
+#### Convert Customer to Staff
+- **Endpoint**: `/api/v1/customers/{id}/convert-to-staff/`
+- **Method**: `POST` (no body)
+- **Permissions**: `customer_api.convert_customer_to_staff`
+- **Response Structure**: `CustomerDetail` with `role: 'STAFF'`. Only the role changes: the customer's data is kept, no role (group) is assigned, and it cannot be undone from the admin. A `400` means the account is already staff/owner or inactive.
+- **Used by**: the "Convert to staff" button on `/admin/customers/{id}/` (shown only with the permission and only while `role` is `CUSTOMER`).
+
 #### Get Customer Summary
 - **Endpoint**: `/api/v1/customers/{id}/summary/`
 - **Method**: `GET`
@@ -594,6 +622,26 @@ This document serves as the authoritative inventory of all API operations for th
 #### Request Email Verification
 - **Endpoint**: `/api/v1/auth/email-verification/request/`
 - **Method**: `POST`
+
+### Domain: Phone verification (`usePhoneVerification`)
+
+#### Request a Phone Verification Code
+- **Endpoint**: `/api/v1/auth/phone-verification/request/`
+- **Method**: `POST` (no body). Sends a 6-digit SMS code to the signed-in user's `User.phone`.
+- **Errors (`400`/`429`)**: no phone, already verified, wait 2 minutes between codes, at most 5 per hour. The message is shown to the user.
+- **Used by**: `<AccountPhoneVerification>` on `/my-account`.
+
+#### Confirm a Phone Verification Code
+- **Endpoint**: `/api/v1/auth/phone-verification/confirm/`
+- **Method**: `POST`
+- **Request Body**: `{ code: string }` (6 digits)
+- **Errors (`400`)**: wrong code (with attempts left, 5 allowed), expired or no active code. Verification is read from `phone_verified` on `/api/v1/users/me/`, the users list/detail and the customer detail.
+
+#### Phone Verification History (staff)
+- **Endpoint**: `/api/v1/phone-verifications/?user=<id>&page=&page_size=`
+- **Method**: `GET` (read-only). Needs `sms_api.view_phoneverification`.
+- **Response**: paginated `{ id, user, phone, attempts, expires_at, verified_at, created_at, status }`, newest first. `status` is `VERIFIED`, `PENDING`, `EXPIRED` or `LOCKED`. The code is never returned.
+- **Used by**: `<AdminPhoneVerificationHistory>` through `usePhoneVerificationHistory`. The customer detail returns `user_id` for the customer page.
 
 #### Auth: Login, Refresh, Register, Logout, Password Reset
 *(Handled centrally in `useApiClient`; backend verification required for full schema)*

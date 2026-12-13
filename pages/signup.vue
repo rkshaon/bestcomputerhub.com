@@ -1,10 +1,11 @@
 <!-- File: /pages/signup.vue -->
 <script setup lang="ts">
 import { ref } from 'vue';
-import { User, Mail, Lock, Phone, ArrowRight, ShieldCheck, Loader2, CheckCircle2, Eye, EyeOff } from 'lucide-vue-next';
+import { User, Mail, Lock, ArrowRight, ShieldCheck, Loader2, CheckCircle2, Eye, EyeOff } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useAnalytics } from '@/composables/useAnalytics';
-import { normalizePhone, isBangladeshMobile, PHONE_FORMAT_MESSAGE } from '@/utils/phone';
+import { isValidLocalPhone, toStoredPhone, LOCAL_PHONE_MESSAGE } from '@/utils/phone';
+import UiPhoneInput from '@/components/ui/UiPhoneInput.vue';
 
 useSeoMeta({
   title: 'Create Account',
@@ -39,9 +40,9 @@ const handleSignUp = async () => {
     return;
   }
 
-  if (!isBangladeshMobile(phone.value)) {
-    error.value = PHONE_FORMAT_MESSAGE;
-    toastError(PHONE_FORMAT_MESSAGE);
+  if (!isValidLocalPhone(phone.value)) {
+    error.value = LOCAL_PHONE_MESSAGE;
+    toastError(LOCAL_PHONE_MESSAGE);
     return;
   }
 
@@ -62,7 +63,7 @@ const handleSignUp = async () => {
       email: email.value,
       password: password.value,
       confirmPassword: confirmPassword.value,
-      phone: normalizePhone(phone.value)
+      phone: toStoredPhone(phone.value)
     });
     isSuccess.value = true;
     useAnalytics().trackSignUp('email');
@@ -225,21 +226,7 @@ const handleSignUp = async () => {
               <!-- Phone Field -->
               <div class="space-y-1.5">
                 <label for="signup-phone" class="block text-xs font-semibold text-foreground">Mobile Number</label>
-                <div class="relative group">
-                  <div class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors pointer-events-none">
-                    <Phone class="w-4 h-4" />
-                  </div>
-                  <input
-                    id="signup-phone"
-                    v-model="phone"
-                    type="tel"
-                    inputmode="tel"
-                    autocomplete="tel"
-                    required
-                    placeholder="01XXXXXXXXX"
-                    class="w-full h-11 bg-background dark:bg-input border border-input rounded-xl pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/20 transition-colors"
-                  />
-                </div>
+                <UiPhoneInput id="signup-phone" v-model="phone" required />
               </div>
 
               <!-- Password Field -->

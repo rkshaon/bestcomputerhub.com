@@ -118,6 +118,16 @@ export interface NewCustomersReport {
 
 /** GET /api/v1/customers/{id}/ (staff detail). */
 export interface CustomerDetail extends CustomerItem {
+  /** The account's role: only a `CUSTOMER` can be converted to staff. */
+  role?: 'CUSTOMER' | 'STAFF' | 'OWNER';
+  /** True when the account's own phone (`User.phone`) is verified. */
+  phone_verified?: boolean;
+  /** Promotional SMS: true when the customer opted out (transactional SMS are always sent). */
+  sms_marketing_opt_out?: boolean;
+  sms_marketing_changed_at?: string | null;
+  sms_marketing_changed_by?: 'CUSTOMER' | 'STAFF' | '';
+  /** The account behind the profile (for its phone verification history). */
+  user_id?: number;
   first_name: string;
   middle_name: string;
   last_name: string;
@@ -189,4 +199,11 @@ export interface PaginatedCustomerWishlist {
   next: string | null;
   previous: string | null;
   results: CustomerWishlistItem[];
+}
+
+/** GET/PATCH /api/v1/customers/me/sms-preferences/ (the signed-in customer's own preference). */
+export interface SmsPreferences {
+  sms_marketing_opt_out: boolean;
+  sms_marketing_changed_at: string | null;
+  sms_marketing_changed_by: 'CUSTOMER' | 'STAFF' | '';
 }

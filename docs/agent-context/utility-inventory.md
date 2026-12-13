@@ -358,7 +358,7 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
-### `normalizePhone`, `isValidPhone`, `isBangladeshMobile` & `PHONE_FORMAT_MESSAGE`
+### `normalizePhone`, `isValidPhone`, `isBangladeshMobile`, `PHONE_FORMAT_MESSAGE` & the account-phone helpers
 - **File Location**: `/utils/phone.ts`
 - **Category**: Validator / Normalizer
 - **Scope**: Storefront address forms (checkout address step, `/my-account/addresses/`) and signup (`/signup/`)
@@ -368,16 +368,39 @@ When selecting or implementing helper functions, agents must respect these struc
   - `isValidPhone(value): boolean` — the backend rule (7-15 digits, optional `+`). Use it to decide whether a **saved** address is usable at checkout.
   - `isBangladeshMobile(value): boolean` — `01[3-9]XXXXXXXX`, optionally prefixed `880`/`+880` instead of `0`. Use it on numbers customers **enter**.
   - `PHONE_FORMAT_MESSAGE` — the error text for a number failing `isBangladeshMobile`.
+  - **Account phone (`User.phone`)**, stored as `+880` and 10 digits (`+8801712345678`), asked as the 10 digits after a fixed `+880`:
+    - `PHONE_PREFIX` (`+880`), `PHONE_LOCAL_LENGTH` (10), `LOCAL_PHONE_MESSAGE`.
+    - `toLocalPhone(value): string` — digits only, a leading `880` and a leading `0` dropped, at most 10.
+    - `isValidLocalPhone(local): boolean` — 10 digits of a mobile number (`1[3-9]XXXXXXXX`).
+    - `toStoredPhone(local): string` — `+880` + the 10 digits, the value sent to the backend.
 - **Example Usage**:
   ```ts
   import { normalizePhone, isBangladeshMobile, PHONE_FORMAT_MESSAGE } from '@/utils/phone';
 
   if (!isBangladeshMobile(form.phone)) error.value = PHONE_FORMAT_MESSAGE;
   else payload.phone = normalizePhone(form.phone);
+
+  // Account phone (signup, admin user form): <UiPhoneInput v-model="local" />
+  if (!isValidLocalPhone(local)) error.value = LOCAL_PHONE_MESSAGE;
+  else payload.phone = toStoredPhone(local);
   ```
-- **Files or Features Currently Using It**: `<CheckoutAddressStep>`, `/pages/my-account/addresses.vue`, `/pages/signup.vue` (the mobile number is required at signup). Tests: `/tests/phone.test.ts`.
+- **Files or Features Currently Using It**: `<CheckoutAddressStep>`, `/pages/my-account/addresses.vue` (address phones); `/pages/signup.vue`, `<UserFormModal>` and `/pages/my-account/index.vue` through `<UiPhoneInput>` (account phone; required at signup, optional in the admin form and the profile). Tests: `/tests/phone.test.ts`.
 - **Side Effects**: None (Pure functions).
 - **Accesses Browser State**: No.
+
+---
+
+### `describeSms`, `renderSampleSms`, `SMS_PLACEHOLDERS` & `SKIP_REASON_LABELS`
+- **File Location**: `/utils/smsSize.ts`
+- **Category**: Formatter
+- **Scope**: Admin SMS templates and campaigns (`AdminSmsMessageField`, campaign page)
+- **Purpose**: A client-side estimate of how the gateway counts a message: `describeSms(text)` → `{ characters, encoding: 'GSM-7' | 'Unicode', parts }` (160/153 per part in GSM-7, 70/67 in Unicode; `{ } [ ] \ ^ ~ | €` count twice). `renderSampleSms` fills `{first_name}`/`{full_name}` with "Customer". The backend's count (preview, template `size`) is the real one. `SKIP_REASON_LABELS` names the campaign skip reasons.
+
+### `CAMPAIGN_STATUS_LABELS`, `campaignStatusVariant` & `formatCampaignTime`
+- **File Location**: `/utils/smsCampaign.ts`
+- **Category**: Formatter
+- **Scope**: Admin SMS campaign pages
+- **Purpose**: Status labels and badge variants (`DRAFT`, `SCHEDULED`, `SENDING`, `COMPLETED`, `CANCELLED`), and campaign times formatted in Dhaka time (the time a schedule is read in).
 
 ---
 
@@ -902,11 +925,13 @@ When selecting or implementing helper functions, agents must respect these struc
 | `useBrandService` | Brands | `/api/v1/brands/`, `/api/v1/brands/category/{category_id}/` | Brand listing, active status filtering, brand CRUD operations, category-specific brand listing (`getBrandsByCategory`), brand response mapping. |
 | `useBlogService` | Blog Posts, Categories & Tags | `/api/v1/blog/posts/`, `/api/v1/blog/posts/{id}/tags/`, `/api/v1/blog/posts/categories/`, `/api/v1/blog/posts/most-viewed/`, `/api/v1/blog/tags/`, `/api/v1/blog/tags/{id}/fix-name/`, `/api/v1/blog/posts/{id}/categories/`, `/api/v1/blog/posts/{id}/categories/{cat_id}/` | Blog post queries by tag/category/author, post detail by ID/slug, per-post tags lookup by ID or slug (`getBlogPostTags`), paginated blog categories (`getBlogCategories`), paginated most viewed blog posts (`getMostViewedBlogPosts`), blog post category assignment (`assignBlogPostCategories`), blog post category removal (`removeBlogPostCategory`), blog tag CRUD operations, inappropriate tag detection (`isBlogTagInappropriate`), and backend tag name fixing (`fixBlogTagName`). |
 | `useUserService` | Users & Staff | `/api/v1/users/` | User account listing, staff management, user CRUD, self-profile updates (`updateSelfProfile` via `PATCH /api/v1/users/me/` typed with `UpdateSelfProfilePayload`), password changes, status updates. |
-| `useCustomerService` | Customer Accounts | `/api/v1/customers/` | Paginated customer account list queries, customer type filtering (`WEBSITE`, `POS`, `FACEBOOK`), active status filtering (`is_active`), search queries, trailing slashes. |
+| `useCustomerService` | Customer Accounts | `/api/v1/customers/` | Paginated customer account list queries, customer type filtering (`WEBSITE`, `POS`, `FACEBOOK`), active status filtering (`is_active`), search queries, trailing slashes. `convertToStaff(id)` turns a customer account into staff (`POST /api/v1/customers/{id}/convert-to-staff/`). `getMySmsPreferences()` / `updateMySmsPreferences(optOut)` are the signed-in customer's promotional SMS opt-out (`/api/v1/customers/me/sms-preferences/`); `setSmsMarketingOptOut(id, optOut)` is the staff version (`PATCH /api/v1/customers/{id}/`). |
 | `useRoleService` | Roles & Groups | `/api/v1/roles/` (Django Groups) | Role/Group listing, RBAC role CRUD, permission assignments. |
 | `usePermissionService` | Permissions Matrix | `/api/v1/permissions/` | Fetches available backend permissions and content types for RBAC role matrix pickers. |
 | `useRequestLogService` | Security Audit Logs | `/api/v1/request-logs/` | Security and request log entry filtering and listing for audit views. |
 | `useEmailVerification` | Email Verification | `/api/v1/auth/email-verification/status/`, `/api/v1/auth/email-verification/request/` | Shared reactive email verification status checking (`fetchStatus`, `resetStatus`) and resend verification email request (`resendEmail`). |
+| `usePhoneVerificationHistory` | Phone Verification (staff) | `/api/v1/phone-verifications/` | `getHistory(userId, page, pageSize)`: read-only history of the codes sent to one account, with a status per code. Needs `sms_api.view_phoneverification`. |
+| `usePhoneVerification` | Phone Verification | `/api/v1/auth/phone-verification/request/`, `/api/v1/auth/phone-verification/confirm/` | `requestCode()` sends the SMS code, `confirmCode(code)` checks it; both throw, with the backend's message in `errorMessage`. Exports `PHONE_CODE_LENGTH` (6) and `PHONE_CODE_RESEND_SECONDS` (120). Status comes from `phone_verified` on the profile. |
 | `useContentSecurityService` | CSP & Security Rules | `/api/v1/content-security/*` | Keyword, domain, hidden content, redirect, and HTML tag security rules management. |
 | `useCartService` | Shopping Cart | `/api/v1/cart/items/` | Add item, remove item, update item quantity, list cart items. |
 | `useCustomerAddressService` | Customer Addresses | `/api/v1/customer-addresses/` | Paginated saved-address list (`getCustomerAddresses`), single address detail (`getCustomerAddress`), create (`createCustomerAddress`), partial update (`updateCustomerAddress`, PATCH), and delete (`deleteCustomerAddress`, DELETE). Typed by `CustomerAddress` / `CreateCustomerAddressPayload` / `UpdateCustomerAddressPayload`. |
@@ -915,7 +940,7 @@ When selecting or implementing helper functions, agents must respect these struc
 | `useSalesService` | Sales & Public Order Tracking | `/api/v1/sales/`, `/api/v1/sales/{id}/`, `/api/v1/sales/statuses/`, `/api/v1/sales/reports/performance/`, `/api/v1/sales/reports/by-category/`, `/api/v1/sales/reports/by-brand/`, `/api/v1/sales/recent/`, `/api/v1/sales/track/{invoice_number}/` | Admin sales management, dashboard sales performance/category/brand reports (`getSalesPerformance`, `getSalesByCategory`, `getSalesByBrand`), dashboard recent orders (`getRecentOrders`), and public unauthenticated invoice tracking (`trackOrderByInvoice` with `isPublic: true` and `mapTrackedOrder` validation/normalization). |
 | `useShippingService` | Shipping Configuration & Storefront Options | `/api/v1/shipping/methods/`, `/api/v1/shipping/zones/`, `/api/v1/shipping/zones/available/`, `/api/v1/shipping/rates/`, `/api/v1/shipping/options/` | Admin CRUD for methods, zones and rates; storefront `getAvailableZones()` (active delivery areas, unpaginated `AvailableShippingZone[]`) and `getShippingOptions(addressId)` (typed `ShippingOptionsResponse`: resolved `zone`, `cart_subtotal`, priced `options[]` — all charges computed by the backend; throws on 400 so the backend message can be shown). |
 | `useOrderNotificationService` | Order Notification Recipients (admin) | `/api/v1/email/order-notification-recipients/` | Paginated recipient list (`search`, `is_active`, `page`, `page_size`), create, PATCH update (incl. pause/resume via `is_active`), delete (backend soft delete). The backend decides when alerts are sent (sale created on any channel; customer or staff cancellation). Typed by `/types/order-notification.ts`. |
-| `useSmsService` | SMS gateway (admin) | `/api/v1/sms-logs/`, `/api/v1/sms-logs/send-test/`, `/api/v1/sms-logs/{id}/check-status/` | Paginated SMS log (`search` on recipient or gateway message ID, `status` 1-4, `page`, `page_size`), staff test send (`phone`, `message` up to `MAX_TEST_SMS_LENGTH` = 480; sent in the background, so the returned log starts Pending) and per-SMS delivery report. Typed by `/types/sms.ts`; display helpers in `/utils/smsLog.ts`. |
+| `useSmsService` | SMS gateway (admin) | `/api/v1/sms-logs/`, `/api/v1/sms-logs/send-test/`, `/api/v1/sms-logs/{id}/check-status/` | Paginated SMS log (`search` on recipient or gateway message ID, `status` 1-4, `page`, `page_size`), staff test send (`phone`, `message` up to `MAX_TEST_SMS_LENGTH` = 480; sent in the background, so the returned log starts Pending) and per-SMS delivery report. Typed by `/types/sms.ts`; display helpers in `/utils/smsLog.ts`. Also the SMS templates (`getSmsTemplates`, `createSmsTemplate`, `updateSmsTemplate`, `deleteSmsTemplate`: `/api/v1/sms-templates/`) and campaigns (`getSmsCampaigns`, `getSmsCampaign`, `createSmsCampaign`, `updateSmsCampaign`, `previewSmsCampaign`, `sendSmsCampaign(id, scheduledAt?)`, `cancelSmsCampaign`, `testSendSmsCampaign`: `/api/v1/sms-campaigns/`); the log list takes `campaign`. Campaign helpers in `/utils/smsCampaign.ts`, SMS size estimate in `/utils/smsSize.ts`. Also imported contact lists (`getSmsContactLists`, `getSmsContacts`, `previewSmsImport`, `createSmsContactList`, `appendSmsContacts`, `deleteSmsContactList`: `/api/v1/sms-contact-lists/`, a CSV `file` or pasted `text` sent as multipart, preview before import, `consent_confirmed` required) and the do-not-message list (`getSmsDoNotMessage`, `addSmsDoNotMessage`, `removeSmsDoNotMessage`: `/api/v1/sms-do-not-message/`). A campaign's audience is `ALL`, `SELECTED` or `NONE` (lists only) plus `contact_lists`; `audienceLabel` in `/utils/smsCampaign.ts` words it. UI: `AdminSmsImportModal`, `AdminSmsContactsModal`. |
 | `useCmsService` | Public & Admin CMS Operations | `/api/v1/cms/pages/`, `/api/v1/cms/pages/{slug}/`, `/api/v1/cms/public/navigation/{key}/`, `/api/v1/cms/*` | Direct public CMS page lookup (`getPublicPageBySlug`, `isPublic: true`) backed by a client-only 1-hour (3,600,000 ms) in-memory cache (`/utils/cmsPageCache.ts`) with in-flight deduplication and SSR hydration seeding (`seedPublicPageCache`), plus public navigation, sections, revisions, media, redirects, and sitemap operations. |
 | `useSystemBuilderService` | Smart Builder (PC/CC Builder) | `/api/v1/system-builder/builders/`, `/api/v1/system-builder/builder-steps/`, `/api/v1/system-builder/builder-step-groups/`, `/api/v1/system-builder/builder-step-categories/` | Admin CRUD + reorder for builders, steps and step-category mappings; step groups: `getBuilderStepGroups(builderId?)` (all, one request), `getBuilderStepGroupsPage(params)` (paged, for `/admin/smart-builder/step-groups`), `getBuilderStepGroup(id)`, create/update/delete. Public storefront reads: `getPublicBuilderSteps(builderSlug)` (`GET /builders/{slug}/steps/`, active ordered steps, unpaginated array) and `getStepProducts(builderSlug, stepSlug, params)` (`GET /builders/{builder_slug}/steps/{step_slug}/products/`, backend-resolved eligible products; maps raw results through `useProductService().mapProductResponse` and normalizes the DRF envelope to `PaginatedResponse<Product>`). Types in `/types/system-builder.ts`. |
 
