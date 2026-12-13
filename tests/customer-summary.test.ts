@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { daysSince, formatDaysAgo, formatReturnRate } from '../utils/customerSummary.ts';
+import { daysSince, formatDaysAgo, formatRate, formatReturnRate } from '../utils/customerSummary.ts';
 
 const today = new Date(2026, 11, 11); // 11 Dec 2026, local time
 
@@ -24,4 +24,13 @@ test('formatReturnRate', () => {
   assert.equal(formatReturnRate('25.0'), '25.0%');
   assert.equal(formatReturnRate('7.14'), '7.1%');
   assert.equal(formatReturnRate(null), '—');
+});
+
+test('formatRate (the customers overview rates)', () => {
+  assert.equal(formatRate('66.7'), '66.7%');
+  assert.equal(formatRate('0.0'), '0.0%');
+  assert.equal(formatRate('100'), '100.0%');
+  assert.equal(formatRate(null), '—');
+  assert.equal(formatRate(''), '—');
+  assert.equal(formatRate('abc'), '—');
 });

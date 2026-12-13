@@ -67,6 +67,26 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<UiCopyButton>`
+- **Exact File Location**: `/components/ui/UiCopyButton.vue`
+- **Component Type**: Shared UI / Action
+- **Scope**: Shared
+- **Purpose**: Small icon button that copies a value (a phone number, an email address) to the clipboard.
+- **Routes/Pages Used**: `/admin/customers/{id}/`: the profile panel (`AdminCustomerInfoPanel`), the address cards (`AdminCustomerAddressesTab`) and the phone verification history (`AdminPhoneVerificationHistory`).
+- **Main Responsibilities**:
+  - Props `value` and `label` (what is copied, e.g. "phone number"; used for the tooltip, `aria-label` and toast). Renders nothing when `value` is empty.
+  - Copies with the Clipboard API and falls back to a hidden textarea where it is unavailable (plain HTTP); shows a check mark for 2 seconds and a success toast, or an error toast when the browser refuses.
+  - Stops the click from reaching a parent link or row.
+- **What It Explicitly Does Not Own**: Formatting or validating the value.
+- **State Owned**: A short-lived "copied" flag.
+- **Calls API**: No
+- **Related Composables/Services**: `toastSuccess` / `toastError` from `useToast`.
+- **Reusability Level**: High
+- **Important Behavior to Preserve**: Keyboard accessible (real `<button>`), never navigates.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<UiBrandLogo>`
 - **Exact File Location**: `/components/ui/UiBrandLogo.vue`
 - **Component Type**: Shared UI
@@ -1123,6 +1143,24 @@ Components are classified using four standard metadata properties:
 
 > `<AdminCustomerInfoPanel>` also shows the **Promotional SMS** status (Subscribed / Opted out, with when and by whom) and, with `canChangeSmsOptOut` (`customer_api.change_customerprofile`), an Opt out / Opt back in button that emits `toggle-sms-opt-out` (handled by `pages/admin/customers/[id].vue`).
 
+### `<AdminCustomersOverviewCard>`
+- **Exact File Location**: `/components/admin/customers/AdminCustomersOverviewCard.vue`
+- **Component Type**: Admin / Data-display
+- **Scope**: Admin
+- **Purpose**: One card with the headline figures of `/admin/customers`, above the filters.
+- **Routes/Pages Used**: `/admin/customers/`, only for staff with `customer_api.view_customerprofile` and `sale_api.view_sale` (the page checks).
+- **Main Responsibilities**:
+  - Four sections from `getCustomersOverview`: Total Customers (new in 7 and 30 days), Ordering Customers (count and conversion rate), Repeat Customers (2+ orders and repeat rate out of the ordering customers) and Reachable Contacts (valid phone or email %, with the phone and email %).
+  - Loading skeleton, inline error with "Try again" (`retry` event). Rates are formatted with `formatRate` (`/utils/customerSummary.ts`); a null rate shows "—".
+- **What It Explicitly Does Not Own**: Fetching (the page does, and its Refresh button reloads it) and the figures' rules (the backend: an order counts unless cancelled or returned).
+- **State Owned**: None (props only).
+- **Calls API**: No
+- **Reusability Level**: Low (page-specific).
+- **Important Behavior to Preserve**: The figures cover all active customers and ignore the list's filters and search.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<AdminCustomerInfoPanel>`, `<AdminCustomerOrdersTab>`, `<AdminCustomerCartTab>` & `<AdminCustomerWishlistTab>`
 - **Exact File Location**: `/components/admin/customers/`
 - **Component Type**: Domain / Display components
@@ -1132,6 +1170,8 @@ Components are classified using four standard metadata properties:
   - `<AdminCustomerOrdersTab>`: the customer's orders from `useSalesService().getSales({ customer })`, paginated 10 per page: order number (links to `/admin/orders/{id}`), date, status badge and total.
   - `<AdminCustomerCartTab>`: the current cart from `getCustomerCart`: product, price, quantity, line total and subtotal.
   - `<AdminCustomerWishlistTab>`: the wishlist from `getCustomerWishlist`, paginated: product, price and date added.
+  - `<AdminCustomerAddressesTab>`: the customer's saved shipping and billing addresses from `getCustomerAddresses`, as read-only cards (type badge, name, address lines, phone, delivery area), with loading, error-retry and empty states. Shown only with `customer_api.view_customeraddress`.
+  - `<AdminCustomerPhoneModal>`: change the account phone (`User.phone`) with the fixed `+880` `UiPhoneInput`, `isValidLocalPhone` validation, the server's message shown inline (e.g. a number another user has) and a note that the new number starts unverified. Opened from the Edit/Add button in `AdminCustomerInfoPanel` (`canEditPhone`, `edit-phone`), which shows only with `customer_api.change_customer_phone` and for a customer account (`role === 'CUSTOMER'`).
 - **Props**: `customerId` for the three tabs, `customer` for the panel.
 - **Page wiring**:
   - The page shows a tab only with its permission: `sale_api.view_sale`, `cart_api.view_cart` or `wishlist_api.view_wishlist`.

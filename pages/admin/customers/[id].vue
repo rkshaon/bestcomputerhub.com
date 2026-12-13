@@ -13,6 +13,8 @@ import AdminCustomerInfoPanel from '@/components/admin/customers/AdminCustomerIn
 import AdminCustomerOrdersTab from '@/components/admin/customers/AdminCustomerOrdersTab.vue';
 import AdminCustomerCartTab from '@/components/admin/customers/AdminCustomerCartTab.vue';
 import AdminCustomerWishlistTab from '@/components/admin/customers/AdminCustomerWishlistTab.vue';
+import AdminCustomerPhoneModal from '@/components/admin/customers/AdminCustomerPhoneModal.vue';
+import AdminCustomerAddressesTab from '@/components/admin/customers/AdminCustomerAddressesTab.vue';
 import AdminPhoneVerificationHistory from '@/components/admin/AdminPhoneVerificationHistory.vue';
 import type { CustomerDetail, CustomerSummary } from '@/types';
 
@@ -90,6 +92,21 @@ const canConvertToStaff = computed(
 );
 const isStaffAccount = computed(() => customer.value?.role === 'STAFF' || customer.value?.role === 'OWNER');
 const isConvertOpen = ref(false);
+
+// Change the account phone: its own permission, and only a customer account
+// (a staff or owner phone is changed in Users).
+const canChangePhone = computed(
+  () =>
+    hasPermission('customer_api.change_customer_phone') &&
+    customer.value?.role === 'CUSTOMER' &&
+    !!customer.value?.is_active
+);
+const isPhoneOpen = ref(false);
+const onPhoneSaved = (updated: CustomerDetail) => {
+  customer.value = updated;
+  isPhoneOpen.value = false;
+  toastSuccess('Phone number updated. It starts unverified.');
+};
 const isConverting = ref(false);
 
 const convertToStaff = async () => {
@@ -109,12 +126,13 @@ const convertToStaff = async () => {
 const displayName = computed(() => customer.value?.full_name?.trim() || customer.value?.email || `Customer #${customerId}`);
 
 // Tabs: each is shown only with its permission (the backend enforces the same).
-type TabKey = 'orders' | 'cart' | 'wishlist' | 'phone';
+type TabKey = 'orders' | 'cart' | 'wishlist' | 'addresses' | 'phone';
 const tabs = computed(() =>
   [
     { key: 'orders' as const, label: 'Orders', allowed: hasPermission('sale_api.view_sale') },
     { key: 'cart' as const, label: 'Cart', allowed: hasPermission('cart_api.view_cart') },
     { key: 'wishlist' as const, label: 'Wishlist', allowed: hasPermission('wishlist_api.view_wishlist') },
+    { key: 'addresses' as const, label: 'Addresses', allowed: hasPermission('customer_api.view_customeraddress') },
     {
       key: 'phone' as const,
       label: 'Phone verification',
@@ -233,7 +251,9 @@ onMounted(() => {
           :customer="customer"
           :can-change-sms-opt-out="canChangeSmsOptOut"
           :is-changing-sms-opt-out="isChangingSmsOptOut"
+          :can-edit-phone="canChangePhone"
           @toggle-sms-opt-out="toggleSmsOptOut"
+          @edit-phone="isPhoneOpen = true"
         />
 
         <section v-if="tabs.length" class="bg-card border border-border rounded-2xl shadow-sm min-w-0">
@@ -268,12 +288,22 @@ onMounted(() => {
               <AdminCustomerOrdersTab v-if="tab.key === 'orders'" :customer-id="customerId" />
               <AdminCustomerCartTab v-else-if="tab.key === 'cart'" :customer-id="customerId" />
               <AdminCustomerWishlistTab v-else-if="tab.key === 'wishlist'" :customer-id="customerId" />
+              <AdminCustomerAddressesTab v-else-if="tab.key === 'addresses'" :customer-id="customerId" />
               <AdminPhoneVerificationHistory v-else-if="customer?.user_id" :user-id="customer.user_id" />
             </template>
           </div>
         </section>
       </div>
     </template>
+
+    <!-- Change the account phone -->
+    <AdminCustomerPhoneModal
+      :is-open="isPhoneOpen && canChangePhone"
+      :customer-id="customerId"
+      :current-phone="customer?.phone ?? null"
+      @close="isPhoneOpen = false"
+      @saved="onPhoneSaved"
+    />
 
     <!-- Convert to staff confirmation -->
     <UiAdminModal

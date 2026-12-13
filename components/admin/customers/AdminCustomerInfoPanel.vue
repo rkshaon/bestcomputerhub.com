@@ -1,6 +1,7 @@
 <!-- File: /components/admin/customers/AdminCustomerInfoPanel.vue -->
 <script setup lang="ts">
-import { Mail, Phone, UserRound, Facebook, CalendarDays, Clock, StickyNote, CheckCircle2, MessageSquare } from 'lucide-vue-next';
+import { Pencil, Mail, Phone, UserRound, Facebook, CalendarDays, Clock, StickyNote, CheckCircle2, MessageSquare } from 'lucide-vue-next';
+import UiCopyButton from '@/components/ui/UiCopyButton.vue';
 import type { CustomerDetail } from '@/types';
 
 /** Left panel of the admin customer details page: basic profile info. */
@@ -9,9 +10,11 @@ defineProps<{
   /** Staff with customer_api.change_customerprofile can opt the customer out or back in. */
   canChangeSmsOptOut?: boolean;
   isChangingSmsOptOut?: boolean;
+  /** Staff with customer_api.change_customer_phone, for a customer account. */
+  canEditPhone?: boolean;
 }>();
 
-defineEmits<{ (e: 'toggle-sms-opt-out'): void }>();
+defineEmits<{ (e: 'toggle-sms-opt-out'): void; (e: 'edit-phone'): void }>();
 
 const TYPE_LABELS: Record<string, string> = { WEBSITE: 'Website', POS: 'POS', FACEBOOK: 'Facebook' };
 
@@ -39,6 +42,7 @@ const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-mu
           <dd class="break-all">
             <a v-if="customer.email" :href="`mailto:${customer.email}`" class="text-primary hover:underline">{{ customer.email }}</a>
             <span v-else class="text-muted-foreground">—</span>
+            <UiCopyButton :value="customer.email" label="email address" class="ml-1" />
           </dd>
         </div>
       </div>
@@ -49,6 +53,17 @@ const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-mu
           <dd class="break-all">
             <a v-if="customer.phone" :href="`tel:${customer.phone}`" class="text-primary hover:underline">{{ customer.phone }}</a>
             <span v-else class="text-muted-foreground">—</span>
+            <UiCopyButton :value="customer.phone" label="phone number" class="ml-1" />
+            <button
+              v-if="canEditPhone"
+              id="customer-edit-phone"
+              type="button"
+              class="ml-1 inline-flex items-center gap-1 h-6 px-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors cursor-pointer align-middle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              :aria-label="customer.phone ? 'Edit phone number' : 'Add phone number'"
+              @click="$emit('edit-phone')"
+            >
+              <Pencil class="w-3 h-3" aria-hidden="true" />{{ customer.phone ? 'Edit' : 'Add' }}
+            </button>
             <span
               v-if="customer.phone && customer.phone_verified === true"
               class="ml-1.5 inline-flex items-center gap-0.5 text-xs font-bold text-emerald-600 dark:text-emerald-400"

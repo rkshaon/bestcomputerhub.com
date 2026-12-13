@@ -168,6 +168,9 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/customers/{id}/convert-to-staff/` | POST | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/cart/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/wishlist/` | GET | Customers | `useCustomerService` |
+| `/api/v1/customers/reports/overview/` | GET | Customers | `useCustomerService` (`getCustomersOverview`: total and new customers, ordering and repeat customers with their rates, and reachable contacts; needs `customer_api.view_customerprofile` and `sale_api.view_sale`) |
+| `/api/v1/customers/{id}/phone/` | PATCH | Customers | `useCustomerService` (`changeCustomerPhone`: sets the account phone `User.phone` only; needs `customer_api.change_customer_phone`; the phone is not clearable) |
+| `/api/v1/customers/{id}/addresses/` | GET | Customers | `useCustomerService` (`getCustomerAddresses`: the customer's saved addresses, staff, read-only; needs `customer_api.view_customeraddress`) |
 | `/api/v1/orders/` | GET | Orders | `useOrderService` |
 | `/api/v1/orders/{id}/` | GET | Orders | `useOrderService` |
 | `/api/v1/orders/{id}/cancel/` | POST | Orders | `useOrderService` |
