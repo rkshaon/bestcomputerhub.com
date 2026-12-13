@@ -67,6 +67,26 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<UiCopyButton>`
+- **Exact File Location**: `/components/ui/UiCopyButton.vue`
+- **Component Type**: Shared UI / Action
+- **Scope**: Shared
+- **Purpose**: Small icon button that copies a value (a phone number, an email address) to the clipboard.
+- **Routes/Pages Used**: `/admin/customers/{id}/`: the profile panel (`AdminCustomerInfoPanel`), the address cards (`AdminCustomerAddressesTab`) and the phone verification history (`AdminPhoneVerificationHistory`).
+- **Main Responsibilities**:
+  - Props `value` and `label` (what is copied, e.g. "phone number"; used for the tooltip, `aria-label` and toast). Renders nothing when `value` is empty.
+  - Copies with the Clipboard API and falls back to a hidden textarea where it is unavailable (plain HTTP); shows a check mark for 2 seconds and a success toast, or an error toast when the browser refuses.
+  - Stops the click from reaching a parent link or row.
+- **What It Explicitly Does Not Own**: Formatting or validating the value.
+- **State Owned**: A short-lived "copied" flag.
+- **Calls API**: No
+- **Related Composables/Services**: `toastSuccess` / `toastError` from `useToast`.
+- **Reusability Level**: High
+- **Important Behavior to Preserve**: Keyboard accessible (real `<button>`), never navigates.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<UiBrandLogo>`
 - **Exact File Location**: `/components/ui/UiBrandLogo.vue`
 - **Component Type**: Shared UI
