@@ -39,8 +39,8 @@ const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-mu
           <dt :class="labelClass">Email</dt>
           <dd class="break-all">
             <a v-if="customer.email" :href="`mailto:${customer.email}`" class="text-primary hover:underline">{{ customer.email }}</a>
-            <UiCopyButton :value="customer.email" label="email address" class="ml-1" />
             <span v-else class="text-muted-foreground">—</span>
+            <UiCopyButton :value="customer.email" label="email address" class="ml-1" />
           </dd>
         </div>
       </div>
@@ -50,8 +50,8 @@ const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-mu
           <dt :class="labelClass">Phone</dt>
           <dd class="break-all">
             <a v-if="customer.phone" :href="`tel:${customer.phone}`" class="text-primary hover:underline">{{ customer.phone }}</a>
-            <UiCopyButton :value="customer.phone" label="phone number" class="ml-1" />
             <span v-else class="text-muted-foreground">—</span>
+            <UiCopyButton :value="customer.phone" label="phone number" class="ml-1" />
             <span
               v-if="customer.phone && customer.phone_verified === true"
               class="ml-1.5 inline-flex items-center gap-0.5 text-xs font-bold text-emerald-600 dark:text-emerald-400"
