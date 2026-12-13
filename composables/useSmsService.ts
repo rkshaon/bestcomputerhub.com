@@ -2,12 +2,20 @@
 import { useApiClient } from './useApiClient';
 import type {
   PaginatedSmsCampaigns,
+  PaginatedSmsContactLists,
+  PaginatedSmsContacts,
+  PaginatedSmsDoNotMessage,
   PaginatedSmsLogs,
   PaginatedSmsTemplates,
   SendTestSmsPayload,
   SmsCampaign,
   SmsCampaignPayload,
   SmsCampaignPreview,
+  SmsContactList,
+  SmsContactListCreatePayload,
+  SmsDoNotMessageEntry,
+  SmsImportReport,
+  SmsImportSource,
   SmsLog,
   SmsLogQueryParams,
   SmsTemplate,
@@ -17,6 +25,8 @@ import type {
 const SMS_LOGS_ENDPOINT = '/api/v1/sms-logs/';
 const SMS_TEMPLATES_ENDPOINT = '/api/v1/sms-templates/';
 const SMS_CAMPAIGNS_ENDPOINT = '/api/v1/sms-campaigns/';
+const SMS_CONTACT_LISTS_ENDPOINT = '/api/v1/sms-contact-lists/';
+const SMS_DO_NOT_MESSAGE_ENDPOINT = '/api/v1/sms-do-not-message/';
 
 /** Maximum test message length accepted by `POST /api/v1/sms-logs/send-test/`. */
 export const MAX_TEST_SMS_LENGTH = 480;
@@ -95,6 +105,56 @@ export const useSmsService = () => {
   const testSendSmsCampaign = (id: number, phone: string): Promise<SmsLog> =>
     apiClient.request<SmsLog>(`${SMS_CAMPAIGNS_ENDPOINT}${id}/test-send/`, { method: 'POST', body: { phone } });
 
+  // --- Imported contact lists (sms_api.*_smscontactlist) ---
+  type PageParams = { page?: number; page_size?: number; search?: string };
+  const pageQuery = (params: PageParams) => {
+    const query: Record<string, string | number> = {};
+    if (params.page) query.page = params.page;
+    if (params.page_size) query.page_size = params.page_size;
+    if (params.search?.trim()) query.search = params.search.trim();
+    return query;
+  };
+  /** A file goes as multipart; pasted text as a plain field. Never both. */
+  const importBody = (source: SmsImportSource, extra: Record<string, string | boolean> = {}): FormData => {
+    const form = new FormData();
+    if (source.file) form.append('file', source.file);
+    else form.append('text', source.text ?? '');
+    for (const [key, value] of Object.entries(extra)) form.append(key, String(value));
+    return form;
+  };
+  const getSmsContactLists = (params: PageParams = {}): Promise<PaginatedSmsContactLists> =>
+    apiClient.request<PaginatedSmsContactLists>(SMS_CONTACT_LISTS_ENDPOINT, { method: 'GET', params: pageQuery(params) });
+  const getSmsContactList = (id: number): Promise<SmsContactList> =>
+    apiClient.request<SmsContactList>(`${SMS_CONTACT_LISTS_ENDPOINT}${id}/`, { method: 'GET' });
+  const getSmsContacts = (id: number, params: PageParams = {}): Promise<PaginatedSmsContacts> =>
+    apiClient.request<PaginatedSmsContacts>(`${SMS_CONTACT_LISTS_ENDPOINT}${id}/contacts/`, { method: 'GET', params: pageQuery(params) });
+  /** What importing would do, for a new list (no `listId`) or when adding to one. Saves nothing. */
+  const previewSmsImport = (source: SmsImportSource, listId?: number): Promise<SmsImportReport> =>
+    apiClient.request<SmsImportReport>(
+      listId ? `${SMS_CONTACT_LISTS_ENDPOINT}${listId}/import-preview/` : `${SMS_CONTACT_LISTS_ENDPOINT}import-preview/`,
+      { method: 'POST', body: importBody(source) }
+    );
+  const createSmsContactList = (payload: SmsContactListCreatePayload): Promise<SmsContactList & { import: SmsImportReport }> =>
+    apiClient.request<SmsContactList & { import: SmsImportReport }>(SMS_CONTACT_LISTS_ENDPOINT, {
+      method: 'POST',
+      body: importBody(payload, { name: payload.name, source: payload.source ?? '', consent_confirmed: payload.consent_confirmed })
+    });
+  const appendSmsContacts = (id: number, source: SmsImportSource, consentConfirmed: boolean): Promise<SmsImportReport> =>
+    apiClient.request<SmsImportReport>(`${SMS_CONTACT_LISTS_ENDPOINT}${id}/import/`, {
+      method: 'POST',
+      body: importBody(source, { consent_confirmed: consentConfirmed })
+    });
+  const deleteSmsContactList = (id: number): Promise<void> =>
+    apiClient.request<void>(`${SMS_CONTACT_LISTS_ENDPOINT}${id}/`, { method: 'DELETE' });
+
+  // --- Do-not-message list (sms_api.*_smsdonotmessage) ---
+  const getSmsDoNotMessage = (params: PageParams = {}): Promise<PaginatedSmsDoNotMessage> =>
+    apiClient.request<PaginatedSmsDoNotMessage>(SMS_DO_NOT_MESSAGE_ENDPOINT, { method: 'GET', params: pageQuery(params) });
+  const addSmsDoNotMessage = (payload: { phone: string; note?: string }): Promise<SmsDoNotMessageEntry> =>
+    apiClient.request<SmsDoNotMessageEntry>(SMS_DO_NOT_MESSAGE_ENDPOINT, { method: 'POST', body: payload });
+  const removeSmsDoNotMessage = (id: number): Promise<void> =>
+    apiClient.request<void>(`${SMS_DO_NOT_MESSAGE_ENDPOINT}${id}/`, { method: 'DELETE' });
+
   return {
     getSmsLogs,
     sendTestSms,
@@ -110,6 +170,16 @@ export const useSmsService = () => {
     previewSmsCampaign,
     sendSmsCampaign,
     cancelSmsCampaign,
-    testSendSmsCampaign
+    testSendSmsCampaign,
+    getSmsContactLists,
+    getSmsContactList,
+    getSmsContacts,
+    previewSmsImport,
+    createSmsContactList,
+    appendSmsContacts,
+    deleteSmsContactList,
+    getSmsDoNotMessage,
+    addSmsDoNotMessage,
+    removeSmsDoNotMessage
   };
 };

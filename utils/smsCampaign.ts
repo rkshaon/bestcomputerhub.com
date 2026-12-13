@@ -12,6 +12,16 @@ export const CAMPAIGN_STATUS_LABELS: Record<SmsCampaignStatus, string> = {
 export const campaignStatusVariant = (status: SmsCampaignStatus): 'secondary' | 'info' | 'warning' | 'success' | 'error' =>
   ({ DRAFT: 'secondary', SCHEDULED: 'info', SENDING: 'warning', COMPLETED: 'success', CANCELLED: 'error' } as const)[status];
 
+/** The audience of a campaign in a few words, for the list and the detail page. */
+export const audienceLabel = (campaign: { audience_type: string; customers: number[]; contact_lists?: number[] }): string => {
+  const parts: string[] = [];
+  if (campaign.audience_type === 'ALL') parts.push('All customers');
+  else if (campaign.audience_type === 'SELECTED') parts.push(`${campaign.customers.length} selected customers`);
+  const lists = campaign.contact_lists?.length ?? 0;
+  if (lists) parts.push(`${lists} imported ${lists === 1 ? 'list' : 'lists'}`);
+  return parts.join(' + ') || '—';
+};
+
 /** Campaign times are shown in Dhaka time, which is also how a schedule time is read. */
 export const formatCampaignTime = (value?: string | null): string => {
   if (!value) return '—';

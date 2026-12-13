@@ -1,0 +1,216 @@
+<!-- File: /pages/admin/sms/lists.vue -->
+<script setup lang="ts">
+import { ref, computed, watch, onMounted } from 'vue';
+import { RefreshCw, AlertCircle, Plus, Loader2, Trash2, Search, Eye, FilePlus2 } from 'lucide-vue-next';
+import { refDebounced } from '@vueuse/core';
+import { useSmsService } from '@/composables/useSmsService';
+import { useAdminPermissions } from '@/composables/useAdminPermissions';
+import { useToast } from '@/composables/useToast';
+import { formatCampaignTime } from '@/utils/smsCampaign';
+import type { SmsContactList } from '@/types';
+import type { UiTableColumn } from '@/components/ui/UiTable.vue';
+import UiTable from '@/components/ui/UiTable.vue';
+import UiSearchInput from '@/components/ui/UiSearchInput.vue';
+import UiPagination from '@/components/ui/UiPagination.vue';
+import UiButton from '@/components/ui/Button.vue';
+import UiAdminModal from '@/components/ui/UiAdminModal.vue';
+import AdminSmsTabs from '@/components/admin/sms/AdminSmsTabs.vue';
+import AdminSmsImportModal from '@/components/admin/sms/AdminSmsImportModal.vue';
+import AdminSmsContactsModal from '@/components/admin/sms/AdminSmsContactsModal.vue';
+
+definePageMeta({ layout: false });
+useSeoMeta({ title: 'SMS Lists', robots: 'noindex, nofollow' });
+
+const PERM_VIEW = 'sms_api.view_smscontactlist';
+const PERM_ADD = 'sms_api.add_smscontactlist';
+const PERM_CHANGE = 'sms_api.change_smscontactlist';
+const PERM_DELETE = 'sms_api.delete_smscontactlist';
+
+const smsService = useSmsService();
+const { toastSuccess, handleApiError, extractErrorMessage } = useToast();
+const { hasPermission } = useAdminPermissions();
+
+const canCreate = computed(() => hasPermission(PERM_ADD));
+const canAppend = computed(() => hasPermission(PERM_CHANGE));
+const canDelete = computed(() => hasPermission(PERM_DELETE));
+
+const lists = ref<SmsContactList[]>([]);
+const totalCount = ref(0);
+const isLoading = ref(true);
+const errorMsg = ref<string | null>(null);
+
+const searchQuery = ref('');
+const debouncedSearch = refDebounced(searchQuery, 300);
+const currentPage = ref(1);
+const itemsPerPage = 10;
+const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / itemsPerPage)));
+
+const fetchLists = async () => {
+  if (!hasPermission(PERM_VIEW)) {
+    errorMsg.value = `Access denied. The ${PERM_VIEW} permission is required.`;
+    return;
+  }
+  isLoading.value = true;
+  errorMsg.value = null;
+  try {
+    const res = await smsService.getSmsContactLists({ page: currentPage.value, page_size: itemsPerPage, search: debouncedSearch.value });
+    lists.value = res.results ?? [];
+    totalCount.value = res.count ?? 0;
+  } catch (err: unknown) {
+    errorMsg.value = extractErrorMessage(err, 'Failed to load the lists.');
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+watch(debouncedSearch, () => {
+  currentPage.value = 1;
+  fetchLists();
+});
+watch(currentPage, fetchLists);
+onMounted(fetchLists);
+
+const columns: UiTableColumn[] = [
+  { key: 'name', label: 'List' },
+  { key: 'contact_count', label: 'Numbers' },
+  { key: 'created_at', label: 'Imported' },
+  { key: 'actions', label: '', align: 'right' }
+];
+
+// Import (new list) / add numbers (existing list)
+const isImportOpen = ref(false);
+const appendTo = ref<SmsContactList | null>(null);
+const openImport = () => {
+  appendTo.value = null;
+  isImportOpen.value = true;
+};
+const openAppend = (item: SmsContactList) => {
+  appendTo.value = item;
+  isImportOpen.value = true;
+};
+const onImported = async () => {
+  isImportOpen.value = false;
+  await fetchLists();
+};
+
+// View the numbers
+const viewing = ref<SmsContactList | null>(null);
+
+// Delete
+const deleting = ref<SmsContactList | null>(null);
+const isDeleting = ref(false);
+const deleteError = ref<string | null>(null);
+const confirmDelete = async () => {
+  if (!deleting.value || isDeleting.value) return;
+  isDeleting.value = true;
+  deleteError.value = null;
+  try {
+    await smsService.deleteSmsContactList(deleting.value.id);
+    toastSuccess('List deleted.');
+    deleting.value = null;
+    await fetchLists();
+  } catch (err: unknown) {
+    // E.g. "This list is used by an unfinished campaign: ...": show it in the dialog.
+    deleteError.value = extractErrorMessage(err, 'Failed to delete the list.');
+    handleApiError(err, 'Failed to delete the list.');
+  } finally {
+    isDeleting.value = false;
+  }
+};
+</script>
+
+<template>
+  <NuxtLayout name="admin">
+    <template #header-title>
+      <div class="flex items-center gap-2">
+        <span class="text-muted-foreground/40 font-light select-none">/</span>
+        <h1 class="text-2xl sm:text-[26px] font-display font-extrabold tracking-tight text-foreground">SMS</h1>
+      </div>
+    </template>
+    <template #header-actions>
+      <UiButton variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs" :disabled="isLoading" @click="fetchLists">
+        <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
+        <span>Refresh</span>
+      </UiButton>
+      <UiButton v-if="canCreate" variant="primary" class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs" @click="openImport">
+        <Plus class="w-3.5 h-3.5" />
+        <span>Import list</span>
+      </UiButton>
+    </template>
+
+    <div class="space-y-4 animate-in fade-in duration-500">
+      <AdminSmsTabs active="lists" />
+
+      <p class="text-xs text-muted-foreground leading-relaxed">
+        A list is a set of phone numbers you imported, for example people from an event. Add it to a campaign to message them.
+        Numbers on the <NuxtLink to="/admin/sms/do-not-message/" class="font-semibold text-primary hover:underline">do-not-message list</NuxtLink> are never imported or messaged.
+      </p>
+
+      <div class="bg-card border border-border px-3.5 py-2.5 rounded-xl shadow-xs">
+        <UiSearchInput v-model="searchQuery" placeholder="Search name or source..." class="w-full sm:w-80" />
+      </div>
+
+      <div v-if="errorMsg" class="h-48 flex flex-col items-center justify-center gap-3 p-6 text-center bg-card border border-border rounded-2xl">
+        <AlertCircle class="w-8 h-8 text-destructive" />
+        <p class="text-sm text-muted-foreground max-w-md">{{ errorMsg }}</p>
+        <UiButton variant="primary" class="rounded-xl h-9 px-4 font-bold text-xs" @click="fetchLists">Try Again</UiButton>
+      </div>
+
+      <UiTable v-else :columns="columns" :data="lists" :loading="isLoading" key-field="id">
+        <template #cell-name="{ item }">
+          <p class="text-sm font-bold text-foreground">{{ item.name }}</p>
+          <p v-if="item.source" class="text-xs text-muted-foreground">{{ item.source }}</p>
+        </template>
+        <template #cell-contact_count="{ item }">
+          <span class="text-sm text-foreground tabular-nums">{{ item.contact_count }}</span>
+        </template>
+        <template #cell-created_at="{ item }">
+          <span class="text-xs text-muted-foreground">{{ formatCampaignTime(item.created_at) }}</span>
+        </template>
+        <template #cell-actions="{ item }">
+          <div class="flex items-center justify-end gap-1">
+            <button type="button" class="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10" :aria-label="`View numbers in ${item.name}`" @click="viewing = item">
+              <Eye class="w-4 h-4" />
+            </button>
+            <button v-if="canAppend" type="button" class="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10" :aria-label="`Add numbers to ${item.name}`" @click="openAppend(item)">
+              <FilePlus2 class="w-4 h-4" />
+            </button>
+            <button v-if="canDelete" type="button" class="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10" :aria-label="`Delete ${item.name}`" @click="deleteError = null; deleting = item">
+              <Trash2 class="w-4 h-4" />
+            </button>
+          </div>
+        </template>
+        <template #empty>
+          <div class="flex flex-col items-center justify-center gap-3 text-muted-foreground py-12">
+            <Search class="w-7 h-7" />
+            <p class="font-display font-medium text-lg text-foreground">No lists yet</p>
+            <p class="text-xs">Import a CSV file or paste numbers to create one.</p>
+          </div>
+        </template>
+        <template #footer>
+          <UiPagination v-model:current-page="currentPage" :total-pages="totalPages" :total-count="totalCount" :items-per-page="itemsPerPage" item-label="lists" prefix-label="Showing" variant="footer" />
+        </template>
+      </UiTable>
+    </div>
+
+    <AdminSmsImportModal :is-open="isImportOpen" :list="appendTo" @close="isImportOpen = false" @saved="onImported" />
+    <AdminSmsContactsModal :is-open="!!viewing" :list="viewing" @close="viewing = null" />
+
+    <UiAdminModal :is-open="!!deleting" max-width="max-w-md" :show-close-button="false" @close="deleting = null">
+      <div class="p-6 space-y-4">
+        <h2 class="text-lg font-display font-black text-foreground">Delete this list?</h2>
+        <p class="text-sm text-muted-foreground">
+          "{{ deleting?.name }}" and its {{ deleting?.contact_count }} numbers will be deleted. Campaigns already sent keep their record of who was messaged. This cannot be undone.
+        </p>
+        <p v-if="deleteError" class="text-xs font-semibold text-destructive" role="alert">{{ deleteError }}</p>
+        <div class="flex items-center justify-end gap-2">
+          <UiButton variant="outline" class="rounded-xl h-10 px-4 font-bold text-xs" @click="deleting = null">Keep it</UiButton>
+          <UiButton variant="primary" class="rounded-xl h-10 px-4 gap-1.5 font-bold text-xs bg-destructive hover:bg-destructive/90" :disabled="isDeleting" @click="confirmDelete">
+            <Loader2 v-if="isDeleting" class="w-3.5 h-3.5 animate-spin" />
+            <span>Delete</span>
+          </UiButton>
+        </div>
+      </div>
+    </UiAdminModal>
+  </NuxtLayout>
+</template>

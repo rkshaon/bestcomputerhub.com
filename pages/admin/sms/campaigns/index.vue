@@ -6,7 +6,7 @@ import { refDebounced } from '@vueuse/core';
 import { useSmsService } from '@/composables/useSmsService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
-import { CAMPAIGN_STATUS_LABELS, campaignStatusVariant, formatCampaignTime } from '@/utils/smsCampaign';
+import { CAMPAIGN_STATUS_LABELS, audienceLabel, campaignStatusVariant, formatCampaignTime } from '@/utils/smsCampaign';
 import type { SmsCampaign, SmsCampaignStatus } from '@/types';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiTable from '@/components/ui/UiTable.vue';
@@ -149,7 +149,7 @@ const doneCount = (c: SmsCampaign): number => c.progress.sent + c.progress.faile
         </template>
         <template #cell-audience_type="{ item }">
           <span class="text-xs text-muted-foreground">
-            {{ item.audience_type === 'ALL' ? 'All customers' : `${item.customers.length} selected` }}
+            {{ audienceLabel(item) }}
           </span>
         </template>
         <template #cell-progress="{ item }">

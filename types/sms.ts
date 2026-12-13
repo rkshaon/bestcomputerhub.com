@@ -73,7 +73,8 @@ export interface SmsTemplatePayload {
 }
 
 export type SmsCampaignStatus = 'DRAFT' | 'SCHEDULED' | 'SENDING' | 'COMPLETED' | 'CANCELLED';
-export type SmsAudienceType = 'ALL' | 'SELECTED';
+/** `NONE` = no customers, only the imported lists. */
+export type SmsAudienceType = 'ALL' | 'SELECTED' | 'NONE';
 
 export interface SmsCampaignProgress {
   pending: number;
@@ -93,6 +94,8 @@ export interface SmsCampaign {
   audience_type: SmsAudienceType;
   /** Customer profile ids when `audience_type` is `SELECTED`. */
   customers: number[];
+  /** Imported contact list ids added to the audience. */
+  contact_lists: number[];
   status: SmsCampaignStatus;
   scheduled_at: string | null;
   started_at: string | null;
@@ -115,10 +118,13 @@ export interface SmsCampaignPayload {
   message: string;
   audience_type: SmsAudienceType;
   customers?: number[];
+  contact_lists?: number[];
 }
 
 export interface SmsCampaignPreview {
   recipients: number;
+  from_customers: number;
+  from_lists: number;
   skipped: Record<string, number>;
   skipped_total: number;
   total_parts: number;
@@ -138,4 +144,77 @@ export interface PaginatedSmsCampaigns {
   next: string | null;
   previous: string | null;
   results: SmsCampaign[];
+}
+
+/** `/api/v1/sms-contact-lists/` */
+export interface SmsContactList {
+  id: number;
+  name: string;
+  source: string;
+  consent_confirmed: boolean;
+  contact_count: number;
+  created_by: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SmsContact {
+  id: number;
+  phone: string;
+  name: string;
+}
+
+/** What an import would do (preview) or did (create / append). */
+export interface SmsImportReport {
+  total_rows: number;
+  valid: number;
+  to_add: number;
+  duplicates_in_file: number;
+  already_in_list: number;
+  do_not_message: number;
+  already_customers: number;
+  invalid: number;
+  invalid_rows: Array<{ row: number; value: string; reason: string }>;
+  samples: Array<{ phone: string; name: string }>;
+}
+
+/** The numbers to import: a CSV file, or pasted text. */
+export interface SmsImportSource {
+  file?: File | null;
+  text?: string;
+}
+
+export interface SmsContactListCreatePayload extends SmsImportSource {
+  name: string;
+  source?: string;
+  consent_confirmed: boolean;
+}
+
+export interface SmsDoNotMessageEntry {
+  id: number;
+  phone: string;
+  note: string;
+  created_by: number | null;
+  created_at: string;
+}
+
+export interface PaginatedSmsContactLists {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: SmsContactList[];
+}
+
+export interface PaginatedSmsContacts {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: SmsContact[];
+}
+
+export interface PaginatedSmsDoNotMessage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: SmsDoNotMessageEntry[];
 }
