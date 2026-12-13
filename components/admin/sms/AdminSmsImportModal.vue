@@ -24,6 +24,7 @@ const source = ref('');
 const text = ref('');
 const file = ref<File | null>(null);
 const consent = ref(false);
+const addLeadingZero = ref(false);
 const report = ref<SmsImportReport | null>(null);
 const errors = ref<Record<string, string>>({});
 const isChecking = ref(false);
@@ -42,6 +43,7 @@ watch(
     text.value = '';
     file.value = null;
     consent.value = false;
+    addLeadingZero.value = false;
     report.value = null;
     errors.value = {};
     if (fileInput.value) fileInput.value.value = '';
@@ -50,7 +52,7 @@ watch(
 );
 
 // Any change to the numbers makes the last check stale.
-watch([text, file], () => {
+watch([text, file, addLeadingZero], () => {
   report.value = null;
 });
 
@@ -87,7 +89,7 @@ const check = async () => {
   }
   isChecking.value = true;
   try {
-    report.value = await smsService.previewSmsImport({ file: file.value, text: text.value }, props.list?.id);
+    report.value = await smsService.previewSmsImport({ file: file.value, text: text.value, add_leading_zero: addLeadingZero.value }, props.list?.id);
   } catch (err: unknown) {
     applyErrors(err, 'Failed to check the numbers.');
   } finally {
@@ -106,7 +108,7 @@ const save = async () => {
   isSaving.value = true;
   try {
     if (props.list) {
-      const done = await smsService.appendSmsContacts(props.list.id, { file: file.value, text: text.value }, true);
+      const done = await smsService.appendSmsContacts(props.list.id, { file: file.value, text: text.value, add_leading_zero: addLeadingZero.value }, true);
       toastSuccess(`${done.to_add} numbers added.`);
       emit('saved', props.list.id);
     } else {
@@ -115,6 +117,7 @@ const save = async () => {
         source: source.value.trim(),
         file: file.value,
         text: text.value,
+        add_leading_zero: addLeadingZero.value,
         consent_confirmed: true
       });
       toastSuccess(`List created with ${made.contact_count} numbers.`);
@@ -205,6 +208,16 @@ const downloadSample = () => {
           <p v-if="errors.file || errors.text" class="text-xs font-semibold text-destructive" role="alert">{{ errors.file || errors.text }}</p>
         </div>
 
+        <div class="space-y-1">
+          <label class="flex items-start gap-2 text-sm text-foreground">
+            <input v-model="addLeadingZero" type="checkbox" class="mt-0.5 accent-primary" />
+            <span>My numbers are missing the leading 0, add it</span>
+          </label>
+          <p class="text-[11px] text-muted-foreground">
+            Spreadsheets often remove it (<span class="font-mono">1703813881</span> instead of <span class="font-mono">01703813881</span>). Only numbers that become valid are changed; check the result below before importing.
+          </p>
+        </div>
+
         <div class="flex items-center gap-2">
           <UiButton type="button" variant="outline" class="rounded-xl h-9 px-4 gap-1.5 font-bold text-xs" :disabled="isChecking || !hasInput" @click="check">
             <Loader2 v-if="isChecking" class="w-3.5 h-3.5 animate-spin" />
@@ -219,6 +232,7 @@ const downloadSample = () => {
             <span><strong>{{ report.to_add }}</strong> {{ report.to_add === 1 ? 'number' : 'numbers' }} will be {{ isAppend ? 'added' : 'imported' }} (from {{ report.total_rows }} {{ report.total_rows === 1 ? 'row' : 'rows' }}).</span>
           </p>
           <ul class="text-xs text-muted-foreground space-y-0.5">
+            <li v-if="report.leading_zero_added" class="text-foreground">{{ report.leading_zero_added }} had a leading 0 added</li>
             <li v-if="report.duplicates_in_file">{{ report.duplicates_in_file }} repeated in the file (kept once)</li>
             <li v-if="report.already_in_list">{{ report.already_in_list }} already in this list</li>
             <li v-if="report.do_not_message">{{ report.do_not_message }} on the do-not-message list (left out)</li>

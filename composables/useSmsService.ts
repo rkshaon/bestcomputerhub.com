@@ -119,6 +119,7 @@ export const useSmsService = () => {
     const form = new FormData();
     if (source.file) form.append('file', source.file);
     else form.append('text', source.text ?? '');
+    if (source.add_leading_zero) form.append('add_leading_zero', 'true');
     for (const [key, value] of Object.entries(extra)) form.append(key, String(value));
     return form;
   };

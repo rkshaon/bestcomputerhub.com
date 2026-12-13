@@ -170,6 +170,8 @@ export interface SmsImportReport {
   valid: number;
   to_add: number;
   duplicates_in_file: number;
+  /** Numbers saved by "add the missing leading 0". */
+  leading_zero_added: number;
   already_in_list: number;
   do_not_message: number;
   already_customers: number;
@@ -182,6 +184,8 @@ export interface SmsImportReport {
 export interface SmsImportSource {
   file?: File | null;
   text?: string;
+  /** Retry a number that is invalid as written with the leading 0 a spreadsheet may have removed. */
+  add_leading_zero?: boolean;
 }
 
 export interface SmsContactListCreatePayload extends SmsImportSource {
