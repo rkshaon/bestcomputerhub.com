@@ -175,7 +175,15 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/email/order-notification-recipients/` | POST | Notifications | `useOrderNotificationService` |
 | `/api/v1/email/order-notification-recipients/{id}/` | PATCH | Notifications | `useOrderNotificationService` |
 | `/api/v1/email/order-notification-recipients/{id}/` | DELETE | Notifications | `useOrderNotificationService` |
-| `/api/v1/sms-logs/` | GET | SMS | `useSmsService` |
+| `/api/v1/sms-logs/` | GET | SMS | `useSmsService` (`?campaign=<id>` limits it to one campaign's messages) |
+| `/api/v1/sms-templates/` | GET, POST | SMS | `useSmsService` (`getSmsTemplates`, `createSmsTemplate`) |
+| `/api/v1/sms-templates/{id}/` | PATCH, DELETE | SMS | `useSmsService` (`updateSmsTemplate`, `deleteSmsTemplate`) |
+| `/api/v1/sms-campaigns/` | GET, POST | SMS | `useSmsService` (`getSmsCampaigns`, `createSmsCampaign`) |
+| `/api/v1/sms-campaigns/{id}/` | GET, PATCH | SMS | `useSmsService` (`getSmsCampaign`, `updateSmsCampaign`; a draft only) |
+| `/api/v1/sms-campaigns/{id}/preview/` | GET | SMS | `useSmsService` (`previewSmsCampaign`: recipients, skipped by reason, total parts, samples, warnings) |
+| `/api/v1/sms-campaigns/{id}/send/` | POST | SMS | `useSmsService` (`sendSmsCampaign`: now, or `scheduled_at`; needs `sms_api.send_sms_campaign`) |
+| `/api/v1/sms-campaigns/{id}/cancel/` | POST | SMS | `useSmsService` (`cancelSmsCampaign`) |
+| `/api/v1/sms-campaigns/{id}/test-send/` | POST | SMS | `useSmsService` (`testSendSmsCampaign`) |
 | `/api/v1/sms-logs/send-test/` | POST | SMS | `useSmsService` |
 | `/api/v1/sms-logs/{id}/check-status/` | POST | SMS | `useSmsService` |
 | `/api/v1/auth/email-verification/status/` | GET | Auth | `useEmailVerification` |

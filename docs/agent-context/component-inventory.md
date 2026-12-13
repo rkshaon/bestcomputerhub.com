@@ -226,6 +226,15 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<AdminSmsTabs>`, `<AdminSmsMessageField>` & `<AdminSmsCampaignForm>`
+- **Exact File Location**: `/components/admin/sms/`
+- **Component Type**: Admin / SMS
+- **Scope**: `/admin/sms` (Logs), `/admin/sms/templates`, `/admin/sms/campaigns` and `/admin/sms/campaigns/{id}`
+- **Purpose**: `AdminSmsTabs` (`active` prop) is the Logs · Campaigns · Templates tab bar, each tab shown by its view permission. `AdminSmsMessageField` (`v-model`, `id`) is a message box with `{first_name}`/`{full_name}`/`{store}` insert buttons and an estimated size with a Unicode warning. `AdminSmsCampaignForm` (`isOpen`, `campaign?`; emits `close`, `saved`) is the create/edit-draft modal: name, optional template, message, All or Selected customers (searchable picker with chips).
+- **Calls API**: `AdminSmsCampaignForm` through `useSmsService` and `useCustomerService`.
+
+---
+
 ### `<AccountSmsPreferences>`
 - **Exact File Location**: `/components/account/AccountSmsPreferences.vue`
 - **Component Type**: Account / Preference
