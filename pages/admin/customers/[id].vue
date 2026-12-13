@@ -63,6 +63,24 @@ const fetchSummary = async () => {
   }
 };
 
+// Promotional SMS opt-out: staff with change_customerprofile (the backend enforces it).
+const canChangeSmsOptOut = computed(() => hasPermission('customer_api.change_customerprofile') && !!customer.value?.is_active);
+const isChangingSmsOptOut = ref(false);
+
+const toggleSmsOptOut = async () => {
+  if (isChangingSmsOptOut.value || !customer.value || !canChangeSmsOptOut.value) return;
+  isChangingSmsOptOut.value = true;
+  try {
+    await customerService.setSmsMarketingOptOut(customerId, !customer.value.sms_marketing_opt_out);
+    customer.value = await customerService.getCustomer(customerId);
+    toastSuccess(customer.value.sms_marketing_opt_out ? 'Opted out of promotional SMS.' : 'Opted back in to promotional SMS.');
+  } catch (err) {
+    handleApiError(err, 'Failed to change the SMS preference.');
+  } finally {
+    isChangingSmsOptOut.value = false;
+  }
+};
+
 // Convert to staff: needs its own permission, and only a customer account.
 const canConvertToStaff = computed(
   () =>
@@ -211,7 +229,12 @@ onMounted(() => {
 
       <!-- Basic info (left) and tabs (right) -->
       <div class="grid grid-cols-1 lg:grid-cols-[18rem_minmax(0,1fr)] gap-6 items-start">
-        <AdminCustomerInfoPanel :customer="customer" />
+        <AdminCustomerInfoPanel
+          :customer="customer"
+          :can-change-sms-opt-out="canChangeSmsOptOut"
+          :is-changing-sms-opt-out="isChangingSmsOptOut"
+          @toggle-sms-opt-out="toggleSmsOptOut"
+        />
 
         <section v-if="tabs.length" class="bg-card border border-border rounded-2xl shadow-sm min-w-0">
           <div class="flex gap-1 px-3 border-b border-border overflow-x-auto overflow-y-hidden" role="tablist" aria-label="Customer activity" @keydown="focusTab">
