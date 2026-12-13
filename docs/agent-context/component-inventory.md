@@ -1132,6 +1132,7 @@ Components are classified using four standard metadata properties:
   - `<AdminCustomerOrdersTab>`: the customer's orders from `useSalesService().getSales({ customer })`, paginated 10 per page: order number (links to `/admin/orders/{id}`), date, status badge and total.
   - `<AdminCustomerCartTab>`: the current cart from `getCustomerCart`: product, price, quantity, line total and subtotal.
   - `<AdminCustomerWishlistTab>`: the wishlist from `getCustomerWishlist`, paginated: product, price and date added.
+  - `<AdminCustomerAddressesTab>`: the customer's saved shipping and billing addresses from `getCustomerAddresses`, as read-only cards (type badge, name, address lines, phone, delivery area), with loading, error-retry and empty states. Shown only with `customer_api.view_customeraddress`.
 - **Props**: `customerId` for the three tabs, `customer` for the panel.
 - **Page wiring**:
   - The page shows a tab only with its permission: `sale_api.view_sale`, `cart_api.view_cart` or `wishlist_api.view_wishlist`.
