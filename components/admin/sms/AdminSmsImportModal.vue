@@ -214,8 +214,9 @@ const downloadSample = () => {
 
         <section v-if="report" class="rounded-xl border border-border bg-muted/30 p-4 space-y-2" aria-live="polite">
           <p class="text-sm text-foreground flex items-center gap-1.5">
-            <CheckCircle2 class="w-4 h-4 text-success" />
-            <span><strong>{{ report.to_add }}</strong> numbers will be {{ isAppend ? 'added' : 'imported' }} (from {{ report.total_rows }} rows).</span>
+            <CheckCircle2 v-if="report.to_add > 0" class="w-4 h-4 text-success" />
+            <AlertTriangle v-else class="w-4 h-4 text-warning" />
+            <span><strong>{{ report.to_add }}</strong> {{ report.to_add === 1 ? 'number' : 'numbers' }} will be {{ isAppend ? 'added' : 'imported' }} (from {{ report.total_rows }} {{ report.total_rows === 1 ? 'row' : 'rows' }}).</span>
           </p>
           <ul class="text-xs text-muted-foreground space-y-0.5">
             <li v-if="report.duplicates_in_file">{{ report.duplicates_in_file }} repeated in the file (kept once)</li>

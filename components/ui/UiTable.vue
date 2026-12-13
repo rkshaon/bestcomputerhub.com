@@ -1,6 +1,6 @@
 <!-- File: /components/ui/UiTable.vue -->
 <script setup lang="ts" generic="T extends Record<string, any>">
-import { ref, onMounted, onUnmounted, useSlots } from 'vue';
+import { ref, nextTick, onMounted, onUnmounted, useSlots } from 'vue';
 import { ArrowUpDown, Inbox, MoreVertical } from 'lucide-vue-next';
 import { cn } from '@/utils';
 
@@ -48,6 +48,9 @@ const emit = defineEmits<{
 
 const slots = useSlots();
 const openMenuRowKey = ref<string | number | null>(null);
+// The row menu is drawn in a body-level layer (fixed position) so the table's scroll
+// container can never clip it, however few rows the table has.
+const menuStyle = ref<Record<string, string>>({});
 
 function getRowKey(item: T, index: number): string | number {
   if (item && props.keyField in item && item[props.keyField] !== undefined && item[props.keyField] !== null) {
@@ -110,12 +113,37 @@ function hasCellSlot(colKey: string): boolean {
   );
 }
 
-function toggleActionMenu(rowKey: string | number) {
+const MENU_GAP = 6;
+const VIEWPORT_MARGIN = 8;
+
+function placeActionMenu(trigger: HTMLElement) {
+  const rect = trigger.getBoundingClientRect();
+  menuStyle.value = {
+    top: `${rect.bottom + MENU_GAP}px`,
+    right: `${Math.max(VIEWPORT_MARGIN, window.innerWidth - rect.right)}px`
+  };
+  // Once drawn, flip above the trigger if there is no room below.
+  nextTick(() => {
+    const menu = document.querySelector<HTMLElement>('.ui-table-action-menu-dropdown');
+    if (!menu) return;
+    const height = menu.offsetHeight;
+    let top = rect.bottom + MENU_GAP;
+    if (top + height > window.innerHeight - VIEWPORT_MARGIN) {
+      top = rect.top - MENU_GAP - height;
+    }
+    top = Math.max(VIEWPORT_MARGIN, Math.min(top, window.innerHeight - height - VIEWPORT_MARGIN));
+    menuStyle.value = { ...menuStyle.value, top: `${top}px` };
+  });
+}
+
+function toggleActionMenu(rowKey: string | number, event?: MouseEvent) {
   if (openMenuRowKey.value === rowKey) {
     openMenuRowKey.value = null;
-  } else {
-    openMenuRowKey.value = rowKey;
+    return;
   }
+  openMenuRowKey.value = rowKey;
+  const trigger = (event?.currentTarget as HTMLElement | null) ?? null;
+  if (trigger) placeActionMenu(trigger);
 }
 
 function closeActionMenu() {
@@ -144,10 +172,17 @@ function onDocumentKeydown(event: KeyboardEvent) {
   }
 }
 
+// A fixed menu would drift away from its row, so it closes when the page moves.
+function onViewportChange() {
+  if (openMenuRowKey.value !== null) closeActionMenu();
+}
+
 onMounted(() => {
   if (typeof window !== 'undefined') {
     document.addEventListener('click', onDocumentClick);
     document.addEventListener('keydown', onDocumentKeydown);
+    window.addEventListener('scroll', onViewportChange, true);
+    window.addEventListener('resize', onViewportChange);
   }
 });
 
@@ -155,6 +190,8 @@ onUnmounted(() => {
   if (typeof window !== 'undefined') {
     document.removeEventListener('click', onDocumentClick);
     document.removeEventListener('keydown', onDocumentKeydown);
+    window.removeEventListener('scroll', onViewportChange, true);
+    window.removeEventListener('resize', onViewportChange);
   }
 });
 </script>
@@ -261,7 +298,7 @@ onUnmounted(() => {
                   <div class="relative inline-flex items-center justify-end" @click.stop>
                     <button
                       type="button"
-                      @click.stop="toggleActionMenu(getRowKey(item, index))"
+                      @click.stop="toggleActionMenu(getRowKey(item, index), $event)"
                       :class="cn(
                         'p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors inline-flex items-center justify-center cursor-pointer ui-table-action-trigger',
                         openMenuRowKey === getRowKey(item, index) && 'bg-muted text-foreground'
@@ -273,7 +310,8 @@ onUnmounted(() => {
                       <MoreVertical class="w-4 h-4" />
                     </button>
 
-                    <!-- Dropdown Overflow Popover -->
+                    <!-- Dropdown Overflow Popover (teleported so the table cannot clip it) -->
+                    <Teleport to="body">
                     <Transition
                       enter-active-class="transition duration-150 ease-out"
                       enter-from-class="transform scale-95 opacity-0"
@@ -284,10 +322,8 @@ onUnmounted(() => {
                     >
                       <div
                         v-if="openMenuRowKey === getRowKey(item, index)"
-                        :class="cn(
-                          'absolute right-0 z-50 bg-card text-card-foreground border border-border rounded-xl shadow-lg p-1.5 ui-table-action-menu-dropdown',
-                          index >= Math.max(1, (data?.length || 0) - 2) && (data?.length || 0) > 2 ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-                        )"
+                        class="fixed z-[100] bg-card text-card-foreground border border-border rounded-xl shadow-lg p-1.5 ui-table-action-menu-dropdown"
+                        :style="menuStyle"
                         @click="handleDropdownClick"
                       >
                         <slot
@@ -316,6 +352,7 @@ onUnmounted(() => {
                         />
                       </div>
                     </Transition>
+                    </Teleport>
                   </div>
                 </template>
 
