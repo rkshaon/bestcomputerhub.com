@@ -1,6 +1,7 @@
 <!-- File: /components/admin/customers/AdminCustomerInfoPanel.vue -->
 <script setup lang="ts">
 import { Mail, Phone, UserRound, Facebook, CalendarDays, Clock, StickyNote, CheckCircle2, MessageSquare } from 'lucide-vue-next';
+import UiCopyButton from '@/components/ui/UiCopyButton.vue';
 import type { CustomerDetail } from '@/types';
 
 /** Left panel of the admin customer details page: basic profile info. */
@@ -38,6 +39,7 @@ const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-mu
           <dt :class="labelClass">Email</dt>
           <dd class="break-all">
             <a v-if="customer.email" :href="`mailto:${customer.email}`" class="text-primary hover:underline">{{ customer.email }}</a>
+            <UiCopyButton :value="customer.email" label="email address" class="ml-1" />
             <span v-else class="text-muted-foreground">—</span>
           </dd>
         </div>
@@ -48,6 +50,7 @@ const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-mu
           <dt :class="labelClass">Phone</dt>
           <dd class="break-all">
             <a v-if="customer.phone" :href="`tel:${customer.phone}`" class="text-primary hover:underline">{{ customer.phone }}</a>
+            <UiCopyButton :value="customer.phone" label="phone number" class="ml-1" />
             <span v-else class="text-muted-foreground">—</span>
             <span
               v-if="customer.phone && customer.phone_verified === true"
