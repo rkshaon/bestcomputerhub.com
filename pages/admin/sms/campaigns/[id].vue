@@ -303,7 +303,7 @@ const confirmCancel = async () => {
         <section v-if="campaign.total_recipients" class="bg-card border border-border rounded-2xl p-5 space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-bold text-foreground">Progress</h3>
-            <span class="text-xs text-muted-foreground tabular-nums">{{ campaign.total_recipients }} customers</span>
+            <span class="text-xs text-muted-foreground tabular-nums">{{ campaign.total_recipients }} {{ campaign.total_recipients === 1 ? 'recipient' : 'recipients' }}</span>
           </div>
           <div class="flex h-3 w-full rounded-full overflow-hidden bg-muted" role="img" :aria-label="`${p?.sent ?? 0} sent of ${total}`">
             <div v-for="seg in segments" :key="seg.key" :class="seg.cls" :style="{ width: seg.pct + '%' }"></div>
