@@ -31,6 +31,7 @@ export interface CustomerQueryParams {
   duplicate_email?: boolean;
   has_phone?: boolean;
   has_email?: boolean;
+  phone_valid?: boolean;
 }
 
 export interface Customer extends User {
