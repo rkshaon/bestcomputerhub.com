@@ -189,11 +189,11 @@ const downloadSample = () => {
             id="imp-file"
             ref="fileInput"
             type="file"
-            accept=".csv,.txt,text/csv,text/plain"
+            accept=".csv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-xs file:font-bold file:text-primary"
             @change="onFile"
           />
-          <p class="text-[11px] text-muted-foreground">One number per line, or <code class="font-mono">phone,name</code>. A header row is optional. UTF-8 CSV, up to 5 MB.</p>
+          <p class="text-[11px] text-muted-foreground">One number per line, or <code class="font-mono">phone,name</code>. A header row is optional. Excel (.xlsx, first sheet) or UTF-8 CSV, up to 5 MB.</p>
         </div>
 
         <div class="space-y-1.5">
