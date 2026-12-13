@@ -226,6 +226,16 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<AccountSmsPreferences>`
+- **Exact File Location**: `/components/account/AccountSmsPreferences.vue`
+- **Component Type**: Account / Preference
+- **Scope**: Storefront `/my-account/` profile card (read view), a row inside its `<dl>`
+- **Purpose**: A switch for promotional SMS (offers and greetings), saved immediately, with a note that order updates and verification codes are always sent.
+- **Behaviour**: Loads the preference on mount; renders nothing when the account has no customer profile (404). Toggling PATCHes and shows a toast; failures keep the old value.
+- **Calls API**: Yes, through `useCustomerService` (`/api/v1/customers/me/sms-preferences/`).
+
+---
+
 ### `<AccountPhoneVerification>`
 - **Exact File Location**: `/components/account/AccountPhoneVerification.vue`
 - **Component Type**: Account / Verification
@@ -1101,6 +1111,8 @@ Components are classified using four standard metadata properties:
 ---
 
 ## 4. Admin Management & CRUD Components (`/components/admin/` & `/features/admin/`)
+
+> `<AdminCustomerInfoPanel>` also shows the **Promotional SMS** status (Subscribed / Opted out, with when and by whom) and, with `canChangeSmsOptOut` (`customer_api.change_customerprofile`), an Opt out / Opt back in button that emits `toggle-sms-opt-out` (handled by `pages/admin/customers/[id].vue`).
 
 ### `<AdminCustomerInfoPanel>`, `<AdminCustomerOrdersTab>`, `<AdminCustomerCartTab>` & `<AdminCustomerWishlistTab>`
 - **Exact File Location**: `/components/admin/customers/`

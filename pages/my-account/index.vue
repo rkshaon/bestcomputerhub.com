@@ -8,6 +8,7 @@ import { useToast, extractErrorMessage } from '@/composables/useToast';
 import UiPhoneInput from '@/components/ui/UiPhoneInput.vue';
 import { isValidLocalPhone, toStoredPhone, LOCAL_PHONE_MESSAGE } from '@/utils/phone';
 import AccountPhoneVerification from '@/components/account/AccountPhoneVerification.vue';
+import AccountSmsPreferences from '@/components/account/AccountSmsPreferences.vue';
 import type { UpdateSelfProfilePayload } from '@/types';
 
 const authStore = useAuthStore();
@@ -321,6 +322,8 @@ const inputClass = (hasError?: string) => [
               </UiButton>
             </dd>
           </div>
+
+          <AccountSmsPreferences class="md:col-span-2 pt-2 border-t border-border" />
         </dl>
       </template>
 

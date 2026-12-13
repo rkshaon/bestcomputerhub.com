@@ -1,10 +1,17 @@
 <!-- File: /components/admin/customers/AdminCustomerInfoPanel.vue -->
 <script setup lang="ts">
-import { Mail, Phone, UserRound, Facebook, CalendarDays, Clock, StickyNote, CheckCircle2 } from 'lucide-vue-next';
+import { Mail, Phone, UserRound, Facebook, CalendarDays, Clock, StickyNote, CheckCircle2, MessageSquare } from 'lucide-vue-next';
 import type { CustomerDetail } from '@/types';
 
 /** Left panel of the admin customer details page: basic profile info. */
-defineProps<{ customer: CustomerDetail }>();
+defineProps<{
+  customer: CustomerDetail;
+  /** Staff with customer_api.change_customerprofile can opt the customer out or back in. */
+  canChangeSmsOptOut?: boolean;
+  isChangingSmsOptOut?: boolean;
+}>();
+
+defineEmits<{ (e: 'toggle-sms-opt-out'): void }>();
 
 const TYPE_LABELS: Record<string, string> = { WEBSITE: 'Website', POS: 'POS', FACEBOOK: 'Facebook' };
 
@@ -84,6 +91,28 @@ const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-mu
         <div>
           <dt :class="labelClass">Last updated</dt>
           <dd>{{ formatDate(customer.updated_at) }}</dd>
+        </div>
+      </div>
+      <div :class="rowClass">
+        <MessageSquare :class="iconClass" aria-hidden="true" />
+        <div class="min-w-0">
+          <dt :class="labelClass">Promotional SMS</dt>
+          <dd>
+            <span v-if="customer.sms_marketing_opt_out" class="font-semibold text-amber-600 dark:text-amber-400">Opted out</span>
+            <span v-else class="font-semibold text-emerald-600 dark:text-emerald-400">Subscribed</span>
+            <span v-if="customer.sms_marketing_changed_at" class="block text-xs text-muted-foreground">
+              Changed {{ formatDate(customer.sms_marketing_changed_at) }}{{ customer.sms_marketing_changed_by === 'CUSTOMER' ? ' by the customer' : customer.sms_marketing_changed_by === 'STAFF' ? ' by staff' : '' }}
+            </span>
+            <button
+              v-if="canChangeSmsOptOut"
+              type="button"
+              class="mt-1 text-xs font-bold text-primary hover:underline disabled:opacity-50"
+              :disabled="isChangingSmsOptOut"
+              @click="$emit('toggle-sms-opt-out')"
+            >
+              {{ isChangingSmsOptOut ? 'Saving...' : customer.sms_marketing_opt_out ? 'Opt back in' : 'Opt out' }}
+            </button>
+          </dd>
         </div>
       </div>
       <div :class="rowClass">
