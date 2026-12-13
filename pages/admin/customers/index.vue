@@ -45,11 +45,17 @@ const activeStatusFilter = ref<string>(
 
 const duplicatePhoneFilter = ref<boolean>(route.query.duplicate_phone === 'true');
 const duplicateEmailFilter = ref<boolean>(route.query.duplicate_email === 'true');
-const hasPhoneFilter = ref<boolean>(route.query.has_phone === 'true');
+// '' = off, 'true' = only customers with a phone, 'false' = only those without.
+const phoneFilter = ref<'' | 'true' | 'false'>(
+  route.query.has_phone === 'true' || route.query.has_phone === 'false' ? route.query.has_phone : ''
+);
 
 const duplicatePhoneParam = computed<boolean | undefined>(() => (duplicatePhoneFilter.value ? true : undefined));
 const duplicateEmailParam = computed<boolean | undefined>(() => (duplicateEmailFilter.value ? true : undefined));
-const hasPhoneParam = computed<boolean | undefined>(() => (hasPhoneFilter.value ? true : undefined));
+const hasPhoneParam = computed<boolean | undefined>(() => (phoneFilter.value ? phoneFilter.value === 'true' : undefined));
+const togglePhoneFilter = (value: 'true' | 'false') => {
+  phoneFilter.value = phoneFilter.value === value ? '' : value;
+};
 
 const currentPage = ref<number>(
   route.query.page ? parseInt(String(route.query.page), 10) || 1 : 1
@@ -171,7 +177,7 @@ const updateUrlQuery = () => {
   if (duplicateEmailFilter.value) query.duplicate_email = 'true';
   else delete query.duplicate_email;
 
-  if (hasPhoneFilter.value) query.has_phone = 'true';
+  if (phoneFilter.value) query.has_phone = phoneFilter.value;
   else delete query.has_phone;
 
   if (currentPage.value > 1) query.page = String(currentPage.value);
@@ -184,7 +190,7 @@ const updateUrlQuery = () => {
 };
 
 // Filter/Search change watcher resets pagination to page 1
-watch([debouncedSearchQuery, customerTypeFilter, activeStatusFilter, duplicatePhoneFilter, duplicateEmailFilter, hasPhoneFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, customerTypeFilter, activeStatusFilter, duplicatePhoneFilter, duplicateEmailFilter, phoneFilter, itemsPerPage], () => {
   if (currentPage.value !== 1) {
     currentPage.value = 1;
   } else {
@@ -302,22 +308,39 @@ onMounted(() => {
               <span>DUPLICATE email</span>
             </button>
 
-            <!-- Boolean Toggle Filter: HAS phone (the user account's phone) -->
+            <!-- Toggle filters on the user account's phone: HAS phone / NO phone (opposites) -->
             <button
               id="customers-has-phone-filter"
               type="button"
-              @click="hasPhoneFilter = !hasPhoneFilter"
+              @click="togglePhoneFilter('true')"
               :class="[
                 'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-                hasPhoneFilter
+                phoneFilter === 'true'
                   ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
                   : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
               ]"
-              :aria-pressed="hasPhoneFilter"
+              :aria-pressed="phoneFilter === 'true'"
               title="Show only customers whose account has a phone number"
             >
-              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="hasPhoneFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
+              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="phoneFilter === 'true' ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
               <span>HAS phone</span>
+            </button>
+
+            <button
+              id="customers-no-phone-filter"
+              type="button"
+              @click="togglePhoneFilter('false')"
+              :class="[
+                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
+                phoneFilter === 'false'
+                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
+                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              ]"
+              :aria-pressed="phoneFilter === 'false'"
+              title="Show only customers whose account has no phone number"
+            >
+              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="phoneFilter === 'false' ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
+              <span>NO phone</span>
             </button>
 
             <!-- Page Size Selector -->
