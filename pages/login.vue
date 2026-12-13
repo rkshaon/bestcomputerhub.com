@@ -132,11 +132,15 @@ if (authStore.isLoggedIn) {
                     v-model="credential"
                     type="text"
                     autocomplete="username"
+                    aria-describedby="login-credential-hint"
                     placeholder="Enter email, username or phone number"
                     class="w-full h-12 bg-background dark:bg-input border border-input rounded-xl pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/20 transition-colors"
                     required
                   />
                 </div>
+                <p id="login-credential-hint" class="text-xs text-muted-foreground">
+                  For a phone number, type it like 01XXXXXXXXX.
+                </p>
               </div>
 
               <!-- Password Field -->

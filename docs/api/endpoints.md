@@ -198,7 +198,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/users/{id}/change-password/` | POST | Users | `useUserService` |
 | `/api/v1/users/{id}/change-username/` | POST | Users | `useUserService` |
 | `/api/v1/users/{id}/change-email/` | POST | Users | `useUserService` |
-| `/api/v1/auth/login/` | POST | Auth | `useApiClient` |
+| `/api/v1/auth/login/` | POST | Auth | `useApiClient` (`{ credential, password }`; the credential is an email, a username or a phone number such as `01XXXXXXXXX`; an unknown user and a wrong password both return `401 Invalid credential`, an inactive account `403 This account is deactivated.`) |
 | `/api/v1/auth/refresh/` | POST | Auth | `useApiClient` |
 | `/api/v1/auth/register/` | POST | Auth | `useApiClient` |
 | `/api/v1/auth/logout/` | POST | Auth | `useApiClient` |
