@@ -45,9 +45,24 @@ const activeStatusFilter = ref<string>(
 
 const duplicatePhoneFilter = ref<boolean>(route.query.duplicate_phone === 'true');
 const duplicateEmailFilter = ref<boolean>(route.query.duplicate_email === 'true');
+// '' = off, 'true' = only customers with a phone, 'false' = only those without.
+const phoneFilter = ref<'' | 'true' | 'false'>(
+  route.query.has_phone === 'true' || route.query.has_phone === 'false' ? route.query.has_phone : ''
+);
+const emailFilter = ref<'' | 'true' | 'false'>(
+  route.query.has_email === 'true' || route.query.has_email === 'false' ? route.query.has_email : ''
+);
 
 const duplicatePhoneParam = computed<boolean | undefined>(() => (duplicatePhoneFilter.value ? true : undefined));
 const duplicateEmailParam = computed<boolean | undefined>(() => (duplicateEmailFilter.value ? true : undefined));
+const hasEmailParam = computed<boolean | undefined>(() => (emailFilter.value ? emailFilter.value === 'true' : undefined));
+const hasPhoneParam = computed<boolean | undefined>(() => (phoneFilter.value ? phoneFilter.value === 'true' : undefined));
+const togglePhoneFilter = (value: 'true' | 'false') => {
+  phoneFilter.value = phoneFilter.value === value ? '' : value;
+};
+const toggleEmailFilter = (value: 'true' | 'false') => {
+  emailFilter.value = emailFilter.value === value ? '' : value;
+};
 
 const currentPage = ref<number>(
   route.query.page ? parseInt(String(route.query.page), 10) || 1 : 1
@@ -136,7 +151,9 @@ const fetchCustomers = async () => {
       is_active: activeStatusFilter.value || undefined,
       search: debouncedSearchQuery.value || undefined,
       duplicate_phone: duplicatePhoneParam.value,
-      duplicate_email: duplicateEmailParam.value
+      duplicate_email: duplicateEmailParam.value,
+      has_phone: hasPhoneParam.value,
+      has_email: hasEmailParam.value
     });
 
     customers.value = res.results || [];
@@ -168,6 +185,12 @@ const updateUrlQuery = () => {
   if (duplicateEmailFilter.value) query.duplicate_email = 'true';
   else delete query.duplicate_email;
 
+  if (phoneFilter.value) query.has_phone = phoneFilter.value;
+  else delete query.has_phone;
+
+  if (emailFilter.value) query.has_email = emailFilter.value;
+  else delete query.has_email;
+
   if (currentPage.value > 1) query.page = String(currentPage.value);
   else delete query.page;
 
@@ -178,7 +201,7 @@ const updateUrlQuery = () => {
 };
 
 // Filter/Search change watcher resets pagination to page 1
-watch([debouncedSearchQuery, customerTypeFilter, activeStatusFilter, duplicatePhoneFilter, duplicateEmailFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, customerTypeFilter, activeStatusFilter, duplicatePhoneFilter, duplicateEmailFilter, phoneFilter, emailFilter, itemsPerPage], () => {
   if (currentPage.value !== 1) {
     currentPage.value = 1;
   } else {
@@ -294,6 +317,76 @@ onMounted(() => {
             >
               <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="duplicateEmailFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
               <span>DUPLICATE email</span>
+            </button>
+
+            <!-- Toggle filters on the user account's phone: HAS phone / NO phone (opposites) -->
+            <button
+              id="customers-has-phone-filter"
+              type="button"
+              @click="togglePhoneFilter('true')"
+              :class="[
+                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
+                phoneFilter === 'true'
+                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
+                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              ]"
+              :aria-pressed="phoneFilter === 'true'"
+              title="Show only customers whose account has a phone number"
+            >
+              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="phoneFilter === 'true' ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
+              <span>HAS phone</span>
+            </button>
+
+            <button
+              id="customers-no-phone-filter"
+              type="button"
+              @click="togglePhoneFilter('false')"
+              :class="[
+                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
+                phoneFilter === 'false'
+                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
+                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              ]"
+              :aria-pressed="phoneFilter === 'false'"
+              title="Show only customers whose account has no phone number"
+            >
+              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="phoneFilter === 'false' ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
+              <span>NO phone</span>
+            </button>
+
+            <!-- Same for the user account's email: HAS email / NO email (opposites) -->
+            <button
+              id="customers-has-email-filter"
+              type="button"
+              @click="toggleEmailFilter('true')"
+              :class="[
+                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
+                emailFilter === 'true'
+                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
+                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              ]"
+              :aria-pressed="emailFilter === 'true'"
+              title="Show only customers whose account has an email address"
+            >
+              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="emailFilter === 'true' ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
+              <span>HAS email</span>
+            </button>
+
+            <button
+              id="customers-no-email-filter"
+              type="button"
+              @click="toggleEmailFilter('false')"
+              :class="[
+                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
+                emailFilter === 'false'
+                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
+                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              ]"
+              :aria-pressed="emailFilter === 'false'"
+              title="Show only customers whose account has no phone number"
+            >
+              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="emailFilter === 'false' ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
+              <span>NO email</span>
             </button>
 
             <!-- Page Size Selector -->
