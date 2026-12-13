@@ -186,7 +186,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/roles/{id}/` | PATCH | Roles | `useRoleService` |
 | `/api/v1/roles/{id}/` | DELETE | Roles | `useRoleService` |
 | `/api/v1/roles/{id}/` | GET | Roles | `useRoleService` |
-| `/api/v1/users/` | GET | Users | `useUserService` |
+| `/api/v1/users/` | GET | Users | `useUserService` (`getUsers`: `page`, `page_size`, `search`, `role`, `duplicate_email`, `duplicate_phone`) |
 | `/api/v1/users/{id}/` | GET | Users | `useUserService` |
 | `/api/v1/users/` | POST | Users | `useUserService` |
 | `/api/v1/users/{id}/` | PATCH | Users | `useUserService` |
