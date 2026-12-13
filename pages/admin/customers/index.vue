@@ -54,13 +54,20 @@ const phoneFilter = ref<'' | 'true' | 'false'>(
 const emailFilter = ref<'' | 'true' | 'false'>(
   route.query.has_email === 'true' || route.query.has_email === 'false' ? route.query.has_email : ''
 );
+const phoneValidFilter = ref<'' | 'true' | 'false'>(
+  route.query.phone_valid === 'true' || route.query.phone_valid === 'false' ? route.query.phone_valid : ''
+);
 
 const duplicatePhoneParam = computed<boolean | undefined>(() => (duplicatePhoneFilter.value ? true : undefined));
 const duplicateEmailParam = computed<boolean | undefined>(() => (duplicateEmailFilter.value ? true : undefined));
+const phoneValidParam = computed<boolean | undefined>(() => (phoneValidFilter.value ? phoneValidFilter.value === 'true' : undefined));
 const hasEmailParam = computed<boolean | undefined>(() => (emailFilter.value ? emailFilter.value === 'true' : undefined));
 const hasPhoneParam = computed<boolean | undefined>(() => (phoneFilter.value ? phoneFilter.value === 'true' : undefined));
 const togglePhoneFilter = (value: 'true' | 'false') => {
   phoneFilter.value = phoneFilter.value === value ? '' : value;
+};
+const togglePhoneValidFilter = (value: 'true' | 'false') => {
+  phoneValidFilter.value = phoneValidFilter.value === value ? '' : value;
 };
 const toggleEmailFilter = (value: 'true' | 'false') => {
   emailFilter.value = emailFilter.value === value ? '' : value;
@@ -155,7 +162,8 @@ const fetchCustomers = async () => {
       duplicate_phone: duplicatePhoneParam.value,
       duplicate_email: duplicateEmailParam.value,
       has_phone: hasPhoneParam.value,
-      has_email: hasEmailParam.value
+      has_email: hasEmailParam.value,
+      phone_valid: phoneValidParam.value
     });
 
     customers.value = res.results || [];
@@ -193,6 +201,9 @@ const updateUrlQuery = () => {
   if (emailFilter.value) query.has_email = emailFilter.value;
   else delete query.has_email;
 
+  if (phoneValidFilter.value) query.phone_valid = phoneValidFilter.value;
+  else delete query.phone_valid;
+
   if (currentPage.value > 1) query.page = String(currentPage.value);
   else delete query.page;
 
@@ -203,7 +214,7 @@ const updateUrlQuery = () => {
 };
 
 // Filter/Search change watcher resets pagination to page 1
-watch([debouncedSearchQuery, customerTypeFilter, activeStatusFilter, duplicatePhoneFilter, duplicateEmailFilter, phoneFilter, emailFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, customerTypeFilter, activeStatusFilter, duplicatePhoneFilter, duplicateEmailFilter, phoneFilter, emailFilter, phoneValidFilter, itemsPerPage], () => {
   if (currentPage.value !== 1) {
     currentPage.value = 1;
   } else {
@@ -389,6 +400,41 @@ onMounted(() => {
             >
               <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="emailFilter === 'false' ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
               <span>NO email</span>
+            </button>
+
+            <!-- Validity of the phone the list shows: VALID phone / INVALID phone (opposites) -->
+            <button
+              id="customers-valid-phone-filter"
+              type="button"
+              @click="togglePhoneValidFilter('true')"
+              :class="[
+                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
+                phoneValidFilter === 'true'
+                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
+                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              ]"
+              :aria-pressed="phoneValidFilter === 'true'"
+              title="Show only customers whose phone number is valid"
+            >
+              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="phoneValidFilter === 'true' ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
+              <span>VALID phone</span>
+            </button>
+
+            <button
+              id="customers-invalid-phone-filter"
+              type="button"
+              @click="togglePhoneValidFilter('false')"
+              :class="[
+                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
+                phoneValidFilter === 'false'
+                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
+                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              ]"
+              :aria-pressed="phoneValidFilter === 'false'"
+              title="Show only customers who have a phone number that is not valid"
+            >
+              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="phoneValidFilter === 'false' ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
+              <span>INVALID phone</span>
             </button>
 
             <!-- Page Size Selector -->
