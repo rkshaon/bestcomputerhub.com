@@ -152,6 +152,14 @@ export const useCustomerService = () => {
     apiClient.request<CustomerDetail>(`/api/v1/customers/${id}/convert-to-staff/`, { method: 'POST' });
 
   /**
+   * Change the customer's phone (User.phone): PATCH /api/v1/customers/{id}/phone/
+   * Needs customer_api.view_customerprofile and customer_api.change_customer_phone.
+   * `phone` is the stored form, e.g. +8801712345678. Nothing else changes.
+   */
+  const changeCustomerPhone = (id: number | string, phone: string): Promise<CustomerDetail> =>
+    apiClient.request<CustomerDetail>(`/api/v1/customers/${id}/phone/`, { method: 'PATCH', body: { phone } });
+
+  /**
    * Order figures for one customer: GET /api/v1/customers/{id}/summary/
    * Needs customer_api.view_customerprofile and sale_api.view_sale.
    */
@@ -189,6 +197,7 @@ export const useCustomerService = () => {
     updateMySmsPreferences,
     setSmsMarketingOptOut,
     convertToStaff,
+    changeCustomerPhone,
     getCustomerSummary,
     getCustomerCart,
     getCustomerWishlist,
