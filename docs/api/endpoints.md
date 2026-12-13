@@ -184,6 +184,14 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sms-campaigns/{id}/send/` | POST | SMS | `useSmsService` (`sendSmsCampaign`: now, or `scheduled_at`; needs `sms_api.send_sms_campaign`) |
 | `/api/v1/sms-campaigns/{id}/cancel/` | POST | SMS | `useSmsService` (`cancelSmsCampaign`) |
 | `/api/v1/sms-campaigns/{id}/test-send/` | POST | SMS | `useSmsService` (`testSendSmsCampaign`) |
+| `/api/v1/sms-contact-lists/` | GET, POST | SMS | `useSmsService` (`getSmsContactLists`, `createSmsContactList`: multipart `file` or `text`, `name`, `source`, `consent_confirmed`) |
+| `/api/v1/sms-contact-lists/{id}/` | GET, DELETE | SMS | `useSmsService` (`getSmsContactList`, `deleteSmsContactList`; refused while an unfinished campaign uses the list) |
+| `/api/v1/sms-contact-lists/{id}/contacts/` | GET | SMS | `useSmsService` (`getSmsContacts`: paged, `search` on number or name) |
+| `/api/v1/sms-contact-lists/import-preview/` | POST | SMS | `useSmsService` (`previewSmsImport`: what an import would do; saves nothing) |
+| `/api/v1/sms-contact-lists/{id}/import-preview/` | POST | SMS | `useSmsService` (`previewSmsImport` with a list id) |
+| `/api/v1/sms-contact-lists/{id}/import/` | POST | SMS | `useSmsService` (`appendSmsContacts`: needs `consent_confirmed`) |
+| `/api/v1/sms-do-not-message/` | GET, POST | SMS | `useSmsService` (`getSmsDoNotMessage`, `addSmsDoNotMessage`) |
+| `/api/v1/sms-do-not-message/{id}/` | DELETE | SMS | `useSmsService` (`removeSmsDoNotMessage`) |
 | `/api/v1/sms-logs/send-test/` | POST | SMS | `useSmsService` |
 | `/api/v1/sms-logs/{id}/check-status/` | POST | SMS | `useSmsService` |
 | `/api/v1/auth/email-verification/status/` | GET | Auth | `useEmailVerification` |
