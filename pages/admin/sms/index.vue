@@ -15,6 +15,7 @@ import UiTable from '@/components/ui/UiTable.vue';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiButton from '@/components/ui/Button.vue';
+import AdminSmsTabs from '@/components/admin/sms/AdminSmsTabs.vue';
 
 definePageMeta({
   layout: false
@@ -58,6 +59,10 @@ const isLoading = ref(false);
 const errorMsg = ref<string | null>(null);
 const checkingId = ref<number | null>(null);
 
+// Only the messages of one campaign (`?campaign=<id>`, linked from the campaign page).
+const campaignFilter = computed(() => parsePositiveInt(route.query.campaign, 0) || undefined);
+const clearCampaignFilter = () => router.replace({ query: { ...route.query, campaign: undefined, page: undefined } });
+
 const searchQuery = ref(route.query.search ? String(route.query.search) : '');
 const debouncedSearchQuery = refDebounced(searchQuery, 300);
 const statusFilter = ref<SmsStatus | 'all'>(parseStatus(route.query.status));
@@ -95,7 +100,8 @@ const fetchLogs = async () => {
       page: currentPage.value,
       page_size: itemsPerPage.value,
       search: debouncedSearchQuery.value,
-      status: statusFilter.value === 'all' ? undefined : statusFilter.value
+      status: statusFilter.value === 'all' ? undefined : statusFilter.value,
+      campaign: campaignFilter.value
     });
     logs.value = res.results;
     totalCount.value = res.count;
@@ -168,7 +174,7 @@ const checkDelivery = async (log: SmsLog) => {
 
 onMounted(fetchLogs);
 
-watch([debouncedSearchQuery, statusFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, statusFilter, itemsPerPage, campaignFilter], () => {
   if (currentPage.value !== 1) currentPage.value = 1;
   else fetchLogs();
 });
@@ -224,6 +230,13 @@ const tableColumns = computed<UiTableColumn<SmsLog>[]>(() => {
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">
+      <AdminSmsTabs active="logs" />
+
+      <div v-if="campaignFilter" class="flex items-center justify-between gap-3 bg-primary/5 border border-primary/20 px-3.5 py-2.5 rounded-xl text-xs">
+        <span class="text-foreground">Showing only the messages of campaign <strong>#{{ campaignFilter }}</strong>.</span>
+        <button type="button" class="font-bold text-primary hover:underline" @click="clearCampaignFilter">Show all messages</button>
+      </div>
+
       <div class="flex items-start gap-3 bg-card border border-border px-3.5 py-2.5 rounded-xl text-xs text-muted-foreground leading-relaxed">
         <Info class="w-4 h-4 shrink-0 mt-0.5 text-primary" />
         <p>
