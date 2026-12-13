@@ -210,3 +210,28 @@ export interface SmsPreferences {
   sms_marketing_changed_at: string | null;
   sms_marketing_changed_by: 'CUSTOMER' | 'STAFF' | '';
 }
+
+/**
+ * GET /api/v1/customers/reports/overview/: figures over the active customers.
+ * Rates are percentage strings with one decimal, null when there is nothing
+ * to divide by. "Ordering" counts orders that are not cancelled or returned.
+ */
+export interface CustomerOverview {
+  total_customers: number;
+  new_last_7_days: number;
+  new_last_30_days: number;
+  ordering_customers: number;
+  /** Ordering customers out of all customers. */
+  conversion_rate: string | null;
+  /** Customers with two or more orders. */
+  repeat_customers: number;
+  /** Repeat customers out of ordering customers. */
+  repeat_rate: string | null;
+  valid_phone_customers: number;
+  valid_phone_rate: string | null;
+  valid_email_customers: number;
+  valid_email_rate: string | null;
+  /** A valid phone or a valid email. */
+  reachable_customers: number;
+  reachable_rate: string | null;
+}

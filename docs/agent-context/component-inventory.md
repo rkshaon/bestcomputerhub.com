@@ -1143,6 +1143,24 @@ Components are classified using four standard metadata properties:
 
 > `<AdminCustomerInfoPanel>` also shows the **Promotional SMS** status (Subscribed / Opted out, with when and by whom) and, with `canChangeSmsOptOut` (`customer_api.change_customerprofile`), an Opt out / Opt back in button that emits `toggle-sms-opt-out` (handled by `pages/admin/customers/[id].vue`).
 
+### `<AdminCustomersOverviewCard>`
+- **Exact File Location**: `/components/admin/customers/AdminCustomersOverviewCard.vue`
+- **Component Type**: Admin / Data-display
+- **Scope**: Admin
+- **Purpose**: One card with the headline figures of `/admin/customers`, above the filters.
+- **Routes/Pages Used**: `/admin/customers/`, only for staff with `customer_api.view_customerprofile` and `sale_api.view_sale` (the page checks).
+- **Main Responsibilities**:
+  - Four sections from `getCustomersOverview`: Total Customers (new in 7 and 30 days), Ordering Customers (count and conversion rate), Repeat Customers (2+ orders and repeat rate out of the ordering customers) and Reachable Contacts (valid phone or email %, with the phone and email %).
+  - Loading skeleton, inline error with "Try again" (`retry` event). Rates are formatted with `formatRate` (`/utils/customerSummary.ts`); a null rate shows "—".
+- **What It Explicitly Does Not Own**: Fetching (the page does, and its Refresh button reloads it) and the figures' rules (the backend: an order counts unless cancelled or returned).
+- **State Owned**: None (props only).
+- **Calls API**: No
+- **Reusability Level**: Low (page-specific).
+- **Important Behavior to Preserve**: The figures cover all active customers and ignore the list's filters and search.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<AdminCustomerInfoPanel>`, `<AdminCustomerOrdersTab>`, `<AdminCustomerCartTab>` & `<AdminCustomerWishlistTab>`
 - **Exact File Location**: `/components/admin/customers/`
 - **Component Type**: Domain / Display components

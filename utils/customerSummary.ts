@@ -24,8 +24,13 @@ export function formatDaysAgo(date: string, today: Date = new Date()): string {
   return `${Math.floor(days / 365)} years ago`;
 }
 
-/** "25.0" → "25.0%"; null (nothing delivered or returned) → "—". */
-export function formatReturnRate(rate: string | null): string {
+/** "25.0" → "25.0%"; null (nothing to divide by) → "—". */
+export function formatRate(rate: string | null): string {
   if (rate === null || rate === '' || Number.isNaN(Number(rate))) return '—';
   return `${Number(rate).toFixed(1)}%`;
+}
+
+/** The return rate (nothing delivered or returned → "—"). */
+export function formatReturnRate(rate: string | null): string {
+  return formatRate(rate);
 }

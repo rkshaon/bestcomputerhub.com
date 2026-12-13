@@ -16,10 +16,11 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { extractErrorMessage, toastError } from '@/composables/useToast';
 import { cn } from '@/utils';
 import { isValidPhone } from '@/utils/phone';
+import AdminCustomersOverviewCard from '@/components/admin/customers/AdminCustomersOverviewCard.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
-import type { CustomerItem, CustomerType } from '@/types';
+import type { CustomerItem, CustomerOverview, CustomerType } from '@/types';
 
 definePageMeta({
   layout: false
@@ -30,6 +31,9 @@ const router = useRouter();
 
 const customerService = useCustomerService();
 const { canViewModule, hasPermission } = useAdminPermissions();
+
+// The overview reveals order counts: the backend also requires view_sale.
+const canViewOverview = computed(() => hasPermission('customer_api.view_customerprofile') && hasPermission('sale_api.view_sale'));
 
 const canViewCustomers = computed(() => hasPermission('customer_api.view_customerprofile') || canViewModule('/admin/customers'));
 
@@ -146,6 +150,29 @@ const getCustomerTypeBadgeClass = (type: CustomerType): string => {
   }
 };
 
+// Headline figures (the card above the filters); independent of the list filters.
+const overview = ref<CustomerOverview | null>(null);
+const isLoadingOverview = ref(false);
+const overviewError = ref<string | null>(null);
+
+const fetchOverview = async () => {
+  if (!canViewOverview.value) return;
+  isLoadingOverview.value = true;
+  overviewError.value = null;
+  try {
+    overview.value = await customerService.getCustomersOverview();
+  } catch (err) {
+    overviewError.value = extractErrorMessage(err, 'The customers overview could not be loaded.');
+  } finally {
+    isLoadingOverview.value = false;
+  }
+};
+
+const refresh = () => {
+  fetchCustomers();
+  fetchOverview();
+};
+
 // Fetch customer accounts from API
 const fetchCustomers = async () => {
   if (!canViewCustomers.value) return;
@@ -231,6 +258,7 @@ watch(currentPage, () => {
 
 onMounted(() => {
   fetchCustomers();
+  fetchOverview();
 });
 </script>
 
@@ -247,7 +275,7 @@ onMounted(() => {
 
     <template #header-actions>
       <button
-        @click="fetchCustomers"
+        @click="refresh"
         :disabled="isLoading"
         class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground transition-all disabled:opacity-50 cursor-pointer shadow-xs"
         title="Refresh customers list"
@@ -259,6 +287,15 @@ onMounted(() => {
     </template>
 
     <div class="space-y-4">
+      <!-- Overview: total, ordering, repeat and reachable customers -->
+      <AdminCustomersOverviewCard
+        v-if="canViewOverview"
+        :overview="overview"
+        :is-loading="isLoadingOverview"
+        :error="overviewError"
+        @retry="fetchOverview"
+      />
+
       <!-- Filters Container -->
       <div class="bg-card border border-border rounded-xl p-3.5 space-y-3 shadow-xs">
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">

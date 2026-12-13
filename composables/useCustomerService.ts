@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import { extractErrorMessage } from './useToast';
-import type { CustomerAddress, CustomerCart, CustomerDetail, CustomerQueryParams, CustomerSummary, NewCustomersReport, PaginatedCustomers, PaginatedCustomerWishlist, SmsPreferences } from '@/types';
+import type { CustomerAddress, CustomerCart, CustomerOverview, CustomerDetail, CustomerQueryParams, CustomerSummary, NewCustomersReport, PaginatedCustomers, PaginatedCustomerWishlist, SmsPreferences } from '@/types';
 
 export const useCustomerService = () => {
   const apiClient = useApiClient();
@@ -152,6 +152,13 @@ export const useCustomerService = () => {
     apiClient.request<CustomerDetail>(`/api/v1/customers/${id}/convert-to-staff/`, { method: 'POST' });
 
   /**
+   * Headline figures for the customers page: GET /api/v1/customers/reports/overview/
+   * Needs customer_api.view_customerprofile and sale_api.view_sale.
+   */
+  const getCustomersOverview = (): Promise<CustomerOverview> =>
+    apiClient.request<CustomerOverview>('/api/v1/customers/reports/overview/', { method: 'GET' });
+
+  /**
    * Change the customer's phone (User.phone): PATCH /api/v1/customers/{id}/phone/
    * Needs customer_api.view_customerprofile and customer_api.change_customer_phone.
    * `phone` is the stored form, e.g. +8801712345678. Nothing else changes.
@@ -198,6 +205,7 @@ export const useCustomerService = () => {
     setSmsMarketingOptOut,
     convertToStaff,
     changeCustomerPhone,
+    getCustomersOverview,
     getCustomerSummary,
     getCustomerCart,
     getCustomerWishlist,
