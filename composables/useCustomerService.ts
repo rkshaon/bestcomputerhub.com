@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import { extractErrorMessage } from './useToast';
-import type { CustomerCart, CustomerDetail, CustomerQueryParams, CustomerSummary, NewCustomersReport, PaginatedCustomers, PaginatedCustomerWishlist, SmsPreferences } from '@/types';
+import type { CustomerAddress, CustomerCart, CustomerDetail, CustomerQueryParams, CustomerSummary, NewCustomersReport, PaginatedCustomers, PaginatedCustomerWishlist, SmsPreferences } from '@/types';
 
 export const useCustomerService = () => {
   const apiClient = useApiClient();
@@ -175,6 +175,13 @@ export const useCustomerService = () => {
       query: { page, page_size: pageSize }
     });
 
+  /**
+   * The customer's saved addresses (staff, read-only): GET /api/v1/customers/{id}/addresses/
+   * Needs customer_api.view_customerprofile and customer_api.view_customeraddress.
+   */
+  const getCustomerAddresses = (id: number | string): Promise<CustomerAddress[]> =>
+    apiClient.request<CustomerAddress[]>(`/api/v1/customers/${id}/addresses/`, { method: 'GET' });
+
   return {
     getCustomers,
     getCustomer,
@@ -185,6 +192,7 @@ export const useCustomerService = () => {
     getCustomerSummary,
     getCustomerCart,
     getCustomerWishlist,
+    getCustomerAddresses,
     getNewCustomersReport,
     isLoading,
     errorMsg
