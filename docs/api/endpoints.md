@@ -162,6 +162,8 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/customers/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/reports/new-customers/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/` | GET | Customers | `useCustomerService` |
+| `/api/v1/customers/me/sms-preferences/` | GET, PATCH | Customers | `useCustomerService` (`getMySmsPreferences`, `updateMySmsPreferences`: the signed-in customer's promotional SMS opt-out `{ sms_marketing_opt_out, sms_marketing_changed_at, sms_marketing_changed_by }`) |
+| `/api/v1/customers/{id}/` | PATCH | Customers | `useCustomerService` (`setSmsMarketingOptOut`: staff, `{ sms_marketing_opt_out }`, needs `customer_api.change_customerprofile`) |
 | `/api/v1/customers/{id}/summary/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/convert-to-staff/` | POST | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/cart/` | GET | Customers | `useCustomerService` |
