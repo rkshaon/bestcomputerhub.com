@@ -1153,6 +1153,7 @@ Components are classified using four standard metadata properties:
   - `<AdminCustomerCartTab>`: the current cart from `getCustomerCart`: product, price, quantity, line total and subtotal.
   - `<AdminCustomerWishlistTab>`: the wishlist from `getCustomerWishlist`, paginated: product, price and date added.
   - `<AdminCustomerAddressesTab>`: the customer's saved shipping and billing addresses from `getCustomerAddresses`, as read-only cards (type badge, name, address lines, phone, delivery area), with loading, error-retry and empty states. Shown only with `customer_api.view_customeraddress`.
+  - `<AdminCustomerPhoneModal>`: change the account phone (`User.phone`) with the fixed `+880` `UiPhoneInput`, `isValidLocalPhone` validation, the server's message shown inline (e.g. a number another user has) and a note that the new number starts unverified. Opened from the Edit/Add button in `AdminCustomerInfoPanel` (`canEditPhone`, `edit-phone`), which shows only with `customer_api.change_customer_phone` and for a customer account (`role === 'CUSTOMER'`).
 - **Props**: `customerId` for the three tabs, `customer` for the panel.
 - **Page wiring**:
   - The page shows a tab only with its permission: `sale_api.view_sale`, `cart_api.view_cart` or `wishlist_api.view_wishlist`.
