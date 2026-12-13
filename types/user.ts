@@ -57,6 +57,9 @@ export interface UpdateSelfProfilePayload {
   middle_name?: string | null;
   last_name?: string | null;
   username?: string;
+  /** Accepted by the backend only while the account has none; never a change. */
+  email?: string;
+  phone?: string;
 }
 
 export interface ChangePasswordPayload {

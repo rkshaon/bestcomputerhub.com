@@ -194,7 +194,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/users/{id}/assign-role/` | POST | Users | `useUserService` |
 | `/api/v1/users/{id}/remove-role/` | POST | Users | `useUserService` |
 | `/api/v1/users/me/change-password/` | PATCH | Users | `useUserService` |
-| `/api/v1/users/me/` | PATCH | Users | `useUserService` (`updateSelfProfile`: name and username only; the backend ignores `email`, `phone`, `role` and `groups`, and the storefront never sends them) |
+| `/api/v1/users/me/` | PATCH | Users | `useUserService` (`updateSelfProfile`: name and username; `email` / `phone` are accepted only while the account has none, the storefront sends them only for a field that was empty, and the backend ignores them once set. `role` and `groups` are always ignored) |
 | `/api/v1/users/{id}/change-password/` | POST | Users | `useUserService` |
 | `/api/v1/users/{id}/change-username/` | POST | Users | `useUserService` |
 | `/api/v1/users/{id}/change-email/` | POST | Users | `useUserService` |
