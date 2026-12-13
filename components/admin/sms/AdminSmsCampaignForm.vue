@@ -7,7 +7,7 @@ import { useSmsService } from '@/composables/useSmsService';
 import { useCustomerService } from '@/composables/useCustomerService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
-import type { CustomerItem, SmsAudienceType, SmsCampaign, SmsTemplate } from '@/types';
+import type { CustomerItem, SmsAudienceType, SmsCampaign, SmsContactList, SmsTemplate } from '@/types';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiButton from '@/components/ui/Button.vue';
 import AdminSmsMessageField from '@/components/admin/sms/AdminSmsMessageField.vue';
@@ -30,6 +30,9 @@ const errors = ref<Record<string, string>>({});
 const isSaving = ref(false);
 
 const templates = ref<SmsTemplate[]>([]);
+const contactLists = ref<SmsContactList[]>([]);
+const selectedLists = ref<number[]>([]);
+const canUseLists = computed(() => hasPermission('sms_api.view_smscontactlist'));
 const canUseTemplates = computed(() => hasPermission('sms_api.view_smstemplate'));
 
 // Customer search
@@ -53,6 +56,14 @@ watch(
     templateId.value = c?.template ?? null;
     audience.value = c?.audience_type ?? 'ALL';
     selected.value = [];
+    selectedLists.value = c?.contact_lists ? [...c.contact_lists] : [];
+    if (canUseLists.value) {
+      try {
+        contactLists.value = (await smsService.getSmsContactLists({ page_size: 100 })).results ?? [];
+      } catch {
+        contactLists.value = [];
+      }
+    }
     if (canUseTemplates.value && !templates.value.length) {
       try {
         templates.value = (await smsService.getSmsTemplates({ page_size: 100 })).results ?? [];
@@ -107,6 +118,7 @@ const save = async () => {
   if (!name.value.trim()) errors.value.name = 'Enter a name.';
   if (!message.value.trim()) errors.value.message = 'Write the message or choose a template.';
   if (audience.value === 'SELECTED' && !selected.value.length) errors.value.customers = 'Choose at least one customer.';
+  if (audience.value === 'NONE' && !selectedLists.value.length) errors.value.contact_lists = 'Choose at least one imported list.';
   if (Object.keys(errors.value).length) return;
   isSaving.value = true;
   try {
@@ -115,7 +127,8 @@ const save = async () => {
       template: templateId.value,
       message: message.value,
       audience_type: audience.value,
-      customers: audience.value === 'SELECTED' ? selected.value.map((row) => row.id) : []
+      customers: audience.value === 'SELECTED' ? selected.value.map((row) => row.id) : [],
+      contact_lists: selectedLists.value
     };
     const saved = props.campaign
       ? await smsService.updateSmsCampaign(props.campaign.id, payload)
@@ -124,7 +137,7 @@ const save = async () => {
     emit('saved', saved);
   } catch (err: unknown) {
     const data = (err as { data?: Record<string, unknown> })?.data;
-    const fields = ['name', 'message', 'customers', 'audience_type', 'template', 'non_field_errors'] as const;
+    const fields = ['name', 'message', 'customers', 'contact_lists', 'audience_type', 'template', 'non_field_errors'] as const;
     if (data && typeof data === 'object' && fields.some((f) => data[f])) {
       for (const f of fields) if (data[f]) errors.value[f === 'non_field_errors' ? 'message' : f] = firstError(data[f]);
     } else {
@@ -187,8 +200,12 @@ const save = async () => {
             <input v-model="audience" type="radio" value="SELECTED" class="accent-primary" />
             Selected customers
           </label>
+          <label v-if="canUseLists" class="flex items-center gap-2 text-sm text-foreground">
+            <input v-model="audience" type="radio" value="NONE" class="accent-primary" />
+            Imported lists only (no customers)
+          </label>
           <p class="text-[11px] text-muted-foreground">
-            Customers without a valid phone, who opted out of promotional SMS, or who share a number with another customer are skipped. You can check this before sending.
+            Numbers that are invalid, opted out of promotional SMS, on the do-not-message list, or shared with someone already in the audience are skipped. You can check this before sending.
           </p>
 
           <div v-if="audience === 'SELECTED'" class="space-y-2 pt-1">
@@ -223,6 +240,20 @@ const save = async () => {
             <p v-else class="text-xs text-muted-foreground">No customers chosen yet.</p>
             <p v-if="errors.customers" class="text-xs font-semibold text-destructive" role="alert">{{ errors.customers }}</p>
           </div>
+        </fieldset>
+
+        <fieldset v-if="canUseLists" class="space-y-2">
+          <legend class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
+            Imported lists{{ audience === 'NONE' ? '' : ' (optional, added to the customers above)' }}
+          </legend>
+          <p v-if="!contactLists.length" class="text-xs text-muted-foreground">
+            No lists yet. <NuxtLink to="/admin/sms/lists/" class="font-semibold text-primary hover:underline">Import one</NuxtLink> first.
+          </p>
+          <label v-for="item in contactLists" :key="item.id" class="flex items-center gap-2 text-sm text-foreground">
+            <input v-model="selectedLists" type="checkbox" :value="item.id" class="accent-primary" />
+            <span>{{ item.name }} <span class="text-xs text-muted-foreground">· {{ item.contact_count }} numbers</span></span>
+          </label>
+          <p v-if="errors.contact_lists" class="text-xs font-semibold text-destructive" role="alert">{{ errors.contact_lists }}</p>
         </fieldset>
       </div>
 

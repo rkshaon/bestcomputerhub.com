@@ -4,8 +4,8 @@ import { computed } from 'vue';
 import { cn } from '@/utils';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 
-/** Logs · Campaigns · Templates, shown at the top of every SMS admin page. */
-defineProps<{ active: 'logs' | 'campaigns' | 'templates' }>();
+/** Logs · Campaigns · Templates · Lists · Do not message, shown at the top of every SMS admin page. */
+defineProps<{ active: 'logs' | 'campaigns' | 'templates' | 'lists' | 'blocked' }>();
 
 const { hasPermission } = useAdminPermissions();
 
@@ -13,7 +13,9 @@ const tabs = computed(() =>
   [
     { key: 'logs', label: 'Logs', href: '/admin/sms/', perm: 'sms_api.view_smslog' },
     { key: 'campaigns', label: 'Campaigns', href: '/admin/sms/campaigns/', perm: 'sms_api.view_smscampaign' },
-    { key: 'templates', label: 'Templates', href: '/admin/sms/templates/', perm: 'sms_api.view_smstemplate' }
+    { key: 'templates', label: 'Templates', href: '/admin/sms/templates/', perm: 'sms_api.view_smstemplate' },
+    { key: 'lists', label: 'Lists', href: '/admin/sms/lists/', perm: 'sms_api.view_smscontactlist' },
+    { key: 'blocked', label: 'Do not message', href: '/admin/sms/do-not-message/', perm: 'sms_api.view_smsdonotmessage' }
   ].filter((tab) => hasPermission(tab.perm))
 );
 </script>

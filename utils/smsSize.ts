@@ -43,5 +43,6 @@ export const SKIP_REASON_LABELS: Record<string, string> = {
   INACTIVE: 'Inactive customer',
   NO_PHONE: 'No phone number',
   INVALID_PHONE: 'Invalid phone number',
-  DUPLICATE: 'Same number as another customer'
+  DUPLICATE: 'Same number as another recipient',
+  DO_NOT_MESSAGE: 'On the do-not-message list'
 };

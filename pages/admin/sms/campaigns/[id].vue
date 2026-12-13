@@ -7,7 +7,7 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
 import { isValidPhone, PHONE_FORMAT_MESSAGE } from '@/utils/phone';
 import { SKIP_REASON_LABELS } from '@/utils/smsSize';
-import { CAMPAIGN_STATUS_LABELS, campaignStatusVariant, formatCampaignTime } from '@/utils/smsCampaign';
+import { CAMPAIGN_STATUS_LABELS, audienceLabel, campaignStatusVariant, formatCampaignTime } from '@/utils/smsCampaign';
 import type { SmsCampaign, SmsCampaignPreview } from '@/types';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiBadge from '@/components/ui/UiBadge.vue';
@@ -224,7 +224,7 @@ const confirmCancel = async () => {
 
           <p class="text-sm text-foreground">
             <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground mr-2">Audience</span>
-            {{ campaign.audience_type === 'ALL' ? 'All customers' : `${campaign.customers.length} selected customers` }}
+            {{ audienceLabel(campaign) }}
           </p>
 
           <div class="flex flex-wrap gap-2 pt-1">
@@ -278,7 +278,8 @@ const confirmCancel = async () => {
           <p v-if="previewError" class="text-sm text-destructive" role="alert">{{ previewError }}</p>
           <template v-if="preview">
             <p class="text-sm text-foreground">
-              <strong>{{ preview.recipients }}</strong> customers would receive it, <strong>{{ preview.total_parts }}</strong> SMS in total.
+              <strong>{{ preview.recipients }}</strong> {{ preview.recipients === 1 ? 'person' : 'people' }} would receive it, <strong>{{ preview.total_parts }}</strong> SMS in total.
+              <span v-if="preview.from_lists" class="text-muted-foreground">({{ preview.from_customers }} customers, {{ preview.from_lists }} from imported lists)</span>
             </p>
             <ul v-if="preview.skipped_total" class="text-xs text-muted-foreground space-y-0.5">
               <li v-for="(count, reason) in preview.skipped" :key="reason">{{ count }} skipped: {{ SKIP_REASON_LABELS[reason] || reason }}</li>
@@ -331,7 +332,7 @@ const confirmCancel = async () => {
         <div v-if="isPreviewing" class="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 class="w-4 h-4 animate-spin" /> Checking the audience...</div>
         <template v-else-if="preview">
           <p class="text-sm text-foreground">
-            <strong>{{ preview.recipients }}</strong> customers will receive it, <strong>{{ preview.total_parts }}</strong> SMS in total.
+            <strong>{{ preview.recipients }}</strong> {{ preview.recipients === 1 ? 'person' : 'people' }} will receive it, <strong>{{ preview.total_parts }}</strong> SMS in total.
             <span v-if="preview.skipped_total" class="text-muted-foreground"> {{ preview.skipped_total }} are skipped.</span>
           </p>
           <ul v-if="preview.warnings.length" class="space-y-1">

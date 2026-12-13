@@ -221,6 +221,25 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     editPermission: 'sms_api.change_smstemplate',
     deletePermission: 'sms_api.delete_smstemplate'
   },
+  smsContactLists: {
+    key: 'smsContactLists',
+    route: '/admin/sms/lists',
+    name: 'SMS Lists',
+    iconKey: 'Smartphone',
+    viewPermission: 'sms_api.view_smscontactlist',
+    createPermission: 'sms_api.add_smscontactlist',
+    editPermission: 'sms_api.change_smscontactlist',
+    deletePermission: 'sms_api.delete_smscontactlist'
+  },
+  smsDoNotMessage: {
+    key: 'smsDoNotMessage',
+    route: '/admin/sms/do-not-message',
+    name: 'SMS Do Not Message',
+    iconKey: 'Smartphone',
+    viewPermission: 'sms_api.view_smsdonotmessage',
+    createPermission: 'sms_api.add_smsdonotmessage',
+    deletePermission: 'sms_api.delete_smsdonotmessage'
+  },
   sms: {
     key: 'sms',
     route: '/admin/sms',
