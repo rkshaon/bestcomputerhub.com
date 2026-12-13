@@ -29,6 +29,7 @@ export interface CustomerQueryParams {
   search?: string;
   duplicate_phone?: boolean;
   duplicate_email?: boolean;
+  has_phone?: boolean;
 }
 
 export interface Customer extends User {
