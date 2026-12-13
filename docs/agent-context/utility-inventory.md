@@ -390,6 +390,20 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `describeSms`, `renderSampleSms`, `SMS_PLACEHOLDERS` & `SKIP_REASON_LABELS`
+- **File Location**: `/utils/smsSize.ts`
+- **Category**: Formatter
+- **Scope**: Admin SMS templates and campaigns (`AdminSmsMessageField`, campaign page)
+- **Purpose**: A client-side estimate of how the gateway counts a message: `describeSms(text)` → `{ characters, encoding: 'GSM-7' | 'Unicode', parts }` (160/153 per part in GSM-7, 70/67 in Unicode; `{ } [ ] \ ^ ~ | €` count twice). `renderSampleSms` fills `{first_name}`/`{full_name}` with "Customer". The backend's count (preview, template `size`) is the real one. `SKIP_REASON_LABELS` names the campaign skip reasons.
+
+### `CAMPAIGN_STATUS_LABELS`, `campaignStatusVariant` & `formatCampaignTime`
+- **File Location**: `/utils/smsCampaign.ts`
+- **Category**: Formatter
+- **Scope**: Admin SMS campaign pages
+- **Purpose**: Status labels and badge variants (`DRAFT`, `SCHEDULED`, `SENDING`, `COMPLETED`, `CANCELLED`), and campaign times formatted in Dhaka time (the time a schedule is read in).
+
+---
+
 ### `describeGatewayAnswer`, `describeSendAnswer`, `canCheckDelivery` & `smsStatusClass`
 - **File Location**: `/utils/smsLog.ts`
 - **Category**: Formatter
@@ -926,7 +940,7 @@ When selecting or implementing helper functions, agents must respect these struc
 | `useSalesService` | Sales & Public Order Tracking | `/api/v1/sales/`, `/api/v1/sales/{id}/`, `/api/v1/sales/statuses/`, `/api/v1/sales/reports/performance/`, `/api/v1/sales/reports/by-category/`, `/api/v1/sales/reports/by-brand/`, `/api/v1/sales/recent/`, `/api/v1/sales/track/{invoice_number}/` | Admin sales management, dashboard sales performance/category/brand reports (`getSalesPerformance`, `getSalesByCategory`, `getSalesByBrand`), dashboard recent orders (`getRecentOrders`), and public unauthenticated invoice tracking (`trackOrderByInvoice` with `isPublic: true` and `mapTrackedOrder` validation/normalization). |
 | `useShippingService` | Shipping Configuration & Storefront Options | `/api/v1/shipping/methods/`, `/api/v1/shipping/zones/`, `/api/v1/shipping/zones/available/`, `/api/v1/shipping/rates/`, `/api/v1/shipping/options/` | Admin CRUD for methods, zones and rates; storefront `getAvailableZones()` (active delivery areas, unpaginated `AvailableShippingZone[]`) and `getShippingOptions(addressId)` (typed `ShippingOptionsResponse`: resolved `zone`, `cart_subtotal`, priced `options[]` — all charges computed by the backend; throws on 400 so the backend message can be shown). |
 | `useOrderNotificationService` | Order Notification Recipients (admin) | `/api/v1/email/order-notification-recipients/` | Paginated recipient list (`search`, `is_active`, `page`, `page_size`), create, PATCH update (incl. pause/resume via `is_active`), delete (backend soft delete). The backend decides when alerts are sent (sale created on any channel; customer or staff cancellation). Typed by `/types/order-notification.ts`. |
-| `useSmsService` | SMS gateway (admin) | `/api/v1/sms-logs/`, `/api/v1/sms-logs/send-test/`, `/api/v1/sms-logs/{id}/check-status/` | Paginated SMS log (`search` on recipient or gateway message ID, `status` 1-4, `page`, `page_size`), staff test send (`phone`, `message` up to `MAX_TEST_SMS_LENGTH` = 480; sent in the background, so the returned log starts Pending) and per-SMS delivery report. Typed by `/types/sms.ts`; display helpers in `/utils/smsLog.ts`. |
+| `useSmsService` | SMS gateway (admin) | `/api/v1/sms-logs/`, `/api/v1/sms-logs/send-test/`, `/api/v1/sms-logs/{id}/check-status/` | Paginated SMS log (`search` on recipient or gateway message ID, `status` 1-4, `page`, `page_size`), staff test send (`phone`, `message` up to `MAX_TEST_SMS_LENGTH` = 480; sent in the background, so the returned log starts Pending) and per-SMS delivery report. Typed by `/types/sms.ts`; display helpers in `/utils/smsLog.ts`. Also the SMS templates (`getSmsTemplates`, `createSmsTemplate`, `updateSmsTemplate`, `deleteSmsTemplate`: `/api/v1/sms-templates/`) and campaigns (`getSmsCampaigns`, `getSmsCampaign`, `createSmsCampaign`, `updateSmsCampaign`, `previewSmsCampaign`, `sendSmsCampaign(id, scheduledAt?)`, `cancelSmsCampaign`, `testSendSmsCampaign`: `/api/v1/sms-campaigns/`); the log list takes `campaign`. Campaign helpers in `/utils/smsCampaign.ts`, SMS size estimate in `/utils/smsSize.ts`. |
 | `useCmsService` | Public & Admin CMS Operations | `/api/v1/cms/pages/`, `/api/v1/cms/pages/{slug}/`, `/api/v1/cms/public/navigation/{key}/`, `/api/v1/cms/*` | Direct public CMS page lookup (`getPublicPageBySlug`, `isPublic: true`) backed by a client-only 1-hour (3,600,000 ms) in-memory cache (`/utils/cmsPageCache.ts`) with in-flight deduplication and SSR hydration seeding (`seedPublicPageCache`), plus public navigation, sections, revisions, media, redirects, and sitemap operations. |
 | `useSystemBuilderService` | Smart Builder (PC/CC Builder) | `/api/v1/system-builder/builders/`, `/api/v1/system-builder/builder-steps/`, `/api/v1/system-builder/builder-step-groups/`, `/api/v1/system-builder/builder-step-categories/` | Admin CRUD + reorder for builders, steps and step-category mappings; step groups: `getBuilderStepGroups(builderId?)` (all, one request), `getBuilderStepGroupsPage(params)` (paged, for `/admin/smart-builder/step-groups`), `getBuilderStepGroup(id)`, create/update/delete. Public storefront reads: `getPublicBuilderSteps(builderSlug)` (`GET /builders/{slug}/steps/`, active ordered steps, unpaginated array) and `getStepProducts(builderSlug, stepSlug, params)` (`GET /builders/{builder_slug}/steps/{step_slug}/products/`, backend-resolved eligible products; maps raw results through `useProductService().mapProductResponse` and normalizes the DRF envelope to `PaginatedResponse<Product>`). Types in `/types/system-builder.ts`. |
 
