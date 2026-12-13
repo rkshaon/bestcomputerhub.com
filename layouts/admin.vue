@@ -185,8 +185,9 @@ const navigationGroups: AdminNavGroup[] = [
       { name: 'Brands', iconKey: 'Award', href: '/admin/brands' },
       { name: 'Attributes', iconKey: 'SlidersHorizontal', href: '/admin/attributes' },
       { name: 'Reviews', iconKey: 'MessageSquareText', href: '/admin/reviews' },
-      { name: 'Product Questions', iconKey: 'MessageCircleQuestion', href: '/admin/product-questions' },
-      { name: 'Inventory', iconKey: 'Boxes', href: '/admin/inventory' }
+      { name: 'Product Questions', iconKey: 'MessageCircleQuestion', href: '/admin/product-questions' }
+      // Hidden from the menu for now (kept for future use); the /admin/inventory page still exists.
+      // { name: 'Inventory', iconKey: 'Boxes', href: '/admin/inventory' }
     ]
   },
   {
