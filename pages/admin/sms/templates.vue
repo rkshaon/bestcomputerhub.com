@@ -34,7 +34,7 @@ const canDelete = computed(() => hasPermission(PERM_DELETE));
 
 const templates = ref<SmsTemplate[]>([]);
 const totalCount = ref(0);
-const isLoading = ref(false);
+const isLoading = ref(true);
 const errorMsg = ref<string | null>(null);
 
 const searchQuery = ref('');

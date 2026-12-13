@@ -32,7 +32,7 @@ const canCreate = computed(() => hasPermission(PERM_ADD));
 
 const campaigns = ref<SmsCampaign[]>([]);
 const totalCount = ref(0);
-const isLoading = ref(false);
+const isLoading = ref(true);
 const errorMsg = ref<string | null>(null);
 
 const searchQuery = ref('');
