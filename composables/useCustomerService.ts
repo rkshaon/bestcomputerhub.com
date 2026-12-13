@@ -50,6 +50,9 @@ export const useCustomerService = () => {
       if (typeof params.has_email === 'boolean') {
         queryParams.append('has_email', String(params.has_email));
       }
+      if (typeof params.phone_valid === 'boolean') {
+        queryParams.append('phone_valid', String(params.phone_valid));
+      }
 
       const queryString = queryParams.toString();
       const endpoint = queryString ? `/api/v1/customers/?${queryString}` : '/api/v1/customers/';
