@@ -4,6 +4,7 @@ import { ref, computed, watch, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { refDebounced } from '@vueuse/core';
 import { 
+  AlertCircle,
   Mail, 
   Phone, 
   ExternalLink, 
@@ -14,6 +15,7 @@ import { useCustomerService } from '@/composables/useCustomerService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { extractErrorMessage, toastError } from '@/composables/useToast';
 import { cn } from '@/utils';
+import { isValidPhone } from '@/utils/phone';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
@@ -383,7 +385,7 @@ onMounted(() => {
                   : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
               ]"
               :aria-pressed="emailFilter === 'false'"
-              title="Show only customers whose account has no phone number"
+              title="Show only customers whose account has no email address"
             >
               <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="emailFilter === 'false' ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
               <span>NO email</span>
@@ -449,6 +451,12 @@ onMounted(() => {
           <div v-if="customer.phone" class="flex items-center gap-1.5 text-xs text-foreground font-medium">
             <Phone class="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             <span>{{ customer.phone }}</span>
+            <AlertCircle
+              v-if="!isValidPhone(customer.phone)"
+              class="w-3.5 h-3.5 text-amber-500 shrink-0 cursor-help"
+              title="This is not a valid phone number. Use digits only, with an optional leading + (7 to 15 digits)."
+              aria-label="Not a valid phone number"
+            />
           </div>
           <span v-else class="text-xs text-muted-foreground font-mono">—</span>
         </template>
