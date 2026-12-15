@@ -33,6 +33,7 @@ export interface CustomerQueryParams {
   has_email?: boolean;
   phone_valid?: boolean;
   has_ordered?: boolean;
+  has_shipping_address?: boolean;
 }
 
 export interface Customer extends User {
