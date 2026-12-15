@@ -9,7 +9,8 @@ import { useToast } from '@/composables/useToast';
 import { cn } from '@/utils';
 import { isValidPhone } from '@/utils/phone';
 import { describeGatewayAnswer, describeSendAnswer, canCheckDelivery, smsStatusClass } from '@/utils/smsLog';
-import type { SmsLog, SmsStatus } from '@/types';
+import type { SmsLog, SmsSenderType, SmsStatus } from '@/types';
+import { SENDER_TYPE_HINTS, SENDER_TYPE_LABELS } from '@/utils/smsCampaign';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiTable from '@/components/ui/UiTable.vue';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
@@ -73,6 +74,7 @@ const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / items
 // Test send form state
 const testPhone = ref('');
 const testMessage = ref('');
+const testSenderType = ref<SmsSenderType>('MASKED');
 const testError = ref<string | null>(null);
 const isSending = ref(false);
 
@@ -146,7 +148,7 @@ const submitTestSms = async () => {
 
   isSending.value = true;
   try {
-    const log = await smsService.sendTestSms({ phone: testPhone.value.trim(), message });
+    const log = await smsService.sendTestSms({ phone: testPhone.value.trim(), message, sender_type: testSenderType.value });
     toastSuccess(`Test SMS #${log.id} queued to ${log.recipient}.`);
     testMessage.value = '';
     if (currentPage.value !== 1) currentPage.value = 1;
@@ -258,7 +260,7 @@ const tableColumns = computed<UiTableColumn<SmsLog>[]>(() => {
           <Send class="w-4 h-4 text-primary" aria-hidden="true" />
           <h2 class="text-sm font-bold text-foreground">Send test SMS</h2>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] gap-3 md:items-start">
+        <div class="grid grid-cols-1 md:grid-cols-[minmax(0,14rem)_minmax(0,10rem)_minmax(0,1fr)_auto] gap-3 md:items-start">
           <div class="space-y-1">
             <label for="sms-test-phone" class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Phone</label>
             <input
@@ -270,6 +272,17 @@ const tableColumns = computed<UiTableColumn<SmsLog>[]>(() => {
               placeholder="01XXXXXXXXX"
               class="w-full h-10 px-3 bg-background border border-input rounded-lg text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
             />
+          </div>
+          <div class="space-y-1">
+            <label for="sms-test-sender" class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Sender</label>
+            <select
+              id="sms-test-sender"
+              v-model="testSenderType"
+              :title="SENDER_TYPE_HINTS[testSenderType]"
+              class="w-full h-10 px-3 bg-background border border-input rounded-lg text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+            >
+              <option v-for="(label, value) in SENDER_TYPE_LABELS" :key="value" :value="value">{{ label }}</option>
+            </select>
           </div>
           <div class="space-y-1">
             <div class="flex items-center justify-between">
@@ -354,7 +367,7 @@ const tableColumns = computed<UiTableColumn<SmsLog>[]>(() => {
         <template #cell-created_at="{ item }">
           <div class="flex flex-col">
             <span class="font-mono text-xs text-foreground">{{ formatDateTime(item.created_at) }}</span>
-            <span class="text-[10px] text-muted-foreground">#{{ item.id }} · {{ item.sms_type }}</span>
+            <span class="text-[10px] text-muted-foreground">#{{ item.id }} · {{ item.sms_type }} · {{ SENDER_TYPE_LABELS[item.sender_type] ?? item.sender_type }}</span>
           </div>
         </template>
 

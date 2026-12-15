@@ -6,7 +6,7 @@ import { refDebounced } from '@vueuse/core';
 import { useSmsService } from '@/composables/useSmsService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
-import { CAMPAIGN_STATUS_LABELS, audienceLabel, campaignStatusVariant, formatCampaignTime } from '@/utils/smsCampaign';
+import { CAMPAIGN_STATUS_LABELS, SENDER_TYPE_LABELS, audienceLabel, campaignStatusVariant, formatCampaignTime } from '@/utils/smsCampaign';
 import type { SmsCampaign, SmsCampaignStatus } from '@/types';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiTable from '@/components/ui/UiTable.vue';
@@ -76,6 +76,7 @@ const columns: UiTableColumn<SmsCampaign>[] = [
   { key: 'name', label: 'Campaign' },
   { key: 'status', label: 'Status' },
   { key: 'audience_type', label: 'Audience' },
+  { key: 'sender_type', label: 'Sender' },
   { key: 'progress', label: 'Progress' },
   { key: 'when', label: 'When' }
 ];
@@ -151,6 +152,9 @@ const doneCount = (c: SmsCampaign): number => c.progress.sent + c.progress.faile
           <span class="text-xs text-muted-foreground">
             {{ audienceLabel(item) }}
           </span>
+        </template>
+        <template #cell-sender_type="{ item }">
+          <UiBadge :variant="item.sender_type === 'NON_MASKED' ? 'warning' : 'secondary'">{{ SENDER_TYPE_LABELS[item.sender_type] }}</UiBadge>
         </template>
         <template #cell-progress="{ item }">
           <span v-if="item.total_recipients" class="text-xs tabular-nums text-foreground">

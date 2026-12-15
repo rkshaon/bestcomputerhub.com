@@ -7,7 +7,7 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
 import { isValidPhone, PHONE_FORMAT_MESSAGE } from '@/utils/phone';
 import { SKIP_REASON_LABELS } from '@/utils/smsSize';
-import { CAMPAIGN_STATUS_LABELS, audienceLabel, campaignStatusVariant, formatCampaignTime } from '@/utils/smsCampaign';
+import { CAMPAIGN_STATUS_LABELS, SENDER_TYPE_HINTS, SENDER_TYPE_LABELS, audienceLabel, campaignStatusVariant, formatCampaignTime } from '@/utils/smsCampaign';
 import type { SmsCampaign, SmsCampaignPreview } from '@/types';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiBadge from '@/components/ui/UiBadge.vue';
@@ -227,6 +227,12 @@ const confirmCancel = async () => {
             {{ audienceLabel(campaign) }}
           </p>
 
+          <p class="text-sm text-foreground">
+            <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground mr-2">Sender</span>
+            {{ SENDER_TYPE_LABELS[campaign.sender_type] }}
+            <span class="text-[11px] text-muted-foreground"> · {{ SENDER_TYPE_HINTS[campaign.sender_type] }}</span>
+          </p>
+
           <div class="flex flex-wrap gap-2 pt-1">
             <UiButton v-if="isDraft && canChange" variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs" @click="isEditOpen = true">
               <Pencil class="w-3.5 h-3.5" /> Edit
@@ -254,7 +260,7 @@ const confirmCancel = async () => {
         <!-- Test send -->
         <section v-if="canSend && campaign.status !== 'CANCELLED'" class="bg-card border border-border rounded-2xl p-5 space-y-2">
           <h3 class="text-sm font-bold text-foreground">Send a test</h3>
-          <p class="text-xs text-muted-foreground">Sends this message, filled in with your own name, to one number. It is a real SMS and uses credit.</p>
+          <p class="text-xs text-muted-foreground">Sends this message, filled in with your own name, to one number, as a {{ SENDER_TYPE_LABELS[campaign.sender_type].toLowerCase() }} SMS like the campaign. It is a real SMS and uses credit.</p>
           <form class="flex flex-wrap items-start gap-2" novalidate @submit.prevent="sendTest">
             <input
               v-model="testPhone"
