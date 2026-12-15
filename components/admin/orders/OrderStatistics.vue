@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useSalesService } from '@/composables/useSalesService';
-import UiCard from '@/components/ui/UiCard.vue';
+import AdminStatCard from '@/components/admin/ui/AdminStatCard.vue';
 import type { OrderStatusOption } from '@/types/order';
 import {
   Clock,
@@ -69,24 +69,18 @@ onMounted(() => fetchData());
     {{ error }}
   </div>
   <div v-else class="flex overflow-x-auto pb-4 gap-3 animate-in fade-in duration-500 lg:grid lg:grid-cols-9 lg:overflow-visible lg:pb-0">
-    <button
+    <AdminStatCard
       v-for="(status, index) in statuses"
       :key="status.value"
-      type="button"
-      class="text-left rounded-xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 min-w-[160px] lg:min-w-0"
-      :aria-pressed="modelValue === status.value"
+      class="min-w-[160px] lg:min-w-0"
+      :label="status.label"
+      :value="(counts && counts[index] !== undefined) ? counts[index] : 0"
+      :icon-class="`${getStatusConfig(status.value)?.bg} ${getStatusConfig(status.value)?.color}`"
+      :active="modelValue === status.value"
       :title="modelValue === status.value ? 'Clear the status filter' : `Show only ${status.label} orders`"
       @click="toggle(status.value)"
     >
-    <UiCard :class="['flex items-center gap-3 p-3 dark:bg-slate-900 dark:border-slate-800 rounded-xl transition-colors hover:bg-muted/50', modelValue === status.value && 'border-primary ring-1 ring-primary bg-primary/5']">
-      <div :class="['w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-inner', getStatusConfig(status.value)?.bg, getStatusConfig(status.value)?.color]">
-        <component :is="getStatusConfig(status.value)?.icon" class="w-4 h-4" />
-      </div>
-      <div class="min-w-0">
-        <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground dark:text-slate-400 truncate">{{ status.label }}</p>
-        <p class="text-xl font-display font-bold tracking-tight text-foreground dark:text-white leading-tight">{{ (counts && counts[index] !== undefined) ? counts[index] : 0 }}</p>
-      </div>
-    </UiCard>
-    </button>
+      <template #icon><component :is="getStatusConfig(status.value)?.icon" class="w-4 h-4" /></template>
+    </AdminStatCard>
   </div>
 </template>

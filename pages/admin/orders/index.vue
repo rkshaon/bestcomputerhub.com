@@ -24,6 +24,7 @@ import { useSalesService } from '@/composables/useSalesService';
 import { formatCurrency, cn, formatDate } from '@/utils';
 import type { Order, OrderStatusOption } from '@/types/order';
 import KanbanBoard from '@/components/admin/orders/KanbanBoard.vue';
+import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
 import OrderStatistics from '@/components/admin/orders/OrderStatistics.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
@@ -228,20 +229,20 @@ const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all';
         </div>
 
         <div class="flex items-center gap-3 self-end sm:self-center">
-          <select v-model="statusFilter" class="h-9 px-3 bg-background border border-input rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer outline-none focus:ring-2 focus:ring-ring/20">
+          <AdminFilterSelect v-model="statusFilter" aria-label="Filter by order status">
             <option value="all">All Statuses</option>
             <option v-for="status in statuses" :key="status.value" :value="status.value">{{ status.label }}</option>
-          </select>
+          </AdminFilterSelect>
           <div class="flex items-center gap-1.5 border-l border-border pl-2.5">
             <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground hidden sm:inline">Show:</span>
-            <select v-model="itemsPerPage" class="h-9 px-2.5 bg-background border border-input rounded-lg text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer">
+            <AdminFilterSelect v-model="itemsPerPage" aria-label="Select items per page">
               <option :value="5">5 / page</option>
               <option :value="10">10 / page</option>
               <option :value="25">25 / page</option>
               <option :value="50">50 / page</option>
               <option :value="100">100 / page</option>
               <option :value="1000">1000 / page</option>
-            </select>
+            </AdminFilterSelect>
           </div>
           <button v-if="searchQuery || statusFilter !== 'all'" @click="clearFilters" class="text-muted-foreground hover:text-foreground text-xs font-bold p-2" title="Clear Filters"><X class="w-4 h-4" /></button>
         </div>
