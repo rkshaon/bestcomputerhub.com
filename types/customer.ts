@@ -32,6 +32,7 @@ export interface CustomerQueryParams {
   has_phone?: boolean;
   has_email?: boolean;
   phone_valid?: boolean;
+  has_ordered?: boolean;
 }
 
 export interface Customer extends User {
