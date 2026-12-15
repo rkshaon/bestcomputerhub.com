@@ -182,9 +182,9 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sms-templates/` | GET, POST | SMS | `useSmsService` (`getSmsTemplates`, `createSmsTemplate`) |
 | `/api/v1/sms-templates/{id}/` | PATCH, DELETE | SMS | `useSmsService` (`updateSmsTemplate`, `deleteSmsTemplate`) |
 | `/api/v1/sms-campaigns/` | GET, POST | SMS | `useSmsService` (`getSmsCampaigns`, `createSmsCampaign`; `sender_type` `MASKED`/`NON_MASKED`, default masked) |
-| `/api/v1/sms-campaigns/{id}/` | GET, PATCH | SMS | `useSmsService` (`getSmsCampaign`, `updateSmsCampaign`; a draft only, `sender_type` included) |
+| `/api/v1/sms-campaigns/{id}/` | GET, PATCH | SMS | `useSmsService` (`getSmsCampaign`, `updateSmsCampaign`; a draft or scheduled campaign, `sender_type` included) |
 | `/api/v1/sms-campaigns/{id}/preview/` | GET | SMS | `useSmsService` (`previewSmsCampaign`: recipients, skipped by reason, total parts, samples, warnings) |
-| `/api/v1/sms-campaigns/{id}/send/` | POST | SMS | `useSmsService` (`sendSmsCampaign`: now, or `scheduled_at`; needs `sms_api.send_sms_campaign`) |
+| `/api/v1/sms-campaigns/{id}/send/` | POST | SMS | `useSmsService` (`sendSmsCampaign`: now, or `scheduled_at`; a scheduled campaign can get a new time or be sent now; needs `sms_api.send_sms_campaign`) |
 | `/api/v1/sms-campaigns/{id}/cancel/` | POST | SMS | `useSmsService` (`cancelSmsCampaign`) |
 | `/api/v1/sms-campaigns/{id}/test-send/` | POST | SMS | `useSmsService` (`testSendSmsCampaign`) |
 | `/api/v1/sms-contact-lists/` | GET, POST | SMS | `useSmsService` (`getSmsContactLists`, `createSmsContactList`: multipart `file` or `text`, `name`, `source`, `consent_confirmed`, optional `add_leading_zero`) |
