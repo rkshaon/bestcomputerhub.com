@@ -7,10 +7,11 @@ import { useSmsService } from '@/composables/useSmsService';
 import { useCustomerService } from '@/composables/useCustomerService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
-import type { CustomerItem, SmsAudienceType, SmsCampaign, SmsContactList, SmsTemplate } from '@/types';
+import type { CustomerItem, SmsAudienceType, SmsCampaign, SmsContactList, SmsSenderType, SmsTemplate } from '@/types';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiButton from '@/components/ui/Button.vue';
 import AdminSmsMessageField from '@/components/admin/sms/AdminSmsMessageField.vue';
+import { SENDER_TYPE_HINTS, SENDER_TYPE_LABELS } from '@/utils/smsCampaign';
 
 /** Create or edit a draft campaign: name, message (or a template), audience. */
 const props = defineProps<{ isOpen: boolean; campaign?: SmsCampaign | null }>();
@@ -25,6 +26,7 @@ const name = ref('');
 const message = ref('');
 const templateId = ref<number | null>(null);
 const audience = ref<SmsAudienceType>('ALL');
+const senderType = ref<SmsSenderType>('MASKED');
 const selected = ref<CustomerItem[]>([]);
 const errors = ref<Record<string, string>>({});
 const isSaving = ref(false);
@@ -55,6 +57,7 @@ watch(
     message.value = c?.message ?? '';
     templateId.value = c?.template ?? null;
     audience.value = c?.audience_type ?? 'ALL';
+    senderType.value = c?.sender_type ?? 'MASKED';
     selected.value = [];
     selectedLists.value = c?.contact_lists ? [...c.contact_lists] : [];
     if (canUseLists.value) {
@@ -126,6 +129,7 @@ const save = async () => {
       name: name.value.trim(),
       template: templateId.value,
       message: message.value,
+      sender_type: senderType.value,
       audience_type: audience.value,
       customers: audience.value === 'SELECTED' ? selected.value.map((row) => row.id) : [],
       contact_lists: selectedLists.value
@@ -137,7 +141,7 @@ const save = async () => {
     emit('saved', saved);
   } catch (err: unknown) {
     const data = (err as { data?: Record<string, unknown> })?.data;
-    const fields = ['name', 'message', 'customers', 'contact_lists', 'audience_type', 'template', 'non_field_errors'] as const;
+    const fields = ['name', 'message', 'sender_type', 'customers', 'contact_lists', 'audience_type', 'template', 'non_field_errors'] as const;
     if (data && typeof data === 'object' && fields.some((f) => data[f])) {
       for (const f of fields) if (data[f]) errors.value[f === 'non_field_errors' ? 'message' : f] = firstError(data[f]);
     } else {
@@ -191,6 +195,19 @@ const save = async () => {
         <div>
           <AdminSmsMessageField id="camp-message" v-model="message" :rows="6" />
           <p v-if="errors.message" class="text-xs font-semibold text-destructive mt-1" role="alert">{{ errors.message }}</p>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="camp-sender" class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Sender</label>
+          <select
+            id="camp-sender"
+            v-model="senderType"
+            class="w-full h-10 px-3 bg-background border border-input rounded-lg text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+          >
+            <option v-for="(label, value) in SENDER_TYPE_LABELS" :key="value" :value="value">{{ label }}</option>
+          </select>
+          <p class="text-[11px] text-muted-foreground">{{ SENDER_TYPE_HINTS[senderType] }}</p>
+          <p v-if="errors.sender_type" class="text-xs font-semibold text-destructive" role="alert">{{ errors.sender_type }}</p>
         </div>
 
         <fieldset class="space-y-2">

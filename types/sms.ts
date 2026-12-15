@@ -4,6 +4,9 @@
 export type SmsStatus = 1 | 2 | 3 | 4;
 
 /** One row of `GET /api/v1/sms-logs/`. Gateway payloads are stored raw. */
+/** `MASKED` sends with the sender ID, `NON_MASKED` without it (the gateway's own number). */
+export type SmsSenderType = 'MASKED' | 'NON_MASKED';
+
 export interface SmsLog {
   id: number;
   sms_type: string;
@@ -11,6 +14,7 @@ export interface SmsLog {
   status_label: string;
   recipient: string;
   message: string;
+  sender_type: SmsSenderType;
   provider: string;
   provider_message_id: string;
   provider_status: string;
@@ -47,6 +51,8 @@ export interface SmsLogQueryParams {
 export interface SendTestSmsPayload {
   phone: string;
   message: string;
+  /** Defaults to `MASKED` on the server. */
+  sender_type?: SmsSenderType;
 }
 
 /** SMS size as the backend counts it: GSM-7 or Unicode, and SMS parts. */
@@ -91,6 +97,7 @@ export interface SmsCampaign {
   name: string;
   template: number | null;
   message: string;
+  sender_type: SmsSenderType;
   audience_type: SmsAudienceType;
   /** Customer profile ids when `audience_type` is `SELECTED`. */
   customers: number[];
@@ -116,6 +123,7 @@ export interface SmsCampaignPayload {
   name: string;
   template?: number | null;
   message: string;
+  sender_type?: SmsSenderType;
   audience_type: SmsAudienceType;
   customers?: number[];
   contact_lists?: number[];
