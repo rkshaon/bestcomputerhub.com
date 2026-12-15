@@ -52,6 +52,7 @@ const activeStatusFilter = ref<string>(
 const duplicatePhoneFilter = ref<boolean>(route.query.duplicate_phone === 'true');
 const duplicateEmailFilter = ref<boolean>(route.query.duplicate_email === 'true');
 const orderedFilter = ref<boolean>(route.query.has_ordered === 'true');
+const shippingAddressFilter = ref<boolean>(route.query.has_shipping_address === 'true');
 // '' = off, 'true' = only customers with a phone, 'false' = only those without.
 const phoneFilter = ref<'' | 'true' | 'false'>(
   route.query.has_phone === 'true' || route.query.has_phone === 'false' ? route.query.has_phone : ''
@@ -66,6 +67,7 @@ const phoneValidFilter = ref<'' | 'true' | 'false'>(
 const duplicatePhoneParam = computed<boolean | undefined>(() => (duplicatePhoneFilter.value ? true : undefined));
 const duplicateEmailParam = computed<boolean | undefined>(() => (duplicateEmailFilter.value ? true : undefined));
 const orderedParam = computed<boolean | undefined>(() => (orderedFilter.value ? true : undefined));
+const shippingAddressParam = computed<boolean | undefined>(() => (shippingAddressFilter.value ? true : undefined));
 const phoneValidParam = computed<boolean | undefined>(() => (phoneValidFilter.value ? phoneValidFilter.value === 'true' : undefined));
 const hasEmailParam = computed<boolean | undefined>(() => (emailFilter.value ? emailFilter.value === 'true' : undefined));
 const hasPhoneParam = computed<boolean | undefined>(() => (phoneFilter.value ? phoneFilter.value === 'true' : undefined));
@@ -193,7 +195,8 @@ const fetchCustomers = async () => {
       has_phone: hasPhoneParam.value,
       has_email: hasEmailParam.value,
       phone_valid: phoneValidParam.value,
-      has_ordered: orderedParam.value
+      has_ordered: orderedParam.value,
+      has_shipping_address: shippingAddressParam.value
     });
 
     customers.value = res.results || [];
@@ -237,6 +240,9 @@ const updateUrlQuery = () => {
   if (orderedFilter.value) query.has_ordered = 'true';
   else delete query.has_ordered;
 
+  if (shippingAddressFilter.value) query.has_shipping_address = 'true';
+  else delete query.has_shipping_address;
+
   if (currentPage.value > 1) query.page = String(currentPage.value);
   else delete query.page;
 
@@ -247,7 +253,7 @@ const updateUrlQuery = () => {
 };
 
 // Filter/Search change watcher resets pagination to page 1
-watch([debouncedSearchQuery, customerTypeFilter, activeStatusFilter, duplicatePhoneFilter, duplicateEmailFilter, phoneFilter, emailFilter, phoneValidFilter, orderedFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, customerTypeFilter, activeStatusFilter, duplicatePhoneFilter, duplicateEmailFilter, phoneFilter, emailFilter, phoneValidFilter, orderedFilter, shippingAddressFilter, itemsPerPage], () => {
   if (currentPage.value !== 1) {
     currentPage.value = 1;
   } else {
@@ -496,6 +502,24 @@ onMounted(() => {
             >
               <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="orderedFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
               <span>ORDERED</span>
+            </button>
+
+            <!-- Boolean Toggle Filter: customers who have a shipping address -->
+            <button
+              id="customers-shipping-address-filter"
+              type="button"
+              @click="shippingAddressFilter = !shippingAddressFilter"
+              :class="[
+                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
+                shippingAddressFilter
+                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
+                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              ]"
+              :aria-pressed="shippingAddressFilter"
+              title="Show only customers who have a saved shipping address"
+            >
+              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="shippingAddressFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
+              <span>SHIPPING address</span>
             </button>
 
             <!-- Page Size Selector -->
