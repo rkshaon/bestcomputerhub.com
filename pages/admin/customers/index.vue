@@ -16,6 +16,8 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { extractErrorMessage, toastError } from '@/composables/useToast';
 import { cn } from '@/utils';
 import { isValidPhone } from '@/utils/phone';
+import AdminFilterToggle from '@/components/admin/ui/AdminFilterToggle.vue';
+import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
 import AdminCustomersOverviewCard from '@/components/admin/customers/AdminCustomersOverviewCard.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
@@ -351,209 +353,116 @@ onMounted(() => {
           <!-- Filters & Select Controls -->
           <div class="flex flex-wrap items-center gap-2.5">
             <!-- Customer Type Filter -->
-            <select
+            <AdminFilterSelect
               v-model="customerTypeFilter"
-              class="h-9 px-3 bg-card border border-border rounded-lg text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
               aria-label="Filter by customer type"
             >
               <option value="">All Customer Types</option>
               <option value="WEBSITE">WEBSITE</option>
               <option value="POS">POS</option>
               <option value="FACEBOOK">FACEBOOK</option>
-            </select>
+            </AdminFilterSelect>
 
             <!-- Active Status Filter -->
-            <select
+            <AdminFilterSelect
               v-model="activeStatusFilter"
-              class="h-9 px-3 bg-card border border-border rounded-lg text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
               aria-label="Filter by active status"
             >
               <option value="">All Statuses</option>
               <option value="true">Active</option>
               <option value="false">Inactive</option>
-            </select>
+            </AdminFilterSelect>
 
             <!-- Boolean Status Toggle Filter: DUPLICATE phone -->
-            <button
+            <AdminFilterToggle
               id="customers-duplicate-phone-filter"
-              type="button"
-              @click="duplicatePhoneFilter = !duplicatePhoneFilter"
-              :class="[
-                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-                duplicatePhoneFilter
-                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              ]"
-              :aria-pressed="duplicatePhoneFilter"
+              :pressed="duplicatePhoneFilter"
+              label="DUPLICATE phone"
               title="Filter to customers with a duplicate phone number only"
-            >
-              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="duplicatePhoneFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-              <span>DUPLICATE phone</span>
-            </button>
+              @click="duplicatePhoneFilter = !duplicatePhoneFilter"
+            />
 
             <!-- Boolean Status Toggle Filter: DUPLICATE email -->
-            <button
+            <AdminFilterToggle
               id="customers-duplicate-email-filter"
-              type="button"
-              @click="duplicateEmailFilter = !duplicateEmailFilter"
-              :class="[
-                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-                duplicateEmailFilter
-                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              ]"
-              :aria-pressed="duplicateEmailFilter"
+              :pressed="duplicateEmailFilter"
+              label="DUPLICATE email"
               title="Filter to customers with a duplicate email only"
-            >
-              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="duplicateEmailFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-              <span>DUPLICATE email</span>
-            </button>
+              @click="duplicateEmailFilter = !duplicateEmailFilter"
+            />
 
             <!-- Toggle filters on the user account's phone: HAS phone / NO phone (opposites) -->
-            <button
+            <AdminFilterToggle
               id="customers-has-phone-filter"
-              type="button"
-              @click="togglePhoneFilter('true')"
-              :class="[
-                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-                phoneFilter === 'true'
-                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              ]"
-              :aria-pressed="phoneFilter === 'true'"
+              :pressed="phoneFilter === 'true'"
+              label="HAS phone"
               title="Show only customers whose account has a phone number"
-            >
-              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="phoneFilter === 'true' ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-              <span>HAS phone</span>
-            </button>
+              @click="togglePhoneFilter('true')"
+            />
 
-            <button
+            <AdminFilterToggle
               id="customers-no-phone-filter"
-              type="button"
-              @click="togglePhoneFilter('false')"
-              :class="[
-                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-                phoneFilter === 'false'
-                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              ]"
-              :aria-pressed="phoneFilter === 'false'"
+              :pressed="phoneFilter === 'false'"
+              label="NO phone"
               title="Show only customers whose account has no phone number"
-            >
-              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="phoneFilter === 'false' ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-              <span>NO phone</span>
-            </button>
+              @click="togglePhoneFilter('false')"
+            />
 
             <!-- Same for the user account's email: HAS email / NO email (opposites) -->
-            <button
+            <AdminFilterToggle
               id="customers-has-email-filter"
-              type="button"
-              @click="toggleEmailFilter('true')"
-              :class="[
-                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-                emailFilter === 'true'
-                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              ]"
-              :aria-pressed="emailFilter === 'true'"
+              :pressed="emailFilter === 'true'"
+              label="HAS email"
               title="Show only customers whose account has an email address"
-            >
-              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="emailFilter === 'true' ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-              <span>HAS email</span>
-            </button>
+              @click="toggleEmailFilter('true')"
+            />
 
-            <button
+            <AdminFilterToggle
               id="customers-no-email-filter"
-              type="button"
-              @click="toggleEmailFilter('false')"
-              :class="[
-                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-                emailFilter === 'false'
-                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              ]"
-              :aria-pressed="emailFilter === 'false'"
+              :pressed="emailFilter === 'false'"
+              label="NO email"
               title="Show only customers whose account has no email address"
-            >
-              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="emailFilter === 'false' ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-              <span>NO email</span>
-            </button>
+              @click="toggleEmailFilter('false')"
+            />
 
             <!-- Validity of the phone the list shows: VALID phone / INVALID phone (opposites) -->
-            <button
+            <AdminFilterToggle
               id="customers-valid-phone-filter"
-              type="button"
-              @click="togglePhoneValidFilter('true')"
-              :class="[
-                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-                phoneValidFilter === 'true'
-                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              ]"
-              :aria-pressed="phoneValidFilter === 'true'"
+              :pressed="phoneValidFilter === 'true'"
+              label="VALID phone"
               title="Show only customers whose phone number is valid"
-            >
-              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="phoneValidFilter === 'true' ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-              <span>VALID phone</span>
-            </button>
+              @click="togglePhoneValidFilter('true')"
+            />
 
-            <button
+            <AdminFilterToggle
               id="customers-invalid-phone-filter"
-              type="button"
-              @click="togglePhoneValidFilter('false')"
-              :class="[
-                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-                phoneValidFilter === 'false'
-                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              ]"
-              :aria-pressed="phoneValidFilter === 'false'"
+              :pressed="phoneValidFilter === 'false'"
+              label="INVALID phone"
               title="Show only customers who have a phone number that is not valid"
-            >
-              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="phoneValidFilter === 'false' ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-              <span>INVALID phone</span>
-            </button>
+              @click="togglePhoneValidFilter('false')"
+            />
 
             <!-- Boolean Toggle Filter: customers who have ordered -->
-            <button
+            <AdminFilterToggle
               id="customers-ordered-filter"
-              type="button"
-              @click="orderedFilter = !orderedFilter"
-              :class="[
-                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-                orderedFilter
-                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              ]"
-              :aria-pressed="orderedFilter"
+              :pressed="orderedFilter"
+              label="ORDERED"
               title="Show only customers who have ordered (orders that are not cancelled or returned)"
-            >
-              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="orderedFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-              <span>ORDERED</span>
-            </button>
+              @click="orderedFilter = !orderedFilter"
+            />
 
             <!-- Boolean Toggle Filter: customers who have a shipping address -->
-            <button
+            <AdminFilterToggle
               id="customers-shipping-address-filter"
-              type="button"
-              @click="shippingAddressFilter = !shippingAddressFilter"
-              :class="[
-                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-                shippingAddressFilter
-                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                  : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              ]"
-              :aria-pressed="shippingAddressFilter"
+              :pressed="shippingAddressFilter"
+              label="SHIPPING address"
               title="Show only customers who have a saved shipping address"
-            >
-              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="shippingAddressFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-              <span>SHIPPING address</span>
-            </button>
+              @click="shippingAddressFilter = !shippingAddressFilter"
+            />
 
             <!-- Page Size Selector -->
-            <select
+            <AdminFilterSelect
               v-model="itemsPerPage"
-              class="h-9 px-3 bg-card border border-border rounded-lg text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
               aria-label="Select items per page"
             >
               <option :value="5">5 / page</option>
@@ -561,7 +470,7 @@ onMounted(() => {
               <option :value="25">25 / page</option>
               <option :value="50">50 / page</option>
               <option :value="100">100 / page</option>
-            </select>
+            </AdminFilterSelect>
           </div>
         </div>
       </div>
