@@ -197,18 +197,17 @@ const save = async () => {
           <p v-if="errors.message" class="text-xs font-semibold text-destructive mt-1" role="alert">{{ errors.message }}</p>
         </div>
 
-        <div class="space-y-1.5">
-          <label for="camp-sender" class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Sender</label>
-          <select
-            id="camp-sender"
-            v-model="senderType"
-            class="w-full h-10 px-3 bg-background border border-input rounded-lg text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
-          >
-            <option v-for="(label, value) in SENDER_TYPE_LABELS" :key="value" :value="value">{{ label }}</option>
-          </select>
-          <p class="text-[11px] text-muted-foreground">{{ SENDER_TYPE_HINTS[senderType] }}</p>
+        <fieldset class="space-y-2">
+          <legend class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Sender</legend>
+          <label v-for="(label, value) in SENDER_TYPE_LABELS" :key="value" class="flex items-start gap-2 text-sm text-foreground">
+            <input v-model="senderType" type="radio" name="camp-sender" :value="value" class="accent-primary mt-1" />
+            <span>
+              {{ label }}
+              <span class="block text-[11px] text-muted-foreground">{{ SENDER_TYPE_HINTS[value] }}</span>
+            </span>
+          </label>
           <p v-if="errors.sender_type" class="text-xs font-semibold text-destructive" role="alert">{{ errors.sender_type }}</p>
-        </div>
+        </fieldset>
 
         <fieldset class="space-y-2">
           <legend class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Who gets it</legend>
