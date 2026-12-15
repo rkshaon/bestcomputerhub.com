@@ -47,6 +47,8 @@ import { refDebounced } from '@vueuse/core';
 import type { Category, CategorySummaryResponse, CategoryFilters } from '@/types';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import { toastSuccess, toastError, toastInfo, handleApiError, extractErrorMessage } from '@/composables/useToast';
+import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
+import AdminFilterToggle from '@/components/admin/ui/AdminFilterToggle.vue';
 
 definePageMeta({
   layout: false
@@ -1398,37 +1400,19 @@ watch(viewMode, () => {
         <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
           <!-- Boolean Filters: Only Parents & Only Menus -->
           <div class="flex items-center gap-2">
-            <button
-              type="button"
-              @click="onlyParentsFilter = !onlyParentsFilter"
-              :class="[
-                'h-9 px-3.5 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-                onlyParentsFilter
-                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                  : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              ]"
-              :aria-pressed="onlyParentsFilter"
-              title="Filter to root/parent categories only"
-            >
-              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="onlyParentsFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-              <span>Only Parents</span>
-            </button>
+            <AdminFilterToggle
+            :pressed="onlyParentsFilter"
+            label="Only Parents"
+            title="Filter to root/parent categories only"
+            @click="onlyParentsFilter = !onlyParentsFilter"
+          />
 
-            <button
-              type="button"
-              @click="onlyMenusFilter = !onlyMenusFilter"
-              :class="[
-                'h-9 px-3.5 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-                onlyMenusFilter
-                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                  : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              ]"
-              :aria-pressed="onlyMenusFilter"
-              title="Filter to menu categories only"
-            >
-              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="onlyMenusFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-              <span>Only Menus</span>
-            </button>
+            <AdminFilterToggle
+            :pressed="onlyMenusFilter"
+            label="Only Menus"
+            title="Filter to menu categories only"
+            @click="onlyMenusFilter = !onlyMenusFilter"
+          />
           </div>
 
           <!-- Parent grouping filter dropdown (Structural Level) -->
@@ -1590,33 +1574,29 @@ watch(viewMode, () => {
 
           <div class="flex items-center gap-2 border-l border-border pl-3">
             <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Order:</span>
-            <select 
-              v-model="ordering"
-              class="h-9 px-2.5 bg-background border border-input rounded-lg outline-none text-[10px] font-bold uppercase tracking-wider cursor-pointer text-foreground focus:ring-2 focus:ring-ring/20 transition-all"
-            >
+            <AdminFilterSelect 
+              v-model="ordering">
               <option value="order">Priority (Asc)</option>
               <option value="-order">Priority (Desc)</option>
               <option value="name">Name (A-Z)</option>
               <option value="-name">Name (Z-A)</option>
               <option value="slug">Slug (A-Z)</option>
               <option value="-slug">Slug (Z-A)</option>
-            </select>
+            </AdminFilterSelect>
           </div>
 
           <!-- Items per page selector (List view only) -->
           <div v-if="viewMode === 'list'" class="flex items-center gap-1.5 border-l border-border pl-2.5">
             <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground hidden sm:inline">Show:</span>
-            <select 
-              v-model="itemsPerPage"
-              class="h-9 px-2.5 bg-background border border-input rounded-lg text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
-            >
+            <AdminFilterSelect 
+              v-model="itemsPerPage">
               <option :value="5">5 / page</option>
               <option :value="10">10 / page</option>
               <option :value="25">25 / page</option>
               <option :value="50">50 / page</option>
               <option :value="100">100 / page</option>
               <option :value="1000">1000 / page</option>
-            </select>
+            </AdminFilterSelect>
           </div>
           
           <button 
@@ -1633,69 +1613,33 @@ watch(viewMode, () => {
       <!-- Boolean Relationship Toggle Filters -->
       <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-border/60">
         <div class="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            @click="noSubcategoryFilter = !noSubcategoryFilter"
-            :class="[
-              'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-              noSubcategoryFilter
-                ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
-            ]"
-            :aria-pressed="noSubcategoryFilter"
+          <AdminFilterToggle
+            :pressed="noSubcategoryFilter"
+            label="No Subcategories"
             title="Filter to categories with no active subcategories"
-          >
-            <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="noSubcategoryFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-            <span>No Subcategories</span>
-          </button>
+            @click="noSubcategoryFilter = !noSubcategoryFilter"
+          />
 
-          <button
-            type="button"
-            @click="noProductFilter = !noProductFilter"
-            :class="[
-              'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-              noProductFilter
-                ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
-            ]"
-            :aria-pressed="noProductFilter"
+          <AdminFilterToggle
+            :pressed="noProductFilter"
+            label="No Products"
             title="Filter to categories with no active products"
-          >
-            <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="noProductFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-            <span>No Products</span>
-          </button>
+            @click="noProductFilter = !noProductFilter"
+          />
 
-          <button
-            type="button"
-            @click="noBlogPostFilter = !noBlogPostFilter"
-            :class="[
-              'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-              noBlogPostFilter
-                ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
-            ]"
-            :aria-pressed="noBlogPostFilter"
+          <AdminFilterToggle
+            :pressed="noBlogPostFilter"
+            label="No Blog Posts"
             title="Filter to categories with no active blog posts"
-          >
-            <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="noBlogPostFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-            <span>No Blog Posts</span>
-          </button>
+            @click="noBlogPostFilter = !noBlogPostFilter"
+          />
 
-          <button
-            type="button"
-            @click="noSupplierFilter = !noSupplierFilter"
-            :class="[
-              'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-              noSupplierFilter
-                ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
-            ]"
-            :aria-pressed="noSupplierFilter"
+          <AdminFilterToggle
+            :pressed="noSupplierFilter"
+            label="No Suppliers"
             title="Filter to categories with no active suppliers"
-          >
-            <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="noSupplierFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-            <span>No Suppliers</span>
-          </button>
+            @click="noSupplierFilter = !noSupplierFilter"
+          />
         </div>
 
         <button

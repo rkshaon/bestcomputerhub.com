@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { Users, ShoppingCart, Repeat2, PhoneCall } from 'lucide-vue-next';
 import UiCard from '@/components/ui/UiCard.vue';
+import AdminStatCard from '@/components/admin/ui/AdminStatCard.vue';
 import { formatRate } from '@/utils/customerSummary';
 import type { CustomerOverview } from '@/types';
 
@@ -17,11 +18,15 @@ interface Props {
   overview: CustomerOverview | null;
   isLoading?: boolean;
   error?: string | null;
+  /** The card currently filtering the list, if any. */
+  active?: CardKey | null;
 }
 
-withDefaults(defineProps<Props>(), { isLoading: false, error: null });
+type CardKey = 'total' | 'ordering' | 'repeat' | 'reachable';
 
-const emit = defineEmits<{ (e: 'retry'): void }>();
+withDefaults(defineProps<Props>(), { isLoading: false, error: null, active: null });
+
+const emit = defineEmits<{ (e: 'retry'): void; (e: 'select', key: CardKey): void }>();
 
 const count = (value: number): string => value.toLocaleString('en-US');
 </script>
@@ -45,49 +50,49 @@ const count = (value: number): string => value.toLocaleString('en-US');
     </UiCard>
 
     <template v-else-if="overview">
-      <UiCard class="flex items-center gap-3 p-3 rounded-xl">
-        <div class="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-inner">
-          <Users class="w-4 h-4" />
-        </div>
-        <div class="min-w-0">
-          <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Total Customers</p>
-          <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ count(overview.total_customers) }}</p>
-          <p class="text-[10px] text-muted-foreground truncate">+{{ count(overview.new_last_7_days) }} in 7 days · +{{ count(overview.new_last_30_days) }} in 30 days</p>
-        </div>
-      </UiCard>
+      <AdminStatCard
+        label="Total Customers"
+        :value="count(overview.total_customers)"
+        :note="`+${count(overview.new_last_7_days)} in 7 days · +${count(overview.new_last_30_days)} in 30 days`"
+        icon-class="bg-indigo-100 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400"
+        :active="active === 'total'"
+        @click="emit('select', 'total')"
+      >
+        <template #icon><Users class="w-4 h-4" /></template>
+      </AdminStatCard>
 
-      <UiCard class="flex items-center gap-3 p-3 rounded-xl">
-        <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-inner">
-          <ShoppingCart class="w-4 h-4" />
-        </div>
-        <div class="min-w-0">
-          <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Ordering Customers</p>
-          <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ count(overview.ordering_customers) }}</p>
-          <p class="text-[10px] text-muted-foreground truncate">{{ formatRate(overview.conversion_rate) }} conversion</p>
-        </div>
-      </UiCard>
+      <AdminStatCard
+        label="Ordering Customers"
+        :value="count(overview.ordering_customers)"
+        :note="`${formatRate(overview.conversion_rate)} conversion`"
+        icon-class="bg-emerald-100 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400"
+        :active="active === 'ordering'"
+        @click="emit('select', 'ordering')"
+      >
+        <template #icon><ShoppingCart class="w-4 h-4" /></template>
+      </AdminStatCard>
 
-      <UiCard class="flex items-center gap-3 p-3 rounded-xl">
-        <div class="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 shadow-inner">
-          <Repeat2 class="w-4 h-4" />
-        </div>
-        <div class="min-w-0">
-          <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Repeat Customers</p>
-          <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ count(overview.repeat_customers) }}</p>
-          <p class="text-[10px] text-muted-foreground truncate">{{ formatRate(overview.repeat_rate) }} repeat rate · 2+ orders</p>
-        </div>
-      </UiCard>
+      <AdminStatCard
+        label="Repeat Customers"
+        :value="count(overview.repeat_customers)"
+        :note="`${formatRate(overview.repeat_rate)} repeat rate · 2+ orders`"
+        icon-class="bg-blue-100 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400"
+        :active="active === 'repeat'"
+        @click="emit('select', 'repeat')"
+      >
+        <template #icon><Repeat2 class="w-4 h-4" /></template>
+      </AdminStatCard>
 
-      <UiCard class="flex items-center gap-3 p-3 rounded-xl">
-        <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 shadow-inner">
-          <PhoneCall class="w-4 h-4" />
-        </div>
-        <div class="min-w-0">
-          <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Reachable Contacts</p>
-          <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ count(overview.reachable_customers) }}</p>
-          <p class="text-[10px] text-muted-foreground truncate">Valid phone {{ formatRate(overview.valid_phone_rate) }} · email {{ formatRate(overview.valid_email_rate) }}</p>
-        </div>
-      </UiCard>
+      <AdminStatCard
+        label="Reachable Contacts"
+        :value="count(overview.reachable_customers)"
+        :note="`Valid phone ${formatRate(overview.valid_phone_rate)} · email ${formatRate(overview.valid_email_rate)}`"
+        icon-class="bg-amber-100 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400"
+        :active="active === 'reachable'"
+        @click="emit('select', 'reachable')"
+      >
+        <template #icon><PhoneCall class="w-4 h-4" /></template>
+      </AdminStatCard>
     </template>
   </div>
 </template>

@@ -159,7 +159,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/customer-addresses/` | GET | Customers | `useCustomerAddressService` |
 | `/api/v1/customer-addresses/` | POST | Customers | `useCustomerAddressService` |
 | `/api/v1/customer-addresses/{id}/` | PATCH | Customers | `useCustomerAddressService` |
-| `/api/v1/customers/` | GET | Customers | `useCustomerService` (`getCustomers`: `page`, `page_size`, `search`, `customer_type`, `is_active`, `duplicate_phone`, `duplicate_email`, `has_phone` and `has_email`: `true` customers whose user account has one, `false` those without; `phone_valid`: `true` a valid phone, `false` a phone that is not valid; `has_ordered`: `true` customers with at least one order that is not cancelled or returned; `has_shipping_address`: `true` customers with a saved shipping address) |
+| `/api/v1/customers/` | GET | Customers | `useCustomerService` (`getCustomers`: `page`, `page_size`, `search`, `customer_type`, `is_active`, `duplicate_phone`, `duplicate_email`, `has_phone` and `has_email`: `true` customers whose user account has one, `false` those without; `phone_valid`: `true` a valid phone, `false` a phone that is not valid; `has_ordered`: `true` customers with at least one order that is not cancelled or returned; `repeat_customer`: `true` customers with two or more such orders; `reachable`: `true` customers with a valid phone or email; `has_shipping_address`: `true` customers with a saved shipping address) |
 | `/api/v1/customers/reports/new-customers/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/me/sms-preferences/` | GET, PATCH | Customers | `useCustomerService` (`getMySmsPreferences`, `updateMySmsPreferences`: the signed-in customer's promotional SMS opt-out `{ sms_marketing_opt_out, sms_marketing_changed_at, sms_marketing_changed_by }`) |
@@ -181,10 +181,10 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sms-logs/` | GET | SMS | `useSmsService` (`?campaign=<id>` limits it to one campaign's messages) |
 | `/api/v1/sms-templates/` | GET, POST | SMS | `useSmsService` (`getSmsTemplates`, `createSmsTemplate`) |
 | `/api/v1/sms-templates/{id}/` | PATCH, DELETE | SMS | `useSmsService` (`updateSmsTemplate`, `deleteSmsTemplate`) |
-| `/api/v1/sms-campaigns/` | GET, POST | SMS | `useSmsService` (`getSmsCampaigns`, `createSmsCampaign`) |
-| `/api/v1/sms-campaigns/{id}/` | GET, PATCH | SMS | `useSmsService` (`getSmsCampaign`, `updateSmsCampaign`; a draft only) |
+| `/api/v1/sms-campaigns/` | GET, POST | SMS | `useSmsService` (`getSmsCampaigns`, `createSmsCampaign`; `sender_type` `MASKED`/`NON_MASKED`, default masked) |
+| `/api/v1/sms-campaigns/{id}/` | GET, PATCH | SMS | `useSmsService` (`getSmsCampaign`, `updateSmsCampaign`; a draft or scheduled campaign, `sender_type` included) |
 | `/api/v1/sms-campaigns/{id}/preview/` | GET | SMS | `useSmsService` (`previewSmsCampaign`: recipients, skipped by reason, total parts, samples, warnings) |
-| `/api/v1/sms-campaigns/{id}/send/` | POST | SMS | `useSmsService` (`sendSmsCampaign`: now, or `scheduled_at`; needs `sms_api.send_sms_campaign`) |
+| `/api/v1/sms-campaigns/{id}/send/` | POST | SMS | `useSmsService` (`sendSmsCampaign`: now, or `scheduled_at`; a scheduled campaign can get a new time or be sent now; needs `sms_api.send_sms_campaign`) |
 | `/api/v1/sms-campaigns/{id}/cancel/` | POST | SMS | `useSmsService` (`cancelSmsCampaign`) |
 | `/api/v1/sms-campaigns/{id}/test-send/` | POST | SMS | `useSmsService` (`testSendSmsCampaign`) |
 | `/api/v1/sms-contact-lists/` | GET, POST | SMS | `useSmsService` (`getSmsContactLists`, `createSmsContactList`: multipart `file` or `text`, `name`, `source`, `consent_confirmed`, optional `add_leading_zero`) |
@@ -195,7 +195,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sms-contact-lists/{id}/import/` | POST | SMS | `useSmsService` (`appendSmsContacts`: needs `consent_confirmed`, optional `add_leading_zero`) |
 | `/api/v1/sms-do-not-message/` | GET, POST | SMS | `useSmsService` (`getSmsDoNotMessage`, `addSmsDoNotMessage`) |
 | `/api/v1/sms-do-not-message/{id}/` | DELETE | SMS | `useSmsService` (`removeSmsDoNotMessage`) |
-| `/api/v1/sms-logs/send-test/` | POST | SMS | `useSmsService` |
+| `/api/v1/sms-logs/send-test/` | POST | SMS | `useSmsService` (optional `sender_type`, default `MASKED`) |
 | `/api/v1/sms-logs/{id}/check-status/` | POST | SMS | `useSmsService` |
 | `/api/v1/auth/email-verification/status/` | GET | Auth | `useEmailVerification` |
 | `/api/v1/auth/email-verification/request/` | POST | Auth | `useEmailVerification` |

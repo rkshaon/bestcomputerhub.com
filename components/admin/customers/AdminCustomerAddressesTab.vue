@@ -1,7 +1,10 @@
 <!-- File: /components/admin/customers/AdminCustomerAddressesTab.vue -->
 <script setup lang="ts">
+import AdminLoadingState from '@/components/admin/ui/AdminLoadingState.vue';
+import AdminErrorState from '@/components/admin/ui/AdminErrorState.vue';
+import AdminEmptyState from '@/components/admin/ui/AdminEmptyState.vue';
 import { ref, onMounted } from 'vue';
-import { Loader2, MapPin, Phone } from 'lucide-vue-next';
+import { MapPin, Phone } from 'lucide-vue-next';
 import { cn } from '@/utils';
 import { useCustomerService } from '@/composables/useCustomerService';
 import { extractErrorMessage } from '@/composables/useToast';
@@ -46,14 +49,9 @@ onMounted(load);
 
 <template>
   <div>
-    <div v-if="isLoading && addresses.length === 0" class="py-12 flex items-center justify-center gap-2 text-sm text-muted-foreground" role="status">
-      <Loader2 class="w-4 h-4 animate-spin text-primary" aria-hidden="true" /> Loading addresses...
-    </div>
-    <div v-else-if="error" class="m-5 p-4 rounded-xl border border-destructive/30 bg-destructive/5 text-sm" role="alert">
-      <p class="font-medium">{{ error }}</p>
-      <button type="button" class="mt-2 text-xs font-bold text-primary hover:underline" @click="load">Try again</button>
-    </div>
-    <p v-else-if="addresses.length === 0" class="py-12 text-center text-sm text-muted-foreground">This customer has no saved addresses.</p>
+    <AdminLoadingState v-if="isLoading && addresses.length === 0" text="Loading addresses..." />
+    <AdminErrorState v-else-if="error" :message="error" @retry="load" />
+    <AdminEmptyState v-else-if="addresses.length === 0" text="This customer has no saved addresses." />
     <ul v-else class="grid gap-4 p-5 sm:grid-cols-2">
       <li v-for="address in addresses" :key="address.id" class="rounded-xl border border-border bg-card p-4 space-y-2">
         <div class="flex items-center justify-between gap-2">

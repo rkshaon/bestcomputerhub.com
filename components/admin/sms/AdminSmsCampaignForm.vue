@@ -7,10 +7,11 @@ import { useSmsService } from '@/composables/useSmsService';
 import { useCustomerService } from '@/composables/useCustomerService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
-import type { CustomerItem, SmsAudienceType, SmsCampaign, SmsContactList, SmsTemplate } from '@/types';
+import type { CustomerItem, SmsAudienceType, SmsCampaign, SmsContactList, SmsSenderType, SmsTemplate } from '@/types';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiButton from '@/components/ui/Button.vue';
 import AdminSmsMessageField from '@/components/admin/sms/AdminSmsMessageField.vue';
+import { SENDER_TYPE_HINTS, SENDER_TYPE_LABELS } from '@/utils/smsCampaign';
 
 /** Create or edit a draft campaign: name, message (or a template), audience. */
 const props = defineProps<{ isOpen: boolean; campaign?: SmsCampaign | null }>();
@@ -25,6 +26,7 @@ const name = ref('');
 const message = ref('');
 const templateId = ref<number | null>(null);
 const audience = ref<SmsAudienceType>('ALL');
+const senderType = ref<SmsSenderType>('MASKED');
 const selected = ref<CustomerItem[]>([]);
 const errors = ref<Record<string, string>>({});
 const isSaving = ref(false);
@@ -55,6 +57,7 @@ watch(
     message.value = c?.message ?? '';
     templateId.value = c?.template ?? null;
     audience.value = c?.audience_type ?? 'ALL';
+    senderType.value = c?.sender_type ?? 'MASKED';
     selected.value = [];
     selectedLists.value = c?.contact_lists ? [...c.contact_lists] : [];
     if (canUseLists.value) {
@@ -126,6 +129,7 @@ const save = async () => {
       name: name.value.trim(),
       template: templateId.value,
       message: message.value,
+      sender_type: senderType.value,
       audience_type: audience.value,
       customers: audience.value === 'SELECTED' ? selected.value.map((row) => row.id) : [],
       contact_lists: selectedLists.value
@@ -137,7 +141,7 @@ const save = async () => {
     emit('saved', saved);
   } catch (err: unknown) {
     const data = (err as { data?: Record<string, unknown> })?.data;
-    const fields = ['name', 'message', 'customers', 'contact_lists', 'audience_type', 'template', 'non_field_errors'] as const;
+    const fields = ['name', 'message', 'sender_type', 'customers', 'contact_lists', 'audience_type', 'template', 'non_field_errors'] as const;
     if (data && typeof data === 'object' && fields.some((f) => data[f])) {
       for (const f of fields) if (data[f]) errors.value[f === 'non_field_errors' ? 'message' : f] = firstError(data[f]);
     } else {
@@ -155,7 +159,10 @@ const save = async () => {
       <div class="p-6 border-b border-border">
         <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-primary">SMS campaign</span>
         <h2 class="text-[20px] font-display font-black tracking-tight text-foreground mt-0.5">{{ isEdit ? 'Edit campaign' : 'New campaign' }}</h2>
-        <p class="text-xs text-muted-foreground mt-1">Saving creates a draft. Nothing is sent until you send it from the campaign page.</p>
+        <p class="text-xs text-muted-foreground mt-1">
+          <template v-if="campaign?.status === 'SCHEDULED'">Saving keeps this campaign scheduled at its time. You can change the time from the campaign page.</template>
+          <template v-else>Saving creates a draft. Nothing is sent until you send it from the campaign page.</template>
+        </p>
       </div>
 
       <div class="p-6 space-y-5 overflow-y-auto">
@@ -189,6 +196,18 @@ const save = async () => {
           <AdminSmsMessageField id="camp-message" v-model="message" :rows="6" />
           <p v-if="errors.message" class="text-xs font-semibold text-destructive mt-1" role="alert">{{ errors.message }}</p>
         </div>
+
+        <fieldset class="space-y-1.5">
+          <legend class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Sender</legend>
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-1.5">
+            <label v-for="(label, value) in SENDER_TYPE_LABELS" :key="value" class="flex items-center gap-2 text-sm text-foreground">
+              <input v-model="senderType" type="radio" name="camp-sender" :value="value" class="accent-primary" />
+              {{ label }}
+            </label>
+          </div>
+          <p class="text-[11px] text-muted-foreground">{{ SENDER_TYPE_HINTS[senderType] }}</p>
+          <p v-if="errors.sender_type" class="text-xs font-semibold text-destructive" role="alert">{{ errors.sender_type }}</p>
+        </fieldset>
 
         <fieldset class="space-y-2">
           <legend class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Who gets it</legend>

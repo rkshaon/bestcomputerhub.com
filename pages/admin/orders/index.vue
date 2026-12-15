@@ -10,10 +10,6 @@ import {
   Download,
   Calendar,
   CreditCard,
-  Truck,
-  CheckCircle2,
-  Clock,
-  XCircle,
   RefreshCcw,
   Package,
   LayoutGrid,
@@ -24,6 +20,8 @@ import { useSalesService } from '@/composables/useSalesService';
 import { formatCurrency, cn, formatDate } from '@/utils';
 import type { Order, OrderStatusOption } from '@/types/order';
 import KanbanBoard from '@/components/admin/orders/KanbanBoard.vue';
+import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
+import { orderStatusStyle } from '@/utils/adminStatus';
 import OrderStatistics from '@/components/admin/orders/OrderStatistics.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
@@ -181,17 +179,7 @@ onMounted(() => {
   fetchStatuses();
 });
 
-const statusConfig = {
-  pending: { icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200' },
-  processing: { icon: RefreshCcw, color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-200' },
-  shipped: { icon: Truck, color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-200' },
-  delivered: { icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200' },
-  cancelled: { icon: XCircle, color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200' },
-  refunded: { icon: RefreshCcw, color: 'text-slate-600', bg: 'bg-slate-50', border: 'border-slate-200' },
-};
-
-const getStatusConfig = (status: Order['status']) =>
-  statusConfig[status as keyof typeof statusConfig] ?? statusConfig.pending;
+const getStatusConfig = (status: Order['status']) => orderStatusStyle(status);
 
 const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all'; };
 </script>
@@ -215,7 +203,7 @@ const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all';
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">
-      <OrderStatistics ref="statsRef" :statuses="statuses" />
+      <OrderStatistics ref="statsRef" v-model="statusFilter" :statuses="statuses" />
       <!-- Search & Filters -->
       <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card border border-border px-3.5 py-2.5 rounded-xl shadow-xs">
         <div class="flex items-center gap-3 w-full sm:w-auto">
@@ -228,20 +216,20 @@ const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all';
         </div>
 
         <div class="flex items-center gap-3 self-end sm:self-center">
-          <select v-model="statusFilter" class="h-9 px-3 bg-background border border-input rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer outline-none focus:ring-2 focus:ring-ring/20">
+          <AdminFilterSelect v-model="statusFilter" aria-label="Filter by order status">
             <option value="all">All Statuses</option>
             <option v-for="status in statuses" :key="status.value" :value="status.value">{{ status.label }}</option>
-          </select>
+          </AdminFilterSelect>
           <div class="flex items-center gap-1.5 border-l border-border pl-2.5">
             <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground hidden sm:inline">Show:</span>
-            <select v-model="itemsPerPage" class="h-9 px-2.5 bg-background border border-input rounded-lg text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer">
+            <AdminFilterSelect v-model="itemsPerPage" aria-label="Select items per page">
               <option :value="5">5 / page</option>
               <option :value="10">10 / page</option>
               <option :value="25">25 / page</option>
               <option :value="50">50 / page</option>
               <option :value="100">100 / page</option>
               <option :value="1000">1000 / page</option>
-            </select>
+            </AdminFilterSelect>
           </div>
           <button v-if="searchQuery || statusFilter !== 'all'" @click="clearFilters" class="text-muted-foreground hover:text-foreground text-xs font-bold p-2" title="Clear Filters"><X class="w-4 h-4" /></button>
         </div>
@@ -256,7 +244,7 @@ const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all';
           <div class="flex flex-col"><span class="text-sm font-bold">{{ order.customerName }}</span><span class="text-[10px] text-muted-foreground">Client</span></div>
         </template>
         <template #cell-status="{ item: order }">
-          <div :class="cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border', getStatusConfig(order.status).bg, getStatusConfig(order.status).color, getStatusConfig(order.status).border)">
+          <div :class="cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border', getStatusConfig(order.status).badgeBg, getStatusConfig(order.status).color, getStatusConfig(order.status).border)">
             <component :is="getStatusConfig(order.status).icon" class="w-3 h-3" />
             {{ order.status }}
           </div>

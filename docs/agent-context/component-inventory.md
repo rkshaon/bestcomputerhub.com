@@ -250,7 +250,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/components/admin/sms/`
 - **Component Type**: Admin / SMS
 - **Scope**: `/admin/sms` (Logs), `/admin/sms/templates`, `/admin/sms/campaigns` and `/admin/sms/campaigns/{id}`
-- **Purpose**: `AdminSmsTabs` (`active` prop) is the Logs · Campaigns · Templates tab bar, each tab shown by its view permission. `AdminSmsMessageField` (`v-model`, `id`) is a message box with `{first_name}`/`{full_name}`/`{store}` insert buttons and an estimated size with a Unicode warning. `AdminSmsCampaignForm` (`isOpen`, `campaign?`; emits `close`, `saved`) is the create/edit-draft modal: name, optional template, message, All or Selected customers (searchable picker with chips).
+- **Purpose**: `AdminSmsTabs` (`active` prop) is the Logs · Campaigns · Templates tab bar, each tab shown by its view permission. `AdminSmsMessageField` (`v-model`, `id`) is a message box with `{first_name}`/`{full_name}`/`{store}` insert buttons and an estimated size with a Unicode warning. `AdminSmsCampaignForm` (`isOpen`, `campaign?`; emits `close`, `saved`) is the create/edit-draft modal: name, optional template, message, Sender (Masked or Non-masked radio buttons in one row, Masked by default), All or Selected customers (searchable picker with chips).
 - **Calls API**: `AdminSmsCampaignForm` through `useSmsService` and `useCustomerService`.
 
 ---
@@ -1142,6 +1142,46 @@ Components are classified using four standard metadata properties:
 ## 4. Admin Management & CRUD Components (`/components/admin/` & `/features/admin/`)
 
 > `<AdminCustomerInfoPanel>` also shows the **Promotional SMS** status (Subscribed / Opted out, with when and by whom) and, with `canChangeSmsOptOut` (`customer_api.change_customerprofile`), an Opt out / Opt back in button that emits `toggle-sms-opt-out` (handled by `pages/admin/customers/[id].vue`).
+
+### `<AdminFilterToggle>`, `<AdminFilterSelect>` & `<AdminStatCard>`
+- **Exact File Location**: `/components/admin/ui/`
+- **Component Type**: Admin / Presentational building blocks (issue #389)
+- **Scope**: Admin
+- **`<AdminFilterToggle>`**: pressed / not pressed filter chip for list toolbars. Props `label`, `pressed`; `id`, `title` and `@click` fall through to the button. The page owns the state.
+- **`<AdminFilterSelect>`**: compact toolbar select. `v-model` keeps the option's value type; options go in the default slot; `aria-label` falls through.
+- **`<AdminStatCard>`**: clickable summary card. Props `label`, `value`, `note?`, `iconClass?`, `active?`, `title?`, slot `icon`; `@click` falls through. Used by `/admin/orders` and `/admin/customers`; other admin pages still carry their own copies and move over later.
+
+### `<BlogPostFormModal>`
+- **Exact File Location**: `/components/admin/blog/BlogPostFormModal.vue` (issue #401)
+- **Component Type**: Admin / Presentational modal, extracted from `pages/admin/blog/posts/index.vue`
+- **Scope**: Admin
+- **Props**: a single `form` object (`BlogPostFormBinding`) holding the page's existing refs, computed values and handlers (form fields, category picker state, `modalState`, `handleSavePost`, …). The component destructures it once, so its template, including the `ref="fileInput"` / category dropdown template refs, resolves to the page's own refs and reads exactly as it did in the page.
+- Display only: all form state and logic stay in the page. Moving them into a form composable is a possible later step.
+
+### `<BlogPostViewModal>` & `<BlogPostDeleteModal>`
+- **Exact File Location**: `/components/admin/blog/` (issue #399)
+- **Component Type**: Admin / Presentational modals, extracted from `pages/admin/blog/posts/index.vue`
+- **Scope**: Admin
+- **`<BlogPostViewModal>`**: read-only post details. Props `isOpen`, `isResolving`, `post`, `canEdit`, `categories`, `tags`; emits `close` and `edit(id)`.
+- **`<BlogPostDeleteModal>`**: deletion confirmation. Props `isOpen`, `isResolving`, `isDeleting`, `post`; emits `close` and `confirm`.
+- Display only: the page owns the modal state, loads the post and performs the delete. `getStorefrontBlogUrl` and `formatBlogDate` live in `/utils/blogPost.ts`. The create/edit modal is still inside the page.
+
+### `<AdminLoadingState>`, `<AdminErrorState>` & `<AdminEmptyState>`
+- **Exact File Location**: `/components/admin/ui/` (issue #393)
+- **Component Type**: Admin / Presentational building blocks
+- **Scope**: Admin
+- **`<AdminLoadingState text>`**: centred spinner with a message for a panel that is loading.
+- **`<AdminErrorState message>`**: error box with a "Try again" button (emits `retry`).
+- **`<AdminEmptyState text>`**: muted "nothing here" message.
+- Used by the four customer detail tabs (addresses, cart, wishlist, orders). `UiTable` keeps its own built-in loading and empty states for list pages. Order status colours and icons now come from `orderStatusStyle()` in `/utils/adminStatus.ts` (orders list and status cards); `getOrderStatusBadgeMeta` in `utils/order.ts` is a separate storefront badge-variant helper.
+
+### `<AdminFilterPopover>` & `<AdminActiveFilters>`
+- **Exact File Location**: `/components/admin/ui/` (issue #391)
+- **Component Type**: Admin / Presentational building blocks
+- **Scope**: Admin
+- **`<AdminFilterPopover>`**: a "Filters" button with an active-count badge (`activeCount`) that opens a panel for the less-used filters (default slot). Closes on outside click or Escape; the slot stays mounted so ids persist.
+- **`<AdminActiveFilters>`**: removable chips (`chips: { key, label }[]`, emits `remove(key)`) plus one "Clear all" (`clear`). Renders nothing when `chips` is empty.
+- Both are display only: the page owns the filter state. First used by `/admin/customers`.
 
 ### `<AdminCustomersOverviewCard>`
 - **Exact File Location**: `/components/admin/customers/AdminCustomersOverviewCard.vue`

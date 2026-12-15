@@ -1,7 +1,10 @@
 <!-- File: /components/admin/customers/AdminCustomerCartTab.vue -->
 <script setup lang="ts">
+import AdminLoadingState from '@/components/admin/ui/AdminLoadingState.vue';
+import AdminErrorState from '@/components/admin/ui/AdminErrorState.vue';
+import AdminEmptyState from '@/components/admin/ui/AdminEmptyState.vue';
 import { ref, reactive, onMounted } from 'vue';
-import { Loader2, ImageOff } from 'lucide-vue-next';
+import { ImageOff } from 'lucide-vue-next';
 import { formatCurrency } from '@/utils';
 import { useCustomerService } from '@/composables/useCustomerService';
 import { extractErrorMessage } from '@/composables/useToast';
@@ -40,14 +43,9 @@ onMounted(load);
 
 <template>
   <div>
-    <div v-if="isLoading && !cart" class="py-12 flex items-center justify-center gap-2 text-sm text-muted-foreground" role="status">
-      <Loader2 class="w-4 h-4 animate-spin text-primary" aria-hidden="true" /> Loading cart...
-    </div>
-    <div v-else-if="error" class="m-5 p-4 rounded-xl border border-destructive/30 bg-destructive/5 text-sm" role="alert">
-      <p class="font-medium">{{ error }}</p>
-      <button type="button" class="mt-2 text-xs font-bold text-primary hover:underline" @click="load">Try again</button>
-    </div>
-    <p v-else-if="!cart || cart.items.length === 0" class="py-12 text-center text-sm text-muted-foreground">The cart is empty.</p>
+    <AdminLoadingState v-if="isLoading && !cart" text="Loading cart..." />
+    <AdminErrorState v-else-if="error" :message="error" @retry="load" />
+    <AdminEmptyState v-else-if="!cart || cart.items.length === 0" text="The cart is empty." />
     <template v-else>
       <div class="overflow-x-auto">
         <table class="w-full text-sm">

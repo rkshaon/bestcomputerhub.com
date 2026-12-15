@@ -33,6 +33,8 @@ export interface CustomerQueryParams {
   has_email?: boolean;
   phone_valid?: boolean;
   has_ordered?: boolean;
+  repeat_customer?: boolean;
+  reachable?: boolean;
   has_shipping_address?: boolean;
 }
 

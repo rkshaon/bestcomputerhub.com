@@ -1,7 +1,9 @@
 <!-- File: /components/admin/customers/AdminCustomerOrdersTab.vue -->
 <script setup lang="ts">
+import AdminLoadingState from '@/components/admin/ui/AdminLoadingState.vue';
+import AdminErrorState from '@/components/admin/ui/AdminErrorState.vue';
+import AdminEmptyState from '@/components/admin/ui/AdminEmptyState.vue';
 import { ref, onMounted } from 'vue';
-import { Loader2 } from 'lucide-vue-next';
 import { formatCurrency } from '@/utils';
 import { getOrderStatusBadgeMeta } from '@/utils/order';
 import { useSalesService } from '@/composables/useSalesService';
@@ -52,14 +54,9 @@ onMounted(load);
 
 <template>
   <div>
-    <div v-if="isLoading && orders.length === 0" class="py-12 flex items-center justify-center gap-2 text-sm text-muted-foreground" role="status">
-      <Loader2 class="w-4 h-4 animate-spin text-primary" aria-hidden="true" /> Loading orders...
-    </div>
-    <div v-else-if="error" class="m-5 p-4 rounded-xl border border-destructive/30 bg-destructive/5 text-sm" role="alert">
-      <p class="font-medium">{{ error }}</p>
-      <button type="button" class="mt-2 text-xs font-bold text-primary hover:underline" @click="load">Try again</button>
-    </div>
-    <p v-else-if="orders.length === 0" class="py-12 text-center text-sm text-muted-foreground">This customer has no orders yet.</p>
+    <AdminLoadingState v-if="isLoading && orders.length === 0" text="Loading orders..." />
+    <AdminErrorState v-else-if="error" :message="error" @retry="load" />
+    <AdminEmptyState v-else-if="orders.length === 0" text="This customer has no orders yet." />
     <template v-else>
       <div class="overflow-x-auto">
         <table class="w-full text-sm">

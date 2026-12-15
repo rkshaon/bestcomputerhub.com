@@ -35,6 +35,8 @@ import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
 import Button from '@/components/ui/Button.vue';
 import UserFormModal from '@/components/admin/UserFormModal.vue';
 import type { UserItem, UserGroup, Role } from '@/types';
+import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
+import AdminFilterToggle from '@/components/admin/ui/AdminFilterToggle.vue';
 
 definePageMeta({
   layout: false
@@ -463,60 +465,41 @@ const staffAccountsCount = computed(() => {
           <!-- Role Filter -->
           <div class="flex items-center gap-1.5">
             <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground hidden sm:inline">Role:</span>
-            <select
+            <AdminFilterSelect
               v-model="roleFilter"
-              class="h-9 px-2.5 bg-background border border-input rounded-lg text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer w-full sm:w-48"
+              class="w-full sm:w-48"
             >
               <option value="">All Roles</option>
               <option v-for="r in roleService.roles.value" :key="r.id" :value="String(r.id)">
                 {{ r.name }}
               </option>
-            </select>
+            </AdminFilterSelect>
           </div>
 
           <!-- Boolean Status Toggle Filter: DUPLICATE phone -->
-          <button
-            id="users-duplicate-phone-filter"
-            type="button"
-            @click="duplicatePhoneFilter = !duplicatePhoneFilter"
-            :class="[
-              'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-              duplicatePhoneFilter
-                ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
-            ]"
-            :aria-pressed="duplicatePhoneFilter"
-            title="Filter to users that share a phone number with another account only"
-          >
-            <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="duplicatePhoneFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-            <span>DUPLICATE phone</span>
-          </button>
+          <AdminFilterToggle
+          id="users-duplicate-phone-filter"
+          :pressed="duplicatePhoneFilter"
+          label="DUPLICATE phone"
+          title="Filter to users that share a phone number with another account only"
+          @click="duplicatePhoneFilter = !duplicatePhoneFilter"
+        />
 
           <!-- Boolean Status Toggle Filter: DUPLICATE email -->
-          <button
-            id="users-duplicate-email-filter"
-            type="button"
-            @click="duplicateEmailFilter = !duplicateEmailFilter"
-            :class="[
-              'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-              duplicateEmailFilter
-                ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
-            ]"
-            :aria-pressed="duplicateEmailFilter"
-            title="Filter to users with a duplicate email address only"
-          >
-            <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="duplicateEmailFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-            <span>DUPLICATE email</span>
-          </button>
+          <AdminFilterToggle
+          id="users-duplicate-email-filter"
+          :pressed="duplicateEmailFilter"
+          label="DUPLICATE email"
+          title="Filter to users with a duplicate email address only"
+          @click="duplicateEmailFilter = !duplicateEmailFilter"
+        />
         </div>
 
         <!-- Items per page selector (List view only) -->
         <div v-if="viewMode === 'list'" class="flex items-center gap-1.5 border-l border-border pl-2.5 self-end sm:self-center">
           <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground hidden sm:inline">Show:</span>
-          <select 
+          <AdminFilterSelect 
             v-model="itemsPerPage"
-            class="h-9 px-2.5 bg-background border border-input rounded-lg text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
           >
             <option :value="5">5 / page</option>
             <option :value="10">10 / page</option>
@@ -524,7 +507,7 @@ const staffAccountsCount = computed(() => {
             <option :value="50">50 / page</option>
             <option :value="100">100 / page</option>
             <option :value="1000">1000 / page</option>
-          </select>
+          </AdminFilterSelect>
         </div>
       </div>
 

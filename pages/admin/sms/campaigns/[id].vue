@@ -7,7 +7,7 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
 import { isValidPhone, PHONE_FORMAT_MESSAGE } from '@/utils/phone';
 import { SKIP_REASON_LABELS } from '@/utils/smsSize';
-import { CAMPAIGN_STATUS_LABELS, audienceLabel, campaignStatusVariant, formatCampaignTime } from '@/utils/smsCampaign';
+import { CAMPAIGN_STATUS_LABELS, SENDER_TYPE_HINTS, SENDER_TYPE_LABELS, audienceLabel, campaignStatusVariant, formatCampaignTime } from '@/utils/smsCampaign';
 import type { SmsCampaign, SmsCampaignPreview } from '@/types';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiBadge from '@/components/ui/UiBadge.vue';
@@ -128,7 +128,8 @@ const sendError = ref<string | null>(null);
 const isSendingNow = ref(false);
 
 const openSend = async () => {
-  sendMode.value = 'now';
+  // A scheduled campaign is usually moved to another time.
+  sendMode.value = isScheduled.value ? 'schedule' : 'now';
   scheduleAt.value = '';
   sendError.value = null;
   isSendOpen.value = true;
@@ -227,16 +228,22 @@ const confirmCancel = async () => {
             {{ audienceLabel(campaign) }}
           </p>
 
+          <p class="text-sm text-foreground">
+            <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground mr-2">Sender</span>
+            {{ SENDER_TYPE_LABELS[campaign.sender_type] }}
+            <span class="text-[11px] text-muted-foreground"> · {{ SENDER_TYPE_HINTS[campaign.sender_type] }}</span>
+          </p>
+
           <div class="flex flex-wrap gap-2 pt-1">
-            <UiButton v-if="isDraft && canChange" variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs" @click="isEditOpen = true">
+            <UiButton v-if="(isDraft || isScheduled) && canChange" variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs" @click="isEditOpen = true">
               <Pencil class="w-3.5 h-3.5" /> Edit
             </UiButton>
             <UiButton v-if="(isDraft || isScheduled)" variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs" :disabled="isPreviewing" @click="loadPreview">
               <Loader2 v-if="isPreviewing" class="w-3.5 h-3.5 animate-spin" />
               <Eye v-else class="w-3.5 h-3.5" /> Check audience
             </UiButton>
-            <UiButton v-if="isDraft && canSend" variant="primary" class="rounded-xl h-9 px-4 gap-1.5 font-bold text-xs" @click="openSend">
-              <Send class="w-3.5 h-3.5" /> Send or schedule
+            <UiButton v-if="(isDraft || isScheduled) && canSend" variant="primary" class="rounded-xl h-9 px-4 gap-1.5 font-bold text-xs" @click="openSend">
+              <Send class="w-3.5 h-3.5" /> {{ isScheduled ? 'Change time or send now' : 'Send or schedule' }}
             </UiButton>
             <UiButton v-if="canCancel && canSend" variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs text-destructive border-destructive/30" @click="isCancelOpen = true">
               <Ban class="w-3.5 h-3.5" /> Cancel campaign
@@ -254,7 +261,7 @@ const confirmCancel = async () => {
         <!-- Test send -->
         <section v-if="canSend && campaign.status !== 'CANCELLED'" class="bg-card border border-border rounded-2xl p-5 space-y-2">
           <h3 class="text-sm font-bold text-foreground">Send a test</h3>
-          <p class="text-xs text-muted-foreground">Sends this message, filled in with your own name, to one number. It is a real SMS and uses credit.</p>
+          <p class="text-xs text-muted-foreground">Sends this message, filled in with your own name, to one number, as a {{ SENDER_TYPE_LABELS[campaign.sender_type].toLowerCase() }} SMS like the campaign. It is a real SMS and uses credit.</p>
           <form class="flex flex-wrap items-start gap-2" novalidate @submit.prevent="sendTest">
             <input
               v-model="testPhone"
@@ -328,7 +335,8 @@ const confirmCancel = async () => {
     <!-- Send or schedule -->
     <UiAdminModal :is-open="isSendOpen" max-width="max-w-lg" :show-close-button="false" @close="isSendOpen = false">
       <div class="p-6 space-y-4">
-        <h2 class="text-lg font-display font-black text-foreground">Send this campaign?</h2>
+        <h2 class="text-lg font-display font-black text-foreground">{{ isScheduled ? 'Change the time or send now?' : 'Send this campaign?' }}</h2>
+        <p v-if="isScheduled" class="text-xs text-muted-foreground">Now scheduled for {{ formatCampaignTime(campaign?.scheduled_at) }}.</p>
         <div v-if="isPreviewing" class="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 class="w-4 h-4 animate-spin" /> Checking the audience...</div>
         <template v-else-if="preview">
           <p class="text-sm text-foreground">
