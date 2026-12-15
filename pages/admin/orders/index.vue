@@ -215,7 +215,7 @@ const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all';
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">
-      <OrderStatistics ref="statsRef" :statuses="statuses" />
+      <OrderStatistics ref="statsRef" v-model="statusFilter" :statuses="statuses" />
       <!-- Search & Filters -->
       <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card border border-border px-3.5 py-2.5 rounded-xl shadow-xs">
         <div class="flex items-center gap-3 w-full sm:w-auto">
