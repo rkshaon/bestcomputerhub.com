@@ -1143,6 +1143,14 @@ Components are classified using four standard metadata properties:
 
 > `<AdminCustomerInfoPanel>` also shows the **Promotional SMS** status (Subscribed / Opted out, with when and by whom) and, with `canChangeSmsOptOut` (`customer_api.change_customerprofile`), an Opt out / Opt back in button that emits `toggle-sms-opt-out` (handled by `pages/admin/customers/[id].vue`).
 
+### `<AdminFilterToggle>`, `<AdminFilterSelect>` & `<AdminStatCard>`
+- **Exact File Location**: `/components/admin/ui/`
+- **Component Type**: Admin / Presentational building blocks (issue #389)
+- **Scope**: Admin
+- **`<AdminFilterToggle>`**: pressed / not pressed filter chip for list toolbars. Props `label`, `pressed`; `id`, `title` and `@click` fall through to the button. The page owns the state.
+- **`<AdminFilterSelect>`**: compact toolbar select. `v-model` keeps the option's value type; options go in the default slot; `aria-label` falls through.
+- **`<AdminStatCard>`**: clickable summary card. Props `label`, `value`, `note?`, `iconClass?`, `active?`, `title?`, slot `icon`; `@click` falls through. Used by `/admin/orders` and `/admin/customers`; other admin pages still carry their own copies and move over later.
+
 ### `<AdminCustomersOverviewCard>`
 - **Exact File Location**: `/components/admin/customers/AdminCustomersOverviewCard.vue`
 - **Component Type**: Admin / Data-display
