@@ -74,7 +74,7 @@ const count = (value: number): string => value.toLocaleString('en-US');
         <div class="min-w-0">
           <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Repeat Customers</p>
           <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ count(overview.repeat_customers) }}</p>
-          <p class="text-[10px] text-muted-foreground truncate">{{ formatRate(overview.repeat_rate) }} repeat rate</p>
+          <p class="text-[10px] text-muted-foreground truncate">{{ formatRate(overview.repeat_rate) }} repeat rate · 2+ orders</p>
         </div>
       </UiCard>
 
@@ -85,7 +85,7 @@ const count = (value: number): string => value.toLocaleString('en-US');
         <div class="min-w-0">
           <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Reachable Contacts</p>
           <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ count(overview.reachable_customers) }}</p>
-          <p class="text-[10px] text-muted-foreground truncate">{{ formatRate(overview.reachable_rate) }} reachable</p>
+          <p class="text-[10px] text-muted-foreground truncate">Valid phone {{ formatRate(overview.valid_phone_rate) }} · email {{ formatRate(overview.valid_email_rate) }}</p>
         </div>
       </UiCard>
     </template>
