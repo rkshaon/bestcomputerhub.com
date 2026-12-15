@@ -1,5 +1,5 @@
 // File: /utils/smsCampaign.ts
-import type { SmsCampaignStatus } from '@/types';
+import type { SmsCampaignStatus, SmsSenderType } from '@/types';
 
 export const CAMPAIGN_STATUS_LABELS: Record<SmsCampaignStatus, string> = {
   DRAFT: 'Draft',
@@ -7,6 +7,16 @@ export const CAMPAIGN_STATUS_LABELS: Record<SmsCampaignStatus, string> = {
   SENDING: 'Sending',
   COMPLETED: 'Completed',
   CANCELLED: 'Cancelled'
+};
+
+export const SENDER_TYPE_LABELS: Record<SmsSenderType, string> = {
+  MASKED: 'Masked',
+  NON_MASKED: 'Non-masked'
+};
+
+export const SENDER_TYPE_HINTS: Record<SmsSenderType, string> = {
+  MASKED: 'Sent with the store\'s sender name.',
+  NON_MASKED: 'Sent without a sender name, so it arrives from the gateway\'s own number.'
 };
 
 export const campaignStatusVariant = (status: SmsCampaignStatus): 'secondary' | 'info' | 'warning' | 'success' | 'error' =>
