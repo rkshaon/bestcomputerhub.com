@@ -52,7 +52,7 @@ const count = (value: number): string => value.toLocaleString('en-US');
         <div class="min-w-0">
           <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Total Customers</p>
           <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ count(overview.total_customers) }}</p>
-          <p class="text-[10px] text-muted-foreground truncate">+{{ count(overview.new_last_7_days) }} in 7 days</p>
+          <p class="text-[10px] text-muted-foreground truncate">+{{ count(overview.new_last_7_days) }} in 7 days · +{{ count(overview.new_last_30_days) }} in 30 days</p>
         </div>
       </UiCard>
 
