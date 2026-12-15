@@ -29,6 +29,7 @@ import UiTable from '@/components/ui/UiTable.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiButton from '@/components/ui/Button.vue';
+import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
 
 definePageMeta({
   layout: false
@@ -302,41 +303,38 @@ const tableColumns = computed<UiTableColumn<AdminReview>[]>(() => [
             <label for="reviews-status-filter" class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground sm:border-l sm:border-border sm:pl-2.5">
               Status:
             </label>
-            <select
+            <AdminFilterSelect
               id="reviews-status-filter"
               v-model="statusFilter"
-              class="h-9 px-3 bg-background border border-input rounded-lg outline-none text-[10px] font-bold uppercase tracking-wider cursor-pointer text-foreground focus:ring-2 focus:ring-ring/20"
             >
               <option value="pending">Pending</option>
               <option value="approved">Approved</option>
               <option value="rejected">Rejected</option>
               <option value="all">All</option>
-            </select>
+            </AdminFilterSelect>
 
             <label for="reviews-rating-filter" class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground sm:border-l sm:border-border sm:pl-2.5">
               Rating:
             </label>
-            <select
+            <AdminFilterSelect
               id="reviews-rating-filter"
-              v-model.number="ratingFilter"
-              class="h-9 px-3 bg-background border border-input rounded-lg outline-none text-[10px] font-bold uppercase tracking-wider cursor-pointer text-foreground focus:ring-2 focus:ring-ring/20"
+              v-model="ratingFilter"
             >
               <option :value="0">All</option>
               <option v-for="r in [5, 4, 3, 2, 1]" :key="r" :value="r">{{ r }} star{{ r > 1 ? 's' : '' }}</option>
-            </select>
+            </AdminFilterSelect>
 
             <label for="reviews-page-size" class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground sm:border-l sm:border-border sm:pl-2.5">
               Show:
             </label>
-            <select
+            <AdminFilterSelect
               id="reviews-page-size"
               v-model="itemsPerPage"
-              class="h-9 px-2.5 bg-background border border-input rounded-lg text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
               <option v-for="size in ALLOWED_PAGE_SIZES" :key="size" :value="size">
                 {{ size }} / page
               </option>
-            </select>
+            </AdminFilterSelect>
           </div>
         </div>
 
