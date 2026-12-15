@@ -1,15 +1,15 @@
 <!-- File: /pages/admin/blog/posts/index.vue -->
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
-import { 
-  FileText, 
-  Search, 
-  RefreshCw, 
-  AlertCircle, 
-  Plus, 
-  Pencil, 
-  Trash2, 
-  Eye, 
+import {
+  FileText,
+  Search,
+  RefreshCw,
+  AlertCircle,
+  Plus,
+  Pencil,
+  Trash2,
+  Eye,
   EyeOff,
   Globe,
   Layers,
@@ -22,9 +22,7 @@ import {
   Filter,
   ChevronDown,
   Check,
-  ExternalLink,
-  Calendar,
-  Clock
+  ExternalLink
 } from 'lucide-vue-next';
 import { useBlogService } from '@/composables/useBlogService';
 import { useCategoryService } from '@/composables/useCategoryService';
@@ -35,6 +33,9 @@ import { useInfinitePagination } from '@/composables/useInfinitePagination';
 import { useAuthStore } from '@/stores/auth';
 import { toastSuccess, toastError, handleApiError } from '@/composables/useToast';
 import { cn, decodeHtmlEntities } from '@/utils';
+import { formatBlogDate as formatDate, getStorefrontBlogUrl } from '@/utils/blogPost';
+import BlogPostViewModal from '@/components/admin/blog/BlogPostViewModal.vue';
+import BlogPostDeleteModal from '@/components/admin/blog/BlogPostDeleteModal.vue';
 import type { BlogPostItem, BlogCategory, Category, BlogTag, UserItem } from '@/types';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiTable from '@/components/ui/UiTable.vue';
@@ -145,12 +146,6 @@ const viewMappedTags = computed(() => {
   }
   return [];
 });
-
-const getStorefrontBlogUrl = (post?: BlogPostItem | null): string => {
-  const slug = post?.slug ? String(post.slug).trim().replace(/^\/+|\/+$/g, '') : '';
-  if (!slug) return '/blog/';
-  return `/blog/${encodeURIComponent(slug)}/`;
-};
 
 // Form state variables
 const formTitle = ref('');
@@ -1104,20 +1099,6 @@ const handlePageChange = (page: number) => {
   fetchPosts();
 };
 
-const formatDate = (dateString: string | null) => {
-  if (!dateString) return '—';
-  try {
-    const d = new Date(dateString);
-    if (isNaN(d.getTime())) return '—';
-    return d.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    });
-  } catch {
-    return '—';
-  }
-};
 
 const triggerDeleteModal = async (post: BlogPostItem) => {
   if (!canDeletePost.value) {
@@ -2126,361 +2107,25 @@ const handlePublishPost = async (post: BlogPostItem) => {
     </UiAdminModal>
 
     <!-- View Blog Post Modal (Read-Only) -->
-    <UiAdminModal 
-      :is-open="modalState.isView.value" 
-      max-width="max-w-3xl" 
-      :show-close-button="false" 
+    <BlogPostViewModal
+      :is-open="modalState.isView.value"
+      :is-resolving="modalState.isResolving.value"
+      :post="selectedPost"
+      :can-edit="canEditPost"
+      :categories="viewMappedCategories"
+      :tags="viewMappedTags"
       @close="modalState.closeModal()"
-    >
-      <div class="w-full relative overflow-hidden flex flex-col cursor-default">
-        <!-- Header Banner -->
-        <div class="px-6 py-5 border-b border-border flex items-center justify-between shrink-0 bg-muted/20">
-          <div>
-            <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground">Blog Post Details</span>
-            <h3 class="text-xl font-display font-extrabold tracking-tight text-foreground mt-0.5">
-              {{ modalState.isResolving.value ? 'Loading Blog Post...' : (decodeHtmlEntities(selectedPost?.title) || 'Blog Post Details') }}
-            </h3>
-          </div>
-          <div class="flex items-center gap-2">
-            <NuxtLink 
-              v-if="!modalState.isResolving.value && selectedPost"
-              :to="getStorefrontBlogUrl(selectedPost)"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="h-9 px-3.5 border border-input bg-background hover:bg-muted text-foreground rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-              title="View on Storefront"
-            >
-              <ExternalLink class="w-3.5 h-3.5" />
-              <span>Storefront</span>
-            </NuxtLink>
-            <button 
-              v-if="!modalState.isResolving.value && selectedPost && canEditPost"
-              type="button"
-              @click="modalState.openEdit(selectedPost.id)"
-              class="h-9 px-3.5 border border-input bg-background hover:bg-muted text-foreground rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-              title="Edit Blog Post"
-            >
-              <Pencil class="w-3.5 h-3.5" />
-              <span>Edit</span>
-            </button>
-            <button 
-              type="button"
-              @click="modalState.closeModal()" 
-              aria-label="Close dialog"
-              class="w-9 h-9 border border-input rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-            >
-              <X class="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        <!-- Resolving / Loading State -->
-        <div v-if="modalState.isResolving.value" class="p-12 flex flex-col items-center justify-center gap-3 text-center">
-          <Loader2 class="w-8 h-8 animate-spin text-primary" />
-          <p class="text-xs font-semibold text-muted-foreground">Retrieving blog post details & metadata...</p>
-        </div>
-
-        <!-- Error / Not Found State -->
-        <div v-else-if="!selectedPost" class="p-12 flex flex-col items-center justify-center gap-3 text-center">
-          <div class="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center">
-            <AlertCircle class="w-6 h-6" />
-          </div>
-          <p class="text-sm font-bold text-foreground">Blog Post Details Not Available</p>
-          <p class="text-xs text-muted-foreground">Could not load the requested blog post from the server.</p>
-          <button 
-            type="button"
-            @click="modalState.closeModal()"
-            class="mt-2 h-9 px-4 bg-muted hover:bg-muted/80 text-foreground rounded-xl text-xs font-bold transition-colors cursor-pointer"
-          >
-            Close
-          </button>
-        </div>
-
-        <!-- Read-Only Content Container -->
-        <div v-else class="flex flex-col overflow-hidden">
-          <!-- Scrollable Modal Body -->
-          <div class="p-6 sm:p-8 space-y-6 overflow-y-auto max-h-[70vh]">
-            <!-- Hero Card (Image, Title, Mapped Categories Chips immediately after title, Slug, Status) -->
-            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 p-5 bg-muted/40 rounded-2xl border border-border">
-              <div class="w-24 h-24 sm:w-28 sm:h-28 bg-background border border-border rounded-xl flex items-center justify-center p-1.5 shadow-xs overflow-hidden shrink-0 relative">
-                <img 
-                  v-if="selectedPost.featured_image"
-                  :src="selectedPost.featured_image" 
-                  :alt="selectedPost.featured_image_alt_text || selectedPost.title" 
-                  class="w-full h-full object-cover rounded-lg"
-                  @error="($event.target as HTMLImageElement).src = 'https://placehold.co/600x400/f8fafc/64748b?text=No+Image'"
-                />
-                <div v-else class="flex flex-col items-center justify-center text-muted-foreground gap-1">
-                  <FileText class="w-8 h-8 text-muted-foreground/50" />
-                  <span class="text-[9px] font-bold uppercase tracking-wider text-muted-foreground/70">No Image</span>
-                </div>
-              </div>
-
-              <div class="flex-1 min-w-0 space-y-2 w-full">
-                <!-- Post Title -->
-                <h4 class="text-lg sm:text-xl font-bold font-display tracking-tight text-foreground leading-snug">
-                  {{ decodeHtmlEntities(selectedPost.title) }}
-                </h4>
-
-                <!-- Mapped Categories Chips (Immediately after Post Title) -->
-                <div 
-                  v-if="viewMappedCategories.length > 0" 
-                  class="flex flex-wrap items-center gap-1.5 pt-0.5"
-                >
-                  <span
-                    v-for="cat in viewMappedCategories"
-                    :key="cat.id"
-                    class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-primary/10 text-primary border border-primary/20 max-w-[240px] truncate"
-                    :title="decodeHtmlEntities(cat.name)"
-                  >
-                    <Layers class="w-3 h-3 shrink-0 text-primary/70" />
-                    <span class="truncate">{{ decodeHtmlEntities(cat.name) }}</span>
-                  </span>
-                </div>
-
-                <!-- Slug and Status Context -->
-                <div class="flex items-center gap-2 flex-wrap text-xs pt-1">
-                  <span class="font-mono text-primary font-bold bg-primary/10 px-2 py-0.5 rounded text-[11px]">
-                    /{{ selectedPost.slug }}
-                  </span>
-                  <div class="flex items-center gap-1.5 ml-auto">
-                    <span :class="cn(
-                      'w-2 h-2 rounded-full',
-                      selectedPost.status === 'PUBLISHED' ? 'bg-emerald-500' : 'bg-amber-500'
-                    )"></span>
-                    <span :class="cn(
-                      'text-[10px] font-bold uppercase tracking-wider',
-                      selectedPost.status === 'PUBLISHED' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
-                    )">
-                      {{ selectedPost.status || 'DRAFT' }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Core Metadata Grid -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div class="p-3.5 bg-muted/20 border border-border rounded-xl space-y-1">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Post ID</span>
-                <p class="text-base font-bold text-foreground font-mono">
-                  #{{ selectedPost.id }}
-                </p>
-              </div>
-
-              <div class="p-3.5 bg-muted/20 border border-border rounded-xl space-y-1">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Author</span>
-                <div class="flex items-center gap-1.5 mt-0.5">
-                  <UserIcon class="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                  <p class="text-xs font-bold text-foreground truncate" :title="selectedPost.author?.full_name || selectedPost.author?.username || 'Unassigned'">
-                    {{ selectedPost.author?.full_name || selectedPost.author?.username || 'Unassigned' }}
-                  </p>
-                </div>
-              </div>
-
-              <div class="p-3.5 bg-muted/20 border border-border rounded-xl space-y-1">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Published Date</span>
-                <p class="text-xs font-bold text-foreground font-mono">
-                  {{ formatDate(selectedPost.published_at) }}
-                </p>
-              </div>
-
-              <div class="p-3.5 bg-muted/20 border border-border rounded-xl space-y-1">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Created Date</span>
-                <p class="text-xs font-bold text-foreground font-mono">
-                  {{ formatDate(selectedPost.created_at) }}
-                </p>
-              </div>
-            </div>
-
-            <!-- Categorization & Tags Taxonomy Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <!-- Assigned Categories -->
-              <div class="p-4 bg-muted/20 border border-border rounded-xl space-y-2">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Assigned Categories</span>
-                <div v-if="viewMappedCategories.length > 0" class="flex flex-wrap gap-1.5 mt-1">
-                  <span 
-                    v-for="cat in viewMappedCategories" 
-                    :key="cat.id"
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-primary/10 text-primary border border-primary/20 rounded-lg text-xs font-medium"
-                  >
-                    <Layers class="w-3 h-3" />
-                    <span>{{ decodeHtmlEntities(cat.name) }}</span>
-                    <span v-if="cat.slug" class="text-[10px] font-mono text-primary/70">/{{ cat.slug }}</span>
-                  </span>
-                </div>
-                <p v-else class="text-xs text-muted-foreground italic mt-1">No categories assigned.</p>
-              </div>
-
-              <!-- Assigned Tags -->
-              <div class="p-4 bg-muted/20 border border-border rounded-xl space-y-2">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Assigned Tags</span>
-                <div v-if="viewMappedTags.length > 0" class="flex flex-wrap gap-1.5 mt-1">
-                  <span 
-                    v-for="tag in viewMappedTags" 
-                    :key="tag.id"
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-muted text-muted-foreground border border-border rounded-lg text-xs font-medium"
-                  >
-                    <Tag class="w-3 h-3 text-muted-foreground/70" />
-                    <span>{{ decodeHtmlEntities(tag.name) }}</span>
-                  </span>
-                </div>
-                <p v-else class="text-xs text-muted-foreground italic mt-1">No tags assigned.</p>
-              </div>
-            </div>
-
-            <!-- Excerpt / Summary (if available) -->
-            <div v-if="selectedPost.excerpt" class="space-y-1.5 pt-2 border-t border-border/60">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Summary Excerpt</span>
-              <div class="p-3.5 rounded-xl bg-muted/30 border border-border text-xs text-foreground font-medium leading-relaxed italic">
-                {{ selectedPost.excerpt }}
-              </div>
-            </div>
-
-            <!-- Post Body Content (Read-Only Rich Text) -->
-            <div class="space-y-1.5 pt-4 border-t border-border/60">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Formatted Post Body</span>
-              <div class="prose prose-sm prose-slate dark:prose-invert max-w-none text-xs text-foreground bg-muted/20 p-4 rounded-xl border border-border font-normal leading-relaxed max-h-72 overflow-y-auto">
-                <div v-if="selectedPost.content" v-html="selectedPost.content"></div>
-                <p v-else class="text-xs text-muted-foreground italic m-0">No post body content provided.</p>
-              </div>
-            </div>
-
-            <!-- SEO Metadata Section -->
-            <div class="space-y-3 pt-4 border-t border-border/60">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <Globe class="w-3.5 h-3.5 text-primary" />
-                <span>Search Engine Optimization (SEO)</span>
-              </span>
-
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div class="p-3 bg-muted/20 border border-border rounded-xl space-y-1">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">SEO Title</span>
-                  <p class="text-xs font-semibold text-foreground">
-                    {{ selectedPost.seo_title || decodeHtmlEntities(selectedPost.title) || '—' }}
-                  </p>
-                </div>
-
-                <div class="p-3 bg-muted/20 border border-border rounded-xl space-y-1">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Focus Keyword</span>
-                  <p class="text-xs font-semibold text-foreground">
-                    {{ selectedPost.seo_focus_keyword || '—' }}
-                  </p>
-                </div>
-              </div>
-
-              <div class="p-3 bg-muted/20 border border-border rounded-xl space-y-1">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Meta Description</span>
-                <p class="text-xs font-normal text-foreground leading-relaxed">
-                  {{ selectedPost.seo_description || '—' }}
-                </p>
-              </div>
-
-              <!-- Indexing Directives -->
-              <div class="flex items-center gap-3 pt-1">
-                <span :class="cn(
-                  'px-2.5 py-1 rounded-md text-[11px] font-bold border',
-                  selectedPost.seo_noindex 
-                    ? 'bg-destructive/10 text-destructive border-destructive/20' 
-                    : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
-                )">
-                  {{ selectedPost.seo_noindex ? 'Noindex (Excluded)' : 'Indexable' }}
-                </span>
-                <span :class="cn(
-                  'px-2.5 py-1 rounded-md text-[11px] font-bold border',
-                  selectedPost.seo_nofollow 
-                    ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' 
-                    : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
-                )">
-                  {{ selectedPost.seo_nofollow ? 'Nofollow (Links Suppressed)' : 'Follow Links' }}
-                </span>
-              </div>
-            </div>
-
-            <!-- Audit & Governance -->
-            <div class="pt-4 border-t border-border space-y-2.5 text-xs">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Audit & Governance</span>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div class="space-y-0.5">
-                  <span class="text-[10px] text-muted-foreground font-semibold">Created At</span>
-                  <p class="font-mono text-[11px] text-foreground">{{ formatDate(selectedPost.created_at) }}</p>
-                </div>
-                <div class="space-y-0.5">
-                  <span class="text-[10px] text-muted-foreground font-semibold">Published At</span>
-                  <p class="font-mono text-[11px] text-foreground">{{ formatDate(selectedPost.published_at) }}</p>
-                </div>
-                <div class="space-y-0.5">
-                  <span class="text-[10px] text-muted-foreground font-semibold">Author</span>
-                  <p class="font-mono text-[11px] text-foreground">{{ selectedPost.author?.username || '—' }}</p>
-                </div>
-                <div class="space-y-0.5">
-                  <span class="text-[10px] text-muted-foreground font-semibold">Alt Text</span>
-                  <p class="font-mono text-[11px] text-foreground truncate" :title="selectedPost.featured_image_alt_text || 'None'">
-                    {{ selectedPost.featured_image_alt_text || 'None' }}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Footer Control -->
-          <div class="px-6 py-4 border-t border-border flex items-center justify-end gap-3 bg-muted/20">
-            <button 
-              type="button"
-              @click="modalState.closeModal()" 
-              class="h-9 px-5 bg-foreground text-background hover:bg-foreground/90 rounded-xl text-xs font-bold transition-all cursor-pointer"
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      </div>
-    </UiAdminModal>
+      @edit="modalState.openEdit($event)"
+    />
 
     <!-- Delete Confirmation Modal -->
-    <UiAdminModal 
+    <BlogPostDeleteModal
       :is-open="modalState.isDelete.value && (!!postToDelete || modalState.isResolving.value)"
-      max-width="max-w-md"
-      :show-close-button="false"
+      :is-resolving="modalState.isResolving.value"
+      :is-deleting="isDeleting"
+      :post="postToDelete"
       @close="modalState.closeModal()"
-    >
-      <div class="p-6 space-y-6">
-        <div class="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center">
-          <Trash2 class="w-6 h-6" />
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-foreground">Confirm Blog Post Deletion</h3>
-          <p v-if="modalState.isResolving.value && !postToDelete" class="text-xs text-muted-foreground mt-1.5 flex items-center gap-2">
-            <Loader2 class="w-3.5 h-3.5 animate-spin text-primary" />
-            <span>Resolving blog post details...</span>
-          </p>
-          <p v-else class="text-xs text-muted-foreground mt-1.5 leading-relaxed">
-            Are you sure you want to delete the blog post <span class="font-bold text-foreground">"{{ decodeHtmlEntities(postToDelete?.title || '') }}"</span>? This action is permanent and cannot be undone.
-          </p>
-        </div>
-
-        <div class="flex items-center justify-end gap-3 pt-2">
-          <UiButton 
-            variant="outline" 
-            class="rounded-xl h-10 px-5 text-xs font-bold cursor-pointer"
-            @click="modalState.closeModal()"
-            :disabled="isDeleting || (modalState.isResolving.value && !postToDelete)"
-          >
-            Cancel
-          </UiButton>
-
-          <UiButton 
-            class="rounded-xl h-10 px-5 text-xs font-bold bg-destructive text-destructive-foreground hover:bg-destructive/90 gap-2 cursor-pointer"
-            @click="executeDeletePost"
-            :disabled="isDeleting || (modalState.isResolving.value && !postToDelete) || !postToDelete"
-          >
-            <Loader2 v-if="isDeleting" class="w-4 h-4 animate-spin" />
-            <Trash2 v-else class="w-3.5 h-3.5" />
-            <span>Delete Post</span>
-          </UiButton>
-        </div>
-      </div>
-    </UiAdminModal>
+      @confirm="executeDeletePost"
+    />
   </NuxtLayout>
 </template>
