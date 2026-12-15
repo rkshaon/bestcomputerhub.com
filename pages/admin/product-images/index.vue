@@ -35,6 +35,8 @@ import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiButton from '@/components/ui/Button.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import type { ProductImage, ProductImageProductRef, Product, ProductImageSummaryResponse } from '@/types';
+import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
+import AdminFilterToggle from '@/components/admin/ui/AdminFilterToggle.vue';
 
 definePageMeta({
   layout: false
@@ -1081,52 +1083,32 @@ const totalPages = computed(() => Math.ceil(totalItems.value / itemsPerPage.valu
 
             <!-- Boolean Status Toggle Filters -->
             <div class="flex items-center gap-1.5">
-              <button
-                type="button"
-                @click="isHighResolutionFilter = !isHighResolutionFilter"
-                :class="[
-                  'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-                  isHighResolutionFilter
-                    ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                    : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
-                ]"
-                :aria-pressed="isHighResolutionFilter"
-                title="Filter to high resolution images only"
-              >
-                <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="isHighResolutionFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-                <span>High Resolution</span>
-              </button>
+              <AdminFilterToggle
+            :pressed="isHighResolutionFilter"
+            label="High Resolution"
+            title="Filter to high resolution images only"
+            @click="isHighResolutionFilter = !isHighResolutionFilter"
+          />
 
-              <button
-                type="button"
-                @click="isRatioMismatchFilter = !isRatioMismatchFilter"
-                :class="[
-                  'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-                  isRatioMismatchFilter
-                    ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                    : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
-                ]"
-                :aria-pressed="isRatioMismatchFilter"
-                title="Filter to non-square ratio images only"
-              >
-                <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="isRatioMismatchFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-                <span>Non-Square Ratio</span>
-              </button>
+              <AdminFilterToggle
+            :pressed="isRatioMismatchFilter"
+            label="Non-Square Ratio"
+            title="Filter to non-square ratio images only"
+            @click="isRatioMismatchFilter = !isRatioMismatchFilter"
+          />
             </div>
           </div>
           
           <div class="flex items-center gap-2 ml-auto">
             <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground hidden sm:inline">Show:</span>
-            <select
-              v-model="itemsPerPage"
-              class="h-9 px-2.5 bg-background border border-input rounded-lg text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
-            >
+            <AdminFilterSelect
+              v-model="itemsPerPage">
               <option :value="5">5 / page</option>
               <option :value="10">10 / page</option>
               <option :value="25">25 / page</option>
               <option :value="50">50 / page</option>
               <option :value="100">100 / page</option>
-            </select>
+            </AdminFilterSelect>
           </div>
         </div>
 
