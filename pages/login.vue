@@ -28,8 +28,8 @@ const redirectTarget = computed(() => {
 
 const handleLogin = async () => {
   if (!credential.value.trim() || !password.value) {
-    error.value = 'Please enter your email, username or phone number and password.';
-    toastWarning('Please enter your email, username or phone number and password to log in.');
+    error.value = 'Please enter your phone number, email or username and password.';
+    toastWarning('Please enter your phone number, email or username and password to log in.');
     return;
   }
 
@@ -121,7 +121,7 @@ if (authStore.isLoggedIn) {
               <!-- Credential Field -->
               <div class="space-y-2">
                 <label for="login-credential" class="block text-xs font-semibold text-foreground">
-                  Email, Username or Phone Number
+                  Phone Number, Email or Username
                 </label>
                 <div class="relative group">
                   <div class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors pointer-events-none">
@@ -133,7 +133,7 @@ if (authStore.isLoggedIn) {
                     type="text"
                     autocomplete="username"
                     aria-describedby="login-credential-hint"
-                    placeholder="Enter email, username or phone number"
+                    placeholder="Enter phone number, email or username"
                     class="w-full h-12 bg-background dark:bg-input border border-input rounded-xl pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/20 transition-colors"
                     required
                   />
