@@ -197,15 +197,15 @@ const save = async () => {
           <p v-if="errors.message" class="text-xs font-semibold text-destructive mt-1" role="alert">{{ errors.message }}</p>
         </div>
 
-        <fieldset class="space-y-2">
+        <fieldset class="space-y-1.5">
           <legend class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Sender</legend>
-          <label v-for="(label, value) in SENDER_TYPE_LABELS" :key="value" class="flex items-start gap-2 text-sm text-foreground">
-            <input v-model="senderType" type="radio" name="camp-sender" :value="value" class="accent-primary mt-1" />
-            <span>
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-1.5">
+            <label v-for="(label, value) in SENDER_TYPE_LABELS" :key="value" class="flex items-center gap-2 text-sm text-foreground">
+              <input v-model="senderType" type="radio" name="camp-sender" :value="value" class="accent-primary" />
               {{ label }}
-              <span class="block text-[11px] text-muted-foreground">{{ SENDER_TYPE_HINTS[value] }}</span>
-            </span>
-          </label>
+            </label>
+          </div>
+          <p class="text-[11px] text-muted-foreground">{{ SENDER_TYPE_HINTS[senderType] }}</p>
           <p v-if="errors.sender_type" class="text-xs font-semibold text-destructive" role="alert">{{ errors.sender_type }}</p>
         </fieldset>
 
