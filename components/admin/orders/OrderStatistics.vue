@@ -3,14 +3,7 @@ import { ref, onMounted } from 'vue';
 import { useSalesService } from '@/composables/useSalesService';
 import AdminStatCard from '@/components/admin/ui/AdminStatCard.vue';
 import type { OrderStatusOption } from '@/types/order';
-import {
-  Clock,
-  RefreshCcw,
-  Truck,
-  CheckCircle2,
-  XCircle,
-  type LucideIcon
-} from 'lucide-vue-next';
+import { orderStatusStyle } from '@/utils/adminStatus';
 
 const props = defineProps<{
   statuses: OrderStatusOption[];
@@ -27,16 +20,7 @@ const toggle = (value: string) => {
   emit('update:modelValue', props.modelValue === value ? 'all' : value);
 };
 
-const statusConfig: Record<string, { icon: LucideIcon, color: string, bg: string }> = {
-  pending: { icon: Clock, color: 'text-amber-600', bg: 'bg-amber-100 dark:bg-amber-950/30' },
-  processing: { icon: RefreshCcw, color: 'text-blue-600', bg: 'bg-blue-100 dark:bg-blue-950/30' },
-  shipped: { icon: Truck, color: 'text-indigo-600', bg: 'bg-indigo-100 dark:bg-indigo-950/30' },
-  delivered: { icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-100 dark:bg-emerald-950/30' },
-  cancelled: { icon: XCircle, color: 'text-rose-600', bg: 'bg-rose-100 dark:bg-rose-950/30' },
-  refunded: { icon: RefreshCcw, color: 'text-slate-600', bg: 'bg-slate-100 dark:bg-slate-950/30' },
-};
-
-const getStatusConfig = (status: string) => statusConfig[status.toLowerCase()] ?? statusConfig.pending;
+const getStatusConfig = (status: string) => orderStatusStyle(status);
 
 const salesService = useSalesService();
 const counts = ref<number[]>([]);
@@ -75,7 +59,7 @@ onMounted(() => fetchData());
       class="min-w-[160px] lg:min-w-0"
       :label="status.label"
       :value="(counts && counts[index] !== undefined) ? counts[index] : 0"
-      :icon-class="`${getStatusConfig(status.value)?.bg} ${getStatusConfig(status.value)?.color}`"
+      :icon-class="`${getStatusConfig(status.value)?.iconBg} ${getStatusConfig(status.value)?.color}`"
       :active="modelValue === status.value"
       :title="modelValue === status.value ? 'Clear the status filter' : `Show only ${status.label} orders`"
       @click="toggle(status.value)"
