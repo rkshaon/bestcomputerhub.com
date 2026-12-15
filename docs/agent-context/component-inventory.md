@@ -1151,6 +1151,15 @@ Components are classified using four standard metadata properties:
 - **`<AdminFilterSelect>`**: compact toolbar select. `v-model` keeps the option's value type; options go in the default slot; `aria-label` falls through.
 - **`<AdminStatCard>`**: clickable summary card. Props `label`, `value`, `note?`, `iconClass?`, `active?`, `title?`, slot `icon`; `@click` falls through. Used by `/admin/orders` and `/admin/customers`; other admin pages still carry their own copies and move over later.
 
+### `<AdminLoadingState>`, `<AdminErrorState>` & `<AdminEmptyState>`
+- **Exact File Location**: `/components/admin/ui/` (issue #393)
+- **Component Type**: Admin / Presentational building blocks
+- **Scope**: Admin
+- **`<AdminLoadingState text>`**: centred spinner with a message for a panel that is loading.
+- **`<AdminErrorState message>`**: error box with a "Try again" button (emits `retry`).
+- **`<AdminEmptyState text>`**: muted "nothing here" message.
+- Used by the four customer detail tabs (addresses, cart, wishlist, orders). `UiTable` keeps its own built-in loading and empty states for list pages. Order status colours and icons now come from `orderStatusStyle()` in `/utils/adminStatus.ts` (orders list and status cards); `getOrderStatusBadgeMeta` in `utils/order.ts` is a separate storefront badge-variant helper.
+
 ### `<AdminFilterPopover>` & `<AdminActiveFilters>`
 - **Exact File Location**: `/components/admin/ui/` (issue #391)
 - **Component Type**: Admin / Presentational building blocks
