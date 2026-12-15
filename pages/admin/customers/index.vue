@@ -18,6 +18,8 @@ import { cn } from '@/utils';
 import { isValidPhone } from '@/utils/phone';
 import AdminFilterToggle from '@/components/admin/ui/AdminFilterToggle.vue';
 import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
+import AdminFilterPopover from '@/components/admin/ui/AdminFilterPopover.vue';
+import AdminActiveFilters, { type ActiveFilterChip } from '@/components/admin/ui/AdminActiveFilters.vue';
 import AdminCustomersOverviewCard from '@/components/admin/customers/AdminCustomersOverviewCard.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
@@ -70,6 +72,55 @@ const phoneValidFilter = ref<'' | 'true' | 'false'>(
 
 const duplicatePhoneParam = computed<boolean | undefined>(() => (duplicatePhoneFilter.value ? true : undefined));
 const duplicateEmailParam = computed<boolean | undefined>(() => (duplicateEmailFilter.value ? true : undefined));
+// Active filters, shown as removable chips. Removing one resets that filter.
+const activeFilterChips = computed<ActiveFilterChip[]>(() => {
+  const chips: ActiveFilterChip[] = [];
+  if (customerTypeFilter.value) chips.push({ key: 'customer_type', label: `Type: ${customerTypeFilter.value}` });
+  if (activeStatusFilter.value) chips.push({ key: 'is_active', label: activeStatusFilter.value === 'true' ? 'Active' : 'Inactive' });
+  if (phoneFilter.value) chips.push({ key: 'has_phone', label: phoneFilter.value === 'true' ? 'Has phone' : 'No phone' });
+  if (phoneValidFilter.value) chips.push({ key: 'phone_valid', label: phoneValidFilter.value === 'true' ? 'Valid phone' : 'Invalid phone' });
+  if (emailFilter.value) chips.push({ key: 'has_email', label: emailFilter.value === 'true' ? 'Has email' : 'No email' });
+  if (orderedFilter.value) chips.push({ key: 'has_ordered', label: 'Ordered' });
+  if (repeatFilter.value) chips.push({ key: 'repeat_customer', label: 'Repeat customers (2+ orders)' });
+  if (reachableFilter.value) chips.push({ key: 'reachable', label: 'Reachable contacts' });
+  if (shippingAddressFilter.value) chips.push({ key: 'has_shipping_address', label: 'Has shipping address' });
+  if (duplicatePhoneFilter.value) chips.push({ key: 'duplicate_phone', label: 'Duplicate phone' });
+  if (duplicateEmailFilter.value) chips.push({ key: 'duplicate_email', label: 'Duplicate email' });
+  return chips;
+});
+// The badge counts the filters that are not visible in the toolbar.
+const popoverFilterCount = computed(() => activeFilterChips.value.filter(
+  (chip) => chip.key !== 'customer_type' && chip.key !== 'is_active'
+).length);
+const removeFilter = (key: string) => {
+  switch (key) {
+    case 'customer_type': customerTypeFilter.value = ''; break;
+    case 'is_active': activeStatusFilter.value = ''; break;
+    case 'has_phone': phoneFilter.value = ''; break;
+    case 'phone_valid': phoneValidFilter.value = ''; break;
+    case 'has_email': emailFilter.value = ''; break;
+    case 'has_ordered': orderedFilter.value = false; break;
+    case 'repeat_customer': repeatFilter.value = false; break;
+    case 'reachable': reachableFilter.value = false; break;
+    case 'has_shipping_address': shippingAddressFilter.value = false; break;
+    case 'duplicate_phone': duplicatePhoneFilter.value = false; break;
+    case 'duplicate_email': duplicateEmailFilter.value = false; break;
+  }
+};
+const clearAllFilters = () => {
+  customerTypeFilter.value = '';
+  activeStatusFilter.value = '';
+  phoneFilter.value = '';
+  phoneValidFilter.value = '';
+  emailFilter.value = '';
+  orderedFilter.value = false;
+  repeatFilter.value = false;
+  reachableFilter.value = false;
+  shippingAddressFilter.value = false;
+  duplicatePhoneFilter.value = false;
+  duplicateEmailFilter.value = false;
+};
+
 // Overview cards: one card filter at a time; the active card again clears it.
 type OverviewCardKey = 'total' | 'ordering' | 'repeat' | 'reachable';
 const activeOverviewCard = computed<OverviewCardKey | null>(() => {
@@ -373,92 +424,99 @@ onMounted(() => {
               <option value="false">Inactive</option>
             </AdminFilterSelect>
 
-            <!-- Boolean Status Toggle Filter: DUPLICATE phone -->
-            <AdminFilterToggle
-              id="customers-duplicate-phone-filter"
-              :pressed="duplicatePhoneFilter"
-              label="DUPLICATE phone"
-              title="Filter to customers with a duplicate phone number only"
-              @click="duplicatePhoneFilter = !duplicatePhoneFilter"
-            />
-
-            <!-- Boolean Status Toggle Filter: DUPLICATE email -->
-            <AdminFilterToggle
-              id="customers-duplicate-email-filter"
-              :pressed="duplicateEmailFilter"
-              label="DUPLICATE email"
-              title="Filter to customers with a duplicate email only"
-              @click="duplicateEmailFilter = !duplicateEmailFilter"
-            />
-
-            <!-- Toggle filters on the user account's phone: HAS phone / NO phone (opposites) -->
-            <AdminFilterToggle
-              id="customers-has-phone-filter"
-              :pressed="phoneFilter === 'true'"
-              label="HAS phone"
-              title="Show only customers whose account has a phone number"
-              @click="togglePhoneFilter('true')"
-            />
-
-            <AdminFilterToggle
-              id="customers-no-phone-filter"
-              :pressed="phoneFilter === 'false'"
-              label="NO phone"
-              title="Show only customers whose account has no phone number"
-              @click="togglePhoneFilter('false')"
-            />
-
-            <!-- Same for the user account's email: HAS email / NO email (opposites) -->
-            <AdminFilterToggle
-              id="customers-has-email-filter"
-              :pressed="emailFilter === 'true'"
-              label="HAS email"
-              title="Show only customers whose account has an email address"
-              @click="toggleEmailFilter('true')"
-            />
-
-            <AdminFilterToggle
-              id="customers-no-email-filter"
-              :pressed="emailFilter === 'false'"
-              label="NO email"
-              title="Show only customers whose account has no email address"
-              @click="toggleEmailFilter('false')"
-            />
-
-            <!-- Validity of the phone the list shows: VALID phone / INVALID phone (opposites) -->
-            <AdminFilterToggle
-              id="customers-valid-phone-filter"
-              :pressed="phoneValidFilter === 'true'"
-              label="VALID phone"
-              title="Show only customers whose phone number is valid"
-              @click="togglePhoneValidFilter('true')"
-            />
-
-            <AdminFilterToggle
-              id="customers-invalid-phone-filter"
-              :pressed="phoneValidFilter === 'false'"
-              label="INVALID phone"
-              title="Show only customers who have a phone number that is not valid"
-              @click="togglePhoneValidFilter('false')"
-            />
-
-            <!-- Boolean Toggle Filter: customers who have ordered -->
-            <AdminFilterToggle
-              id="customers-ordered-filter"
-              :pressed="orderedFilter"
-              label="ORDERED"
-              title="Show only customers who have ordered (orders that are not cancelled or returned)"
-              @click="orderedFilter = !orderedFilter"
-            />
-
-            <!-- Boolean Toggle Filter: customers who have a shipping address -->
-            <AdminFilterToggle
-              id="customers-shipping-address-filter"
-              :pressed="shippingAddressFilter"
-              label="SHIPPING address"
-              title="Show only customers who have a saved shipping address"
-              @click="shippingAddressFilter = !shippingAddressFilter"
-            />
+            <!-- Less-used filters live in the Filters popover; active ones show as chips below -->
+            <AdminFilterPopover :active-count="popoverFilterCount">
+            <div class="space-y-2">
+              <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Phone</p>
+              <div class="flex flex-wrap gap-2">
+                <AdminFilterToggle
+                  id="customers-has-phone-filter"
+                  :pressed="phoneFilter === 'true'"
+                  label="HAS phone"
+                  title="Show only customers whose account has a phone number"
+                  @click="togglePhoneFilter('true')"
+                />
+                <AdminFilterToggle
+                  id="customers-no-phone-filter"
+                  :pressed="phoneFilter === 'false'"
+                  label="NO phone"
+                  title="Show only customers whose account has no phone number"
+                  @click="togglePhoneFilter('false')"
+                />
+                <AdminFilterToggle
+                  id="customers-valid-phone-filter"
+                  :pressed="phoneValidFilter === 'true'"
+                  label="VALID phone"
+                  title="Show only customers whose phone number is valid"
+                  @click="togglePhoneValidFilter('true')"
+                />
+                <AdminFilterToggle
+                  id="customers-invalid-phone-filter"
+                  :pressed="phoneValidFilter === 'false'"
+                  label="INVALID phone"
+                  title="Show only customers who have a phone number that is not valid"
+                  @click="togglePhoneValidFilter('false')"
+                />
+              </div>
+            </div>
+            <div class="space-y-2">
+              <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Email</p>
+              <div class="flex flex-wrap gap-2">
+                <AdminFilterToggle
+                  id="customers-has-email-filter"
+                  :pressed="emailFilter === 'true'"
+                  label="HAS email"
+                  title="Show only customers whose account has an email address"
+                  @click="toggleEmailFilter('true')"
+                />
+                <AdminFilterToggle
+                  id="customers-no-email-filter"
+                  :pressed="emailFilter === 'false'"
+                  label="NO email"
+                  title="Show only customers whose account has no email address"
+                  @click="toggleEmailFilter('false')"
+                />
+              </div>
+            </div>
+            <div class="space-y-2">
+              <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Orders and addresses</p>
+              <div class="flex flex-wrap gap-2">
+                <AdminFilterToggle
+                  id="customers-ordered-filter"
+                  :pressed="orderedFilter"
+                  label="ORDERED"
+                  title="Show only customers who have ordered (orders that are not cancelled or returned)"
+                  @click="orderedFilter = !orderedFilter"
+                />
+                <AdminFilterToggle
+                  id="customers-shipping-address-filter"
+                  :pressed="shippingAddressFilter"
+                  label="SHIPPING address"
+                  title="Show only customers who have a saved shipping address"
+                  @click="shippingAddressFilter = !shippingAddressFilter"
+                />
+              </div>
+            </div>
+            <div class="space-y-2">
+              <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Duplicates</p>
+              <div class="flex flex-wrap gap-2">
+                <AdminFilterToggle
+                  id="customers-duplicate-phone-filter"
+                  :pressed="duplicatePhoneFilter"
+                  label="DUPLICATE phone"
+                  title="Filter to customers with a duplicate phone number only"
+                  @click="duplicatePhoneFilter = !duplicatePhoneFilter"
+                />
+                <AdminFilterToggle
+                  id="customers-duplicate-email-filter"
+                  :pressed="duplicateEmailFilter"
+                  label="DUPLICATE email"
+                  title="Filter to customers with a duplicate email only"
+                  @click="duplicateEmailFilter = !duplicateEmailFilter"
+                />
+              </div>
+            </div>
+            </AdminFilterPopover>
 
             <!-- Page Size Selector -->
             <AdminFilterSelect
@@ -473,6 +531,9 @@ onMounted(() => {
             </AdminFilterSelect>
           </div>
         </div>
+
+        <!-- Active filters as removable chips -->
+        <AdminActiveFilters :chips="activeFilterChips" @remove="removeFilter" @clear="clearAllFilters" />
       </div>
 
       <!-- Customers Table -->
