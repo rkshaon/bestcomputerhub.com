@@ -1151,6 +1151,14 @@ Components are classified using four standard metadata properties:
 - **`<AdminFilterSelect>`**: compact toolbar select. `v-model` keeps the option's value type; options go in the default slot; `aria-label` falls through.
 - **`<AdminStatCard>`**: clickable summary card. Props `label`, `value`, `note?`, `iconClass?`, `active?`, `title?`, slot `icon`; `@click` falls through. Used by `/admin/orders` and `/admin/customers`; other admin pages still carry their own copies and move over later.
 
+### `<BlogPostViewModal>` & `<BlogPostDeleteModal>`
+- **Exact File Location**: `/components/admin/blog/` (issue #399)
+- **Component Type**: Admin / Presentational modals, extracted from `pages/admin/blog/posts/index.vue`
+- **Scope**: Admin
+- **`<BlogPostViewModal>`**: read-only post details. Props `isOpen`, `isResolving`, `post`, `canEdit`, `categories`, `tags`; emits `close` and `edit(id)`.
+- **`<BlogPostDeleteModal>`**: deletion confirmation. Props `isOpen`, `isResolving`, `isDeleting`, `post`; emits `close` and `confirm`.
+- Display only: the page owns the modal state, loads the post and performs the delete. `getStorefrontBlogUrl` and `formatBlogDate` live in `/utils/blogPost.ts`. The create/edit modal is still inside the page.
+
 ### `<AdminLoadingState>`, `<AdminErrorState>` & `<AdminEmptyState>`
 - **Exact File Location**: `/components/admin/ui/` (issue #393)
 - **Component Type**: Admin / Presentational building blocks
