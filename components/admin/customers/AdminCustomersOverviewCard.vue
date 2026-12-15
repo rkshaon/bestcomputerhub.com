@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { Users, ShoppingCart, Repeat2, PhoneCall } from 'lucide-vue-next';
 import UiCard from '@/components/ui/UiCard.vue';
+import { formatRate } from '@/utils/customerSummary';
 import type { CustomerOverview } from '@/types';
 
 /**
@@ -9,7 +10,8 @@ import type { CustomerOverview } from '@/types';
  * GET /api/v1/customers/reports/overview/. Display only: the page fetches.
  *
  * Styled like the summary tiles on /admin/categories and
- * /admin/product-images: a UiCard per metric with a colored icon badge.
+ * /admin/product-images: a UiCard per metric with a colored icon badge,
+ * plus one secondary comparison line per tile (growth / rate).
  */
 interface Props {
   overview: CustomerOverview | null;
@@ -32,6 +34,7 @@ const count = (value: number): string => value.toLocaleString('en-US');
         <div class="min-w-0 flex-1 space-y-1.5">
           <div class="h-2.5 w-20 rounded bg-muted animate-pulse" />
           <div class="h-5 w-12 rounded bg-muted animate-pulse" />
+          <div class="h-2 w-16 rounded bg-muted animate-pulse" />
         </div>
       </UiCard>
     </template>
@@ -49,6 +52,7 @@ const count = (value: number): string => value.toLocaleString('en-US');
         <div class="min-w-0">
           <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Total Customers</p>
           <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ count(overview.total_customers) }}</p>
+          <p class="text-[10px] text-muted-foreground truncate">+{{ count(overview.new_last_7_days) }} in 7 days · +{{ count(overview.new_last_30_days) }} in 30 days</p>
         </div>
       </UiCard>
 
@@ -59,6 +63,7 @@ const count = (value: number): string => value.toLocaleString('en-US');
         <div class="min-w-0">
           <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Ordering Customers</p>
           <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ count(overview.ordering_customers) }}</p>
+          <p class="text-[10px] text-muted-foreground truncate">{{ formatRate(overview.conversion_rate) }} conversion</p>
         </div>
       </UiCard>
 
@@ -69,6 +74,7 @@ const count = (value: number): string => value.toLocaleString('en-US');
         <div class="min-w-0">
           <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Repeat Customers</p>
           <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ count(overview.repeat_customers) }}</p>
+          <p class="text-[10px] text-muted-foreground truncate">{{ formatRate(overview.repeat_rate) }} repeat rate · 2+ orders</p>
         </div>
       </UiCard>
 
@@ -79,6 +85,7 @@ const count = (value: number): string => value.toLocaleString('en-US');
         <div class="min-w-0">
           <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Reachable Contacts</p>
           <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ count(overview.reachable_customers) }}</p>
+          <p class="text-[10px] text-muted-foreground truncate">Valid phone {{ formatRate(overview.valid_phone_rate) }} · email {{ formatRate(overview.valid_email_rate) }}</p>
         </div>
       </UiCard>
     </template>
