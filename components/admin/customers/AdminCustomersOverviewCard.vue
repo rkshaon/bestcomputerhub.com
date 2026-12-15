@@ -17,11 +17,15 @@ interface Props {
   overview: CustomerOverview | null;
   isLoading?: boolean;
   error?: string | null;
+  /** The card currently filtering the list, if any. */
+  active?: CardKey | null;
 }
 
-withDefaults(defineProps<Props>(), { isLoading: false, error: null });
+type CardKey = 'total' | 'ordering' | 'repeat' | 'reachable';
 
-const emit = defineEmits<{ (e: 'retry'): void }>();
+withDefaults(defineProps<Props>(), { isLoading: false, error: null, active: null });
+
+const emit = defineEmits<{ (e: 'retry'): void; (e: 'select', key: CardKey): void }>();
 
 const count = (value: number): string => value.toLocaleString('en-US');
 </script>
@@ -45,7 +49,8 @@ const count = (value: number): string => value.toLocaleString('en-US');
     </UiCard>
 
     <template v-else-if="overview">
-      <UiCard class="flex items-center gap-3 p-3 rounded-xl">
+      <button type="button" class="text-left rounded-xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" :aria-pressed="active === 'total'" @click="emit('select', 'total')">
+      <UiCard :class="['flex items-center gap-3 p-3 rounded-xl h-full transition-colors hover:bg-muted/50', active === 'total' && 'border-primary ring-1 ring-primary bg-primary/5']">
         <div class="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-inner">
           <Users class="w-4 h-4" />
         </div>
@@ -55,8 +60,10 @@ const count = (value: number): string => value.toLocaleString('en-US');
           <p class="text-[10px] text-muted-foreground truncate">+{{ count(overview.new_last_7_days) }} in 7 days · +{{ count(overview.new_last_30_days) }} in 30 days</p>
         </div>
       </UiCard>
+      </button>
 
-      <UiCard class="flex items-center gap-3 p-3 rounded-xl">
+      <button type="button" class="text-left rounded-xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" :aria-pressed="active === 'ordering'" @click="emit('select', 'ordering')">
+      <UiCard :class="['flex items-center gap-3 p-3 rounded-xl h-full transition-colors hover:bg-muted/50', active === 'ordering' && 'border-primary ring-1 ring-primary bg-primary/5']">
         <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-inner">
           <ShoppingCart class="w-4 h-4" />
         </div>
@@ -66,8 +73,10 @@ const count = (value: number): string => value.toLocaleString('en-US');
           <p class="text-[10px] text-muted-foreground truncate">{{ formatRate(overview.conversion_rate) }} conversion</p>
         </div>
       </UiCard>
+      </button>
 
-      <UiCard class="flex items-center gap-3 p-3 rounded-xl">
+      <button type="button" class="text-left rounded-xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" :aria-pressed="active === 'repeat'" @click="emit('select', 'repeat')">
+      <UiCard :class="['flex items-center gap-3 p-3 rounded-xl h-full transition-colors hover:bg-muted/50', active === 'repeat' && 'border-primary ring-1 ring-primary bg-primary/5']">
         <div class="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 shadow-inner">
           <Repeat2 class="w-4 h-4" />
         </div>
@@ -77,8 +86,10 @@ const count = (value: number): string => value.toLocaleString('en-US');
           <p class="text-[10px] text-muted-foreground truncate">{{ formatRate(overview.repeat_rate) }} repeat rate · 2+ orders</p>
         </div>
       </UiCard>
+      </button>
 
-      <UiCard class="flex items-center gap-3 p-3 rounded-xl">
+      <button type="button" class="text-left rounded-xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" :aria-pressed="active === 'reachable'" @click="emit('select', 'reachable')">
+      <UiCard :class="['flex items-center gap-3 p-3 rounded-xl h-full transition-colors hover:bg-muted/50', active === 'reachable' && 'border-primary ring-1 ring-primary bg-primary/5']">
         <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 shadow-inner">
           <PhoneCall class="w-4 h-4" />
         </div>
@@ -88,6 +99,7 @@ const count = (value: number): string => value.toLocaleString('en-US');
           <p class="text-[10px] text-muted-foreground truncate">Valid phone {{ formatRate(overview.valid_phone_rate) }} · email {{ formatRate(overview.valid_email_rate) }}</p>
         </div>
       </UiCard>
+      </button>
     </template>
   </div>
 </template>

@@ -53,6 +53,8 @@ const duplicatePhoneFilter = ref<boolean>(route.query.duplicate_phone === 'true'
 const duplicateEmailFilter = ref<boolean>(route.query.duplicate_email === 'true');
 const orderedFilter = ref<boolean>(route.query.has_ordered === 'true');
 const shippingAddressFilter = ref<boolean>(route.query.has_shipping_address === 'true');
+const repeatFilter = ref<boolean>(route.query.repeat_customer === 'true');
+const reachableFilter = ref<boolean>(route.query.reachable === 'true');
 // '' = off, 'true' = only customers with a phone, 'false' = only those without.
 const phoneFilter = ref<'' | 'true' | 'false'>(
   route.query.has_phone === 'true' || route.query.has_phone === 'false' ? route.query.has_phone : ''
@@ -66,7 +68,23 @@ const phoneValidFilter = ref<'' | 'true' | 'false'>(
 
 const duplicatePhoneParam = computed<boolean | undefined>(() => (duplicatePhoneFilter.value ? true : undefined));
 const duplicateEmailParam = computed<boolean | undefined>(() => (duplicateEmailFilter.value ? true : undefined));
+// Overview cards: one card filter at a time; the active card again clears it.
+type OverviewCardKey = 'total' | 'ordering' | 'repeat' | 'reachable';
+const activeOverviewCard = computed<OverviewCardKey | null>(() => {
+  if (repeatFilter.value) return 'repeat';
+  if (reachableFilter.value) return 'reachable';
+  if (orderedFilter.value) return 'ordering';
+  return null;
+});
+const selectOverviewCard = (key: OverviewCardKey) => {
+  const turnOn = key !== 'total' && activeOverviewCard.value !== key;
+  orderedFilter.value = turnOn && key === 'ordering';
+  repeatFilter.value = turnOn && key === 'repeat';
+  reachableFilter.value = turnOn && key === 'reachable';
+};
 const orderedParam = computed<boolean | undefined>(() => (orderedFilter.value ? true : undefined));
+const repeatParam = computed<boolean | undefined>(() => (repeatFilter.value ? true : undefined));
+const reachableParam = computed<boolean | undefined>(() => (reachableFilter.value ? true : undefined));
 const shippingAddressParam = computed<boolean | undefined>(() => (shippingAddressFilter.value ? true : undefined));
 const phoneValidParam = computed<boolean | undefined>(() => (phoneValidFilter.value ? phoneValidFilter.value === 'true' : undefined));
 const hasEmailParam = computed<boolean | undefined>(() => (emailFilter.value ? emailFilter.value === 'true' : undefined));
@@ -196,6 +214,8 @@ const fetchCustomers = async () => {
       has_email: hasEmailParam.value,
       phone_valid: phoneValidParam.value,
       has_ordered: orderedParam.value,
+      repeat_customer: repeatParam.value,
+      reachable: reachableParam.value,
       has_shipping_address: shippingAddressParam.value
     });
 
@@ -240,6 +260,12 @@ const updateUrlQuery = () => {
   if (orderedFilter.value) query.has_ordered = 'true';
   else delete query.has_ordered;
 
+  if (repeatFilter.value) query.repeat_customer = 'true';
+  else delete query.repeat_customer;
+
+  if (reachableFilter.value) query.reachable = 'true';
+  else delete query.reachable;
+
   if (shippingAddressFilter.value) query.has_shipping_address = 'true';
   else delete query.has_shipping_address;
 
@@ -253,7 +279,7 @@ const updateUrlQuery = () => {
 };
 
 // Filter/Search change watcher resets pagination to page 1
-watch([debouncedSearchQuery, customerTypeFilter, activeStatusFilter, duplicatePhoneFilter, duplicateEmailFilter, phoneFilter, emailFilter, phoneValidFilter, orderedFilter, shippingAddressFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, customerTypeFilter, activeStatusFilter, duplicatePhoneFilter, duplicateEmailFilter, phoneFilter, emailFilter, phoneValidFilter, orderedFilter, repeatFilter, reachableFilter, shippingAddressFilter, itemsPerPage], () => {
   if (currentPage.value !== 1) {
     currentPage.value = 1;
   } else {
@@ -305,6 +331,8 @@ onMounted(() => {
         :overview="overview"
         :is-loading="isLoadingOverview"
         :error="overviewError"
+        :active="activeOverviewCard"
+        @select="selectOverviewCard"
         @retry="fetchOverview"
       />
 
