@@ -1151,6 +1151,13 @@ Components are classified using four standard metadata properties:
 - **`<AdminFilterSelect>`**: compact toolbar select. `v-model` keeps the option's value type; options go in the default slot; `aria-label` falls through.
 - **`<AdminStatCard>`**: clickable summary card. Props `label`, `value`, `note?`, `iconClass?`, `active?`, `title?`, slot `icon`; `@click` falls through. Used by `/admin/orders` and `/admin/customers`; other admin pages still carry their own copies and move over later.
 
+### `<BlogPostFormModal>`
+- **Exact File Location**: `/components/admin/blog/BlogPostFormModal.vue` (issue #401)
+- **Component Type**: Admin / Presentational modal, extracted from `pages/admin/blog/posts/index.vue`
+- **Scope**: Admin
+- **Props**: a single `form` object (`BlogPostFormBinding`) holding the page's existing refs, computed values and handlers (form fields, category picker state, `modalState`, `handleSavePost`, …). The component destructures it once, so its template, including the `ref="fileInput"` / category dropdown template refs, resolves to the page's own refs and reads exactly as it did in the page.
+- Display only: all form state and logic stay in the page. Moving them into a form composable is a possible later step.
+
 ### `<BlogPostViewModal>` & `<BlogPostDeleteModal>`
 - **Exact File Location**: `/components/admin/blog/` (issue #399)
 - **Component Type**: Admin / Presentational modals, extracted from `pages/admin/blog/posts/index.vue`
