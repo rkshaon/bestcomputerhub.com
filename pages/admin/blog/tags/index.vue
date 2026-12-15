@@ -16,6 +16,8 @@ import UiPagination from '@/components/ui/UiPagination.vue';
 import UiCard from '@/components/ui/UiCard.vue';
 import UiButton from '@/components/ui/Button.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
+import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
+import AdminFilterToggle from '@/components/admin/ui/AdminFilterToggle.vue';
 
 definePageMeta({
   layout: false
@@ -472,51 +474,31 @@ const tableColumns = computed<UiTableColumn<BlogTag>[]>(() => {
 
         <div class="flex flex-wrap items-center gap-3 self-end sm:self-center">
           <!-- Boolean Filter: No Blog Posts -->
-          <button
-            type="button"
-            @click="noBlogPostFilter = !noBlogPostFilter"
-            :class="[
-              'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-              noBlogPostFilter
-                ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
-            ]"
-            :aria-pressed="noBlogPostFilter"
+          <AdminFilterToggle
+            :pressed="noBlogPostFilter"
+            label="No Blog Posts"
             title="Filter to blog tags with no active blog posts"
-          >
-            <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="noBlogPostFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-            <span>No Blog Posts</span>
-          </button>
+            @click="noBlogPostFilter = !noBlogPostFilter"
+          />
 
           <!-- Boolean Filter: INAPPROPRIATE -->
-          <button
+          <AdminFilterToggle
             id="blog-tags-inappropriate-filter"
-            type="button"
-            @click="inappropriateFilter = !inappropriateFilter"
-            :class="[
-              'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-              inappropriateFilter
-                ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
-            ]"
-            :aria-pressed="inappropriateFilter"
+            :pressed="inappropriateFilter"
+            label="INAPPROPRIATE"
             title="Filter to inappropriate blog tags only"
-          >
-            <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="inappropriateFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-            <span>INAPPROPRIATE</span>
-          </button>
+            @click="inappropriateFilter = !inappropriateFilter"
+          />
 
           <!-- Status Filter -->
           <div class="flex items-center gap-2 border-l border-border pl-3">
             <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Status:</span>
-            <select 
-              v-model="statusFilter"
-              class="h-9 px-3 bg-background border border-input rounded-lg outline-none text-[10px] font-bold uppercase tracking-wider cursor-pointer text-foreground focus:ring-2 focus:ring-ring/20 transition-all"
-            >
+            <AdminFilterSelect 
+              v-model="statusFilter">
               <option value="all">All</option>
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
-            </select>
+            </AdminFilterSelect>
           </div>
 
           <!-- Clear Filters button when any filter active -->
@@ -534,17 +516,15 @@ const tableColumns = computed<UiTableColumn<BlogTag>[]>(() => {
           <!-- Items Per Page Selector -->
           <div class="flex items-center gap-1.5 border-l border-border pl-2.5">
             <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground hidden sm:inline">Show:</span>
-            <select 
-              v-model="itemsPerPage"
-              class="h-9 px-2.5 bg-background border border-input rounded-lg text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
-            >
+            <AdminFilterSelect 
+              v-model="itemsPerPage">
               <option :value="5">5 / page</option>
               <option :value="10">10 / page</option>
               <option :value="25">25 / page</option>
               <option :value="50">50 / page</option>
               <option :value="100">100 / page</option>
               <option :value="1000">1000 / page</option>
-            </select>
+            </AdminFilterSelect>
           </div>
         </div>
       </div>

@@ -41,6 +41,8 @@ import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
 import ProductImageGallery from '@/components/admin/ProductImageGallery.vue';
 import ProductDetailsModal from '@/components/admin/ProductDetailsModal.vue';
 import ProductFormModal from '@/features/admin/products/components/ProductFormModal.vue';
+import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
+import AdminFilterToggle from '@/components/admin/ui/AdminFilterToggle.vue';
 
 definePageMeta({
   layout: false
@@ -985,22 +987,13 @@ onUnmounted(() => {
 
           <!-- Boolean Status Toggle Filter: ZERO price -->
           <div class="flex items-center gap-1.5">
-            <button
-              id="products-is-zero-filter"
-              type="button"
-              @click="isZeroFilter = !isZeroFilter"
-              :class="[
-                'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none',
-                isZeroFilter
-                  ? 'bg-primary/10 border-primary text-primary font-extrabold shadow-2xs'
-                  : 'bg-background border-input text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              ]"
-              :aria-pressed="isZeroFilter"
-              title="Filter to zero-price products only"
-            >
-              <span class="w-1.5 h-1.5 rounded-full transition-colors" :class="isZeroFilter ? 'bg-primary' : 'bg-muted-foreground/40'"></span>
-              <span>ZERO price</span>
-            </button>
+            <AdminFilterToggle
+            id="products-is-zero-filter"
+            :pressed="isZeroFilter"
+            label="ZERO price"
+            title="Filter to zero-price products only"
+            @click="isZeroFilter = !isZeroFilter"
+          />
           </div>
         </div>
 
@@ -1020,17 +1013,15 @@ onUnmounted(() => {
           <!-- Items per page selector (List view only) -->
           <div v-if="viewMode === 'list'" class="flex items-center gap-1.5 border-l border-border pl-2.5">
             <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground hidden sm:inline">Show:</span>
-            <select 
-              v-model="itemsPerPage"
-              class="h-9 px-2.5 bg-background border border-input rounded-lg text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
-            >
+            <AdminFilterSelect 
+              v-model="itemsPerPage">
               <option :value="5">5 / page</option>
               <option :value="10">10 / page</option>
               <option :value="25">25 / page</option>
               <option :value="50">50 / page</option>
               <option :value="100">100 / page</option>
               <option :value="1000">1000 / page</option>
-            </select>
+            </AdminFilterSelect>
           </div>
         </div>
       </div>
