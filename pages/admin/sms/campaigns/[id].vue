@@ -128,7 +128,8 @@ const sendError = ref<string | null>(null);
 const isSendingNow = ref(false);
 
 const openSend = async () => {
-  sendMode.value = 'now';
+  // A scheduled campaign is usually moved to another time.
+  sendMode.value = isScheduled.value ? 'schedule' : 'now';
   scheduleAt.value = '';
   sendError.value = null;
   isSendOpen.value = true;
@@ -228,15 +229,15 @@ const confirmCancel = async () => {
           </p>
 
           <div class="flex flex-wrap gap-2 pt-1">
-            <UiButton v-if="isDraft && canChange" variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs" @click="isEditOpen = true">
+            <UiButton v-if="(isDraft || isScheduled) && canChange" variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs" @click="isEditOpen = true">
               <Pencil class="w-3.5 h-3.5" /> Edit
             </UiButton>
             <UiButton v-if="(isDraft || isScheduled)" variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs" :disabled="isPreviewing" @click="loadPreview">
               <Loader2 v-if="isPreviewing" class="w-3.5 h-3.5 animate-spin" />
               <Eye v-else class="w-3.5 h-3.5" /> Check audience
             </UiButton>
-            <UiButton v-if="isDraft && canSend" variant="primary" class="rounded-xl h-9 px-4 gap-1.5 font-bold text-xs" @click="openSend">
-              <Send class="w-3.5 h-3.5" /> Send or schedule
+            <UiButton v-if="(isDraft || isScheduled) && canSend" variant="primary" class="rounded-xl h-9 px-4 gap-1.5 font-bold text-xs" @click="openSend">
+              <Send class="w-3.5 h-3.5" /> {{ isScheduled ? 'Change time or send now' : 'Send or schedule' }}
             </UiButton>
             <UiButton v-if="canCancel && canSend" variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs text-destructive border-destructive/30" @click="isCancelOpen = true">
               <Ban class="w-3.5 h-3.5" /> Cancel campaign
@@ -328,7 +329,8 @@ const confirmCancel = async () => {
     <!-- Send or schedule -->
     <UiAdminModal :is-open="isSendOpen" max-width="max-w-lg" :show-close-button="false" @close="isSendOpen = false">
       <div class="p-6 space-y-4">
-        <h2 class="text-lg font-display font-black text-foreground">Send this campaign?</h2>
+        <h2 class="text-lg font-display font-black text-foreground">{{ isScheduled ? 'Change the time or send now?' : 'Send this campaign?' }}</h2>
+        <p v-if="isScheduled" class="text-xs text-muted-foreground">Now scheduled for {{ formatCampaignTime(campaign?.scheduled_at) }}.</p>
         <div v-if="isPreviewing" class="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 class="w-4 h-4 animate-spin" /> Checking the audience...</div>
         <template v-else-if="preview">
           <p class="text-sm text-foreground">

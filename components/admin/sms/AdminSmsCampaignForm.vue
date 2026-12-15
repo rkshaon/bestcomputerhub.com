@@ -155,7 +155,10 @@ const save = async () => {
       <div class="p-6 border-b border-border">
         <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-primary">SMS campaign</span>
         <h2 class="text-[20px] font-display font-black tracking-tight text-foreground mt-0.5">{{ isEdit ? 'Edit campaign' : 'New campaign' }}</h2>
-        <p class="text-xs text-muted-foreground mt-1">Saving creates a draft. Nothing is sent until you send it from the campaign page.</p>
+        <p class="text-xs text-muted-foreground mt-1">
+          <template v-if="campaign?.status === 'SCHEDULED'">Saving keeps this campaign scheduled at its time. You can change the time from the campaign page.</template>
+          <template v-else>Saving creates a draft. Nothing is sent until you send it from the campaign page.</template>
+        </p>
       </div>
 
       <div class="p-6 space-y-5 overflow-y-auto">
