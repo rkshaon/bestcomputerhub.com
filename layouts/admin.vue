@@ -349,25 +349,6 @@ const handleLogout = () => {
   authStore.logout(route.fullPath);
 };
 
-// Section folders such as /admin/smart-builder have no page of their own;
-// linking to them makes Vue Router warn (R0004). Only intermediate crumbs
-// with an exact static route are links (router.resolve() would warn too).
-const routePaths = new Set(useRouter().getRoutes().map((r) => r.path));
-
-const breadcrumbs = computed(() => {
-  const route = useRoute();
-  const pathParts = route.path.split('/').filter(p => p !== '');
-  return pathParts.map((part, index) => {
-    const href = '/' + pathParts.slice(0, index + 1).join('/');
-    const current = index === pathParts.length - 1;
-    return {
-      name: isNaN(Number(part.charAt(0))) ? part.charAt(0).toUpperCase() + part.slice(1) : part,
-      href,
-      current,
-      linkable: current || routePaths.has(href)
-    };
-  });
-});
 </script>
 
 <template>
@@ -650,28 +631,7 @@ const breadcrumbs = computed(() => {
         <!-- Breadcrumbs & Header Row -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div class="flex items-center gap-3 flex-wrap">
-            <nav aria-label="Breadcrumb">
-              <ol class="flex items-center space-x-2 text-xs font-medium">
-                <li>
-                  <NuxtLink to="/admin" class="text-muted-foreground hover:text-foreground">Admin</NuxtLink>
-                </li>
-                <li v-for="crumb in breadcrumbs" :key="crumb.href" class="flex items-center">
-                  <ChevronLeft class="w-3 h-3 text-muted-foreground/50 rotate-180 flex-shrink-0" />
-                  <NuxtLink 
-                    v-if="crumb.linkable"
-                    :to="crumb.href" 
-                    :class="cn(
-                      'ml-2',
-                      crumb.current ? 'text-primary font-bold' : 'text-muted-foreground hover:text-foreground'
-                    )"
-                    :aria-current="crumb.current ? 'page' : undefined"
-                  >
-                    {{ crumb.name }}
-                  </NuxtLink>
-                  <span v-else class="ml-2 text-muted-foreground">{{ crumb.name }}</span>
-                </li>
-              </ol>
-            </nav>
+            <AdminBreadcrumbs />
             <slot name="header-title" />
           </div>
 

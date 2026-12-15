@@ -1,12 +1,17 @@
 <!-- File: /components/admin/customers/AdminCustomersOverviewCard.vue -->
 <script setup lang="ts">
 import { Users, ShoppingCart, Repeat2, PhoneCall } from 'lucide-vue-next';
+import UiCard from '@/components/ui/UiCard.vue';
 import { formatRate } from '@/utils/customerSummary';
 import type { CustomerOverview } from '@/types';
 
 /**
- * One card with the headline figures of the customers page, from
+ * Headline figures of the customers page, from
  * GET /api/v1/customers/reports/overview/. Display only: the page fetches.
+ *
+ * Styled like the summary tiles on /admin/categories and
+ * /admin/product-images: a UiCard per metric with a colored icon badge,
+ * plus one secondary comparison line per tile (growth / rate).
  */
 interface Props {
   overview: CustomerOverview | null;
@@ -19,58 +24,70 @@ withDefaults(defineProps<Props>(), { isLoading: false, error: null });
 const emit = defineEmits<{ (e: 'retry'): void }>();
 
 const count = (value: number): string => value.toLocaleString('en-US');
-
-const sectionClass = 'flex flex-col gap-1.5 min-w-0 p-5';
-const labelClass = 'flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground';
-const valueClass = 'text-2xl font-display font-extrabold text-foreground truncate';
-const hintClass = 'text-xs text-muted-foreground';
 </script>
 
 <template>
-  <section class="bg-card border border-border rounded-2xl shadow-sm" aria-label="Customers overview">
-    <div v-if="isLoading && !overview" class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-border" role="status" aria-label="Loading customers overview">
-      <div v-for="n in 4" :key="n" :class="sectionClass">
-        <div class="h-3 w-24 rounded bg-muted animate-pulse" />
-        <div class="h-7 w-20 rounded bg-muted animate-pulse" />
-        <div class="h-3 w-32 rounded bg-muted animate-pulse" />
-      </div>
-    </div>
+  <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Customers overview">
+    <template v-if="isLoading && !overview">
+      <UiCard v-for="n in 4" :key="n" class="flex items-center gap-3 p-3 rounded-xl" role="status" aria-label="Loading customers overview">
+        <div class="w-9 h-9 rounded-xl bg-muted animate-pulse shrink-0" />
+        <div class="min-w-0 flex-1 space-y-1.5">
+          <div class="h-2.5 w-20 rounded bg-muted animate-pulse" />
+          <div class="h-5 w-12 rounded bg-muted animate-pulse" />
+          <div class="h-2 w-16 rounded bg-muted animate-pulse" />
+        </div>
+      </UiCard>
+    </template>
 
-    <div v-else-if="error" class="p-5 text-sm flex items-center justify-between gap-4" role="alert">
-      <p class="font-medium text-destructive">{{ error }}</p>
+    <UiCard v-else-if="error" class="col-span-2 lg:col-span-4 p-3 flex items-center justify-between gap-4" role="alert">
+      <p class="text-sm font-medium text-destructive">{{ error }}</p>
       <button type="button" class="text-xs font-bold text-primary hover:underline shrink-0 cursor-pointer" @click="emit('retry')">Try again</button>
-    </div>
+    </UiCard>
 
-    <div v-else-if="overview" class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-border">
-      <div :class="sectionClass">
-        <p :class="labelClass"><Users class="w-3.5 h-3.5" aria-hidden="true" /> Total Customers</p>
-        <p :class="valueClass">{{ count(overview.total_customers) }}</p>
-        <p :class="hintClass">
-          <span class="font-semibold text-emerald-600 dark:text-emerald-400">+{{ count(overview.new_last_7_days) }}</span> in 7 days ·
-          <span class="font-semibold text-emerald-600 dark:text-emerald-400">+{{ count(overview.new_last_30_days) }}</span> in 30 days
-        </p>
-      </div>
+    <template v-else-if="overview">
+      <UiCard class="flex items-center gap-3 p-3 rounded-xl">
+        <div class="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-inner">
+          <Users class="w-4 h-4" />
+        </div>
+        <div class="min-w-0">
+          <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Total Customers</p>
+          <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ count(overview.total_customers) }}</p>
+          <p class="text-[10px] text-muted-foreground truncate">+{{ count(overview.new_last_7_days) }} in 7 days · +{{ count(overview.new_last_30_days) }} in 30 days</p>
+        </div>
+      </UiCard>
 
-      <div :class="sectionClass">
-        <p :class="labelClass"><ShoppingCart class="w-3.5 h-3.5" aria-hidden="true" /> Ordering Customers</p>
-        <p :class="valueClass">{{ count(overview.ordering_customers) }}</p>
-        <p :class="hintClass"><span class="font-semibold text-foreground">{{ formatRate(overview.conversion_rate) }}</span> conversion</p>
-      </div>
+      <UiCard class="flex items-center gap-3 p-3 rounded-xl">
+        <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-inner">
+          <ShoppingCart class="w-4 h-4" />
+        </div>
+        <div class="min-w-0">
+          <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Ordering Customers</p>
+          <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ count(overview.ordering_customers) }}</p>
+          <p class="text-[10px] text-muted-foreground truncate">{{ formatRate(overview.conversion_rate) }} conversion</p>
+        </div>
+      </UiCard>
 
-      <div :class="sectionClass">
-        <p :class="labelClass"><Repeat2 class="w-3.5 h-3.5" aria-hidden="true" /> Repeat Customers</p>
-        <p :class="valueClass">{{ count(overview.repeat_customers) }}</p>
-        <p :class="hintClass"><span class="font-semibold text-foreground">{{ formatRate(overview.repeat_rate) }}</span> repeat rate · 2+ orders</p>
-      </div>
+      <UiCard class="flex items-center gap-3 p-3 rounded-xl">
+        <div class="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 shadow-inner">
+          <Repeat2 class="w-4 h-4" />
+        </div>
+        <div class="min-w-0">
+          <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Repeat Customers</p>
+          <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ count(overview.repeat_customers) }}</p>
+          <p class="text-[10px] text-muted-foreground truncate">{{ formatRate(overview.repeat_rate) }} repeat rate · 2+ orders</p>
+        </div>
+      </UiCard>
 
-      <div :class="sectionClass">
-        <p :class="labelClass"><PhoneCall class="w-3.5 h-3.5" aria-hidden="true" /> Reachable Contacts</p>
-        <p :class="valueClass">{{ formatRate(overview.reachable_rate) }}</p>
-        <p :class="hintClass">
-          Valid phone <span class="font-semibold text-foreground">{{ formatRate(overview.valid_phone_rate) }}</span> ·
-          email <span class="font-semibold text-foreground">{{ formatRate(overview.valid_email_rate) }}</span>
-        </p>
-      </div>
-    </div>
-  </section>
+      <UiCard class="flex items-center gap-3 p-3 rounded-xl">
+        <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 shadow-inner">
+          <PhoneCall class="w-4 h-4" />
+        </div>
+        <div class="min-w-0">
+          <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Reachable Contacts</p>
+          <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ count(overview.reachable_customers) }}</p>
+          <p class="text-[10px] text-muted-foreground truncate">Valid phone {{ formatRate(overview.valid_phone_rate) }} · email {{ formatRate(overview.valid_email_rate) }}</p>
+        </div>
+      </UiCard>
+    </template>
+  </div>
 </template>
