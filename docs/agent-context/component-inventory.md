@@ -1933,6 +1933,204 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<DashboardPeriodHeader>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardPeriodHeader.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Sales Performance Report header with the shared 7D-365D period selector.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Render the title, the "Last N days" label and the period buttons; update the period through `v-model:days`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: None (period is the page-owned `v-model:days`).
+- **Calls API**: No
+- **Related Composables/Services**: None.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Period options (7, 30, 60, 90, 180, 365) and active-button styling.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardKpiGrid>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardKpiGrid.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: KPI row of the dashboard: Total Revenue (with delivered-revenue watermark), Total Orders, Average Order Value, Today's Orders and the Last Order card.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Derive overview metrics, growth, today count and last order (with snapshot fallback) from the performance report props; format the last-order timestamp and tooltip.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: `currentNow` (`useNow`, 60s tick).
+- **Calls API**: No
+- **Related Composables/Services**: `DashboardStatCard`, `useNow`, `toMoney` and related helpers (`/utils/order.ts`), `formatSaleDate`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Em-dash placeholders when the report failed and has no data; watermark colour/size thresholds; stale-snapshot fallback for Today's Orders and Last Order.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardSalesTrendCard>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardSalesTrendCard.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Daily Sales Trend card with Revenue/Orders toggle, loading, error, empty and line-chart states.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Build the trend series, datasets, axis/tooltip formatters and peak summary; emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: `activeTrendMetric`.
+- **Calls API**: No
+- **Related Composables/Services**: `AdminLineChart`, `buildSalesTrendSeries` (`/utils/chart.ts`), `DashboardPanelError`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Metric toggle colours and integer precision for the Orders axis.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardCategorySalesCard>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardCategorySalesCard.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Sales by Category card wrapping `AdminPieChart` with totals footer.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Derive items, total sales, units total and period days from the category report; emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: `activeCategoryMetric`.
+- **Calls API**: No
+- **Related Composables/Services**: `AdminPieChart`, `buildCategorySalesChartData`, `DashboardPanelError`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Revenue vs units footer total.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardNewCustomersCard>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardNewCustomersCard.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: New Customers daily bar chart card; takes half or full row width through `sharesRow`.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Build the bar series, options, formatters, date range and peak summary; emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: None (derived only).
+- **Calls API**: No
+- **Related Composables/Services**: `AdminBarChart`, `buildNewCustomersSeries`, `formatPeriodDateRange`, `DashboardPanelError`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: `lg:col-span-6` vs `lg:col-span-12` depending on whether the Brand card is shown.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardBrandSalesCard>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardBrandSalesCard.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Sales by Brand doughnut card; takes half or full row width through `sharesRow`.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Derive items, totals, units total, period days and date range from the brand report; emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: `activeBrandMetric`.
+- **Calls API**: No
+- **Related Composables/Services**: `AdminPieChart`, `buildBrandSalesChartData`, `formatPeriodDateRange`, `DashboardPanelError`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Total falls back to the chart-data revenue total when the report has no `total_sales`.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardRecentOrdersCard>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardRecentOrdersCard.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Recent Orders card with a desktop table and a stacked mobile list.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Render the latest orders with item links (first two items, "+N more" tooltip), status badges, loading skeletons and empty state; emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: None (columns and item helpers are local constants).
+- **Calls API**: No
+- **Related Composables/Services**: `UiTable`, `UiBadge`, `getOrderStatusBadgeMeta`, `DashboardPanelError`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Desktop table vs mobile list split at `md`; guest-customer and unnamed-product fallbacks.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardTopSellingCard>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardTopSellingCard.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Top Selling Products card with ranked table, product images and date range.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Resolve product image URLs against the media origin, track failed images through the `failedImages` prop and `image-error` emit, format counts; emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: None (failed-image map is owned by the page/composable).
+- **Calls API**: No
+- **Related Composables/Services**: `UiTable`, `resolveOriginFromUrl` (`/utils/cms.ts`), `formatPeriodDateRange`, `DashboardPanelError`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Failed-image map is reset at the start of each fetch; slug links use trailing-slash product URLs.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardPanelError>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardPanelError.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Shared centred error panel with Retry button for dashboard report cards.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Render the message and a Retry button (optional `disabled`/`spinning`, configurable `minHeightClass`); emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: None.
+- **Calls API**: No
+- **Related Composables/Services**: None.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Destructive-tint styling shared by every dashboard card error state.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useDashboardReports`
+- **Exact File Location**: `/features/admin/dashboard/composables/useDashboardReports.ts`
+- **Component Type**: Composable
+- **Scope**: Admin
+- **Purpose**: Owns the admin dashboard report requests (performance, category, brand, top selling, new customers, recent orders).
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Hold data/loading/error state per report, guard against stale responses with per-report request sequence numbers, validate the 1-365 day period for brand and new customers reports, and keep today-orders / last-order snapshots.
+- **What It Explicitly Does Not Own**: Period selection, permission computation and fetch triggers (page-owned; the page passes `days` and the permission refs).
+- **State Owned**: All report refs, snapshots and the failed top-selling image map.
+- **Calls API**: Yes (through `useSalesService`, `useProductService`, `useCustomerService`).
+- **Related Composables/Services**: `useSalesService`, `useProductService`, `useCustomerService`, `extractErrorMessage`.
+- **Responsive Responsibility**: None.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Stale-response guards, data reset when the requested period changes, and independent per-report errors.
+- **Known Architectural Risks**: None.
+
+---
+
+### `formatSaleDate / formatPeriodDateRange`
+- **Exact File Location**: `/features/admin/dashboard/formatters.ts`
+- **Component Type**: Utility
+- **Scope**: Admin
+- **Purpose**: Dashboard date helpers: date-only strings formatted as `D Mon, YYYY` without timezone shift, and report period ranges as `start – end`.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Format sale dates and report period ranges, returning an empty string when either end is missing.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: None.
+- **Calls API**: No
+- **Related Composables/Services**: `formatDate` (`/utils/index.ts`).
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Date-only strings parsed as local dates; "N/A" fallback.
+- **Known Architectural Risks**: None.
+
+---
+
 ### Content Security Rule Management Components
 - **Exact File Locations**: 
   - `/features/admin/content-security/components/DetectionRuleCreateModal.vue`
