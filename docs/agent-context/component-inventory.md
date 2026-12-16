@@ -246,6 +246,17 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<AdminSmsTotalsCards>`
+- **Exact File Location**: `/components/admin/sms/AdminSmsTotalsCards.vue`
+- **Component Type**: Admin display component
+- **Scope**: Admin
+- **Purpose**: Two current-total cards for the SMS Lists page (lists, numbers; `GET /api/v1/sms-contact-lists/summary/`) and the Do-not-message page (blocked numbers, customers opted out; `GET /api/v1/sms-do-not-message/summary/`).
+- **Routes/Pages Used**: `/admin/sms/lists/`, `/admin/sms/do-not-message/`. Props: `cards` (`SmsTotalsCard[]`: key, label, value, note, icon, tone), `isLoading`, `error`; emits `retry`.
+- **What It Explicitly Does Not Own**: Fetching (the page does, and refreshes it with its Refresh button and after a change). The cards are not buttons, since there is nothing to filter by, and there is no period.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<AdminSmsLogSummaryCards>`, `<AdminSmsCampaignSummaryCards>`, `<AdminSmsCampaignProgressCards>` & `<AdminSmsPeriodToggle>`
 - **Files**: `components/admin/sms/AdminSmsLogSummaryCards.vue`, `AdminSmsCampaignSummaryCards.vue`, `AdminSmsCampaignProgressCards.vue`, `AdminSmsPeriodToggle.vue`
 - **Purpose**: Summary cards for the SMS pages, built on `AdminStatCard`, display only (the page fetches). `AdminSmsLogSummaryCards` (`summary`, `isLoading`, `error`, `selected` statuses; emits `select`, `retry`) shows Messages, Sent, Failed (failure rate) and In progress from `GET /api/v1/sms-logs/summary/`; a card selects the matching status chips and is highlighted when exactly those are selected. `AdminSmsCampaignSummaryCards` (`summary`, `selected` status; emits `select`, `retry`) shows Campaigns, Sending, Scheduled (next send) and Messages sent from `GET /api/v1/sms-campaigns/summary/`. `AdminSmsCampaignProgressCards` (`campaign`; emits `open-log`) shows Recipients, Sent, Failed, Waiting and Skipped from the campaign's own `progress`; Sent and Failed open that campaign's messages in the log. `AdminSmsPeriodToggle` (`v-model`) is the Today · 7 days · 30 days · All time window (`?period=`, default 7 days; helpers in `utils/smsCampaign.ts`).

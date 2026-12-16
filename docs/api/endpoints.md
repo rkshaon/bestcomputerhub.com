@@ -197,6 +197,8 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sms-do-not-message/{id}/` | DELETE | SMS | `useSmsService` (`removeSmsDoNotMessage`) |
 | `/api/v1/sms-logs/summary/` | GET | SMS | `useSmsService` (`getSmsLogsSummary`: counts by status and failure rate for `period` = `today`/`7d`/`30d`/`all`, following `search` and `campaign` but not `status`; needs `view_smslog`) |
 | `/api/v1/sms-campaigns/summary/` | GET | SMS | `useSmsService` (`getSmsCampaignsSummary`: campaigns by status, next scheduled send and messages sent/failed in the period; needs `view_smscampaign`) |
+| `/api/v1/sms-contact-lists/summary/` | GET | SMS | `useSmsService` (`getSmsContactListsSummary`: active lists and the numbers in them; needs `view_smscontactlist`) |
+| `/api/v1/sms-do-not-message/summary/` | GET | SMS | `useSmsService` (`getSmsDoNotMessageSummary`: blocked numbers and customers who opted out; needs `view_smsdonotmessage`) |
 | `/api/v1/sms-logs/send-test/` | POST | SMS | `useSmsService` (optional `sender_type`, default `MASKED`) |
 | `/api/v1/sms-logs/{id}/check-status/` | POST | SMS | `useSmsService` |
 | `/api/v1/auth/email-verification/status/` | GET | Auth | `useEmailVerification` |
