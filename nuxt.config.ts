@@ -18,6 +18,7 @@ export default defineNuxtConfig({
   ],
   app: {
     head: {
+      htmlAttrs: { lang: 'en' },
       titleTemplate: '%s | Best Computer Hub',
       title: 'Best Computer Hub | Gaming PC, Laptop & Computer Accessories in Bangladesh',
       meta: [

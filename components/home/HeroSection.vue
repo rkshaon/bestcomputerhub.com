@@ -304,7 +304,8 @@ const isExternalUrl = (url?: string) => {
                   :key="b.id"
                   @click="goToHeroSlide(idx)"
                   :class="cn(
-                    'h-2 rounded-full transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                    // The ::before widens the tap area to a comfortable size without changing the look.
+                    'relative h-2 rounded-full transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary before:absolute before:-inset-x-1 before:-inset-y-4',
                     heroCurrentIndex === idx
                       ? 'w-7 bg-primary shadow-sm'
                       : 'w-2 bg-white/40 hover:bg-white/70'
