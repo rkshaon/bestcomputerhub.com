@@ -1813,6 +1813,59 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<ProductImageStatCards>`
+- **Exact File Location**: `/features/admin/product-images/components/ProductImageStatCards.vue`
+- **Component Type**: Admin summary cards (presentational)
+- **Scope**: Admin
+- **Purpose**: The four summary cards of the product images page: Total Products, Total Images, High Resolution and Non-Square Ratio. The last three are buttons that clear or toggle the image status filters.
+- **Routes/Pages Used**: Admin Product Images Page (`/admin/product-images/`). Props: `summary`, `isHighResolutionFilter`, `isRatioMismatchFilter`. Emits `select-all`, `toggle-high-resolution` and `toggle-ratio-mismatch`.
+- **What It Explicitly Does Not Own**: The summary request, the filter state and the permission check (the page owns them).
+- **Calls API**: No.
+- **Important Behavior to Preserve**: The markup, the `aria-pressed` states and the Enter/Space key handling are those of the former inline cards.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductImageFilterBar>`, `<ProductImageProductFilter>` and `<ProductImageActiveFilters>`
+- **Exact File Location**: `/features/admin/product-images/components/ProductImageFilterBar.vue`, `ProductImageProductFilter.vue`, `ProductImageActiveFilters.vue`
+- **Component Type**: Admin filter bar, product multi-select dropdown and active-filter badges
+- **Scope**: Admin
+- **Purpose**: The filter row of the product images page (select-all checkbox, grid/list switch, product multi-select, High Resolution and Non-Square Ratio toggles, page size) and the "Filtered by" badge bar below it.
+- **Routes/Pages Used**: Admin Product Images Page (`/admin/product-images/`). `ProductImageFilterBar` has `v-model`s `viewMode`, `selectedProductIds`, `isHighResolutionFilter`, `isRatioMismatchFilter`, `itemsPerPage`; props `isAllPageSelected`, `isSomePageSelected`, `getProductName`; emits `toggle-select-all` and `products-loaded`. `ProductImageProductFilter` has `v-model` (selected product ids), prop `getProductName`, emits `products-loaded`. `ProductImageActiveFilters` has props `selectedProductIds`, `isHighResolutionFilter`, `isRatioMismatchFilter`, `getProductName` and emits `remove-product`, `clear-high-resolution`, `clear-ratio-mismatch`, `clear-all`.
+- **Main Responsibilities**: `ProductImageProductFilter` owns the product dropdown (infinite-scroll product search, outside click, Escape, focus return).
+- **What It Explicitly Does Not Own**: Filter state, URL sync and the image fetch (the page owns them).
+- **Calls API**: Yes (`getProductsList`, in `ProductImageProductFilter`, for the dropdown options).
+- **Related Composables/Services**: `useProductImageProductNames` (page), `useInfinitePagination`.
+- **Important Behavior to Preserve**: The markup and behaviour are those of the former inline filter row and badge bar.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductImageGrid>` and `<ProductImageTable>`
+- **Exact File Location**: `/features/admin/product-images/components/ProductImageGrid.vue`, `/features/admin/product-images/components/ProductImageTable.vue`
+- **Component Type**: Admin list views (presentational)
+- **Scope**: Admin
+- **Purpose**: The grid view (cards with a loading skeleton and an empty state) and the list view (`UiTable` with the select, image, product, alt text, resolution, size, order, default, created and action columns) of the product images page.
+- **Routes/Pages Used**: Admin Product Images Page (`/admin/product-images/`). Shared props: `images`, `isFetching`, `hasActiveFilters`, `selectedImageIds`, `optimizingId`, `imageMetadataCache`; shared emits `toggle-selection`, `view-product`, `optimize`, `crop`. The grid also has `itemsPerPage` and emits `clear-filters`. The table also has `isAllPageSelected`, `isSomePageSelected`, `canReplaceProductImage`, `isReplacingImage`, `replacingImageId` and emits `toggle-select-all` and `replace`.
+- **What It Explicitly Does Not Own**: Image fetching, selection state, optimise/replace/crop actions and the modals (the page and its composables own them).
+- **Calls API**: No.
+- **Related Composables/Services**: `/utils/productImage.ts` helpers.
+- **Important Behavior to Preserve**: The markup and behaviour are those of the former inline grid and table, including the warning and action buttons for high-resolution and non-square images.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useProductImageMetadata`, `useProductImageSelection`, `useProductImageOptimize` and `useProductImageProductNames`
+- **Exact File Location**: `/composables/useProductImageMetadata.ts`, `/composables/useProductImageSelection.ts`, `/composables/useProductImageOptimize.ts`, `/composables/useProductImageProductNames.ts`; pure helpers in `/utils/productImage.ts`
+- **Component Type**: Page composables
+- **Scope**: Admin
+- **Purpose**: Logic of the product images page: the cached natural size and byte size per image URL; the checkbox selection and the high-resolution subset eligible for bulk optimise; single and bulk optimise; remembering the products seen by the product filter so selected ids show by name.
+- **Routes/Pages Used**: Admin Product Images Page (`/admin/product-images/`).
+- **Calls API**: `useProductImageOptimize` (`optimizeProductImage`, `bulkOptimizeProductImages`) and `useProductImageProductNames` (`getProductDetails`).
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<ProductFormModal>`
 - **Exact File Location**: `/features/admin/products/components/ProductFormModal.vue`
 - **Component Type**: Form component / Admin Modal
