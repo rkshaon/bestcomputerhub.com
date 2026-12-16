@@ -4,7 +4,7 @@ import { computed } from 'vue';
 import { cn } from '@/utils';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 
-/** Logs · Campaigns · Templates · Lists · Do not message, shown at the top of every SMS admin page. */
+/** Logs · Campaigns · Templates · Lists · Do not message, then the "campaign is sending" banner; at the top of every SMS admin page. */
 defineProps<{ active: 'logs' | 'campaigns' | 'templates' | 'lists' | 'blocked' }>();
 
 const { hasPermission } = useAdminPermissions();
@@ -21,18 +21,21 @@ const tabs = computed(() =>
 </script>
 
 <template>
-  <nav class="flex items-center gap-1 border-b border-border" aria-label="SMS sections">
-    <NuxtLink
-      v-for="tab in tabs"
-      :key="tab.key"
-      :to="tab.href"
-      :aria-current="tab.key === active ? 'page' : undefined"
-      :class="cn(
-        'px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 -mb-px transition-colors',
-        tab.key === active ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'
-      )"
-    >
-      {{ tab.label }}
-    </NuxtLink>
-  </nav>
+  <div class="space-y-4">
+    <nav class="flex items-center gap-1 border-b border-border" aria-label="SMS sections">
+      <NuxtLink
+        v-for="tab in tabs"
+        :key="tab.key"
+        :to="tab.href"
+        :aria-current="tab.key === active ? 'page' : undefined"
+        :class="cn(
+          'px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 -mb-px transition-colors',
+          tab.key === active ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'
+        )"
+      >
+        {{ tab.label }}
+      </NuxtLink>
+    </nav>
+    <AdminSmsOngoingBanner />
+  </div>
 </template>
