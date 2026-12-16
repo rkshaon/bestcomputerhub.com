@@ -1,39 +1,27 @@
 <!-- File: /pages/admin/smart-builder/builders/index.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick } from 'vue';
-import {
-  Cpu,
-  Plus,
-  Eye,
-  Pencil,
-  Power,
-  Trash2,
-  AlertCircle,
-  Loader2,
-  X,
-  ShieldAlert,
-  FileText,
-  Clock
-} from 'lucide-vue-next';
+import { Plus, AlertCircle, ShieldAlert } from 'lucide-vue-next';
 import { useSystemBuilderService } from '@/composables/useSystemBuilderService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import { useToast } from '@/composables/useToast';
-import { cn, decodeHtmlEntities, formatDate, formatDateTime, getSlugValidationError, lowercaseInputValue } from '@/utils';
+import { decodeHtmlEntities, getSlugValidationError } from '@/utils';
 import type {
   SystemBuilder,
   CreateSystemBuilderPayload,
   UpdateSystemBuilderPayload
 } from '@/types';
-import type { UiTableColumn } from '@/components/ui/UiTable.vue';
-import UiTable from '@/components/ui/UiTable.vue';
-import UiPagination from '@/components/ui/UiPagination.vue';
-import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiButton from '@/components/ui/Button.vue';
-import BuilderStepsAccordion from '@/components/admin/BuilderStepsAccordion.vue';
 import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
 import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
 import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
+import { extractFieldErrors, type BuilderFieldErrors } from '@/features/admin/smart-builder/builders/builderForm';
+import BuilderListToolbar from '@/features/admin/smart-builder/builders/components/BuilderListToolbar.vue';
+import BuildersTable from '@/features/admin/smart-builder/builders/components/BuildersTable.vue';
+import BuilderFormModal from '@/features/admin/smart-builder/builders/components/BuilderFormModal.vue';
+import BuilderViewModal from '@/features/admin/smart-builder/builders/components/BuilderViewModal.vue';
+import BuilderDeleteModal from '@/features/admin/smart-builder/builders/components/BuilderDeleteModal.vue';
 
 definePageMeta({
   layout: false
@@ -59,44 +47,6 @@ const parsePositiveInt = (value: unknown, fallback: number): number => {
 const parsePageSize = (value: unknown): number => {
   const parsed = parsePositiveInt(value, 10);
   return (ALLOWED_PAGE_SIZES as readonly number[]).includes(parsed) ? parsed : 10;
-};
-
-interface BuilderFieldErrors {
-  name?: string;
-  slug?: string;
-  description?: string;
-  is_active?: string;
-}
-
-const extractFieldErrors = (err: unknown): BuilderFieldErrors => {
-  const anyErr = err as Record<string, any> | null | undefined;
-  const payload =
-    anyErr?.data ||
-    anyErr?.response?._data ||
-    anyErr?.response?.data;
-
-  if (!payload || typeof payload !== 'object') {
-    return {};
-  }
-
-  const source =
-    payload.errors && typeof payload.errors === 'object'
-      ? (payload.errors as Record<string, unknown>)
-      : (payload as Record<string, unknown>);
-
-  const parsed: BuilderFieldErrors = {};
-  const keys: Array<keyof BuilderFieldErrors> = ['name', 'slug', 'description', 'is_active'];
-
-  for (const key of keys) {
-    const val = source[key];
-    if (Array.isArray(val) && val.length > 0 && typeof val[0] === 'string' && val[0].trim()) {
-      parsed[key] = val[0].trim();
-    } else if (typeof val === 'string' && val.trim()) {
-      parsed[key] = val.trim();
-    }
-  }
-
-  return parsed;
 };
 
 const builderService = useSystemBuilderService();
@@ -150,7 +100,6 @@ const formIsActive = ref(true);
 const formError = ref<string | null>(null);
 const fieldErrors = ref<BuilderFieldErrors>({});
 const isSubmitting = ref(false);
-const liveSlugError = computed(() => fieldErrors.value.slug || getSlugValidationError(formSlug.value));
 
 // Delete modal state
 const deleteError = ref<string | null>(null);
@@ -193,12 +142,12 @@ const clearFieldError = (field: keyof BuilderFieldErrors) => {
   }
 };
 
-const nameInputRef = ref<HTMLInputElement | null>(null);
+const formModalRef = ref<InstanceType<typeof BuilderFormModal> | null>(null);
 
 // Put the cursor in Name as soon as the Create/Edit modal has rendered.
 const focusNameInput = async () => {
   await nextTick();
-  nameInputRef.value?.focus();
+  formModalRef.value?.focus();
 };
 
 watch(
@@ -463,27 +412,6 @@ watch(
 onMounted(() => {
   fetchBuilders();
 });
-
-const tableColumns = computed<UiTableColumn<SystemBuilder>[]>(() => {
-  const cols: UiTableColumn<SystemBuilder>[] = [
-    { key: 'name', label: 'Builder', headerClass: 'px-4 py-3', cellClass: 'px-4 py-3' },
-    { key: 'slug', label: 'Slug', headerClass: 'px-4 py-3', cellClass: 'px-4 py-3' },
-    { key: 'is_active', label: 'Status', headerClass: 'px-4 py-3', cellClass: 'px-4 py-3' },
-    { key: 'created_at', label: 'Created', headerClass: 'px-4 py-3', cellClass: 'px-4 py-3' }
-  ];
-
-  if (canView.value || canEdit.value || canDelete.value) {
-    cols.push({
-      key: 'actions',
-      label: 'Actions',
-      align: 'right',
-      headerClass: 'px-4 py-3 text-right',
-      cellClass: 'px-4 py-3 text-right'
-    });
-  }
-
-  return cols;
-});
 </script>
 
 <template>
@@ -520,40 +448,7 @@ const tableColumns = computed<UiTableColumn<SystemBuilder>[]>(() => {
       </div>
 
       <template v-else>
-        <!-- Compact List Toolbar -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border border-border px-3.5 py-2.5 rounded-xl shadow-xs">
-          <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
-              <Cpu class="w-4 h-4" />
-            </div>
-            <div>
-              <p class="text-xs font-bold text-foreground">
-                PC Builder Configurations
-              </p>
-              <p class="text-[11px] text-muted-foreground">
-                {{ totalCount }} {{ totalCount === 1 ? 'builder' : 'builders' }} total
-              </p>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-2 self-end sm:self-center">
-            <label
-              for="builders-page-size"
-              class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground"
-            >
-              Show:
-            </label>
-            <select
-              id="builders-page-size"
-              v-model="itemsPerPage"
-              class="h-9 px-2.5 bg-background border border-input rounded-lg text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
-            >
-              <option v-for="size in ALLOWED_PAGE_SIZES" :key="size" :value="size">
-                {{ size }} / page
-              </option>
-            </select>
-          </div>
-        </div>
+        <BuilderListToolbar v-model:items-per-page="itemsPerPage" :total-count="totalCount" :page-sizes="ALLOWED_PAGE_SIZES" />
 
         <!-- Error State -->
         <div
@@ -574,553 +469,69 @@ const tableColumns = computed<UiTableColumn<SystemBuilder>[]>(() => {
         </div>
 
         <!-- Paginated Builders Table -->
-        <UiTable
+        <BuildersTable
           v-else
-          :columns="tableColumns"
-          :data="builders"
-          :loading="isLoading"
-          key-field="id"
-        >
-          <!-- Name Column -->
-          <template #cell-name="{ item }">
-            <div class="flex items-start gap-3 max-w-md">
-              <div class="w-8 h-8 bg-primary/10 text-primary border border-primary/20 rounded-lg flex items-center justify-center shrink-0 mt-0.5">
-                <Cpu class="w-4 h-4" />
-              </div>
-              <div class="min-w-0">
-                <button
-                  type="button"
-                  class="text-xs font-bold text-foreground hover:text-primary transition-colors text-left leading-tight cursor-pointer"
-                  @click="modalState.openView(item.slug)"
-                >
-                  {{ decodeHtmlEntities(item.name) }}
-                </button>
-                <p
-                  v-if="item.description"
-                  class="text-[11px] text-muted-foreground line-clamp-1 mt-0.5"
-                >
-                  {{ decodeHtmlEntities(item.description) }}
-                </p>
-              </div>
-            </div>
-          </template>
-
-          <!-- Slug Column -->
-          <template #cell-slug="{ item }">
-            <code class="font-mono text-xs text-muted-foreground bg-muted px-2.5 py-1 rounded-md border border-border/80 font-semibold">
-              {{ item.slug }}
-            </code>
-          </template>
-
-          <!-- Status Column -->
-          <template #cell-is_active="{ item }">
-            <button
-              v-if="canEdit"
-              type="button"
-              role="switch"
-              :aria-checked="item.is_active"
-              :aria-label="item.is_active ? `Deactivate ${decodeHtmlEntities(item.name)}` : `Activate ${decodeHtmlEntities(item.name)}`"
-              :title="item.is_active ? 'Deactivate builder' : 'Activate builder'"
-              :disabled="togglingSlug !== null"
-              class="inline-flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-muted/60 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-              @click="handleToggleActive(item)"
-            >
-              <span
-                :class="cn(
-                  'relative inline-flex h-5 w-9 shrink-0 rounded-full border border-border transition-colors',
-                  item.is_active ? 'bg-primary' : 'bg-muted'
-                )"
-              >
-                <span
-                  :class="cn(
-                    'absolute top-0.5 h-3.5 w-3.5 rounded-full bg-background shadow transition-transform',
-                    item.is_active ? 'translate-x-[18px]' : 'translate-x-0.5'
-                  )"
-                />
-              </span>
-              <Loader2 v-if="togglingSlug === item.slug" class="w-3.5 h-3.5 animate-spin text-muted-foreground" />
-              <span
-                v-else
-                class="text-[10px] uppercase font-bold tracking-widest"
-                :class="item.is_active ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'"
-              >
-                {{ item.is_active ? 'Active' : 'Inactive' }}
-              </span>
-            </button>
-            <div v-else class="inline-flex items-center gap-2">
-              <span
-                :class="cn(
-                  'w-2 h-2 rounded-full ring-4',
-                  item.is_active
-                    ? 'bg-emerald-500 ring-emerald-500/10'
-                    : 'bg-muted-foreground/30 ring-muted-foreground/10'
-                )"
-              />
-              <span
-                class="text-[10px] uppercase font-bold tracking-widest"
-                :class="item.is_active ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'"
-              >
-                {{ item.is_active ? 'Active' : 'Inactive' }}
-              </span>
-            </div>
-          </template>
-
-          <!-- Created Column -->
-          <template #cell-created_at="{ item }">
-            <span class="font-mono text-xs text-muted-foreground">
-              {{ formatDate(item.created_at) }}
-            </span>
-          </template>
-
-          <!-- Actions Column (rendered inside UiTable overflow popover) -->
-          <template #cell-actions="{ item }">
-            <div class="flex items-center justify-end gap-1">
-              <button
-                v-if="canView"
-                type="button"
-                class="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-                title="View builder details"
-                aria-label="View builder details"
-                @click="modalState.openView(item.slug)"
-              >
-                <Eye class="w-4 h-4" />
-              </button>
-              <button
-                v-if="canEdit"
-                type="button"
-                class="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer"
-                title="Edit builder"
-                aria-label="Edit builder"
-                @click="modalState.openEdit(item.slug)"
-              >
-                <Pencil class="w-4 h-4" />
-              </button>
-              <button
-                v-if="canEdit"
-                type="button"
-                class="p-1.5 rounded-lg text-muted-foreground hover:text-amber-600 hover:bg-amber-500/10 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                :title="item.is_active ? 'Deactivate builder' : 'Activate builder'"
-                :aria-label="item.is_active ? 'Deactivate builder' : 'Activate builder'"
-                :disabled="togglingSlug !== null"
-                @click="handleToggleActive(item)"
-              >
-                <Loader2 v-if="togglingSlug === item.slug" class="w-4 h-4 animate-spin" />
-                <Power v-else class="w-4 h-4" />
-              </button>
-              <button
-                v-if="canDelete"
-                type="button"
-                class="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
-                title="Delete builder"
-                aria-label="Delete builder"
-                @click="modalState.openDelete(item.slug)"
-              >
-                <Trash2 class="w-4 h-4" />
-              </button>
-            </div>
-          </template>
-
-          <!-- Empty State -->
-          <template #empty>
-            <div class="flex flex-col items-center justify-center gap-4 text-muted-foreground py-12">
-              <div class="w-16 h-16 rounded-2xl bg-muted/50 border border-border flex items-center justify-center">
-                <Cpu class="w-7 h-7 text-muted-foreground" />
-              </div>
-              <div>
-                <p class="font-display font-medium text-lg text-foreground">No Builders Found</p>
-                <p class="text-xs max-w-sm mx-auto mt-1">
-                  Create your first smart builder configuration to organize PC builder steps and component categories.
-                </p>
-              </div>
-              <UiButton
-                v-if="canCreate"
-                variant="primary"
-                class="rounded-xl h-9 px-4 gap-1.5 font-bold text-xs"
-                @click="modalState.openCreate()"
-              >
-                <Plus class="w-3.5 h-3.5" />
-                <span>Add Builder</span>
-              </UiButton>
-            </div>
-          </template>
-
-          <!-- Pagination Footer -->
-          <template #footer>
-            <UiPagination
-              v-model:current-page="currentPage"
-              :total-pages="totalPages"
-              :total-count="totalCount"
-              :items-per-page="itemsPerPage"
-              item-label="builders"
-              prefix-label="Showing"
-              variant="footer"
-            />
-          </template>
-        </UiTable>
+          v-model:current-page="currentPage"
+          :builders="builders"
+          :is-loading="isLoading"
+          :can-view="canView"
+          :can-create="canCreate"
+          :can-edit="canEdit"
+          :can-delete="canDelete"
+          :toggling-slug="togglingSlug"
+          :total-pages="totalPages"
+          :total-count="totalCount"
+          :items-per-page="itemsPerPage"
+          @view="modalState.openView($event)"
+          @edit="modalState.openEdit($event)"
+          @delete="modalState.openDelete($event)"
+          @toggle-active="handleToggleActive"
+          @create="modalState.openCreate()"
+        />
       </template>
     </div>
 
     <!-- Create / Edit Builder Modal -->
-    <UiAdminModal
+    <BuilderFormModal
+      ref="formModalRef"
+      v-model:name="formName"
+      v-model:slug="formSlug"
+      v-model:description="formDescription"
+      v-model:is-active="formIsActive"
       :is-open="isFormOpen"
-      max-width="max-w-lg"
-      :show-close-button="false"
+      :is-edit="modalState.isEdit.value"
+      :is-create="modalState.isCreate.value"
+      :is-resolving="modalState.isResolving.value"
+      :has-entity="!!modalState.activeEntity.value"
+      :form-error="formError"
+      :field-errors="fieldErrors"
+      :is-submitting="isSubmitting"
       @close="modalState.closeModal()"
-    >
-      <div
-        v-if="modalState.isEdit.value && modalState.isResolving.value && !modalState.activeEntity.value"
-        class="p-10 flex flex-col items-center justify-center gap-3 text-muted-foreground"
-      >
-        <Loader2 class="w-6 h-6 animate-spin text-primary" />
-        <p class="text-xs font-semibold">Loading builder details...</p>
-      </div>
-
-      <form
-        v-else
-        class="w-full relative overflow-hidden flex flex-col cursor-default"
-        @submit.prevent="handleSubmit"
-      >
-        <div class="p-6 border-b border-border flex items-center justify-between">
-          <div>
-            <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-primary">Smart Builder</span>
-            <h2 class="text-[20px] font-display font-black tracking-tight text-foreground mt-0.5">
-              {{ modalState.isEdit.value ? 'Edit Builder' : 'Create Builder' }}
-            </h2>
-          </div>
-          <button
-            type="button"
-            class="w-9 h-9 border border-border rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
-            title="Close"
-            aria-label="Close"
-            @click="modalState.closeModal()"
-          >
-            <X class="w-4 h-4" />
-          </button>
-        </div>
-
-        <div class="p-6 space-y-4 overflow-y-auto">
-          <div
-            v-if="formError"
-            role="alert"
-            class="p-3.5 bg-destructive/10 border border-destructive/20 flex items-start gap-3 rounded-xl text-destructive"
-          >
-            <AlertCircle class="w-4 h-4 shrink-0 mt-0.5" />
-            <p class="text-xs font-semibold leading-relaxed">{{ formError }}</p>
-          </div>
-
-          <div>
-            <label for="builder-name" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
-              Name <span class="text-destructive">*</span>
-            </label>
-            <input
-              id="builder-name"
-              ref="nameInputRef"
-              v-model="formName"
-              type="text"
-              placeholder="e.g. Custom Gaming PC"
-              :class="cn(
-                'w-full h-10 px-3.5 bg-background border rounded-xl text-sm font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all',
-                fieldErrors.name ? 'border-destructive' : 'border-input'
-              )"
-              :disabled="isSubmitting"
-              required
-              @input="clearFieldError('name')"
-            />
-            <p v-if="fieldErrors.name" class="text-[11px] font-medium text-destructive mt-1">
-              {{ fieldErrors.name }}
-            </p>
-          </div>
-
-          <div>
-            <label for="builder-slug" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
-              Slug <span v-if="modalState.isEdit.value" class="text-destructive">*</span>
-            </label>
-            <input
-              id="builder-slug"
-              :value="formSlug"
-              type="text"
-              :placeholder="modalState.isEdit.value ? 'e.g. custom-gaming-pc' : 'Optional — auto-generated from name if omitted'"
-              :class="cn(
-                'w-full h-10 px-3.5 bg-background border rounded-xl text-sm font-mono text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all',
-                liveSlugError ? 'border-destructive' : 'border-input'
-              )"
-              :aria-invalid="liveSlugError ? 'true' : 'false'"
-              :disabled="isSubmitting"
-              :required="modalState.isEdit.value"
-              @input="formSlug = lowercaseInputValue($event); clearFieldError('slug')"
-            />
-            <p v-if="liveSlugError" class="text-[11px] font-medium text-destructive mt-1">
-              {{ liveSlugError }}
-            </p>
-            <p v-else-if="modalState.isCreate.value" class="text-[11px] text-muted-foreground mt-1">
-              Leave blank to let the backend generate a unique slug from the builder name.
-            </p>
-          </div>
-
-          <div>
-            <label for="builder-description" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
-              Description
-            </label>
-            <textarea
-              id="builder-description"
-              v-model="formDescription"
-              rows="3"
-              placeholder="Brief overview of this smart builder workflow..."
-              :class="cn(
-                'w-full px-3.5 py-2.5 bg-background border rounded-xl text-sm font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all resize-y',
-                fieldErrors.description ? 'border-destructive' : 'border-input'
-              )"
-              :disabled="isSubmitting"
-              @input="clearFieldError('description')"
-            />
-            <p v-if="fieldErrors.description" class="text-[11px] font-medium text-destructive mt-1">
-              {{ fieldErrors.description }}
-            </p>
-          </div>
-
-          <div v-if="modalState.isEdit.value" class="pt-1">
-            <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-muted/20 cursor-pointer">
-              <div>
-                <span class="block text-xs font-bold text-foreground">Active Status</span>
-                <span class="block text-[11px] text-muted-foreground">
-                  Controls whether this builder is active.
-                </span>
-              </div>
-              <input
-                id="builder-is-active"
-                v-model="formIsActive"
-                type="checkbox"
-                class="rounded border-input text-primary focus:ring-ring w-4 h-4 cursor-pointer"
-                :disabled="isSubmitting"
-                @change="clearFieldError('is_active')"
-              />
-            </label>
-            <p v-if="fieldErrors.is_active" class="text-[11px] font-medium text-destructive mt-1">
-              {{ fieldErrors.is_active }}
-            </p>
-          </div>
-        </div>
-
-        <div class="p-6 border-t border-border bg-muted/20 flex items-center justify-end gap-3">
-          <UiButton
-            type="button"
-            variant="outline"
-            class="rounded-xl h-9 px-4 font-bold text-xs"
-            :disabled="isSubmitting"
-            @click="modalState.closeModal()"
-          >
-            Cancel
-          </UiButton>
-          <UiButton
-            type="submit"
-            variant="primary"
-            class="rounded-xl h-9 px-5 gap-2 font-bold text-xs"
-            :disabled="isSubmitting || !formName.trim() || getSlugValidationError(formSlug) !== null"
-          >
-            <Loader2 v-if="isSubmitting" class="w-3.5 h-3.5 animate-spin" />
-            <span>{{ isSubmitting ? 'Saving...' : (modalState.isEdit.value ? 'Save Changes' : 'Create Builder') }}</span>
-          </UiButton>
-        </div>
-      </form>
-    </UiAdminModal>
+      @submit="handleSubmit"
+      @clear-field="clearFieldError"
+    />
 
     <!-- View Builder Details Modal -->
-    <UiAdminModal
+    <BuilderViewModal
       :is-open="isViewOpen"
-      max-width="max-w-3xl"
-      :show-close-button="false"
+      :is-resolving="modalState.isResolving.value"
+      :builder="modalState.activeEntity.value"
+      :can-edit="canEdit"
+      :can-delete="canDelete"
       @close="modalState.closeModal()"
-    >
-      <div
-        v-if="modalState.isResolving.value && !modalState.activeEntity.value"
-        class="p-10 flex flex-col items-center justify-center gap-3 text-muted-foreground"
-      >
-        <Loader2 class="w-6 h-6 animate-spin text-primary" />
-        <p class="text-xs font-semibold">Loading builder details...</p>
-      </div>
-
-      <div v-else-if="modalState.activeEntity.value" class="w-full relative overflow-hidden flex flex-col">
-        <div class="p-6 border-b border-border flex items-center justify-between">
-          <div>
-            <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-primary">Builder Details</span>
-            <h2 class="text-[20px] font-display font-black tracking-tight text-foreground mt-0.5">
-              {{ decodeHtmlEntities(modalState.activeEntity.value.name) }}
-            </h2>
-          </div>
-          <button
-            type="button"
-            class="w-9 h-9 border border-border rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
-            title="Close"
-            aria-label="Close"
-            @click="modalState.closeModal()"
-          >
-            <X class="w-4 h-4" />
-          </button>
-        </div>
-
-        <div class="p-6 space-y-5 overflow-y-auto">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-              <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Slug:</span>
-              <code class="font-mono text-xs text-foreground bg-muted px-2.5 py-1 rounded-md border border-border">
-                {{ modalState.activeEntity.value.slug }}
-              </code>
-            </div>
-
-            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-border bg-muted/30">
-              <span
-                :class="cn(
-                  'w-2 h-2 rounded-full',
-                  modalState.activeEntity.value.is_active ? 'bg-emerald-500' : 'bg-muted-foreground/40'
-                )"
-              />
-              <span
-                class="text-[10px] uppercase font-bold tracking-widest"
-                :class="modalState.activeEntity.value.is_active ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'"
-              >
-                {{ modalState.activeEntity.value.is_active ? 'Active' : 'Inactive' }}
-              </span>
-            </div>
-          </div>
-
-          <div class="p-4 rounded-xl border border-border bg-muted/20 space-y-1.5">
-            <div class="flex items-center gap-1.5 text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
-              <FileText class="w-3.5 h-3.5" />
-              <span>Description</span>
-            </div>
-            <p
-              v-if="modalState.activeEntity.value.description"
-              class="text-sm text-foreground leading-relaxed whitespace-pre-line"
-            >
-              {{ decodeHtmlEntities(modalState.activeEntity.value.description) }}
-            </p>
-            <p v-else class="text-xs text-muted-foreground italic">
-              No description provided.
-            </p>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="p-3.5 rounded-xl border border-border bg-card space-y-1">
-              <div class="flex items-center gap-1.5 text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
-                <Clock class="w-3 h-3" />
-                <span>Created</span>
-              </div>
-              <p class="font-mono text-xs font-semibold text-foreground">
-                {{ formatDateTime(modalState.activeEntity.value.created_at) }}
-              </p>
-            </div>
-            <div class="p-3.5 rounded-xl border border-border bg-card space-y-1">
-              <div class="flex items-center gap-1.5 text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
-                <Clock class="w-3 h-3" />
-                <span>Last Updated</span>
-              </div>
-              <p class="font-mono text-xs font-semibold text-foreground">
-                {{ formatDateTime(modalState.activeEntity.value.updated_at) }}
-              </p>
-            </div>
-          </div>
-
-          <div class="pt-2 border-t border-border">
-            <BuilderStepsAccordion :builder-id="modalState.activeEntity.value.id" />
-          </div>
-        </div>
-
-        <div class="p-6 border-t border-border bg-muted/20 flex items-center justify-end gap-3">
-          <UiButton
-            type="button"
-            variant="outline"
-            class="rounded-xl h-9 px-4 font-bold text-xs"
-            @click="modalState.closeModal()"
-          >
-            Close
-          </UiButton>
-          <UiButton
-            v-if="canDelete"
-            type="button"
-            variant="destructive"
-            class="rounded-xl h-9 px-4 gap-1.5 font-bold text-xs"
-            @click="modalState.openDelete(modalState.activeEntity.value.slug)"
-          >
-            <Trash2 class="w-3.5 h-3.5" />
-            <span>Delete Builder</span>
-          </UiButton>
-          <UiButton
-            v-if="canEdit"
-            type="button"
-            variant="primary"
-            class="rounded-xl h-9 px-4 gap-1.5 font-bold text-xs"
-            @click="modalState.openEdit(modalState.activeEntity.value.slug)"
-          >
-            <Pencil class="w-3.5 h-3.5" />
-            <span>Edit Builder</span>
-          </UiButton>
-        </div>
-      </div>
-    </UiAdminModal>
+      @delete="modalState.openDelete($event)"
+      @edit="modalState.openEdit($event)"
+    />
 
     <!-- Soft-Delete Confirmation Modal -->
-    <UiAdminModal
+    <BuilderDeleteModal
       :is-open="isDeleteOpen"
-      max-width="max-w-md"
-      :show-close-button="false"
+      :is-resolving="modalState.isResolving.value"
+      :builder="modalState.activeEntity.value"
+      :delete-error="deleteError"
+      :is-deleting="isDeleting"
       @close="modalState.closeModal()"
-    >
-      <div
-        v-if="modalState.isResolving.value && !modalState.activeEntity.value"
-        class="p-10 flex flex-col items-center justify-center gap-3 text-muted-foreground"
-      >
-        <Loader2 class="w-6 h-6 animate-spin text-primary" />
-        <p class="text-xs font-semibold">Loading builder details...</p>
-      </div>
-
-      <div v-else-if="modalState.activeEntity.value" class="p-6 space-y-5">
-        <div class="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center">
-          <Trash2 class="w-6 h-6" />
-        </div>
-
-        <div>
-          <h2 class="text-[18px] font-bold text-foreground">Delete Smart Builder</h2>
-          <p class="text-xs text-muted-foreground mt-1.5 leading-relaxed">
-            Are you sure you want to delete
-            <span class="font-bold text-foreground">"{{ decodeHtmlEntities(modalState.activeEntity.value.name) }}"</span>
-            (<code class="font-mono text-foreground">{{ modalState.activeEntity.value.slug }}</code>)?
-          </p>
-          <p class="text-xs text-muted-foreground mt-2 leading-relaxed">
-            This performs a <span class="font-semibold text-foreground">soft delete</span>. Builders that still have active steps cannot be deleted until those steps are deactivated or removed.
-          </p>
-        </div>
-
-        <div
-          v-if="deleteError"
-          role="alert"
-          class="p-3.5 bg-destructive/10 border border-destructive/20 flex items-start gap-3 rounded-xl text-destructive"
-        >
-          <AlertCircle class="w-4 h-4 shrink-0 mt-0.5" />
-          <p class="text-xs font-semibold leading-relaxed">{{ deleteError }}</p>
-        </div>
-
-        <div class="flex items-center justify-end gap-3 pt-1">
-          <UiButton
-            type="button"
-            variant="outline"
-            class="rounded-xl h-9 px-4 font-bold text-xs"
-            :disabled="isDeleting"
-            @click="modalState.closeModal()"
-          >
-            Cancel
-          </UiButton>
-          <UiButton
-            type="button"
-            variant="destructive"
-            class="rounded-xl h-9 px-5 gap-2 font-bold text-xs"
-            :disabled="isDeleting"
-            @click="handleDelete"
-          >
-            <Loader2 v-if="isDeleting" class="w-3.5 h-3.5 animate-spin" />
-            <span>{{ isDeleting ? 'Deleting...' : 'Delete Builder' }}</span>
-          </UiButton>
-        </div>
-      </div>
-    </UiAdminModal>
+      @confirm="handleDelete"
+    />
   </NuxtLayout>
 </template>

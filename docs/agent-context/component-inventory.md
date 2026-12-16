@@ -246,6 +246,17 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<AdminSmsTotalsCards>`
+- **Exact File Location**: `/components/admin/sms/AdminSmsTotalsCards.vue`
+- **Component Type**: Admin display component
+- **Scope**: Admin
+- **Purpose**: Two current-total cards for the SMS Lists page (lists, numbers; `GET /api/v1/sms-contact-lists/summary/`) and the Do-not-message page (blocked numbers, customers opted out; `GET /api/v1/sms-do-not-message/summary/`).
+- **Routes/Pages Used**: `/admin/sms/lists/`, `/admin/sms/do-not-message/`. Props: `cards` (`SmsTotalsCard[]`: key, label, value, note, icon, tone), `isLoading`, `error`; emits `retry`.
+- **What It Explicitly Does Not Own**: Fetching (the page does, and refreshes it with its Refresh button and after a change). The cards are not buttons, since there is nothing to filter by, and there is no period.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<AdminSmsLogSummaryCards>`, `<AdminSmsCampaignSummaryCards>`, `<AdminSmsCampaignProgressCards>` & `<AdminSmsPeriodToggle>`
 - **Files**: `components/admin/sms/AdminSmsLogSummaryCards.vue`, `AdminSmsCampaignSummaryCards.vue`, `AdminSmsCampaignProgressCards.vue`, `AdminSmsPeriodToggle.vue`
 - **Purpose**: Summary cards for the SMS pages, built on `AdminStatCard`, display only (the page fetches). `AdminSmsLogSummaryCards` (`summary`, `isLoading`, `error`, `selected` statuses; emits `select`, `retry`) shows Messages, Sent, Failed (failure rate) and In progress from `GET /api/v1/sms-logs/summary/`; a card selects the matching status chips and is highlighted when exactly those are selected. `AdminSmsCampaignSummaryCards` (`summary`, `selected` status; emits `select`, `retry`) shows Campaigns, Sending, Scheduled (next send) and Messages sent from `GET /api/v1/sms-campaigns/summary/`. `AdminSmsCampaignProgressCards` (`campaign`; emits `open-log`) shows Recipients, Sent, Failed, Waiting and Skipped from the campaign's own `progress`; Sent and Failed open that campaign's messages in the log. `AdminSmsPeriodToggle` (`v-model`) is the Today · 7 days · 30 days · All time window (`?period=`, default 7 days; helpers in `utils/smsCampaign.ts`).
@@ -1172,7 +1183,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Admin / Presentational modal, extracted from `pages/admin/blog/posts/index.vue`
 - **Scope**: Admin
 - **Props**: a single `form` object (`BlogPostFormBinding`) holding the page's existing refs, computed values and handlers (form fields, category picker state, `modalState`, `handleSavePost`, …). The component destructures it once, so its template, including the `ref="fileInput"` / category dropdown template refs, resolves to the page's own refs and reads exactly as it did in the page.
-- Display only: all form state and logic stay in the page. Moving them into a form composable is a possible later step.
+- Display only: all form state and logic live in `useBlogPostForm` (see below), which returns this binding object.
 
 ### `<BlogPostViewModal>` & `<BlogPostDeleteModal>`
 - **Exact File Location**: `/components/admin/blog/` (issue #399)
@@ -1180,7 +1191,16 @@ Components are classified using four standard metadata properties:
 - **Scope**: Admin
 - **`<BlogPostViewModal>`**: read-only post details. Props `isOpen`, `isResolving`, `post`, `canEdit`, `categories`, `tags`; emits `close` and `edit(id)`.
 - **`<BlogPostDeleteModal>`**: deletion confirmation. Props `isOpen`, `isResolving`, `isDeleting`, `post`; emits `close` and `confirm`.
-- Display only: the page owns the modal state, loads the post and performs the delete. `getStorefrontBlogUrl` and `formatBlogDate` live in `/utils/blogPost.ts`. The create/edit modal is still inside the page.
+- Display only: the page owns the modal state, loads the post and performs the delete. `getStorefrontBlogUrl` and `formatBlogDate` live in `/utils/blogPost.ts`. The create/edit modal is `<BlogPostFormModal>`.
+
+### `useBlogPostForm`, `<BlogPostFilterBar>` & `<BlogPostTable>`
+- **Exact File Location**: `/features/admin/blog/posts/composables/useBlogPostForm.ts` and `/features/admin/blog/posts/components/` (issue #441)
+- **Component Type**: Admin / Composable and presentational components, extracted from `pages/admin/blog/posts/index.vue`
+- **Scope**: Admin
+- **`useBlogPostForm({ modalState, canEditPost, postsList, isLoading, filterCategories, fetchPosts })`**: all state and logic of the create/edit modal (form fields, modal category picker, featured image upload, lazy option loading, hydration from the active post, save). Returns `blogPostForm` (the binding object for `<BlogPostFormModal>`), `categoriesList`, `tagsList`, `isModalCategoryDropdownOpen`, `modalCategoryDropdownRef` and `closeModalCategoryDropdown`.
+- **`<BlogPostFilterBar>`**: filter row. `v-model`s: `search`, `categorySearch`, `categoryIds`, `status`, `publishedAfter`, `publishedBefore`, `authorId`, `tagId`, `itemsPerPage`. Props: `categories`, `isCategoriesLoading`, `hasMoreCategories`, `isFetchingNextCategories`, `categoriesError`, `activeCategoriesButtonLabel`, `hasActiveFilters`. Emits `load-more`, `refresh-categories`, `clear-filters`. Exposes `isCategoryDropdownOpen`, `categoryDropdownRef` and `closeCategoryDropdown` for the page's document click / Escape handlers.
+- **`<BlogPostTable>`**: posts table with the row actions. Props `posts`, `loading`, `hasActiveFilters`, `canViewPost`, `canEditPost`, `canDeletePost`, `canPublishPost`, `canUnpublishPost`, `isPublishing`, `isUnpublishing`. Emits `view(id)`, `edit(id)`, `publish(post)`, `unpublish(post)`, `delete(post)`, `clear-filters`.
+- The page keeps routing, URL sync, fetching, permission checks and the publish / unpublish / delete flows.
 
 ### `<AdminLoadingState>`, `<AdminErrorState>` & `<AdminEmptyState>`
 - **Exact File Location**: `/components/admin/ui/` (issue #393)
@@ -1300,6 +1320,152 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### Step Categories page components (`<StepCategoryFilterBar>`, `<StepCategoryStepContextPrompt>`, `<StepCategoryReorderNotices>`, `<StepCategoryTable>`, `<StepCategoryFormModal>`, `<StepCategoryViewModal>`, `<StepCategoryDeleteModal>`)
+- **Exact File Location**: `/features/admin/smart-builder/components/` (one file per component); helpers in `/features/admin/smart-builder/stepCategoryHelpers.ts` (URL/number parsers, `ALLOWED_PAGE_SIZES`, `StatusFilter`, field-error extraction); reorder logic in `/composables/useStepCategoryReorder.ts`.
+- **Component Type**: Admin presentational components (props, `v-model`s and emits; no API calls)
+- **Scope**: Admin
+- **Purpose**: The parts of the Step Categories admin page: the Builder Step selector and status/page-size toolbar, the "step ID required" prompt, the reorder limitation/unsaved-changes notices, the mappings table (reorder arrows, active switch, row actions, empty state, pagination footer), and the create/edit, view and delete modals.
+- **Routes/Pages Used**: Admin Step Categories Page (`/admin/smart-builder/step-categories/`).
+- **Main Responsibilities**: Render the markup and emit every user action. `StepCategoryFilterBar` and `StepCategoryFormModal` expose their dropdown containers (`toolbarContainer`, `stepContainer`, `categoryContainer`) for the page's outside-click handling and `focus*` helpers for the page's focus management. `StepCategoryTable` builds its own column list from the `can*` props.
+- **What They Explicitly Do Not Own**: Data fetching, URL sync, permission checks, form state, validation and submit/delete calls (the page owns them).
+- **`useStepCategoryReorder`**: Takes the page's refs (`mappings`, `totalCount`, `currentPage`, `itemsPerPage`, `statusFilter`, `selectedStepId`, `canEditMapping`, `fetchMappings`) and owns the order snapshot, drag and Up/Down moves, discard, save (`reorderBuilderStepCategory`) and the row attrs/classes. Calls the API and toasts.
+- **Important Behavior to Preserve**: The markup, wording and behaviour are those of the former inline page code; reordering stays disabled unless a single step's full, unfiltered list is on one page.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedUnsavedOrderBanner>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedUnsavedOrderBanner.vue`
+- **Component Type**: Presentational banner
+- **Scope**: Admin
+- **Purpose**: The amber "Unsaved Category Order" banner with Discard and Save Order buttons.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Props: `isSaving`. Emits `discard` and `save`.
+- **What It Explicitly Does Not Own**: The unsaved-changes state and the save/discard logic (`useFeaturedCategoryReorder`).
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedInfoCard>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedInfoCard.vue`
+- **Component Type**: Presentational card
+- **Scope**: Admin
+- **Purpose**: The "Featured Storefront Categories" info card with the Feature More Categories link.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). No props or emits.
+- **What It Explicitly Does Not Own**: Any data or state.
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedFilterBar>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedFilterBar.vue`
+- **Component Type**: Admin filter bar
+- **Scope**: Admin
+- **Purpose**: Search input and list/grid view switch of the featured categories page.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). `v-model`s: `search`, `viewMode`.
+- **What It Explicitly Does Not Own**: The debounce and the client-side filtering (the page owns them).
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedRowActions>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedRowActions.vue`
+- **Component Type**: Presentational action buttons
+- **Scope**: Admin
+- **Purpose**: View, Edit and Remove-from-featured icon buttons shared by the table row and the grid card (renders buttons only; the parent supplies the wrapper).
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Props: `canEdit`, `canUnfeature`, `isUnfeaturing`. Emits `view`, `edit`, `unfeature`.
+- **What It Explicitly Does Not Own**: Permission checks and the modals the actions open.
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedGridCard>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedGridCard.vue`
+- **Component Type**: Presentational card (draggable)
+- **Scope**: Admin
+- **Purpose**: One draggable featured category card of the grid view, with move up/down buttons and row actions.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Props: `category`, `index`, `total`, `isDragged`, `isDragOver`, `canEdit`, `canUnfeature`, `isUnfeaturing`. Emits `dragstart`, `dragover`, `dragleave`, `drop`, `dragend`, `move-up`, `move-down`, `view`, `edit`, `unfeature`.
+- **What It Explicitly Does Not Own**: Drag state and ordering (`useFeaturedCategoryReorder`).
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedGridSkeleton>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedGridSkeleton.vue`
+- **Component Type**: Presentational skeleton
+- **Scope**: Admin
+- **Purpose**: The six pulsing placeholder cards of the grid view while loading.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). No props or emits.
+- **What It Explicitly Does Not Own**: Loading state.
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedGridEmptyState>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedGridEmptyState.vue`
+- **Component Type**: Presentational empty state
+- **Scope**: Admin
+- **Purpose**: The "No Featured Categories Found" panel of the grid view with a Go to Categories link.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). No props or emits.
+- **What It Explicitly Does Not Own**: The decision when to show it.
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedViewModal>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedViewModal.vue`
+- **Component Type**: Presentational admin modal
+- **Scope**: Admin
+- **Purpose**: Read-only details of a featured category with a storefront preview link.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Props: `isOpen`, `category`. Emits `close`.
+- **What It Explicitly Does Not Own**: The open/closed state (the page keeps it).
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedEditModal>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedEditModal.vue`
+- **Component Type**: Form component / Admin modal
+- **Scope**: Admin
+- **Purpose**: Edit form (name, slug, descriptions, featured icon upload) of a featured category.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Props: `isOpen`, `category`, `error`, `isSubmitting`, `iconPreviewUrl`. `v-model:form` (`FeaturedEditForm`). Emits `close`, `submit`, `icon-select`.
+- **What It Explicitly Does Not Own**: Validation, the save calls and the icon file handling (`useFeaturedCategoryEdit`).
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useFeaturedCategoryReorder`
+- **Exact File Location**: `/features/admin/categories/featured/composables/useFeaturedCategoryReorder.ts`
+- **Component Type**: Composable
+- **Scope**: Admin
+- **Purpose**: Local reordering of the featured categories: HTML5 drag and drop handlers, move up/down, discard (reset to the last saved order), save order, the unsaved-changes route-leave confirmation, and the UiTable row attrs/classes and drag flags.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Takes the `featuredCategories` and `initialCategoryIds` refs, a reorder call and a `reload` function; returns `isSavingOrder`, `hasUnsavedOrderChanges` and the handlers.
+- **What It Explicitly Does Not Own**: Fetching the list and the saved-order baseline (the page owns them). Not the same as `useCategoryReorder`, which reorders categories optimistically on the main categories page.
+- **Important Behavior to Preserve**: Order numbers are renumbered locally; the page asks for confirmation before leaving with unsaved changes.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useFeaturedCategoryEdit`
+- **Exact File Location**: `/features/admin/categories/featured/composables/useFeaturedCategoryEdit.ts`
+- **Component Type**: Composable
+- **Scope**: Admin
+- **Purpose**: State and submit logic of the featured category edit modal: form, validation, icon file validation/preview and the update and icon upload calls.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Takes the category service and an `onSaved` callback.
+- **What It Explicitly Does Not Own**: The modal markup (`FeaturedEditModal`) and the list reload (passed as `onSaved`).
+- **Important Behavior to Preserve**: Name and slug are required; the icon is uploaded after the update succeeds.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<BuilderStepGroupsPanel>`
 - **Exact File Location**: `/components/admin/BuilderStepGroupsPanel.vue`
 - **Component Type**: Domain / Feature component / Admin inline panel
@@ -1336,6 +1502,241 @@ Components are classified using four standard metadata properties:
 - **Important Behavior to Preserve**:
   - Renders only with `system_builder_api.add_builderstepgroup` and a builder id.
   - The create response has no `is_active`; the emitted group is marked active (a new group always is).
+
+---
+### `<BuilderListToolbar>`
+- **Exact File Location**: `/features/admin/smart-builder/builders/components/BuilderListToolbar.vue`
+- **Component Type**: Feature component (toolbar)
+- **Scope**: Admin
+- **Purpose**: Builder count and page-size select.
+- **Routes/Pages Used**: `/admin/smart-builder/builders` only.
+- **Main Responsibilities**: Presentational; `v-model:items-per-page`, props `total-count`, `page-sizes`.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Builders page only).
+
+---
+
+### `<BuildersTable>`
+- **Exact File Location**: `/features/admin/smart-builder/builders/components/BuildersTable.vue`
+- **Component Type**: Feature component (table)
+- **Scope**: Admin
+- **Purpose**: Builders table: name/slug/status/created cells, status switch, row actions, empty state and pagination footer.
+- **Routes/Pages Used**: `/admin/smart-builder/builders` only.
+- **Main Responsibilities**: Presentational; owns the column list; emits `view`, `edit`, `delete` (slug), `toggle-active` (builder), `create`; `v-model:current-page`. The page owns data and permissions.
+- **State Owned**: Column list only.
+- **Calls API**: No
+- **Reusability Level**: Low (Builders page only).
+
+---
+
+### `<BuilderFormModal>`
+- **Exact File Location**: `/features/admin/smart-builder/builders/components/BuilderFormModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Create / Edit Builder modal.
+- **Routes/Pages Used**: `/admin/smart-builder/builders` only.
+- **Main Responsibilities**: Presentational; `v-model:name|slug|description|is-active`; emits `close`, `submit`, `clear-field`. Exposes `focus()` for the Name input; derives the live slug error locally.
+- **State Owned**: Name input template ref only.
+- **Calls API**: No
+- **Reusability Level**: Low (Builders page only).
+
+---
+
+### `<BuilderViewModal>`
+- **Exact File Location**: `/features/admin/smart-builder/builders/components/BuilderViewModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Builder Details modal (slug, status, description, timestamps, `<BuilderStepsAccordion>`).
+- **Routes/Pages Used**: `/admin/smart-builder/builders` only.
+- **Main Responsibilities**: Presentational; emits `close`, `edit`, `delete` (slug).
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Builders page only).
+
+---
+
+### `<BuilderDeleteModal>`
+- **Exact File Location**: `/features/admin/smart-builder/builders/components/BuilderDeleteModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Soft-delete confirmation for a builder.
+- **Routes/Pages Used**: `/admin/smart-builder/builders` only.
+- **Main Responsibilities**: Presentational; emits `close`, `confirm`; shows `delete-error`.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Builders page only).
+
+---
+
+### `builderForm.ts`
+- **Exact File Location**: `/features/admin/smart-builder/builders/builderForm.ts`
+- **Component Type**: Feature helper (TypeScript)
+- **Scope**: Admin
+- **Purpose**: `BuilderFieldErrors` type and `extractFieldErrors(err)`, which pulls the first message per field (`name`, `slug`, `description`, `is_active`) out of a DRF error payload.
+- **Routes/Pages Used**: `/admin/smart-builder/builders` only.
+- **Main Responsibilities**: Pure function.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Builders page only).
+
+---
+
+
+### `<StepGroupFilterBar>`
+- **Exact File Location**: `/features/admin/smart-builder/step-groups/components/StepGroupFilterBar.vue`
+- **Component Type**: Feature component (toolbar)
+- **Scope**: Admin
+- **Purpose**: Step Groups list toolbar: title and count, Builder, Status and page-size selects.
+- **Routes/Pages Used**: `/admin/smart-builder/step-groups` only.
+- **Main Responsibilities**: Presentational; `v-model:builder-filter`, `v-model:status-filter`, `v-model:items-per-page`. The Builder select is shown only with `canViewBuilders`.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Step Groups page only).
+
+---
+
+### `<StepGroupsTable>`
+- **Exact File Location**: `/features/admin/smart-builder/step-groups/components/StepGroupsTable.vue`
+- **Component Type**: Feature component (table)
+- **Scope**: Admin
+- **Purpose**: Step Groups table with builder filter links, active switch, row actions, empty state and pagination footer.
+- **Routes/Pages Used**: `/admin/smart-builder/step-groups` only.
+- **Main Responsibilities**: Presentational; emits `view`, `edit`, `delete`, `create`, `select-builder`, `toggle-active`; `v-model:current-page`. Builds its own columns from the `can*` props.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Step Groups page only).
+
+---
+
+### `<StepGroupFormModal>`
+- **Exact File Location**: `/features/admin/smart-builder/step-groups/components/StepGroupFormModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Create / Edit Step Group modal (builder, name, display order, active status).
+- **Routes/Pages Used**: `/admin/smart-builder/step-groups` only.
+- **Main Responsibilities**: Presentational; every field is a `v-model` (`builder-id`, `name`, `display-order`, `is-active`); emits `close`, `submit`, `clear-field`. Exposes `builderSelectRef` / `nameInputRef` for page focus handling.
+- **State Owned**: Template refs only.
+- **Calls API**: No
+- **Reusability Level**: Low (Step Groups page only).
+
+---
+
+### `<StepGroupViewModal>`
+- **Exact File Location**: `/features/admin/smart-builder/step-groups/components/StepGroupViewModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Step Group details modal with the steps in the group and Delete/Edit shortcuts.
+- **Routes/Pages Used**: `/admin/smart-builder/step-groups` only.
+- **Main Responsibilities**: Presentational; emits `close`, `edit`, `delete`. The page loads the group and its steps.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Step Groups page only).
+
+---
+
+### `<StepGroupDeleteModal>`
+- **Exact File Location**: `/features/admin/smart-builder/step-groups/components/StepGroupDeleteModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Delete confirmation for a step group (its steps become ungrouped).
+- **Routes/Pages Used**: `/admin/smart-builder/step-groups` only.
+- **Main Responsibilities**: Presentational; emits `close`, `confirm`.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Step Groups page only).
+
+---
+
+### `stepGroupForm.ts` (helpers)
+- **Exact File Location**: `/features/admin/smart-builder/step-groups/stepGroupForm.ts`
+- **Purpose**: Pure helpers for the Step Groups page: URL query parsers (`parsePositiveInt`, `parsePositiveIntOrNull`, `parsePageSize`, `parseStatusFilter`), `extractFieldErrors`, `ALLOWED_PAGE_SIZES` and the `GroupFieldErrors` / `StepGroupStatusFilter` types.
+- **Used By**: `/admin/smart-builder/step-groups` page and its components only.
+
+---
+
+### `<BuilderStepFilterBar>`
+- **Exact File Location**: `/features/admin/smart-builder/steps/components/BuilderStepFilterBar.vue`
+- **Component Type**: Feature component (filter bar)
+- **Scope**: Admin
+- **Purpose**: Builder context selector (paginated dropdown, or numeric Builder ID form without `view_builder`), status filter and page-size select.
+- **Routes/Pages Used**: `/admin/smart-builder/steps` only.
+- **Main Responsibilities**: Presentational; emits `toggle`, `select`, `apply-manual`, `clear-manual`; `v-model:is-open`, `filter-text`, `manual-builder-id-input`, `status-filter`, `items-per-page`. Exposes `toolbarBuilderContainerRef`/`toolbarBuilderSearchRef` for the page's outside-click and focus handling.
+- **State Owned**: Template refs only (the page owns the values).
+- **Calls API**: No
+- **Reusability Level**: Low (Builder Steps page only).
+
+---
+
+### `<BuilderStepReorderNotices>`
+- **Exact File Location**: `/features/admin/smart-builder/steps/components/BuilderStepReorderNotices.vue`
+- **Component Type**: Feature component (notices)
+- **Scope**: Admin
+- **Purpose**: Reorder limitation notice and the unsaved display-order banner (Discard / Save Order).
+- **Routes/Pages Used**: `/admin/smart-builder/steps` only.
+- **Main Responsibilities**: Presentational; emits `show-all-statuses`, `show-all-on-page`, `discard`, `save`.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Builder Steps page only).
+
+---
+
+### `<BuilderStepsTable>`
+- **Exact File Location**: `/features/admin/smart-builder/steps/components/BuilderStepsTable.vue`
+- **Component Type**: Feature component (table)
+- **Scope**: Admin
+- **Purpose**: Builder Steps table with reorder, name, builder, rule/status toggles, row actions, empty state and pagination footer.
+- **Routes/Pages Used**: `/admin/smart-builder/steps` only.
+- **Main Responsibilities**: Presentational; emits `move-up/down`, `view`, `edit`, `delete`, `create`, `select-builder`, `toggle-required`, `toggle-active`; `v-model:current-page`. Row attrs/classes (drag and drop) are passed in as functions.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Builder Steps page only).
+
+---
+
+### `<BuilderStepFormModal>`
+- **Exact File Location**: `/features/admin/smart-builder/steps/components/BuilderStepFormModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Create / Edit Builder Step modal (builder picker, name, slug, group, description, quantities, flags).
+- **Routes/Pages Used**: `/admin/smart-builder/steps` only.
+- **Main Responsibilities**: Presentational; every field is a `v-model`; emits `close`, `submit`, `toggle-builder-dropdown`, `select-builder`, `group-created`, `clear-error`. Exposes input/dropdown refs used by the page for focus and outside-click handling.
+- **State Owned**: Template refs only.
+- **Calls API**: No
+- **Reusability Level**: Low (Builder Steps page only).
+
+---
+
+### `<BuilderStepViewModal>`
+- **Exact File Location**: `/features/admin/smart-builder/steps/components/BuilderStepViewModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Read-only Step Details modal with required toggle, categories panel and Edit/Delete shortcuts.
+- **Routes/Pages Used**: `/admin/smart-builder/steps` only.
+- **Main Responsibilities**: Presentational; emits `close`, `toggle-required`, `edit`, `delete`.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Builder Steps page only).
+
+---
+
+### `<BuilderStepDeleteModal>`
+- **Exact File Location**: `/features/admin/smart-builder/steps/components/BuilderStepDeleteModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Soft-delete confirmation for a builder step.
+- **Routes/Pages Used**: `/admin/smart-builder/steps` only.
+- **Main Responsibilities**: Presentational; emits `close`, `confirm`.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Builder Steps page only).
+
+---
+
+### `useBuilderStepReorder` (composable)
+- **Exact File Location**: `/features/admin/smart-builder/steps/composables/useBuilderStepReorder.ts`
+- **Purpose**: Safe sibling reordering of Builder Steps: drag and drop, Up/Down moves, unsaved-change tracking, discard and save (`reorderBuilderStep`). Also exports `ALLOWED_PAGE_SIZES` and `StepStatusFilter`.
+- **Used By**: `/admin/smart-builder/steps` only. Pure helpers for the form live in `/features/admin/smart-builder/steps/stepForm.ts`.
 
 ---
 
@@ -1377,6 +1778,275 @@ Components are classified using four standard metadata properties:
 - **Responsive Responsibility**: Responsive depth indentation (`clamp(...)`), stacks action buttons cleanly on small screens.
 - **Reusability Level**: Medium
 - **Important Behavior to Preserve**: Sibling-only drop guard (`source.parent === target.parent`) and reordering disablement when search filtering is active or reordering is in-flight.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<NavigationMenuFilterBar>`
+- **Exact File Location**: `/features/admin/cms/navigation/components/NavigationMenuFilterBar.vue`
+- **Component Type**: Admin feature component
+- **Scope**: Admin
+- **Purpose**: Search box, status select and page-size select of the navigation menus list.
+- **Routes/Pages Used**: Admin CMS Navigation Page (`/admin/cms/navigation/`). `v-model`s: `search`, `status`, `itemsPerPage`.
+- **What It Explicitly Does Not Own**: Filter state, debouncing, URL sync and the menus fetch (the page owns them).
+- **Calls API**: No.
+- **Important Behavior to Preserve**: The markup and behaviour are those of the former inline section of the page.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<NavigationMenusTable>`
+- **Exact File Location**: `/features/admin/cms/navigation/components/NavigationMenusTable.vue`
+- **Component Type**: Admin feature component
+- **Scope**: Admin
+- **Purpose**: Navigation menus table (name/key, status, item count, last updated, actions) with its pagination footer.
+- **Routes/Pages Used**: Admin CMS Navigation Page (`/admin/cms/navigation/`). Props: `menus`, `loading`, `selectedMenuId`, `canEdit`, `canDelete`, `totalCount`, `totalPages`, `itemsPerPage`; `v-model:currentPage`. Emits `select`, `edit`, `delete`.
+- **What It Explicitly Does Not Own**: Fetching, filtering, slicing into pages and permission checks.
+- **Calls API**: No.
+- **Important Behavior to Preserve**: The markup and behaviour are those of the former inline section of the page.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<NavigationItemsWorkspace>`
+- **Exact File Location**: `/features/admin/cms/navigation/components/NavigationItemsWorkspace.vue`
+- **Component Type**: Admin feature component
+- **Scope**: Admin
+- **Purpose**: Items workspace of the selected menu: header with expand/collapse, reload, add root item and close, item filter and reorder notice, loading/error/empty states and the `NavigationTreeNode` tree.
+- **Routes/Pages Used**: Admin CMS Navigation Page (`/admin/cms/navigation/`). Props: selected menu, item count, parent ids, expanded ids, loading/error/reorder flags, visible tree, `pageLookup`, permission flags; `v-model:itemSearch`. Emits `expand-all`, `collapse-all`, `reload`, `retry`, `add-item`, `close`, `toggle-expand`, `edit`, `delete`, `toggle-visibility`, `move-sibling`, `reorder-drop`.
+- **What It Explicitly Does Not Own**: Tree assembly, reordering, API requests and modal state (the page owns them).
+- **Calls API**: No.
+- **Important Behavior to Preserve**: The markup and behaviour are those of the former inline section of the page.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<NavigationMenuFormModal>` and `<NavigationMenuDeleteModal>`
+- **Exact File Location**: `/features/admin/cms/navigation/components/NavigationMenuFormModal.vue`, `/features/admin/cms/navigation/components/NavigationMenuDeleteModal.vue`
+- **Component Type**: Admin feature component
+- **Scope**: Admin
+- **Purpose**: Create/edit and delete-confirmation modals for a navigation menu (URL-driven by `useAdminModalState` in the page).
+- **Routes/Pages Used**: Admin CMS Navigation Page (`/admin/cms/navigation/`). Form modal: `v-model:form`, props `isOpen`, `isEdit`, `isResolving`, `entity`, `isSubmitting`, `error`; emits `close`, `submit`, `name-input`, `key-input`. Delete modal: props `isOpen`, `menu`, `isDeleting`; emits `close`, `confirm`.
+- **What It Explicitly Does Not Own**: Validation, key slugification, API requests and modal routing state.
+- **Calls API**: No.
+- **Important Behavior to Preserve**: The markup and behaviour are those of the former inline section of the page.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<NavigationItemFormModal>`
+- **Exact File Location**: `/features/admin/cms/navigation/components/NavigationItemFormModal.vue`
+- **Component Type**: Admin feature component
+- **Scope**: Admin
+- **Purpose**: Create/edit navigation item modal: label, cycle-safe parent select, link type switch, searchable CMS page picker with infinite scroll, external URL and visibility flags.
+- **Routes/Pages Used**: Admin CMS Navigation Page (`/admin/cms/navigation/`). `v-model:form`, `v-model:pagePickerOpen`, `v-model:pageSearch`; props for parent options, selected page summary and the page picker list state. Emits `close`, `submit`, `link-type-change`, `select-page`, `clear-page`, `ensure-pages`, `retry-pages`, `load-more-pages`.
+- **What It Explicitly Does Not Own**: Page list fetching (see `useNavigationPageResolver`), validation and API requests.
+- **Calls API**: No.
+- **Important Behavior to Preserve**: The markup and behaviour are those of the former inline section of the page.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<NavigationItemDeleteModal>`
+- **Exact File Location**: `/features/admin/cms/navigation/components/NavigationItemDeleteModal.vue`
+- **Component Type**: Admin feature component
+- **Scope**: Admin
+- **Purpose**: Delete-confirmation modal for a navigation item showing its resolved target and child count.
+- **Routes/Pages Used**: Admin CMS Navigation Page (`/admin/cms/navigation/`). Props `isOpen`, `item`, `pageLookup`, `isDeleting`; emits `close`, `confirm`.
+- **What It Explicitly Does Not Own**: The delete request and permission checks.
+- **Calls API**: No.
+- **Important Behavior to Preserve**: The markup and behaviour are those of the former inline section of the page.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useNavigationTree` and `useNavigationPageResolver` (composables)
+- **Exact File Location**: `/features/admin/cms/navigation/composables/useNavigationTree.ts`, `/features/admin/cms/navigation/composables/useNavigationPageResolver.ts` (shared types in `/features/admin/cms/navigation/types.ts`)
+- **Component Type**: Admin feature composables
+- **Scope**: Admin
+- **Purpose**: `useNavigationTree` derives the sorted flat item list, nested tree, search-filtered tree, parent ids, sibling lookup and cycle-safe parent options from the selected menu. `useNavigationPageResolver` owns the paginated CMS page picker and the cache that resolves page ids to title/slug (also exports `formatPageSlugPath`).
+- **Routes/Pages Used**: Admin CMS Navigation Page (`/admin/cms/navigation/`) and the navigation components above.
+- **What It Explicitly Does Not Own**: Menu/item fetching, permission checks, URL sync and modal state.
+- **Calls API**: `useNavigationPageResolver` only (`getPagesList`, `getPageDetail`); `useNavigationTree` is pure.
+- **Important Behavior to Preserve**: Items sort by `sort_order` then `id`; an item whose parent is missing is treated as a root; page lookups are batched 8 at a time.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CmsPagesSummaryCards>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsPagesSummaryCards.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: Two stat cards (total and published CMS pages) for the CMS pages list.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Render the `totalCount` and `publishedCount` props in `UiCard` stat tiles.
+- **What It Explicitly Does Not Own**: Counting or fetching.
+- **State Owned**: None.
+- **Calls API**: No.
+- **Reusability Level**: Low (page-specific)
+- **Important Behavior to Preserve**: Card wording and colour tokens.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CmsPagesFilterBar>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsPagesFilterBar.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: Search input and status select (`all`, `active`, `archived`) for the CMS pages list.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Expose `v-model:search` and `v-model:status`.
+- **What It Explicitly Does Not Own**: Debouncing, URL sync or fetching (the page watches the models).
+- **State Owned**: None.
+- **Calls API**: No.
+- **Related Composables/Services**: `UiSearchInput`.
+- **Reusability Level**: Low (page-specific)
+- **Important Behavior to Preserve**: Select option values and labels.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CmsPagesTable>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsPagesTable.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: CMS pages table with title/slug/preview link, template, status badge, last-updated cells, permission-gated row actions and pagination.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Render rows and emit `view`, `edit`, `compose`, `publish`, `unpublish`, `archive`, `restore` and `delete`; expose `v-model:current-page`.
+- **What It Explicitly Does Not Own**: Confirmations, API calls, modal state and permission calculation (receives `canEdit` / `canDelete`).
+- **State Owned**: Column definitions only.
+- **Calls API**: No.
+- **Related Composables/Services**: `helpers.ts` status and slug helpers, `UiTable`, `UiPagination`.
+- **Reusability Level**: Low (page-specific)
+- **Important Behavior to Preserve**: Which row actions show for draft, published and archived pages; button `title` texts.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CmsPageCreateModal>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsPageCreateModal.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: Create-page modal with metadata fields and a visual content sections builder.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Edit the `form` prop in place, list the pending `sections`, emit `submit`, `close`, `add-section`, `edit-section`, `duplicate-section`, `remove-section` and `move-section`; expose `scrollToTop()` for validation errors.
+- **What It Explicitly Does Not Own**: Validation, submission, section state (see `useCreatePageSections`).
+- **State Owned**: Scroll container ref.
+- **Calls API**: No.
+- **Reusability Level**: Low (page-specific)
+- **Important Behavior to Preserve**: Draft-only creation note; template seed ignored when sections exist.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CmsPageEditModal>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsPageEditModal.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: Edit-page modal with metadata, status/publish controls and the page's content sections list.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Edit the `form` prop in place; emit `submit`, `close`, `publish`, `unpublish`, `add-section`, `edit-section`, `duplicate-section`, `delete-section` and `move-section`.
+- **What It Explicitly Does Not Own**: API calls, permission checks, section persistence (see `useCmsPageComposition`).
+- **State Owned**: None.
+- **Calls API**: No.
+- **Related Composables/Services**: `helpers.ts` status helpers.
+- **Reusability Level**: Low (page-specific)
+- **Important Behavior to Preserve**: Status badge colours and the Publish/Unpublish buttons shown per state.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CmsPageViewModal>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsPageViewModal.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: Read-only page details modal with SEO metadata, section previews and publish/edit shortcuts.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Render page overview and a `<CmsSectionPreviewCard>` per section; emit `close`, `edit`, `publish`, `unpublish`.
+- **What It Explicitly Does Not Own**: Loading the page or sorting sections.
+- **State Owned**: None.
+- **Calls API**: No.
+- **Reusability Level**: Low (page-specific)
+- **Important Behavior to Preserve**: Public-page link only for published pages with a slug.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CmsSectionPreviewCard>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsSectionPreviewCard.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: Admin preview of one saved page section (hero banner, rich text, product/brand collection, FAQ, image gallery, CTA, JSON fallback).
+- **Routes/Pages Used**: Admin CMS Pages view modal.
+- **Main Responsibilities**: Render the numbered header, type badge, inactive badge and a per-type preview from props `sec` and `idx`.
+- **What It Explicitly Does Not Own**: Sanitising storefront output (it renders admin-authored rich text with `v-html`, as before).
+- **State Owned**: None.
+- **Calls API**: No.
+- **Related Composables/Services**: `helpers.ts` (`getSectionType`, `getSectionBlockValue`, `getSectionTypeLabel`).
+- **Reusability Level**: Low
+- **Important Behavior to Preserve**: Per-type markup and fallbacks.
+- **Known Architectural Risks**: `v-html` of admin-authored content.
+
+---
+
+### `<CmsPageDeleteModal>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsPageDeleteModal.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: Delete confirmation modal for a CMS page.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Show title and slug path; emit `close` and `confirm`; disable actions while `isDeleting`.
+- **What It Explicitly Does Not Own**: The delete call.
+- **State Owned**: None.
+- **Calls API**: No.
+- **Reusability Level**: Low (page-specific)
+- **Important Behavior to Preserve**: Wording and button states.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CmsCompositionModal>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsCompositionModal.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: "Manage Sections" modal listing a page's sections with reorder, edit, duplicate and remove actions and a revision-conflict banner.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Render `sections` and `error` props; emit `close`, `refresh` (shown for 409 errors), `add-section`, `edit-section`, `duplicate-section`, `delete-section`, `move-section`.
+- **What It Explicitly Does Not Own**: API calls (see `useCmsPageComposition`).
+- **State Owned**: None.
+- **Calls API**: No.
+- **Reusability Level**: Low (page-specific)
+- **Important Behavior to Preserve**: Refresh button only when the error contains `409`.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CmsSectionFormModal>`, `<CmsCreateSectionModal>` & `<CmsSectionConfigFields>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsSectionFormModal.vue`, `CmsCreateSectionModal.vue`, `CmsSectionConfigFields.vue`
+- **Component Type**: Domain / Feature components
+- **Scope**: Admin
+- **Purpose**: Add/edit modals for a saved page section (`CmsSectionFormModal`, with active toggle and submit state) and for a not-yet-saved section on page create (`CmsCreateSectionModal`), both built on one shared per-type field set (`CmsSectionConfigFields`).
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Edit the `form` / `section` prop in place; emit `close`, `save`, `type-change`; the config fields expose `v-model:rich-text-content` and `v-model:rich-text-alignment` and take `section-type` and `value`.
+- **What It Explicitly Does Not Own**: Saving, default values per type (`getDefaultValueForType`).
+- **State Owned**: None.
+- **Calls API**: No.
+- **Reusability Level**: Medium (fields), Low (modals)
+- **Important Behavior to Preserve**: Type change resets the section value to that type's defaults; the section type labels and field wording.
+- **Known Architectural Risks**: Edits props' nested objects in place (as the page did with its local refs).
+
+---
+
+### `useCmsPageComposition` & `useCreatePageSections`
+- **Exact File Location**: `/features/admin/cms/pages/composables/useCmsPageComposition.ts`, `/features/admin/cms/pages/composables/useCreatePageSections.ts`
+- **Component Type**: Feature composables
+- **Scope**: Admin
+- **Purpose**: `useCmsPageComposition(selectedPage)` owns the saved-sections state and actions of a CMS page (open, add, edit, duplicate, delete, reorder, revision-conflict handling); `useCreatePageSections()` owns the in-memory section list used while creating a page.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **State Owned**: Composition sections, modal open flags, section form, rich-text values; pending create sections and the draft being edited.
+- **Calls API**: `useCmsPageComposition` via `useCmsService` (section endpoints); `useCreatePageSections` no.
+- **Related Composables/Services**: `helpers.ts` (`getSectionType`, `getSectionBlockValue`, `getDefaultValueForType`, status/slug helpers) and `types.ts` in the same feature folder.
+- **Important Behavior to Preserve**: 409 conflict message and toast; section refetch after save.
 - **Known Architectural Risks**: None.
 
 ---
@@ -1425,6 +2095,59 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<ProductImageStatCards>`
+- **Exact File Location**: `/features/admin/product-images/components/ProductImageStatCards.vue`
+- **Component Type**: Admin summary cards (presentational)
+- **Scope**: Admin
+- **Purpose**: The four summary cards of the product images page: Total Products, Total Images, High Resolution and Non-Square Ratio. The last three are buttons that clear or toggle the image status filters.
+- **Routes/Pages Used**: Admin Product Images Page (`/admin/product-images/`). Props: `summary`, `isHighResolutionFilter`, `isRatioMismatchFilter`. Emits `select-all`, `toggle-high-resolution` and `toggle-ratio-mismatch`.
+- **What It Explicitly Does Not Own**: The summary request, the filter state and the permission check (the page owns them).
+- **Calls API**: No.
+- **Important Behavior to Preserve**: The markup, the `aria-pressed` states and the Enter/Space key handling are those of the former inline cards.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductImageFilterBar>`, `<ProductImageProductFilter>` and `<ProductImageActiveFilters>`
+- **Exact File Location**: `/features/admin/product-images/components/ProductImageFilterBar.vue`, `ProductImageProductFilter.vue`, `ProductImageActiveFilters.vue`
+- **Component Type**: Admin filter bar, product multi-select dropdown and active-filter badges
+- **Scope**: Admin
+- **Purpose**: The filter row of the product images page (select-all checkbox, grid/list switch, product multi-select, High Resolution and Non-Square Ratio toggles, page size) and the "Filtered by" badge bar below it.
+- **Routes/Pages Used**: Admin Product Images Page (`/admin/product-images/`). `ProductImageFilterBar` has `v-model`s `viewMode`, `selectedProductIds`, `isHighResolutionFilter`, `isRatioMismatchFilter`, `itemsPerPage`; props `isAllPageSelected`, `isSomePageSelected`, `getProductName`; emits `toggle-select-all` and `products-loaded`. `ProductImageProductFilter` has `v-model` (selected product ids), prop `getProductName`, emits `products-loaded`. `ProductImageActiveFilters` has props `selectedProductIds`, `isHighResolutionFilter`, `isRatioMismatchFilter`, `getProductName` and emits `remove-product`, `clear-high-resolution`, `clear-ratio-mismatch`, `clear-all`.
+- **Main Responsibilities**: `ProductImageProductFilter` owns the product dropdown (infinite-scroll product search, outside click, Escape, focus return).
+- **What It Explicitly Does Not Own**: Filter state, URL sync and the image fetch (the page owns them).
+- **Calls API**: Yes (`getProductsList`, in `ProductImageProductFilter`, for the dropdown options).
+- **Related Composables/Services**: `useProductImageProductNames` (page), `useInfinitePagination`.
+- **Important Behavior to Preserve**: The markup and behaviour are those of the former inline filter row and badge bar.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductImageGrid>` and `<ProductImageTable>`
+- **Exact File Location**: `/features/admin/product-images/components/ProductImageGrid.vue`, `/features/admin/product-images/components/ProductImageTable.vue`
+- **Component Type**: Admin list views (presentational)
+- **Scope**: Admin
+- **Purpose**: The grid view (cards with a loading skeleton and an empty state) and the list view (`UiTable` with the select, image, product, alt text, resolution, size, order, default, created and action columns) of the product images page.
+- **Routes/Pages Used**: Admin Product Images Page (`/admin/product-images/`). Shared props: `images`, `isFetching`, `hasActiveFilters`, `selectedImageIds`, `optimizingId`, `imageMetadataCache`; shared emits `toggle-selection`, `view-product`, `optimize`, `crop`. The grid also has `itemsPerPage` and emits `clear-filters`. The table also has `isAllPageSelected`, `isSomePageSelected`, `canReplaceProductImage`, `isReplacingImage`, `replacingImageId` and emits `toggle-select-all` and `replace`.
+- **What It Explicitly Does Not Own**: Image fetching, selection state, optimise/replace/crop actions and the modals (the page and its composables own them).
+- **Calls API**: No.
+- **Related Composables/Services**: `/utils/productImage.ts` helpers.
+- **Important Behavior to Preserve**: The markup and behaviour are those of the former inline grid and table, including the warning and action buttons for high-resolution and non-square images.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useProductImageMetadata`, `useProductImageSelection`, `useProductImageOptimize` and `useProductImageProductNames`
+- **Exact File Location**: `/composables/useProductImageMetadata.ts`, `/composables/useProductImageSelection.ts`, `/composables/useProductImageOptimize.ts`, `/composables/useProductImageProductNames.ts`; pure helpers in `/utils/productImage.ts`
+- **Component Type**: Page composables
+- **Scope**: Admin
+- **Purpose**: Logic of the product images page: the cached natural size and byte size per image URL; the checkbox selection and the high-resolution subset eligible for bulk optimise; single and bulk optimise; remembering the products seen by the product filter so selected ids show by name.
+- **Routes/Pages Used**: Admin Product Images Page (`/admin/product-images/`).
+- **Calls API**: `useProductImageOptimize` (`optimizeProductImage`, `bulkOptimizeProductImages`) and `useProductImageProductNames` (`getProductDetails`).
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<ProductFormModal>`
 - **Exact File Location**: `/features/admin/products/components/ProductFormModal.vue`
 - **Component Type**: Form component / Admin Modal
@@ -1463,6 +2186,147 @@ Components are classified using four standard metadata properties:
 - **Related Composables/Services**: `useAttributeService`, `useAdminPermissions`, `useInfinitePagination`.
 - **Reusability Level**: Medium (product forms).
 - **Important Behavior to Preserve**: Attributes left without a value are not saved (they contribute no ids).
+
+---
+
+### `<ProductFilterBar>` and `<ProductCategoryFilter>`
+- **Exact File Location**: `/features/admin/products/components/ProductFilterBar.vue`, `/features/admin/products/components/ProductCategoryFilter.vue`
+- **Component Type**: Admin filter components (presentational)
+- **Scope**: Admin
+- **Purpose**: The products filter row (search, grid/list toggle, ZERO price toggle, clear, items per page) with a `category-filter` slot, and the category multi-select popover (search, infinite list, outside-click and Escape dismissal, focus handling) that fills it.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). `<ProductFilterBar>` takes `v-model:search`, `v-model:view-mode`, `v-model:is-zero`, `v-model:items-per-page` and `hasActiveFilters`, and emits `clear`. `<ProductCategoryFilter>` takes `v-model:search`, `selectedCategoryIds`, `buttonLabel`, `categories`, `isLoading`, `hasMore`, `isFetchingNext`, `error`, emits `open`, `toggle`, `clear`, `load-more`, and exposes `close(restoreFocus?)`.
+- **What It Explicitly Does Not Own**: Fetching categories, the button label and URL sync (the page owns them).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductGridCard>`, `<ProductRowActions>`, `<ProductNameCell>`, `<ProductCategoryCell>`, `<ProductPriceCell>` and `<ProductStockCell>`
+- **Exact File Location**: `/features/admin/products/components/ProductGridCard.vue`, `ProductRowActions.vue`, `ProductNameCell.vue`, `ProductCategoryCell.vue`, `ProductPriceCell.vue`, `ProductStockCell.vue` (same folder)
+- **Component Type**: Admin grid card, row actions and table cells (presentational)
+- **Scope**: Admin
+- **Purpose**: The grid-view product card, the storefront/view/edit/delete buttons shared by the card (`variant="card"`) and the list row (`variant="row"`), and the Product, Category, Price and Inventory cells of the list table.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). Card and name cell take `product`, `imageUrl`, `canView` (card also `canEdit`, `canDelete`) and emit `image-error`, `view` (card also `edit`, `delete`); actions take `variant`, `storefrontUrl`, `canView`, `canEdit`, `canDelete`; the category cell takes `selectedCategoryIds` and emits `filter` with the category; the price and stock cells take `product`.
+- **What It Explicitly Does Not Own**: Permission checks and the actions themselves (the page passes the `can*` flags and handles the emits).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductDeleteModal>`
+- **Exact File Location**: `/features/admin/products/components/ProductDeleteModal.vue`
+- **Component Type**: Admin confirmation modal (presentational)
+- **Scope**: Admin
+- **Purpose**: The "Confirm Product Deletion" dialog.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). Props `isOpen`, `product`, `isResolving`, `isDeleting`; emits `close`, `confirm`.
+- **What It Explicitly Does Not Own**: Deleting the product (the page's `executeDeleteProduct`).
+- **Known Architectural Risks**: None.
+
+---
+
+### `productDisplay` helpers
+- **Exact File Location**: `/features/admin/products/utils/productDisplay.ts`
+- **Component Type**: Utility module
+- **Scope**: Admin
+- **Purpose**: Pure display helpers for admin product rows and cards: `getProductImageUrl` (with fallback), `getProductImageAlt`, `getCategoryName`, `getClickableCategories`, `isUncategorizedProduct`, `getProductPrice`, `getProductRating`, `getProductReviews`, `getStockStatus` and `getStorefrontProductUrl`.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). Used by the product grid card and table cells.
+- **What It Explicitly Does Not Own**: State; the broken-image map stays in the page.
+- **Known Architectural Risks**: None.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<AttributeFilterBar>`
+- **Exact File Location**: `/features/admin/attributes/components/AttributeFilterBar.vue`
+- **Component Type**: Toolbar / Admin
+- **Scope**: Admin
+- **Purpose**: Attribute list toolbar: total count, search, storefront-filter select and page-size select.
+- **Routes/Pages Used**: Admin Attributes Page (`/admin/attributes/`).
+- **Props / Model**: `v-model:search-query`, `v-model:filterable-filter` (`all|yes|no`), `v-model:items-per-page`; props `totalCount`, `pageSizes`.
+- **Main Responsibilities**: Renders the controls only.
+- **What It Explicitly Does Not Own**: URL sync, debouncing and fetching (parent page).
+- **Calls API**: No.
+- **Reusability Level**: Low (attributes page only).
+- **Important Behavior to Preserve**: Markup, wording and accessibility attributes are unchanged from the former inline page markup.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<AttributeTable>`
+- **Exact File Location**: `/features/admin/attributes/components/AttributeTable.vue`
+- **Component Type**: Table / Admin
+- **Scope**: Admin
+- **Purpose**: Attributes table with name, group, value count, storefront-filter switch, order and row actions, empty state and pagination footer.
+- **Routes/Pages Used**: Admin Attributes Page (`/admin/attributes/`).
+- **Props / Model**: `v-model:current-page`; props `attributes`, `isLoading`, `togglingId`, `totalPages`, `totalCount`, `itemsPerPage`, `canView`, `canCreate`, `canEdit`, `canDelete`; emits `view`, `edit`, `delete` (id), `create`, `toggle-filterable` (attribute).
+- **Main Responsibilities**: Builds the permission-dependent columns and renders cells.
+- **What It Explicitly Does Not Own**: Fetching, modal routing and the filterable toggle request (parent page).
+- **Calls API**: No.
+- **Reusability Level**: Low (attributes page only).
+- **Important Behavior to Preserve**: Markup, wording and accessibility attributes are unchanged from the former inline page markup.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<AttributeFormModal>`
+- **Exact File Location**: `/features/admin/attributes/components/AttributeFormModal.vue`
+- **Component Type**: Form component / Admin Modal
+- **Scope**: Admin
+- **Purpose**: Create / edit attribute modal.
+- **Routes/Pages Used**: Admin Attributes Page (`/admin/attributes/`).
+- **Props / Model**: `isOpen`, `isCreate`, `isEdit`, `isResolving`, `attribute`; emits `close`, `saved`.
+- **Main Responsibilities**: Owns form state, field validation, minimal PATCH payload and the create/update requests; focuses the name field on open.
+- **What It Explicitly Does Not Own**: Modal URL state and refreshing the list (parent page, on `saved`).
+- **Calls API**: Yes (`useAttributeService`: create/update attribute).
+- **Reusability Level**: Low (attributes page only).
+- **Important Behavior to Preserve**: Markup, wording and accessibility attributes are unchanged from the former inline page markup.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<AttributeViewModal>`
+- **Exact File Location**: `/features/admin/attributes/components/AttributeViewModal.vue`
+- **Component Type**: Detail Modal / Admin
+- **Scope**: Admin
+- **Purpose**: View attribute modal with the values panel (add, search, rename, delete values with infinite scroll).
+- **Routes/Pages Used**: Admin Attributes Page (`/admin/attributes/`).
+- **Props / Model**: `isOpen`, `attribute`, `isResolving`, `canEdit`; emits `close`, `edit` (id), `values-changed`.
+- **Main Responsibilities**: Header, values panel template and edit/close footer; calls `useAttributeValues`.
+- **What It Explicitly Does Not Own**: Refreshing the attribute list (parent reacts to `values-changed`).
+- **Calls API**: Yes (through `useAttributeValues`).
+- **Reusability Level**: Low (attributes page only).
+- **Important Behavior to Preserve**: Markup, wording and accessibility attributes are unchanged from the former inline page markup.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<AttributeDeleteModal>`
+- **Exact File Location**: `/features/admin/attributes/components/AttributeDeleteModal.vue`
+- **Component Type**: Confirmation Modal / Admin
+- **Scope**: Admin
+- **Purpose**: Delete attribute confirmation with backend error display.
+- **Routes/Pages Used**: Admin Attributes Page (`/admin/attributes/`).
+- **Props / Model**: `isOpen`, `attribute`, `isResolving`, `isDeleting`, `error`; emits `close`, `confirm`.
+- **Main Responsibilities**: Renders the confirmation only.
+- **What It Explicitly Does Not Own**: The delete request and permission check (parent page).
+- **Calls API**: No.
+- **Reusability Level**: Low (attributes page only).
+- **Important Behavior to Preserve**: Markup, wording and accessibility attributes are unchanged from the former inline page markup.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useAttributeValues`
+- **Exact File Location**: `/features/admin/attributes/composables/useAttributeValues.ts`
+- **Component Type**: Composable / Admin
+- **Scope**: Admin
+- **Purpose**: State and actions for the attribute values panel: paginated list, add (get-or-create), rename and delete.
+- **Routes/Pages Used**: Admin Attributes Page, through `<AttributeViewModal>`.
+- **Props / Model**: `useAttributeValues(viewAttributeId: Ref<number | null>, onChanged)`; also exports `PERM_VIEW_VALUES`.
+- **Main Responsibilities**: Value permissions, `useInfinitePagination` list (20 per page, fetched only while an attribute is open), panel reset when the attribute changes.
+- **What It Explicitly Does Not Own**: Modal open state and the attribute list (`onChanged` is called after add/delete).
+- **Calls API**: Yes (`useAttributeService`: value list, get-or-create, update, delete).
+- **Related Composables/Services**: `useAttributeService`, `useAdminPermissions`, `useInfinitePagination`, `useToast`.
+- **Reusability Level**: Low.
+- **Important Behavior to Preserve**: A value used by active products cannot be deleted (backend error is shown).
 - **Known Architectural Risks**: None.
 
 ---
@@ -1485,6 +2349,126 @@ Components are classified using four standard metadata properties:
 - **Responsive Responsibility**: Max-width desktop modal sizing (`max-w-3xl`), scrollable form body (`max-h-[60vh]`), responsive 2-column image dropzones (`grid-cols-1 md:grid-cols-2`).
 - **Reusability Level**: High
 - **Important Behavior to Preserve**: Object URL memory cleanup on unmount and image drag-and-drop file replacement behavior.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<BrandStatCards>`
+- **Exact File Location**: `/features/admin/brands/components/BrandStatCards.vue`
+- **Component Type**: Admin summary cards (presentational)
+- **Scope**: Admin
+- **Purpose**: The three summary cards at the top of the brands page (total, active and inactive brands).
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `total`, `active`, `inactive`.
+- **What It Explicitly Does Not Own**: Computing the counts; the page derives them from the active view.
+- **Important Behavior to Preserve**: The markup is that of the former inline cards.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<BrandFilterBar>`
+- **Exact File Location**: `/features/admin/brands/components/BrandFilterBar.vue`
+- **Component Type**: Admin filter row (presentational)
+- **Scope**: Admin
+- **Purpose**: Search box, grid/list view toggle, status select and, in list view, the items-per-page select.
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). `v-model:search-query`, `v-model:view-mode`, `v-model:status-filter`, `v-model:items-per-page`.
+- **What It Explicitly Does Not Own**: URL query sync and refetching; the page watches the models.
+- **Important Behavior to Preserve**: The page-size select is shown in list view only.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<BrandGridCard>`
+- **Exact File Location**: `/features/admin/brands/components/BrandGridCard.vue`
+- **Component Type**: Admin grid card (presentational)
+- **Scope**: Admin
+- **Purpose**: One brand card of the grid view: logo, status pill, name, slug, description, item count, order and view/edit/delete buttons.
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `brand`, `isDragged`, `isDragOver`; emits `view`, `edit`, `delete` with the brand id. Drag listeners passed by the page fall through to the root.
+- **What It Explicitly Does Not Own**: Drag-and-drop state and reordering (see `useBrandReorder`).
+- **Important Behavior to Preserve**: The root is `draggable` and the drag classes follow `isDragged` / `isDragOver`.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<BrandNameCell>`
+- **Exact File Location**: `/features/admin/brands/components/BrandNameCell.vue`
+- **Component Type**: Admin table cell (presentational)
+- **Scope**: Admin
+- **Purpose**: The Brand column cell of the list table: grip handle, logo, name and one-line description.
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Prop: `brand`.
+- **What It Explicitly Does Not Own**: Row drag behaviour (row attrs come from `useBrandReorder`).
+- **Important Behavior to Preserve**: Fallback logo URL and `group-hover` classes depend on the table row being `group`.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<BrandStatusCell>`
+- **Exact File Location**: `/features/admin/brands/components/BrandStatusCell.vue`
+- **Component Type**: Admin table cell (presentational)
+- **Scope**: Admin
+- **Purpose**: The Status column cell of the list table: coloured dot plus Active/Inactive label (`is_active !== false` is active).
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Prop: `brand`.
+- **What It Explicitly Does Not Own**: Changing the status.
+- **Important Behavior to Preserve**: A missing `is_active` counts as active.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<BrandRowActions>`
+- **Exact File Location**: `/features/admin/brands/components/BrandRowActions.vue`
+- **Component Type**: Admin table row actions (presentational)
+- **Scope**: Admin
+- **Purpose**: View, edit and delete icon buttons of a list table row.
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Emits `view`, `edit`, `delete` (no payload; the page binds the row).
+- **What It Explicitly Does Not Own**: Opening the modals; the page calls `modalState`.
+- **Important Behavior to Preserve**: Button titles and aria labels.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<BrandFormModal>`
+- **Exact File Location**: `/features/admin/brands/components/BrandFormModal.vue`
+- **Component Type**: Form component / Admin Modal
+- **Scope**: Admin
+- **Purpose**: The create and edit brand modal (one component, `mode` of `create` or `edit`): name, slug (editable with auto-slug when creating, read-only when editing), logo dropzone with preview, description and display order.
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `isOpen`, `mode`, `formError`, `isSubmitPending`, `selectedLogoFile`, `logoPreviewUrl`; `v-model:form` (`BrandFormPayload`), `v-model:is-logo-drag-active`; emits `close`, `submit`, `logo-select`, `logo-drop`, `logo-remove`.
+- **What It Explicitly Does Not Own**: Validation, the create/update API calls and logo state; the page and `useBrandLogoUpload` own them.
+- **Important Behavior to Preserve**: Focuses the name input when the modal opens; the slug follows the name only in create mode; the submit label and header differ per mode.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<BrandViewModal>`
+- **Exact File Location**: `/features/admin/brands/components/BrandViewModal.vue`
+- **Component Type**: Admin Modal (presentational)
+- **Scope**: Admin
+- **Purpose**: Read-only brand details modal (logo, name, slug, status, description, id, mapped products and display order).
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `isOpen`, `brand`; emits `close`. Renders only while a brand is resolved.
+- **What It Explicitly Does Not Own**: Resolving the brand by id (`useAdminModalState` in the page).
+- **Important Behavior to Preserve**: Open only when `isOpen` and a brand is present.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<BrandDeleteModal>`
+- **Exact File Location**: `/features/admin/brands/components/BrandDeleteModal.vue`
+- **Component Type**: Admin Modal (presentational)
+- **Scope**: Admin
+- **Purpose**: Delete-brand confirmation modal.
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `isOpen`, `brand`, `isSubmitPending`; emits `close`, `confirm`.
+- **What It Explicitly Does Not Own**: The delete call and list refresh; the page owns them.
+- **Important Behavior to Preserve**: Both buttons are disabled while submitting; the spinner shows on Delete.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useBrandLogoUpload` and `useBrandReorder` (composables)
+- **Exact File Location**: `/features/admin/brands/composables/useBrandLogoUpload.ts`, `/features/admin/brands/composables/useBrandReorder.ts`
+- **Component Type**: Admin composables
+- **Scope**: Admin
+- **Purpose**: `useBrandLogoUpload(formError)` holds the brand form's logo file, preview URL (blob or saved URL) and dropzone state, validates type (image) and size (5 MB) and writes messages to `formError`. `useBrandReorder({ brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView })` owns the drag state, the grid/list drag handlers, the optimistic display-order permutation, persistence through `updateBrand`, and the table row class/attrs helpers.
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`).
+- **Calls API**: `useBrandReorder` through the page's `brandService` (`updateBrand`); `useBrandLogoUpload` does not.
+- **Important Behavior to Preserve**: A failed reorder save refreshes the active view; the page's service instance is passed in so its error state is kept.
 - **Known Architectural Risks**: None.
 
 ---
@@ -1620,134 +2604,68 @@ Components are classified using four standard metadata properties:
 
 ---
 
-### `<FeaturedUnsavedOrderBanner>`
-- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedUnsavedOrderBanner.vue`
-- **Component Type**: Presentational banner
+### `<CategoryStatCards>`
+- **Exact File Location**: `/features/admin/categories/components/CategoryStatCards.vue`
+- **Component Type**: Admin summary cards (presentational)
 - **Scope**: Admin
-- **Purpose**: The amber "Unsaved Category Order" banner with Discard and Save Order buttons.
-- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Props: `isSaving`. Emits `discard` and `save`.
-- **What It Explicitly Does Not Own**: The unsaved-changes state and the save/discard logic (`useFeaturedCategoryReorder`).
-- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Purpose**: The five summary cards at the top of the categories page (total, main, sub, menu and sub-menu categories).
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`). Prop: `summary`.
+- **What It Explicitly Does Not Own**: Fetching the summary; the page does it.
+- **Important Behavior to Preserve**: The markup is that of the former inline cards; the menu and sub-menu counts fall back to 0.
 - **Known Architectural Risks**: None.
 
 ---
 
-### `<FeaturedInfoCard>`
-- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedInfoCard.vue`
-- **Component Type**: Presentational card
+### `<CategoryBulkActionBar>`
+- **Exact File Location**: `/features/admin/categories/components/CategoryBulkActionBar.vue`
+- **Component Type**: Admin bulk action bar (presentational)
 - **Scope**: Admin
-- **Purpose**: The "Featured Storefront Categories" info card with the Feature More Categories link.
-- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). No props or emits.
-- **What It Explicitly Does Not Own**: Any data or state.
-- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Purpose**: Shows how many categories are selected with "Mark as Menu", "Remove from Menu" and clear-selection buttons.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`), grid view (`variant="card"`, default) and the list view table header (`variant="bar"`). Props: `selectedCount`, `isUpdating`, `variant`. Emits `bulk-menu-update` (boolean) and `clear`.
+- **What It Explicitly Does Not Own**: The selection state and the bulk update call.
 - **Known Architectural Risks**: None.
 
 ---
 
-### `<FeaturedFilterBar>`
-- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedFilterBar.vue`
-- **Component Type**: Admin filter bar
+### `<CategoryGridCard>`
+- **Exact File Location**: `/features/admin/categories/components/CategoryGridCard.vue`
+- **Component Type**: Admin grid card (presentational)
 - **Scope**: Admin
-- **Purpose**: Search input and list/grid view switch of the featured categories page.
-- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). `v-model`s: `search`, `viewMode`.
-- **What It Explicitly Does Not Own**: The debounce and the client-side filtering (the page owns them).
-- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Purpose**: One category card of the categories grid view: grip, checkbox, icon, featured and menu badges, name, slug, parent, description and order, with an `actions` slot for the footer buttons.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`). Props: `category`, `selected`, `isDragged`, `isDragOver`, `parentName`. Emits `toggle-select`. Drag listeners passed by the page fall through to the root element.
+- **What It Explicitly Does Not Own**: Selection and drag state, and the action buttons (see `<CategoryRowActions>`).
 - **Known Architectural Risks**: None.
 
 ---
 
-### `<FeaturedRowActions>`
-- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedRowActions.vue`
-- **Component Type**: Presentational action buttons
+### `<CategoryRowActions>`
+- **Exact File Location**: `/features/admin/categories/components/CategoryRowActions.vue`
+- **Component Type**: Admin row actions (presentational)
 - **Scope**: Admin
-- **Purpose**: View, Edit and Remove-from-featured icon buttons shared by the table row and the grid card (renders buttons only; the parent supplies the wrapper).
-- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Props: `canEdit`, `canUnfeature`, `isUnfeaturing`. Emits `view`, `edit`, `unfeature`.
-- **What It Explicitly Does Not Own**: Permission checks and the modals the actions open.
-- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Purpose**: The storefront link, menu toggle, featured toggle, view, featured icon, edit and delete buttons of a category, in the grid card (`variant="card"`) or list row (`variant="row"`) sizing.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`). Props: `category`, `variant`, `storefrontUrl`, `togglingMenuSlug`, `processingFeaturedCategoryId`, `canToggleMenu`, `canToggleFeatured`, `canView`, `canEdit`, `canDelete`. Emits `toggle-menu`, `toggle-featured`, `view`, `featured-icon`, `edit`, `delete` (each with the category).
+- **What It Explicitly Does Not Own**: Permission checks and the actions themselves; the page passes the `can*` flags and handles the emits.
 - **Known Architectural Risks**: None.
 
 ---
 
-### `<FeaturedGridCard>`
-- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedGridCard.vue`
-- **Component Type**: Presentational card (draggable)
+### `<CategoryNameCell>` and `<CategoryMenuStatusCell>`
+- **Exact File Location**: `/features/admin/categories/components/CategoryNameCell.vue`, `/features/admin/categories/components/CategoryMenuStatusCell.vue`
+- **Component Type**: Admin table cells (presentational)
 - **Scope**: Admin
-- **Purpose**: One draggable featured category card of the grid view, with move up/down buttons and row actions.
-- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Props: `category`, `index`, `total`, `isDragged`, `isDragOver`, `canEdit`, `canUnfeature`, `isUnfeaturing`. Emits `dragstart`, `dragover`, `dragleave`, `drop`, `dragend`, `move-up`, `move-down`, `view`, `edit`, `unfeature`.
-- **What It Explicitly Does Not Own**: Drag state and ordering (`useFeaturedCategoryReorder`).
-- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Purpose**: The "Classification" cell (icon, name, featured badge, id) and the "Menu" cell (In Menu / Hidden) of the categories list view.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`). Prop: `category`.
 - **Known Architectural Risks**: None.
 
 ---
 
-### `<FeaturedGridSkeleton>`
-- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedGridSkeleton.vue`
-- **Component Type**: Presentational skeleton
+### `useCategorySelection` and `useCategoryReorder` (composables)
+- **Exact File Location**: `/features/admin/categories/composables/useCategorySelection.ts`, `/features/admin/categories/composables/useCategoryReorder.ts`
+- **Component Type**: Admin page composables
 - **Scope**: Admin
-- **Purpose**: The six pulsing placeholder cards of the grid view while loading.
-- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). No props or emits.
-- **What It Explicitly Does Not Own**: Loading state.
-- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
-- **Known Architectural Risks**: None.
-
----
-
-### `<FeaturedGridEmptyState>`
-- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedGridEmptyState.vue`
-- **Component Type**: Presentational empty state
-- **Scope**: Admin
-- **Purpose**: The "No Featured Categories Found" panel of the grid view with a Go to Categories link.
-- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). No props or emits.
-- **What It Explicitly Does Not Own**: The decision when to show it.
-- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
-- **Known Architectural Risks**: None.
-
----
-
-### `<FeaturedViewModal>`
-- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedViewModal.vue`
-- **Component Type**: Presentational admin modal
-- **Scope**: Admin
-- **Purpose**: Read-only details of a featured category with a storefront preview link.
-- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Props: `isOpen`, `category`. Emits `close`.
-- **What It Explicitly Does Not Own**: The open/closed state (the page keeps it).
-- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
-- **Known Architectural Risks**: None.
-
----
-
-### `<FeaturedEditModal>`
-- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedEditModal.vue`
-- **Component Type**: Form component / Admin modal
-- **Scope**: Admin
-- **Purpose**: Edit form (name, slug, descriptions, featured icon upload) of a featured category.
-- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Props: `isOpen`, `category`, `error`, `isSubmitting`, `iconPreviewUrl`. `v-model:form` (`FeaturedEditForm`). Emits `close`, `submit`, `icon-select`.
-- **What It Explicitly Does Not Own**: Validation, the save calls and the icon file handling (`useFeaturedCategoryEdit`).
-- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
-- **Known Architectural Risks**: None.
-
----
-
-### `useFeaturedCategoryReorder`
-- **Exact File Location**: `/features/admin/categories/featured/composables/useFeaturedCategoryReorder.ts`
-- **Component Type**: Composable
-- **Scope**: Admin
-- **Purpose**: Local reordering of the featured categories: HTML5 drag and drop handlers, move up/down, discard (reset to the last saved order), save order, the unsaved-changes route-leave confirmation, and the UiTable row attrs/classes and drag flags.
-- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Takes the `featuredCategories` and `initialCategoryIds` refs, a reorder call and a `reload` function; returns `isSavingOrder`, `hasUnsavedOrderChanges` and the handlers.
-- **What It Explicitly Does Not Own**: Fetching the list and the saved-order baseline (the page owns them). Not the same as `useCategoryReorder`, which reorders categories optimistically on the main categories page.
-- **Important Behavior to Preserve**: Order numbers are renumbered locally; the page asks for confirmation before leaving with unsaved changes.
-- **Known Architectural Risks**: None.
-
----
-
-### `useFeaturedCategoryEdit`
-- **Exact File Location**: `/features/admin/categories/featured/composables/useFeaturedCategoryEdit.ts`
-- **Component Type**: Composable
-- **Scope**: Admin
-- **Purpose**: State and submit logic of the featured category edit modal: form, validation, icon file validation/preview and the update and icon upload calls.
-- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Takes the category service and an `onSaved` callback.
-- **What It Explicitly Does Not Own**: The modal markup (`FeaturedEditModal`) and the list reload (passed as `onSaved`).
-- **Important Behavior to Preserve**: Name and slug are required; the icon is uploaded after the update succeeds.
+- **Purpose**: `useCategorySelection(categories)` owns the selected ids and the select-all, indeterminate, toggle and clear logic. `useCategoryReorder(categories, reorderCategory, reload)` owns the drag-and-drop state and handlers (reorder only within the same parent level, optimistic update, reload on failure) and `getTableRowAttrs` for the list rows.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`).
+- **What They Explicitly Do Not Own**: Fetching categories (the page passes the list ref and a reload callback) and clearing the selection on view-mode change.
 - **Known Architectural Risks**: None.
 
 ---
@@ -1896,6 +2814,204 @@ Components are classified using four standard metadata properties:
 - **Responsive Responsibility**: Compact centered doughnut with ranked legend below on mobile and desktop 4-column sidebar cards (`sm:flex-row lg:flex-col`), or customizable via `layoutClass` (e.g., side-by-side at `xl:` inside 6-column dashboard cards).
 - **Reusability Level**: High
 - **Important Behavior to Preserve**: Single doughnut chart with two client-side metrics, selective Chart.js registration, `<ClientOnly>` SSR boundary, zero division-by-zero risks, and live theme reactivity.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardPeriodHeader>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardPeriodHeader.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Sales Performance Report header with the shared 7D-365D period selector.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Render the title, the "Last N days" label and the period buttons; update the period through `v-model:days`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: None (period is the page-owned `v-model:days`).
+- **Calls API**: No
+- **Related Composables/Services**: None.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Period options (7, 30, 60, 90, 180, 365) and active-button styling.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardKpiGrid>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardKpiGrid.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: KPI row of the dashboard: Total Revenue (with delivered-revenue watermark), Total Orders, Average Order Value, Today's Orders and the Last Order card.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Derive overview metrics, growth, today count and last order (with snapshot fallback) from the performance report props; format the last-order timestamp and tooltip.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: `currentNow` (`useNow`, 60s tick).
+- **Calls API**: No
+- **Related Composables/Services**: `DashboardStatCard`, `useNow`, `toMoney` and related helpers (`/utils/order.ts`), `formatSaleDate`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Em-dash placeholders when the report failed and has no data; watermark colour/size thresholds; stale-snapshot fallback for Today's Orders and Last Order.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardSalesTrendCard>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardSalesTrendCard.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Daily Sales Trend card with Revenue/Orders toggle, loading, error, empty and line-chart states.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Build the trend series, datasets, axis/tooltip formatters and peak summary; emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: `activeTrendMetric`.
+- **Calls API**: No
+- **Related Composables/Services**: `AdminLineChart`, `buildSalesTrendSeries` (`/utils/chart.ts`), `DashboardPanelError`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Metric toggle colours and integer precision for the Orders axis.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardCategorySalesCard>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardCategorySalesCard.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Sales by Category card wrapping `AdminPieChart` with totals footer.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Derive items, total sales, units total and period days from the category report; emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: `activeCategoryMetric`.
+- **Calls API**: No
+- **Related Composables/Services**: `AdminPieChart`, `buildCategorySalesChartData`, `DashboardPanelError`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Revenue vs units footer total.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardNewCustomersCard>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardNewCustomersCard.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: New Customers daily bar chart card; takes half or full row width through `sharesRow`.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Build the bar series, options, formatters, date range and peak summary; emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: None (derived only).
+- **Calls API**: No
+- **Related Composables/Services**: `AdminBarChart`, `buildNewCustomersSeries`, `formatPeriodDateRange`, `DashboardPanelError`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: `lg:col-span-6` vs `lg:col-span-12` depending on whether the Brand card is shown.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardBrandSalesCard>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardBrandSalesCard.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Sales by Brand doughnut card; takes half or full row width through `sharesRow`.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Derive items, totals, units total, period days and date range from the brand report; emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: `activeBrandMetric`.
+- **Calls API**: No
+- **Related Composables/Services**: `AdminPieChart`, `buildBrandSalesChartData`, `formatPeriodDateRange`, `DashboardPanelError`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Total falls back to the chart-data revenue total when the report has no `total_sales`.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardRecentOrdersCard>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardRecentOrdersCard.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Recent Orders card with a desktop table and a stacked mobile list.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Render the latest orders with item links (first two items, "+N more" tooltip), status badges, loading skeletons and empty state; emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: None (columns and item helpers are local constants).
+- **Calls API**: No
+- **Related Composables/Services**: `UiTable`, `UiBadge`, `getOrderStatusBadgeMeta`, `DashboardPanelError`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Desktop table vs mobile list split at `md`; guest-customer and unnamed-product fallbacks.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardTopSellingCard>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardTopSellingCard.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Top Selling Products card with ranked table, product images and date range.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Resolve product image URLs against the media origin, track failed images through the `failedImages` prop and `image-error` emit, format counts; emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: None (failed-image map is owned by the page/composable).
+- **Calls API**: No
+- **Related Composables/Services**: `UiTable`, `resolveOriginFromUrl` (`/utils/cms.ts`), `formatPeriodDateRange`, `DashboardPanelError`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Failed-image map is reset at the start of each fetch; slug links use trailing-slash product URLs.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardPanelError>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardPanelError.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Shared centred error panel with Retry button for dashboard report cards.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Render the message and a Retry button (optional `disabled`/`spinning`, configurable `minHeightClass`); emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: None.
+- **Calls API**: No
+- **Related Composables/Services**: None.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Destructive-tint styling shared by every dashboard card error state.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useDashboardReports`
+- **Exact File Location**: `/features/admin/dashboard/composables/useDashboardReports.ts`
+- **Component Type**: Composable
+- **Scope**: Admin
+- **Purpose**: Owns the admin dashboard report requests (performance, category, brand, top selling, new customers, recent orders).
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Hold data/loading/error state per report, guard against stale responses with per-report request sequence numbers, validate the 1-365 day period for brand and new customers reports, and keep today-orders / last-order snapshots.
+- **What It Explicitly Does Not Own**: Period selection, permission computation and fetch triggers (page-owned; the page passes `days` and the permission refs).
+- **State Owned**: All report refs, snapshots and the failed top-selling image map.
+- **Calls API**: Yes (through `useSalesService`, `useProductService`, `useCustomerService`).
+- **Related Composables/Services**: `useSalesService`, `useProductService`, `useCustomerService`, `extractErrorMessage`.
+- **Responsive Responsibility**: None.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Stale-response guards, data reset when the requested period changes, and independent per-report errors.
+- **Known Architectural Risks**: None.
+
+---
+
+### `formatSaleDate / formatPeriodDateRange`
+- **Exact File Location**: `/features/admin/dashboard/formatters.ts`
+- **Component Type**: Utility
+- **Scope**: Admin
+- **Purpose**: Dashboard date helpers: date-only strings formatted as `D Mon, YYYY` without timezone shift, and report period ranges as `start – end`.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Main Responsibilities**: Format sale dates and report period ranges, returning an empty string when either end is missing.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
+- **State Owned**: None.
+- **Calls API**: No
+- **Related Composables/Services**: `formatDate` (`/utils/index.ts`).
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Date-only strings parsed as local dates; "N/A" fallback.
 - **Known Architectural Risks**: None.
 
 ---

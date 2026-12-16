@@ -1,13 +1,13 @@
 <!-- File: /pages/admin/sms/lists.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
-import { AlertCircle, Plus, Loader2, Trash2, Search, Eye, FilePlus2 } from 'lucide-vue-next';
+import { AlertCircle, Plus, Loader2, Trash2, Search, Eye, FilePlus2, ListChecks, Phone } from 'lucide-vue-next';
 import { refDebounced } from '@vueuse/core';
 import { useSmsService } from '@/composables/useSmsService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
 import { formatCampaignTime } from '@/utils/smsCampaign';
-import type { SmsContactList } from '@/types';
+import type { SmsContactList, SmsContactListSummary } from '@/types';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiTable from '@/components/ui/UiTable.vue';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
@@ -15,6 +15,7 @@ import UiPagination from '@/components/ui/UiPagination.vue';
 import UiButton from '@/components/ui/Button.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import AdminSmsTabs from '@/components/admin/sms/AdminSmsTabs.vue';
+import AdminSmsTotalsCards, { type SmsTotalsCard } from '@/components/admin/sms/AdminSmsTotalsCards.vue';
 import AdminSmsImportModal from '@/components/admin/sms/AdminSmsImportModal.vue';
 import AdminSmsContactsModal from '@/components/admin/sms/AdminSmsContactsModal.vue';
 import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
@@ -66,12 +67,40 @@ const fetchLists = async () => {
   }
 };
 
+const summary = ref<SmsContactListSummary | null>(null);
+const isSummaryLoading = ref(false);
+const summaryError = ref<string | null>(null);
+
+const fetchSummary = async () => {
+  if (!hasPermission(PERM_VIEW)) return;
+  isSummaryLoading.value = true;
+  summaryError.value = null;
+  try {
+    summary.value = await smsService.getSmsContactListsSummary();
+  } catch (err: unknown) {
+    summaryError.value = extractErrorMessage(err, 'Failed to load the totals.');
+  } finally {
+    isSummaryLoading.value = false;
+  }
+};
+
+const summaryCards = computed<SmsTotalsCard[]>(() => {
+  const s = summary.value;
+  if (!s) return [];
+  return [
+    { key: 'lists', label: 'Lists', value: s.lists, note: 'imported lists', icon: ListChecks, tone: 'bg-indigo-100 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400' },
+    { key: 'contacts', label: 'Numbers', value: s.contacts, note: 'across all lists', icon: Phone, tone: 'bg-emerald-100 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400' }
+  ];
+});
+
+const refreshAll = () => Promise.all([fetchLists(), fetchSummary()]);
+
 watch(debouncedSearch, () => {
   currentPage.value = 1;
   fetchLists();
 });
 watch(currentPage, fetchLists);
-onMounted(fetchLists);
+onMounted(refreshAll);
 
 const columns: UiTableColumn[] = [
   { key: 'name', label: 'List' },
@@ -93,7 +122,7 @@ const openAppend = (item: SmsContactList) => {
 };
 const onImported = async () => {
   isImportOpen.value = false;
-  await fetchLists();
+  await refreshAll();
 };
 
 // View the numbers
@@ -111,7 +140,7 @@ const confirmDelete = async () => {
     await smsService.deleteSmsContactList(deleting.value.id);
     toastSuccess('List deleted.');
     deleting.value = null;
-    await fetchLists();
+    await refreshAll();
   } catch (err: unknown) {
     // E.g. "This list is used by an unfinished campaign: ...": show it in the dialog.
     deleteError.value = extractErrorMessage(err, 'Failed to delete the list.');
@@ -132,13 +161,15 @@ const confirmDelete = async () => {
     </template>
     <template #header-actions>
       <AdminHeaderActions>
-        <AdminRefreshButton :loading="isLoading" @click="fetchLists" />
+        <AdminRefreshButton :loading="isLoading || isSummaryLoading" @click="refreshAll" />
         <AdminHeaderButton v-if="canCreate" variant="primary" :icon="Plus" @click="openImport">Import list</AdminHeaderButton>
       </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">
       <AdminSmsTabs active="lists" />
+
+      <AdminSmsTotalsCards :cards="summaryCards" :is-loading="isSummaryLoading" :error="summaryError" @retry="fetchSummary" />
 
       <p class="text-xs text-muted-foreground leading-relaxed">
         A list is a set of phone numbers you imported, for example people from an event. Add it to a campaign to message them.
