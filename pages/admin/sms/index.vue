@@ -9,14 +9,16 @@ import { useToast } from '@/composables/useToast';
 import { cn } from '@/utils';
 import { isValidPhone } from '@/utils/phone';
 import { describeGatewayAnswer, describeSendAnswer, canCheckDelivery, smsStatusClass } from '@/utils/smsLog';
-import type { SmsLog, SmsSenderType, SmsStatus } from '@/types';
-import { SENDER_TYPE_HINTS, SENDER_TYPE_LABELS } from '@/utils/smsCampaign';
+import type { SmsLog, SmsLogSummary, SmsSenderType, SmsStatus, SmsSummaryPeriod } from '@/types';
+import { SENDER_TYPE_HINTS, SENDER_TYPE_LABELS, DEFAULT_SUMMARY_PERIOD, parseSummaryPeriod } from '@/utils/smsCampaign';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiTable from '@/components/ui/UiTable.vue';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiButton from '@/components/ui/Button.vue';
 import AdminSmsTabs from '@/components/admin/sms/AdminSmsTabs.vue';
+import AdminSmsLogSummaryCards from '@/components/admin/sms/AdminSmsLogSummaryCards.vue';
+import AdminSmsPeriodToggle from '@/components/admin/sms/AdminSmsPeriodToggle.vue';
 
 definePageMeta({
   layout: false
@@ -42,6 +44,7 @@ const route = useRoute();
 const router = useRouter();
 
 const canSend = computed(() => hasPermission(PERM_SEND));
+const canViewSummary = computed(() => hasPermission(PERM_VIEW));
 const canCheck = computed(() => hasPermission(PERM_CHECK));
 
 const parsePositiveInt = (value: unknown, fallback: number): number => {
@@ -63,7 +66,28 @@ const checkingId = ref<number | null>(null);
 
 // Only the messages of one campaign (`?campaign=<id>`, linked from the campaign page).
 const campaignFilter = computed(() => parsePositiveInt(route.query.campaign, 0) || undefined);
-const clearCampaignFilter = () => router.replace({ query: { ...route.query, campaign: undefined, page: undefined } });
+const setCampaignFilter = (value: string) => {
+  router.replace({ query: { ...route.query, campaign: value || undefined, page: undefined } });
+};
+
+// Campaign picker options, newest first. Needs the campaign view permission; without it the logs still
+// load and the picker only offers the campaign already in the URL.
+const campaignOptions = ref<Array<{ id: number; name: string }>>([]);
+const loadCampaignOptions = async () => {
+  try {
+    const res = await smsService.getSmsCampaigns({ page_size: 100 });
+    campaignOptions.value = res.results.map((campaign) => ({ id: campaign.id, name: campaign.name }));
+  } catch {
+    campaignOptions.value = [];
+  }
+};
+const campaignSelectOptions = computed(() => {
+  const options = [...campaignOptions.value];
+  if (campaignFilter.value && !options.some((option) => option.id === campaignFilter.value)) {
+    options.unshift({ id: campaignFilter.value, name: `Campaign #${campaignFilter.value}` });
+  }
+  return options;
+});
 
 const searchQuery = ref(route.query.search ? String(route.query.search) : '');
 const debouncedSearchQuery = refDebounced(searchQuery, 300);
@@ -122,6 +146,35 @@ const fetchLogs = async () => {
   }
 };
 
+// Summary cards: follow the search and campaign filters and the period, not the status chips.
+const summaryPeriod = ref<SmsSummaryPeriod>(parseSummaryPeriod(route.query.period));
+const summary = ref<SmsLogSummary | null>(null);
+const isLoadingSummary = ref(false);
+const summaryError = ref<string | null>(null);
+const fetchSummary = async () => {
+  if (!hasPermission(PERM_VIEW)) return;
+  isLoadingSummary.value = true;
+  summaryError.value = null;
+  try {
+    summary.value = await smsService.getSmsLogsSummary({
+      period: summaryPeriod.value,
+      search: debouncedSearchQuery.value,
+      campaign: campaignFilter.value
+    });
+  } catch (err: unknown) {
+    summaryError.value = extractErrorMessage(err, 'The SMS summary could not be loaded.');
+  } finally {
+    isLoadingSummary.value = false;
+  }
+};
+const refreshAll = () => {
+  fetchLogs();
+  fetchSummary();
+};
+const selectSummaryCard = (statuses: SmsStatus[]) => {
+  statusFilter.value = [...statuses];
+};
+
 // The SMS is sent in the background; refresh once shortly after a send so
 // the new row moves on from Pending without a manual refresh.
 let followUpTimer: ReturnType<typeof setTimeout> | null = null;
@@ -129,7 +182,7 @@ const scheduleFollowUpRefresh = () => {
   if (followUpTimer) clearTimeout(followUpTimer);
   followUpTimer = setTimeout(() => {
     followUpTimer = null;
-    fetchLogs();
+    refreshAll();
   }, 4000);
 };
 onBeforeUnmount(() => {
@@ -180,7 +233,13 @@ const checkDelivery = async (log: SmsLog) => {
   }
 };
 
-onMounted(fetchLogs);
+onMounted(() => {
+  fetchLogs();
+  fetchSummary();
+  loadCampaignOptions();
+});
+
+watch([summaryPeriod, debouncedSearchQuery, campaignFilter], fetchSummary);
 
 watch([debouncedSearchQuery, statusFilter, itemsPerPage, campaignFilter], () => {
   if (currentPage.value !== 1) currentPage.value = 1;
@@ -188,12 +247,13 @@ watch([debouncedSearchQuery, statusFilter, itemsPerPage, campaignFilter], () => 
 });
 watch(currentPage, fetchLogs);
 
-watch([debouncedSearchQuery, statusFilter, currentPage, itemsPerPage], () => {
+watch([debouncedSearchQuery, statusFilter, currentPage, itemsPerPage, summaryPeriod], () => {
   router.replace({
     query: {
       ...route.query,
       search: debouncedSearchQuery.value.trim() || undefined,
       status: statusFilter.value.length ? statusFilter.value.join(',') : undefined,
+      period: summaryPeriod.value !== DEFAULT_SUMMARY_PERIOD ? summaryPeriod.value : undefined,
       page: currentPage.value !== 1 ? String(currentPage.value) : undefined,
       pageSize: itemsPerPage.value !== 10 ? String(itemsPerPage.value) : undefined
     }
@@ -230,7 +290,7 @@ const tableColumns = computed<UiTableColumn<SmsLog>[]>(() => {
         variant="outline"
         class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs"
         :disabled="isLoading"
-        @click="fetchLogs"
+        @click="refreshAll"
       >
         <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
         <span>Refresh</span>
@@ -240,9 +300,20 @@ const tableColumns = computed<UiTableColumn<SmsLog>[]>(() => {
     <div class="space-y-4 animate-in fade-in duration-500">
       <AdminSmsTabs active="logs" />
 
-      <div v-if="campaignFilter" class="flex items-center justify-between gap-3 bg-primary/5 border border-primary/20 px-3.5 py-2.5 rounded-xl text-xs">
-        <span class="text-foreground">Showing only the messages of campaign <strong>#{{ campaignFilter }}</strong>.</span>
-        <button type="button" class="font-bold text-primary hover:underline" @click="clearCampaignFilter">Show all messages</button>
+      <!-- Summary: messages by status for the period, following search and campaign -->
+      <div v-if="canViewSummary" class="space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Summary</p>
+          <AdminSmsPeriodToggle v-model="summaryPeriod" />
+        </div>
+        <AdminSmsLogSummaryCards
+          :summary="summary"
+          :is-loading="isLoadingSummary"
+          :error="summaryError"
+          :selected="statusFilter"
+          @select="selectSummaryCard"
+          @retry="fetchSummary"
+        />
       </div>
 
       <div class="flex items-start gap-3 bg-card border border-border px-3.5 py-2.5 rounded-xl text-xs text-muted-foreground leading-relaxed">
@@ -331,6 +402,18 @@ const tableColumns = computed<UiTableColumn<SmsLog>[]>(() => {
       <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card border border-border px-3.5 py-2.5 rounded-xl shadow-xs">
         <UiSearchInput v-model="searchQuery" placeholder="Search recipient or message ID..." class="w-full sm:w-80" />
         <div class="flex items-center gap-3 self-end sm:self-center">
+          <div class="flex items-center gap-2 border-l border-border pl-3">
+            <label for="sms-campaign-filter" class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Campaign:</label>
+            <select
+              id="sms-campaign-filter"
+              :value="campaignFilter ?? ''"
+              class="h-9 max-w-[14rem] px-3 bg-background border border-input rounded-lg outline-none text-xs font-semibold cursor-pointer text-foreground focus:ring-2 focus:ring-ring/20 transition-all"
+              @change="setCampaignFilter(($event.target as HTMLSelectElement).value)"
+            >
+              <option value="">All campaigns</option>
+              <option v-for="option in campaignSelectOptions" :key="option.id" :value="option.id">#{{ option.id }} · {{ option.name }}</option>
+            </select>
+          </div>
           <div class="flex items-center gap-2 border-l border-border pl-3" role="group" aria-label="Filter by status">
             <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Status:</span>
             <button
