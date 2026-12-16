@@ -1,5 +1,5 @@
 // File: /utils/smsCampaign.ts
-import type { SmsCampaignStatus, SmsSenderType } from '@/types';
+import type { SmsCampaign, SmsCampaignStatus, SmsSenderType } from '@/types';
 
 export const CAMPAIGN_STATUS_LABELS: Record<SmsCampaignStatus, string> = {
   DRAFT: 'Draft',
@@ -48,3 +48,11 @@ export const formatCampaignTime = (value?: string | null): string => {
     }).format(d) + ' (Dhaka)'
   );
 };
+
+/** Messages already handled (sent, failed or being sent) out of `total_recipients`. */
+export const campaignDoneCount = (campaign: Pick<SmsCampaign, 'progress'>): number =>
+  campaign.progress.sent + campaign.progress.failed + campaign.progress.in_progress;
+
+/** 0-100 for a progress bar. */
+export const campaignDonePercent = (campaign: Pick<SmsCampaign, 'progress' | 'total_recipients'>): number =>
+  campaign.total_recipients > 0 ? Math.min(100, Math.round((campaignDoneCount(campaign) / campaign.total_recipients) * 100)) : 0;
