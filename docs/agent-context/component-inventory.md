@@ -1369,6 +1369,184 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<CmsPagesSummaryCards>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsPagesSummaryCards.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: Two stat cards (total and published CMS pages) for the CMS pages list.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Render the `totalCount` and `publishedCount` props in `UiCard` stat tiles.
+- **What It Explicitly Does Not Own**: Counting or fetching.
+- **State Owned**: None.
+- **Calls API**: No.
+- **Reusability Level**: Low (page-specific)
+- **Important Behavior to Preserve**: Card wording and colour tokens.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CmsPagesFilterBar>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsPagesFilterBar.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: Search input and status select (`all`, `active`, `archived`) for the CMS pages list.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Expose `v-model:search` and `v-model:status`.
+- **What It Explicitly Does Not Own**: Debouncing, URL sync or fetching (the page watches the models).
+- **State Owned**: None.
+- **Calls API**: No.
+- **Related Composables/Services**: `UiSearchInput`.
+- **Reusability Level**: Low (page-specific)
+- **Important Behavior to Preserve**: Select option values and labels.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CmsPagesTable>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsPagesTable.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: CMS pages table with title/slug/preview link, template, status badge, last-updated cells, permission-gated row actions and pagination.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Render rows and emit `view`, `edit`, `compose`, `publish`, `unpublish`, `archive`, `restore` and `delete`; expose `v-model:current-page`.
+- **What It Explicitly Does Not Own**: Confirmations, API calls, modal state and permission calculation (receives `canEdit` / `canDelete`).
+- **State Owned**: Column definitions only.
+- **Calls API**: No.
+- **Related Composables/Services**: `helpers.ts` status and slug helpers, `UiTable`, `UiPagination`.
+- **Reusability Level**: Low (page-specific)
+- **Important Behavior to Preserve**: Which row actions show for draft, published and archived pages; button `title` texts.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CmsPageCreateModal>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsPageCreateModal.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: Create-page modal with metadata fields and a visual content sections builder.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Edit the `form` prop in place, list the pending `sections`, emit `submit`, `close`, `add-section`, `edit-section`, `duplicate-section`, `remove-section` and `move-section`; expose `scrollToTop()` for validation errors.
+- **What It Explicitly Does Not Own**: Validation, submission, section state (see `useCreatePageSections`).
+- **State Owned**: Scroll container ref.
+- **Calls API**: No.
+- **Reusability Level**: Low (page-specific)
+- **Important Behavior to Preserve**: Draft-only creation note; template seed ignored when sections exist.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CmsPageEditModal>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsPageEditModal.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: Edit-page modal with metadata, status/publish controls and the page's content sections list.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Edit the `form` prop in place; emit `submit`, `close`, `publish`, `unpublish`, `add-section`, `edit-section`, `duplicate-section`, `delete-section` and `move-section`.
+- **What It Explicitly Does Not Own**: API calls, permission checks, section persistence (see `useCmsPageComposition`).
+- **State Owned**: None.
+- **Calls API**: No.
+- **Related Composables/Services**: `helpers.ts` status helpers.
+- **Reusability Level**: Low (page-specific)
+- **Important Behavior to Preserve**: Status badge colours and the Publish/Unpublish buttons shown per state.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CmsPageViewModal>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsPageViewModal.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: Read-only page details modal with SEO metadata, section previews and publish/edit shortcuts.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Render page overview and a `<CmsSectionPreviewCard>` per section; emit `close`, `edit`, `publish`, `unpublish`.
+- **What It Explicitly Does Not Own**: Loading the page or sorting sections.
+- **State Owned**: None.
+- **Calls API**: No.
+- **Reusability Level**: Low (page-specific)
+- **Important Behavior to Preserve**: Public-page link only for published pages with a slug.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CmsSectionPreviewCard>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsSectionPreviewCard.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: Admin preview of one saved page section (hero banner, rich text, product/brand collection, FAQ, image gallery, CTA, JSON fallback).
+- **Routes/Pages Used**: Admin CMS Pages view modal.
+- **Main Responsibilities**: Render the numbered header, type badge, inactive badge and a per-type preview from props `sec` and `idx`.
+- **What It Explicitly Does Not Own**: Sanitising storefront output (it renders admin-authored rich text with `v-html`, as before).
+- **State Owned**: None.
+- **Calls API**: No.
+- **Related Composables/Services**: `helpers.ts` (`getSectionType`, `getSectionBlockValue`, `getSectionTypeLabel`).
+- **Reusability Level**: Low
+- **Important Behavior to Preserve**: Per-type markup and fallbacks.
+- **Known Architectural Risks**: `v-html` of admin-authored content.
+
+---
+
+### `<CmsPageDeleteModal>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsPageDeleteModal.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: Delete confirmation modal for a CMS page.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Show title and slug path; emit `close` and `confirm`; disable actions while `isDeleting`.
+- **What It Explicitly Does Not Own**: The delete call.
+- **State Owned**: None.
+- **Calls API**: No.
+- **Reusability Level**: Low (page-specific)
+- **Important Behavior to Preserve**: Wording and button states.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CmsCompositionModal>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsCompositionModal.vue`
+- **Component Type**: Domain / Feature component
+- **Scope**: Admin
+- **Purpose**: "Manage Sections" modal listing a page's sections with reorder, edit, duplicate and remove actions and a revision-conflict banner.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Render `sections` and `error` props; emit `close`, `refresh` (shown for 409 errors), `add-section`, `edit-section`, `duplicate-section`, `delete-section`, `move-section`.
+- **What It Explicitly Does Not Own**: API calls (see `useCmsPageComposition`).
+- **State Owned**: None.
+- **Calls API**: No.
+- **Reusability Level**: Low (page-specific)
+- **Important Behavior to Preserve**: Refresh button only when the error contains `409`.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CmsSectionFormModal>`, `<CmsCreateSectionModal>` & `<CmsSectionConfigFields>`
+- **Exact File Location**: `/features/admin/cms/pages/components/CmsSectionFormModal.vue`, `CmsCreateSectionModal.vue`, `CmsSectionConfigFields.vue`
+- **Component Type**: Domain / Feature components
+- **Scope**: Admin
+- **Purpose**: Add/edit modals for a saved page section (`CmsSectionFormModal`, with active toggle and submit state) and for a not-yet-saved section on page create (`CmsCreateSectionModal`), both built on one shared per-type field set (`CmsSectionConfigFields`).
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **Main Responsibilities**: Edit the `form` / `section` prop in place; emit `close`, `save`, `type-change`; the config fields expose `v-model:rich-text-content` and `v-model:rich-text-alignment` and take `section-type` and `value`.
+- **What It Explicitly Does Not Own**: Saving, default values per type (`getDefaultValueForType`).
+- **State Owned**: None.
+- **Calls API**: No.
+- **Reusability Level**: Medium (fields), Low (modals)
+- **Important Behavior to Preserve**: Type change resets the section value to that type's defaults; the section type labels and field wording.
+- **Known Architectural Risks**: Edits props' nested objects in place (as the page did with its local refs).
+
+---
+
+### `useCmsPageComposition` & `useCreatePageSections`
+- **Exact File Location**: `/features/admin/cms/pages/composables/useCmsPageComposition.ts`, `/features/admin/cms/pages/composables/useCreatePageSections.ts`
+- **Component Type**: Feature composables
+- **Scope**: Admin
+- **Purpose**: `useCmsPageComposition(selectedPage)` owns the saved-sections state and actions of a CMS page (open, add, edit, duplicate, delete, reorder, revision-conflict handling); `useCreatePageSections()` owns the in-memory section list used while creating a page.
+- **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
+- **State Owned**: Composition sections, modal open flags, section form, rich-text values; pending create sections and the draft being edited.
+- **Calls API**: `useCmsPageComposition` via `useCmsService` (section endpoints); `useCreatePageSections` no.
+- **Related Composables/Services**: `helpers.ts` (`getSectionType`, `getSectionBlockValue`, `getDefaultValueForType`, status/slug helpers) and `types.ts` in the same feature folder.
+- **Important Behavior to Preserve**: 409 conflict message and toast; section refetch after save.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<ProductImageGallery>`
 - **Exact File Location**: `/components/admin/ProductImageGallery.vue`
 - **Component Type**: Domain / Feature component / Image Management
