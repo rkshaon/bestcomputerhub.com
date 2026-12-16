@@ -1463,6 +1463,50 @@ Components are classified using four standard metadata properties:
 - **Related Composables/Services**: `useAttributeService`, `useAdminPermissions`, `useInfinitePagination`.
 - **Reusability Level**: Medium (product forms).
 - **Important Behavior to Preserve**: Attributes left without a value are not saved (they contribute no ids).
+
+---
+
+### `<ProductFilterBar>` and `<ProductCategoryFilter>`
+- **Exact File Location**: `/features/admin/products/components/ProductFilterBar.vue`, `/features/admin/products/components/ProductCategoryFilter.vue`
+- **Component Type**: Admin filter components (presentational)
+- **Scope**: Admin
+- **Purpose**: The products filter row (search, grid/list toggle, ZERO price toggle, clear, items per page) with a `category-filter` slot, and the category multi-select popover (search, infinite list, outside-click and Escape dismissal, focus handling) that fills it.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). `<ProductFilterBar>` takes `v-model:search`, `v-model:view-mode`, `v-model:is-zero`, `v-model:items-per-page` and `hasActiveFilters`, and emits `clear`. `<ProductCategoryFilter>` takes `v-model:search`, `selectedCategoryIds`, `buttonLabel`, `categories`, `isLoading`, `hasMore`, `isFetchingNext`, `error`, emits `open`, `toggle`, `clear`, `load-more`, and exposes `close(restoreFocus?)`.
+- **What It Explicitly Does Not Own**: Fetching categories, the button label and URL sync (the page owns them).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductGridCard>`, `<ProductRowActions>`, `<ProductNameCell>`, `<ProductCategoryCell>`, `<ProductPriceCell>` and `<ProductStockCell>`
+- **Exact File Location**: `/features/admin/products/components/ProductGridCard.vue`, `ProductRowActions.vue`, `ProductNameCell.vue`, `ProductCategoryCell.vue`, `ProductPriceCell.vue`, `ProductStockCell.vue` (same folder)
+- **Component Type**: Admin grid card, row actions and table cells (presentational)
+- **Scope**: Admin
+- **Purpose**: The grid-view product card, the storefront/view/edit/delete buttons shared by the card (`variant="card"`) and the list row (`variant="row"`), and the Product, Category, Price and Inventory cells of the list table.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). Card and name cell take `product`, `imageUrl`, `canView` (card also `canEdit`, `canDelete`) and emit `image-error`, `view` (card also `edit`, `delete`); actions take `variant`, `storefrontUrl`, `canView`, `canEdit`, `canDelete`; the category cell takes `selectedCategoryIds` and emits `filter` with the category; the price and stock cells take `product`.
+- **What It Explicitly Does Not Own**: Permission checks and the actions themselves (the page passes the `can*` flags and handles the emits).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductDeleteModal>`
+- **Exact File Location**: `/features/admin/products/components/ProductDeleteModal.vue`
+- **Component Type**: Admin confirmation modal (presentational)
+- **Scope**: Admin
+- **Purpose**: The "Confirm Product Deletion" dialog.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). Props `isOpen`, `product`, `isResolving`, `isDeleting`; emits `close`, `confirm`.
+- **What It Explicitly Does Not Own**: Deleting the product (the page's `executeDeleteProduct`).
+- **Known Architectural Risks**: None.
+
+---
+
+### `productDisplay` helpers
+- **Exact File Location**: `/features/admin/products/utils/productDisplay.ts`
+- **Component Type**: Utility module
+- **Scope**: Admin
+- **Purpose**: Pure display helpers for admin product rows and cards: `getProductImageUrl` (with fallback), `getProductImageAlt`, `getCategoryName`, `getClickableCategories`, `isUncategorizedProduct`, `getProductPrice`, `getProductRating`, `getProductReviews`, `getStockStatus` and `getStorefrontProductUrl`.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). Used by the product grid card and table cells.
+- **What It Explicitly Does Not Own**: State; the broken-image map stays in the page.
+- **Known Architectural Risks**: None.
 - **Known Architectural Risks**: None.
 
 ---
