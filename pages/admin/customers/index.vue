@@ -9,7 +9,6 @@ import {
   Phone, 
   ExternalLink, 
   Calendar, 
-  RefreshCw 
 } from 'lucide-vue-next';
 import { useCustomerService } from '@/composables/useCustomerService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
@@ -25,6 +24,8 @@ import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
 import type { CustomerItem, CustomerOverview, CustomerType } from '@/types';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -365,16 +366,9 @@ onMounted(() => {
     </template>
 
     <template #header-actions>
-      <button
-        @click="refresh"
-        :disabled="isLoading"
-        class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground transition-all disabled:opacity-50 cursor-pointer shadow-xs"
-        title="Refresh customers list"
-        aria-label="Refresh customers list"
-      >
-        <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isLoading }" />
-        <span>Refresh</span>
-      </button>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isLoading" title="Refresh customers list" aria-label="Refresh customers list" @click="refresh" />
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4">
