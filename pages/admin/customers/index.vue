@@ -64,6 +64,8 @@ const shippingAddressFilter = ref<boolean>(route.query.has_shipping_address === 
 const repeatFilter = ref<boolean>(route.query.repeat_customer === 'true');
 const reachableFilter = ref<boolean>(route.query.reachable === 'true');
 // '' = off, 'true' = only customers with a phone, 'false' = only those without.
+const phoneVerifiedFilter = ref<boolean>(route.query.phone_verified === 'true');
+const emailVerifiedFilter = ref<boolean>(route.query.email_verified === 'true');
 const phoneFilter = ref<'' | 'true' | 'false'>(
   route.query.has_phone === 'true' || route.query.has_phone === 'false' ? route.query.has_phone : ''
 );
@@ -81,6 +83,8 @@ const activeFilterChips = computed<ActiveFilterChip[]>(() => {
   const chips: ActiveFilterChip[] = [];
   if (customerTypeFilter.value) chips.push({ key: 'customer_type', label: `Type: ${customerTypeFilter.value}` });
   if (activeStatusFilter.value) chips.push({ key: 'is_active', label: activeStatusFilter.value === 'true' ? 'Active' : 'Inactive' });
+  if (phoneVerifiedFilter.value) chips.push({ key: 'phone_verified', label: 'Verified phone' });
+  if (emailVerifiedFilter.value) chips.push({ key: 'email_verified', label: 'Verified email' });
   if (phoneFilter.value) chips.push({ key: 'has_phone', label: phoneFilter.value === 'true' ? 'Has phone' : 'No phone' });
   if (phoneValidFilter.value) chips.push({ key: 'phone_valid', label: phoneValidFilter.value === 'true' ? 'Valid phone' : 'Invalid phone' });
   if (emailFilter.value) chips.push({ key: 'has_email', label: emailFilter.value === 'true' ? 'Has email' : 'No email' });
@@ -100,6 +104,8 @@ const removeFilter = (key: string) => {
   switch (key) {
     case 'customer_type': customerTypeFilter.value = ''; break;
     case 'is_active': activeStatusFilter.value = ''; break;
+    case 'phone_verified': phoneVerifiedFilter.value = false; break;
+    case 'email_verified': emailVerifiedFilter.value = false; break;
     case 'has_phone': phoneFilter.value = ''; break;
     case 'phone_valid': phoneValidFilter.value = ''; break;
     case 'has_email': emailFilter.value = ''; break;
@@ -115,6 +121,8 @@ const clearAllFilters = () => {
   customerTypeFilter.value = '';
   activeStatusFilter.value = '';
   phoneFilter.value = '';
+  phoneVerifiedFilter.value = false;
+  emailVerifiedFilter.value = false;
   phoneValidFilter.value = '';
   emailFilter.value = '';
   orderedFilter.value = false;
@@ -277,6 +285,8 @@ const fetchCustomers = async () => {
       has_phone: hasPhoneParam.value,
       has_email: hasEmailParam.value,
       phone_valid: phoneValidParam.value,
+      phone_verified: phoneVerifiedFilter.value || undefined,
+      email_verified: emailVerifiedFilter.value || undefined,
       has_ordered: orderedParam.value,
       repeat_customer: repeatParam.value,
       reachable: reachableParam.value,
@@ -320,6 +330,12 @@ const updateUrlQuery = () => {
   if (emailFilter.value) query.has_email = emailFilter.value;
   else delete query.has_email;
 
+  if (phoneVerifiedFilter.value) query.phone_verified = 'true';
+  else delete query.phone_verified;
+
+  if (emailVerifiedFilter.value) query.email_verified = 'true';
+  else delete query.email_verified;
+
   if (phoneValidFilter.value) query.phone_valid = phoneValidFilter.value;
   else delete query.phone_valid;
 
@@ -345,7 +361,7 @@ const updateUrlQuery = () => {
 };
 
 // Filter/Search change watcher resets pagination to page 1
-watch([debouncedSearchQuery, customerTypeFilter, activeStatusFilter, duplicatePhoneFilter, duplicateEmailFilter, phoneFilter, emailFilter, phoneValidFilter, orderedFilter, repeatFilter, reachableFilter, shippingAddressFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, customerTypeFilter, activeStatusFilter, duplicatePhoneFilter, duplicateEmailFilter, phoneFilter, emailFilter, phoneValidFilter, phoneVerifiedFilter, emailVerifiedFilter, orderedFilter, repeatFilter, reachableFilter, shippingAddressFilter, itemsPerPage], () => {
   if (currentPage.value !== 1) {
     currentPage.value = 1;
   } else {
@@ -463,6 +479,13 @@ onMounted(() => {
                   title="Show only customers who have a phone number that is not valid"
                   @click="togglePhoneValidFilter('false')"
                 />
+                <AdminFilterToggle
+                  id="customers-verified-phone-filter"
+                  :pressed="phoneVerifiedFilter"
+                  label="VERIFIED phone"
+                  title="Show only customers whose phone number is verified"
+                  @click="phoneVerifiedFilter = !phoneVerifiedFilter"
+                />
               </div>
             </div>
             <div class="space-y-2">
@@ -481,6 +504,13 @@ onMounted(() => {
                   label="NO email"
                   title="Show only customers whose account has no email address"
                   @click="toggleEmailFilter('false')"
+                />
+                <AdminFilterToggle
+                  id="customers-verified-email-filter"
+                  :pressed="emailVerifiedFilter"
+                  label="VERIFIED email"
+                  title="Show only customers whose email is verified"
+                  @click="emailVerifiedFilter = !emailVerifiedFilter"
                 />
               </div>
             </div>
