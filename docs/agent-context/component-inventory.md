@@ -645,7 +645,7 @@ Components are classified using four standard metadata properties:
 - **Related Composables/Services**: `STORE_CONTACT` constants, `<BackToTop>`.
 - **Responsive Responsibility**: Single shared `fixed` vertical stack above `<BottomNav>` below `md` (`< 768px`, `bottom-[calc(5rem_+_env(safe-area-inset-bottom,0px))] right-4 z-40`, compact short-landscape spacing for `max-height: 480px`), automatically hiding Call & WhatsApp via `IntersectionObserver` when `<footer>` is visible below `lg` (`< 1024px`), and dissolving via `md:contents` at `>= 768px` so Call & WhatsApp remain independently fixed at `md:bottom-24 md:right-6 md:z-50` while `<BackToTop>` remains independently fixed at `md:bottom-6 md:right-6 md:z-40`.
 - **Reusability Level**: Medium
-- **Important Behavior to Preserve**: Non-blocking container (`pointer-events-none` on wrapper, `pointer-events-auto` on buttons), upward stack flow when `<BackToTop>` appears on mobile, static desktop positioning, and intentional `/admin` + `/login` route hiding.
+- **Important Behavior to Preserve**: Non-blocking container (`pointer-events-none` on wrapper, `pointer-events-auto` on buttons), upward stack flow when `<BackToTop>` appears on mobile, static desktop positioning, and intentional `/admin` + `/login` route hiding. On `/product/*` below `md` the stack is lifted one bar height (`max-md:-translate-y-14`) so it clears `<ProductStickyBuyBar>`.
 - **Known Architectural Risks**: None.
 
 ---
@@ -2063,6 +2063,22 @@ Components are classified using four standard metadata properties:
 - **Calls API**: `useCmsPageComposition` via `useCmsService` (section endpoints); `useCreatePageSections` no.
 - **Related Composables/Services**: `helpers.ts` (`getSectionType`, `getSectionBlockValue`, `getDefaultValueForType`, status/slug helpers) and `types.ts` in the same feature folder.
 - **Important Behavior to Preserve**: 409 conflict message and toast; section refetch after save.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductStickyBuyBar>`
+- **Exact File Location**: `/components/product/ProductStickyBuyBar.vue`
+- **Component Type**: Storefront / Commerce UI
+- **Scope**: Storefront
+- **Purpose**: Mobile-only bar (below `md`) pinned above `<BottomNav>` with the price and the buy button, so a shopper reading the description or specs does not scroll back up.
+- **Routes/Pages Used**: `/product/{slug}/`.
+- **Main Responsibilities**: Props `price`, `inCart` (label "Add More to Cart" instead of "Buy Now") and `visible`; emits `buy`.
+- **What It Explicitly Does Not Own**: Cart logic and when to show: the page calls its own `addToCart` on `buy` and passes `visible` only while the in-page buy row is out of view (an `IntersectionObserver` on that row).
+- **State Owned**: None (props only).
+- **Calls API**: No
+- **Reusability Level**: Low (product page).
+- **Important Behavior to Preserve**: Hidden at `md` and up; sits at `bottom-[calc(3.5rem+safe-area)]`, above `<BottomNav>` (`h-14`); mirrors the in-page button's behavior exactly.
 - **Known Architectural Risks**: None.
 
 ---

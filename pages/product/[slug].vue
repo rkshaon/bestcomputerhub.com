@@ -45,6 +45,7 @@ import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import ProductImageGallery from '@/components/admin/ProductImageGallery.vue';
 import UiButton from '@/components/ui/Button.vue';
+import ProductStickyBuyBar from '@/components/product/ProductStickyBuyBar.vue';
 import { useAnalytics } from '@/composables/useAnalytics';
 
 const route = useRoute();
@@ -518,6 +519,23 @@ const addToCart = () => {
   toastSuccess(`Added ${quantity.value} × "${product.value.name}" to cart.`);
   uiStore.isCartOpen = true;
 };
+
+// The sticky mobile buy bar shows only while the in-page buy button is out of view.
+const buyRowRef = ref<HTMLElement | null>(null);
+const isBuyRowVisible = ref(true);
+let buyRowObserver: IntersectionObserver | null = null;
+
+watch(buyRowRef, (el) => {
+  buyRowObserver?.disconnect();
+  buyRowObserver = null;
+  if (!el || typeof IntersectionObserver === 'undefined') return;
+  buyRowObserver = new IntersectionObserver(([entry]) => {
+    isBuyRowVisible.value = !!entry?.isIntersecting;
+  });
+  buyRowObserver.observe(el);
+});
+
+onUnmounted(() => buyRowObserver?.disconnect());
 
 const isItemInCart = computed(() => {
   if (!product.value) return false;
@@ -1086,7 +1104,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                   </div>
                 </div>
 
-                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+                <div ref="buyRowRef" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
                   <div class="flex items-center justify-between sm:justify-start gap-3 bg-background border h-10 sm:h-11 rounded-xl px-3 py-1.5 w-full sm:w-auto shrink-0">
                     <button 
                       @click="quantity = Math.max(1, quantity - 1)" 
@@ -1376,6 +1394,14 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
         </div>
       </div>
     </UiAdminModal>
+
+    <ProductStickyBuyBar
+      v-if="product && !isUnavailable"
+      :visible="!isBuyRowVisible"
+      :price="Number(product.current_selling_price || product.price)"
+      :in-cart="isItemInCart"
+      @buy="addToCart"
+    />
   </div>
 </template>
 
