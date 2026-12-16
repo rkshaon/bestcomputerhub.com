@@ -4,7 +4,6 @@ import { ref, computed, watch, onMounted } from 'vue';
 import { 
   Image as ImageIcon, 
   Upload, 
-  RefreshCw, 
   Trash2, 
   AlertCircle,
   Loader2,
@@ -24,6 +23,9 @@ import UiSearchInput from '@/components/ui/UiSearchInput.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiButton from '@/components/ui/Button.vue';
 import UiCard from '@/components/ui/UiCard.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -219,16 +221,10 @@ onMounted(async () => {
     </template>
 
     <template #header-actions>
-      <div class="flex items-center gap-2">
-        <UiButton variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs" @click="fetchMedia" :disabled="isLoading">
-          <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-          <span>Refresh</span>
-        </UiButton>
-        <UiButton v-if="canCreate" class="rounded-xl h-9 px-3.5 gap-1.5 shadow-md shadow-primary/10 bg-primary text-primary-foreground font-bold text-xs" @click="modalState.openCreate()">
-          <Upload class="w-3.5 h-3.5" />
-          <span>Upload Image</span>
-        </UiButton>
-      </div>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isLoading" @click="fetchMedia" />
+        <AdminHeaderButton v-if="canCreate" variant="primary" :icon="Upload" @click="modalState.openCreate()">Upload Image</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div v-if="!canView" class="p-8 text-center bg-card border border-border rounded-2xl shadow-xs">
