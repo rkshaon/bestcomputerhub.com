@@ -1339,6 +1339,78 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<StepGroupFilterBar>`
+- **Exact File Location**: `/features/admin/smart-builder/step-groups/components/StepGroupFilterBar.vue`
+- **Component Type**: Feature component (toolbar)
+- **Scope**: Admin
+- **Purpose**: Step Groups list toolbar: title and count, Builder, Status and page-size selects.
+- **Routes/Pages Used**: `/admin/smart-builder/step-groups` only.
+- **Main Responsibilities**: Presentational; `v-model:builder-filter`, `v-model:status-filter`, `v-model:items-per-page`. The Builder select is shown only with `canViewBuilders`.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Step Groups page only).
+
+---
+
+### `<StepGroupsTable>`
+- **Exact File Location**: `/features/admin/smart-builder/step-groups/components/StepGroupsTable.vue`
+- **Component Type**: Feature component (table)
+- **Scope**: Admin
+- **Purpose**: Step Groups table with builder filter links, active switch, row actions, empty state and pagination footer.
+- **Routes/Pages Used**: `/admin/smart-builder/step-groups` only.
+- **Main Responsibilities**: Presentational; emits `view`, `edit`, `delete`, `create`, `select-builder`, `toggle-active`; `v-model:current-page`. Builds its own columns from the `can*` props.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Step Groups page only).
+
+---
+
+### `<StepGroupFormModal>`
+- **Exact File Location**: `/features/admin/smart-builder/step-groups/components/StepGroupFormModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Create / Edit Step Group modal (builder, name, display order, active status).
+- **Routes/Pages Used**: `/admin/smart-builder/step-groups` only.
+- **Main Responsibilities**: Presentational; every field is a `v-model` (`builder-id`, `name`, `display-order`, `is-active`); emits `close`, `submit`, `clear-field`. Exposes `builderSelectRef` / `nameInputRef` for page focus handling.
+- **State Owned**: Template refs only.
+- **Calls API**: No
+- **Reusability Level**: Low (Step Groups page only).
+
+---
+
+### `<StepGroupViewModal>`
+- **Exact File Location**: `/features/admin/smart-builder/step-groups/components/StepGroupViewModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Step Group details modal with the steps in the group and Delete/Edit shortcuts.
+- **Routes/Pages Used**: `/admin/smart-builder/step-groups` only.
+- **Main Responsibilities**: Presentational; emits `close`, `edit`, `delete`. The page loads the group and its steps.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Step Groups page only).
+
+---
+
+### `<StepGroupDeleteModal>`
+- **Exact File Location**: `/features/admin/smart-builder/step-groups/components/StepGroupDeleteModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Delete confirmation for a step group (its steps become ungrouped).
+- **Routes/Pages Used**: `/admin/smart-builder/step-groups` only.
+- **Main Responsibilities**: Presentational; emits `close`, `confirm`.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Step Groups page only).
+
+---
+
+### `stepGroupForm.ts` (helpers)
+- **Exact File Location**: `/features/admin/smart-builder/step-groups/stepGroupForm.ts`
+- **Purpose**: Pure helpers for the Step Groups page: URL query parsers (`parsePositiveInt`, `parsePositiveIntOrNull`, `parsePageSize`, `parseStatusFilter`), `extractFieldErrors`, `ALLOWED_PAGE_SIZES` and the `GroupFieldErrors` / `StepGroupStatusFilter` types.
+- **Used By**: `/admin/smart-builder/step-groups` page and its components only.
+
+---
+
 ### `<CategoryTreeNode>`
 - **Exact File Location**: `/components/admin/CategoryTreeNode.vue`
 - **Component Type**: Domain / Feature component
