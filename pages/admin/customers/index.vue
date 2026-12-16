@@ -253,7 +253,8 @@ const refresh = () => {
   fetchOverview();
 };
 
-// The loaded verified flags of a customer, or undefined while loading / failed.
+// The loaded verified flags of a customer, or undefined while loading / failed
+// (those show no mark, the same as a customer that is not verified).
 const verificationOf = (id: number) => {
   const state = verification.states[id];
   return state && typeof state === 'object' ? state : undefined;
@@ -579,11 +580,8 @@ onMounted(() => {
             <Mail class="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             <span class="truncate">{{ customer.email }}</span>
             <AdminVerifiedBadge
-              v-if="customer.email"
+              v-if="verificationOf(customer.id)?.email_verified"
               label="Email"
-              :verified="verificationOf(customer.id)?.email_verified"
-              :loading="verification.states[customer.id] === 'loading'"
-              :failed="verification.states[customer.id] === 'error'"
             />
           </div>
         </template>
@@ -594,10 +592,8 @@ onMounted(() => {
             <Phone class="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             <span>{{ customer.phone }}</span>
             <AdminVerifiedBadge
+              v-if="verificationOf(customer.id)?.phone_verified"
               label="Phone"
-              :verified="verificationOf(customer.id)?.phone_verified"
-              :loading="verification.states[customer.id] === 'loading'"
-              :failed="verification.states[customer.id] === 'error'"
             />
             <AlertCircle
               v-if="!isValidPhone(customer.phone)"

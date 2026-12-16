@@ -40,9 +40,20 @@ const summary = ref<CustomerSummary | null>(null);
 const isLoadingSummary = ref(false);
 const summaryError = ref<string | null>(null);
 
+// Only a verified email shows a mark; a failed or pending check shows nothing.
+const emailVerified = ref(false);
+const fetchVerification = async () => {
+  try {
+    emailVerified.value = (await customerService.getCustomerVerification(customerId)).email_verified;
+  } catch {
+    emailVerified.value = false;
+  }
+};
+
 const fetchCustomer = async () => {
   isLoadingCustomer.value = true;
   customerError.value = null;
+  void fetchVerification();
   try {
     customer.value = await customerService.getCustomer(customerId);
   } catch (err) {
@@ -252,6 +263,7 @@ onMounted(() => {
           :can-change-sms-opt-out="canChangeSmsOptOut"
           :is-changing-sms-opt-out="isChangingSmsOptOut"
           :can-edit-phone="canChangePhone"
+          :email-verified="emailVerified"
           @toggle-sms-opt-out="toggleSmsOptOut"
           @edit-phone="isPhoneOpen = true"
         />
