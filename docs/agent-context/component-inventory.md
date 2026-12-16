@@ -1612,10 +1612,142 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Admin confirmation modals (presentational, no API calls)
 - **Scope**: Admin
 - **Purpose**: Ask the admin to confirm deleting a category, or removing it from the featured list.
-- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`). Delete props: `isOpen`, `category`, `isResolving`, `isDeleting`. Unfeature props: `isOpen`, `category`, `isProcessing`. Both emit `close` and `confirm`.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`) and Admin Featured Categories Page (`/admin/categories/featured/`, unfeature only). Delete props: `isOpen`, `category`, `isResolving`, `isDeleting`. Unfeature props: `isOpen`, `category` (anything with a `name`), `isProcessing`. Both emit `close` and `confirm`.
 - **Main Responsibilities**: Show the message, the resolving state (delete) and the busy state, and disable the buttons while busy.
 - **What It Explicitly Does Not Own**: The delete and unfeature calls, the open/closed state and the URL modal state; the page keeps them.
 - **Important Behavior to Preserve**: The markup and messages are those of the former inline modals.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedUnsavedOrderBanner>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedUnsavedOrderBanner.vue`
+- **Component Type**: Presentational banner
+- **Scope**: Admin
+- **Purpose**: The amber "Unsaved Category Order" banner with Discard and Save Order buttons.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Props: `isSaving`. Emits `discard` and `save`.
+- **What It Explicitly Does Not Own**: The unsaved-changes state and the save/discard logic (`useFeaturedCategoryReorder`).
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedInfoCard>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedInfoCard.vue`
+- **Component Type**: Presentational card
+- **Scope**: Admin
+- **Purpose**: The "Featured Storefront Categories" info card with the Feature More Categories link.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). No props or emits.
+- **What It Explicitly Does Not Own**: Any data or state.
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedFilterBar>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedFilterBar.vue`
+- **Component Type**: Admin filter bar
+- **Scope**: Admin
+- **Purpose**: Search input and list/grid view switch of the featured categories page.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). `v-model`s: `search`, `viewMode`.
+- **What It Explicitly Does Not Own**: The debounce and the client-side filtering (the page owns them).
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedRowActions>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedRowActions.vue`
+- **Component Type**: Presentational action buttons
+- **Scope**: Admin
+- **Purpose**: View, Edit and Remove-from-featured icon buttons shared by the table row and the grid card (renders buttons only; the parent supplies the wrapper).
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Props: `canEdit`, `canUnfeature`, `isUnfeaturing`. Emits `view`, `edit`, `unfeature`.
+- **What It Explicitly Does Not Own**: Permission checks and the modals the actions open.
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedGridCard>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedGridCard.vue`
+- **Component Type**: Presentational card (draggable)
+- **Scope**: Admin
+- **Purpose**: One draggable featured category card of the grid view, with move up/down buttons and row actions.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Props: `category`, `index`, `total`, `isDragged`, `isDragOver`, `canEdit`, `canUnfeature`, `isUnfeaturing`. Emits `dragstart`, `dragover`, `dragleave`, `drop`, `dragend`, `move-up`, `move-down`, `view`, `edit`, `unfeature`.
+- **What It Explicitly Does Not Own**: Drag state and ordering (`useFeaturedCategoryReorder`).
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedGridSkeleton>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedGridSkeleton.vue`
+- **Component Type**: Presentational skeleton
+- **Scope**: Admin
+- **Purpose**: The six pulsing placeholder cards of the grid view while loading.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). No props or emits.
+- **What It Explicitly Does Not Own**: Loading state.
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedGridEmptyState>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedGridEmptyState.vue`
+- **Component Type**: Presentational empty state
+- **Scope**: Admin
+- **Purpose**: The "No Featured Categories Found" panel of the grid view with a Go to Categories link.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). No props or emits.
+- **What It Explicitly Does Not Own**: The decision when to show it.
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedViewModal>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedViewModal.vue`
+- **Component Type**: Presentational admin modal
+- **Scope**: Admin
+- **Purpose**: Read-only details of a featured category with a storefront preview link.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Props: `isOpen`, `category`. Emits `close`.
+- **What It Explicitly Does Not Own**: The open/closed state (the page keeps it).
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<FeaturedEditModal>`
+- **Exact File Location**: `/features/admin/categories/featured/components/FeaturedEditModal.vue`
+- **Component Type**: Form component / Admin modal
+- **Scope**: Admin
+- **Purpose**: Edit form (name, slug, descriptions, featured icon upload) of a featured category.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Props: `isOpen`, `category`, `error`, `isSubmitting`, `iconPreviewUrl`. `v-model:form` (`FeaturedEditForm`). Emits `close`, `submit`, `icon-select`.
+- **What It Explicitly Does Not Own**: Validation, the save calls and the icon file handling (`useFeaturedCategoryEdit`).
+- **Important Behavior to Preserve**: The markup, wording and classes are those of the former inline block.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useFeaturedCategoryReorder`
+- **Exact File Location**: `/features/admin/categories/featured/composables/useFeaturedCategoryReorder.ts`
+- **Component Type**: Composable
+- **Scope**: Admin
+- **Purpose**: Local reordering of the featured categories: HTML5 drag and drop handlers, move up/down, discard (reset to the last saved order), save order, the unsaved-changes route-leave confirmation, and the UiTable row attrs/classes and drag flags.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Takes the `featuredCategories` and `initialCategoryIds` refs, a reorder call and a `reload` function; returns `isSavingOrder`, `hasUnsavedOrderChanges` and the handlers.
+- **What It Explicitly Does Not Own**: Fetching the list and the saved-order baseline (the page owns them). Not the same as `useCategoryReorder`, which reorders categories optimistically on the main categories page.
+- **Important Behavior to Preserve**: Order numbers are renumbered locally; the page asks for confirmation before leaving with unsaved changes.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useFeaturedCategoryEdit`
+- **Exact File Location**: `/features/admin/categories/featured/composables/useFeaturedCategoryEdit.ts`
+- **Component Type**: Composable
+- **Scope**: Admin
+- **Purpose**: State and submit logic of the featured category edit modal: form, validation, icon file validation/preview and the update and icon upload calls.
+- **Routes/Pages Used**: Admin Featured Categories Page (`/admin/categories/featured/`). Takes the category service and an `onSaved` callback.
+- **What It Explicitly Does Not Own**: The modal markup (`FeaturedEditModal`) and the list reload (passed as `onSaved`).
+- **Important Behavior to Preserve**: Name and slug are required; the icon is uploaded after the update succeeds.
 - **Known Architectural Risks**: None.
 
 ---
