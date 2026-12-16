@@ -1,0 +1,42 @@
+<!-- File: /features/admin/brands/components/BrandRowActions.vue -->
+<script setup lang="ts">
+import { Eye, Edit2, Trash2 } from 'lucide-vue-next';
+
+defineEmits<{
+  (e: 'view'): void;
+  (e: 'edit'): void;
+  (e: 'delete'): void;
+}>();
+</script>
+
+<template>
+  <div class="flex items-center justify-end gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+    <button 
+      type="button"
+      @click="$emit('view')" 
+      class="p-1.5 text-muted-foreground hover:text-primary hover:bg-muted rounded-md transition-all cursor-pointer"
+      title="View Brand Details"
+      aria-label="View brand details"
+    >
+      <Eye class="w-3.5 h-3.5" />
+    </button>
+    <button 
+      type="button"
+      @click="$emit('edit')" 
+      class="p-1.5 text-muted-foreground hover:text-yellow-500 hover:bg-muted rounded-md transition-all cursor-pointer"
+      title="Edit Brand"
+      aria-label="Edit brand record"
+    >
+      <Edit2 class="w-3.5 h-3.5" />
+    </button>
+    <button 
+      type="button"
+      @click="$emit('delete')" 
+      class="p-1.5 text-muted-foreground hover:text-destructive hover:bg-muted rounded-md transition-all cursor-pointer"
+      title="Delete Brand"
+      aria-label="Delete brand"
+    >
+      <Trash2 class="w-3.5 h-3.5" />
+    </button>
+  </div>
+</template>

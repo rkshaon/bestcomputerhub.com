@@ -1,7 +1,7 @@
 <!-- File: /pages/admin/sms/do-not-message.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
-import { RefreshCw, AlertCircle, Plus, Loader2, Trash2, Search } from 'lucide-vue-next';
+import { AlertCircle, Plus, Loader2, Trash2, Search } from 'lucide-vue-next';
 import { refDebounced } from '@vueuse/core';
 import { useSmsService } from '@/composables/useSmsService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
@@ -15,6 +15,9 @@ import UiPagination from '@/components/ui/UiPagination.vue';
 import UiButton from '@/components/ui/Button.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import AdminSmsTabs from '@/components/admin/sms/AdminSmsTabs.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({ layout: false });
 useSeoMeta({ title: 'SMS Do Not Message', robots: 'noindex, nofollow' });
@@ -138,14 +141,10 @@ const confirmRemove = async () => {
       </div>
     </template>
     <template #header-actions>
-      <UiButton variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs" :disabled="isLoading" @click="fetchEntries">
-        <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-        <span>Refresh</span>
-      </UiButton>
-      <UiButton v-if="canAdd" variant="primary" class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs" @click="openAdd">
-        <Plus class="w-3.5 h-3.5" />
-        <span>Add a number</span>
-      </UiButton>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isLoading" @click="fetchEntries" />
+        <AdminHeaderButton v-if="canAdd" variant="primary" :icon="Plus" @click="openAdd">Add a number</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">
