@@ -1339,6 +1339,91 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<BuilderStepFilterBar>`
+- **Exact File Location**: `/features/admin/smart-builder/steps/components/BuilderStepFilterBar.vue`
+- **Component Type**: Feature component (filter bar)
+- **Scope**: Admin
+- **Purpose**: Builder context selector (paginated dropdown, or numeric Builder ID form without `view_builder`), status filter and page-size select.
+- **Routes/Pages Used**: `/admin/smart-builder/steps` only.
+- **Main Responsibilities**: Presentational; emits `toggle`, `select`, `apply-manual`, `clear-manual`; `v-model:is-open`, `filter-text`, `manual-builder-id-input`, `status-filter`, `items-per-page`. Exposes `toolbarBuilderContainerRef`/`toolbarBuilderSearchRef` for the page's outside-click and focus handling.
+- **State Owned**: Template refs only (the page owns the values).
+- **Calls API**: No
+- **Reusability Level**: Low (Builder Steps page only).
+
+---
+
+### `<BuilderStepReorderNotices>`
+- **Exact File Location**: `/features/admin/smart-builder/steps/components/BuilderStepReorderNotices.vue`
+- **Component Type**: Feature component (notices)
+- **Scope**: Admin
+- **Purpose**: Reorder limitation notice and the unsaved display-order banner (Discard / Save Order).
+- **Routes/Pages Used**: `/admin/smart-builder/steps` only.
+- **Main Responsibilities**: Presentational; emits `show-all-statuses`, `show-all-on-page`, `discard`, `save`.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Builder Steps page only).
+
+---
+
+### `<BuilderStepsTable>`
+- **Exact File Location**: `/features/admin/smart-builder/steps/components/BuilderStepsTable.vue`
+- **Component Type**: Feature component (table)
+- **Scope**: Admin
+- **Purpose**: Builder Steps table with reorder, name, builder, rule/status toggles, row actions, empty state and pagination footer.
+- **Routes/Pages Used**: `/admin/smart-builder/steps` only.
+- **Main Responsibilities**: Presentational; emits `move-up/down`, `view`, `edit`, `delete`, `create`, `select-builder`, `toggle-required`, `toggle-active`; `v-model:current-page`. Row attrs/classes (drag and drop) are passed in as functions.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Builder Steps page only).
+
+---
+
+### `<BuilderStepFormModal>`
+- **Exact File Location**: `/features/admin/smart-builder/steps/components/BuilderStepFormModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Create / Edit Builder Step modal (builder picker, name, slug, group, description, quantities, flags).
+- **Routes/Pages Used**: `/admin/smart-builder/steps` only.
+- **Main Responsibilities**: Presentational; every field is a `v-model`; emits `close`, `submit`, `toggle-builder-dropdown`, `select-builder`, `group-created`, `clear-error`. Exposes input/dropdown refs used by the page for focus and outside-click handling.
+- **State Owned**: Template refs only.
+- **Calls API**: No
+- **Reusability Level**: Low (Builder Steps page only).
+
+---
+
+### `<BuilderStepViewModal>`
+- **Exact File Location**: `/features/admin/smart-builder/steps/components/BuilderStepViewModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Read-only Step Details modal with required toggle, categories panel and Edit/Delete shortcuts.
+- **Routes/Pages Used**: `/admin/smart-builder/steps` only.
+- **Main Responsibilities**: Presentational; emits `close`, `toggle-required`, `edit`, `delete`.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Builder Steps page only).
+
+---
+
+### `<BuilderStepDeleteModal>`
+- **Exact File Location**: `/features/admin/smart-builder/steps/components/BuilderStepDeleteModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Soft-delete confirmation for a builder step.
+- **Routes/Pages Used**: `/admin/smart-builder/steps` only.
+- **Main Responsibilities**: Presentational; emits `close`, `confirm`.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Builder Steps page only).
+
+---
+
+### `useBuilderStepReorder` (composable)
+- **Exact File Location**: `/features/admin/smart-builder/steps/composables/useBuilderStepReorder.ts`
+- **Purpose**: Safe sibling reordering of Builder Steps: drag and drop, Up/Down moves, unsaved-change tracking, discard and save (`reorderBuilderStep`). Also exports `ALLOWED_PAGE_SIZES` and `StepStatusFilter`.
+- **Used By**: `/admin/smart-builder/steps` only. Pure helpers for the form live in `/features/admin/smart-builder/steps/stepForm.ts`.
+
+---
+
 ### `<CategoryTreeNode>`
 - **Exact File Location**: `/components/admin/CategoryTreeNode.vue`
 - **Component Type**: Domain / Feature component
