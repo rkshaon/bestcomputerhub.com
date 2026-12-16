@@ -143,6 +143,15 @@ export interface CustomerDetail extends CustomerItem {
   updated_at: string;
 }
 
+/** GET /api/v1/customers/{id}/verification/ (read-only, one query). */
+export interface CustomerVerification {
+  customer_id: number;
+  /** The account has an email and a verified email record. */
+  email_verified: boolean;
+  /** A verified record exists for the account's current phone. */
+  phone_verified: boolean;
+}
+
 /**
  * GET /api/v1/customers/{id}/summary/: the customer's active orders on
  * every channel. Money and the rate are decimal strings.
