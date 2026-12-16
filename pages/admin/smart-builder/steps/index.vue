@@ -4,7 +4,6 @@ import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import {
   Layers,
   Plus,
-  RefreshCw,
   Eye,
   Pencil,
   Power,
@@ -47,6 +46,9 @@ import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import UiButton from '@/components/ui/Button.vue';
 import BuilderStepCategoriesPanel from '@/components/admin/BuilderStepCategoriesPanel.vue';
 import StepGroupQuickAdd from '@/components/admin/StepGroupQuickAdd.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -1254,29 +1256,10 @@ const tableColumns = computed<UiTableColumn<BuilderStep>[]>(() => {
     </template>
 
     <template #header-actions>
-      <div class="flex flex-wrap items-center gap-2">
-        <UiButton
-          v-if="canCreateStep"
-          variant="primary"
-          class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs"
-          :disabled="!canLaunchCreate || hasUnsavedOrderChanges || isSavingOrder"
-          :title="!canLaunchCreate ? 'Enter a valid Builder ID first to create a step' : 'Add Builder Step'"
-          @click="modalState.openCreate()"
-        >
-          <Plus class="w-3.5 h-3.5" />
-          <span>Add Step</span>
-        </UiButton>
-        <UiButton
-          v-if="canViewSteps"
-          variant="outline"
-          class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs"
-          :disabled="isLoading || isSavingOrder || hasUnsavedOrderChanges || (!canViewBuilders && selectedBuilderId === null)"
-          @click="fetchSteps"
-        >
-          <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-          <span>Refresh</span>
-        </UiButton>
-      </div>
+      <AdminHeaderActions>
+        <AdminRefreshButton v-if="canViewSteps" :loading="isLoading" :disabled="isLoading || isSavingOrder || hasUnsavedOrderChanges || (!canViewBuilders && selectedBuilderId === null)" @click="fetchSteps" />
+        <AdminHeaderButton v-if="canCreateStep" variant="primary" :icon="Plus" :disabled="!canLaunchCreate || hasUnsavedOrderChanges || isSavingOrder" :title="!canLaunchCreate ? 'Enter a valid Builder ID first to create a step' : 'Add Builder Step'" @click="modalState.openCreate()">Add Step</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">

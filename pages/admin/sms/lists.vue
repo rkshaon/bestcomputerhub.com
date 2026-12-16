@@ -1,7 +1,7 @@
 <!-- File: /pages/admin/sms/lists.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
-import { RefreshCw, AlertCircle, Plus, Loader2, Trash2, Search, Eye, FilePlus2 } from 'lucide-vue-next';
+import { AlertCircle, Plus, Loader2, Trash2, Search, Eye, FilePlus2 } from 'lucide-vue-next';
 import { refDebounced } from '@vueuse/core';
 import { useSmsService } from '@/composables/useSmsService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
@@ -17,6 +17,9 @@ import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import AdminSmsTabs from '@/components/admin/sms/AdminSmsTabs.vue';
 import AdminSmsImportModal from '@/components/admin/sms/AdminSmsImportModal.vue';
 import AdminSmsContactsModal from '@/components/admin/sms/AdminSmsContactsModal.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({ layout: false });
 useSeoMeta({ title: 'SMS Lists', robots: 'noindex, nofollow' });
@@ -128,14 +131,10 @@ const confirmDelete = async () => {
       </div>
     </template>
     <template #header-actions>
-      <UiButton variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs" :disabled="isLoading" @click="fetchLists">
-        <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-        <span>Refresh</span>
-      </UiButton>
-      <UiButton v-if="canCreate" variant="primary" class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs" @click="openImport">
-        <Plus class="w-3.5 h-3.5" />
-        <span>Import list</span>
-      </UiButton>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isLoading" @click="fetchLists" />
+        <AdminHeaderButton v-if="canCreate" variant="primary" :icon="Plus" @click="openImport">Import list</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">

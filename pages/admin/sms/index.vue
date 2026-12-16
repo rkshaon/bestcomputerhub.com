@@ -1,7 +1,7 @@
 <!-- File: /pages/admin/sms/index.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
-import { Smartphone, Search, RefreshCw, AlertCircle, Send, Loader2, Info, PackageCheck } from 'lucide-vue-next';
+import { Smartphone, Search, AlertCircle, Send, Loader2, Info, PackageCheck } from 'lucide-vue-next';
 import { refDebounced } from '@vueuse/core';
 import { useSmsService, MAX_TEST_SMS_LENGTH } from '@/composables/useSmsService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
@@ -19,6 +19,8 @@ import UiButton from '@/components/ui/Button.vue';
 import AdminSmsTabs from '@/components/admin/sms/AdminSmsTabs.vue';
 import AdminSmsLogSummaryCards from '@/components/admin/sms/AdminSmsLogSummaryCards.vue';
 import AdminSmsPeriodToggle from '@/components/admin/sms/AdminSmsPeriodToggle.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -286,15 +288,9 @@ const tableColumns = computed<UiTableColumn<SmsLog>[]>(() => {
     </template>
 
     <template #header-actions>
-      <UiButton
-        variant="outline"
-        class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs"
-        :disabled="isLoading"
-        @click="refreshAll"
-      >
-        <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-        <span>Refresh</span>
-      </UiButton>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isLoading" @click="refreshAll" />
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">
