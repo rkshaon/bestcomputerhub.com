@@ -43,6 +43,7 @@ import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
+import { buildProductJsonLd } from '@/utils/productJsonLd';
 import ProductImageGallery from '@/components/admin/ProductImageGallery.vue';
 import UiButton from '@/components/ui/Button.vue';
 import ProductStickyBuyBar from '@/components/product/ProductStickyBuyBar.vue';
@@ -252,6 +253,22 @@ useSeoMeta({
 });
 useHead({
   link: [{ rel: 'canonical', href: computed(() => `https://bestcomputerhub.com${route.path}`) }]
+});
+
+// schema.org Product data for search engines (price, availability, rating).
+const productJsonLd = computed(() => {
+  if (!product.value || isUnavailable.value) return '';
+  const origin = 'https://bestcomputerhub.com';
+  const images = galleryImages.value
+    .map((img) => img.image)
+    .filter((src): src is string => Boolean(src))
+    .map((src) => new URL(src, origin).href);
+  return JSON.stringify(buildProductJsonLd(product.value, { url: `${origin}${route.path}`, images }));
+});
+useHead({
+  script: computed(() =>
+    productJsonLd.value ? [{ type: 'application/ld+json', key: 'product-jsonld', innerHTML: productJsonLd.value }] : []
+  )
 });
 
 // Category and Origin resolution
