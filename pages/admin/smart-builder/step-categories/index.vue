@@ -1,7 +1,7 @@
 <!-- File: /pages/admin/smart-builder/step-categories/index.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
-import { Plus, RefreshCw, AlertCircle, ShieldAlert } from 'lucide-vue-next';
+import { Plus, AlertCircle, ShieldAlert } from 'lucide-vue-next';
 import { useSystemBuilderService } from '@/composables/useSystemBuilderService';
 import { useCategoryService } from '@/composables/useCategoryService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
@@ -36,6 +36,9 @@ import {
   parseOptionalNonNegativeInt
 } from '@/features/admin/smart-builder/stepCategoryHelpers';
 import type { StepCategoryFieldErrors, StatusFilter } from '@/features/admin/smart-builder/stepCategoryHelpers';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -983,29 +986,10 @@ onBeforeUnmount(() => {
     </template>
 
     <template #header-actions>
-      <div class="flex flex-wrap items-center gap-2">
-        <UiButton
-          v-if="canCreateMapping"
-          variant="primary"
-          class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs"
-          :disabled="!canLaunchCreate || hasUnsavedOrderChanges || isSavingOrder"
-          :title="createDisabledReason || 'Add Step Category'"
-          @click="modalState.openCreate()"
-        >
-          <Plus class="w-3.5 h-3.5" />
-          <span>Add Category</span>
-        </UiButton>
-        <UiButton
-          v-if="canViewMappings"
-          variant="outline"
-          class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs"
-          :disabled="isLoading || isSavingOrder || hasUnsavedOrderChanges || (!canViewSteps && selectedStepId === null)"
-          @click="fetchMappings"
-        >
-          <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-          <span>Refresh</span>
-        </UiButton>
-      </div>
+      <AdminHeaderActions>
+        <AdminRefreshButton v-if="canViewMappings" :loading="isLoading" :disabled="isLoading || isSavingOrder || hasUnsavedOrderChanges || (!canViewSteps && selectedStepId === null)" @click="fetchMappings" />
+        <AdminHeaderButton v-if="canCreateMapping" variant="primary" :icon="Plus" :disabled="!canLaunchCreate || hasUnsavedOrderChanges || isSavingOrder" :title="createDisabledReason || 'Add Step Category'" @click="modalState.openCreate()">Add Category</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">

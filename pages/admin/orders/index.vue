@@ -10,7 +10,6 @@ import {
   Download,
   Calendar,
   CreditCard,
-  RefreshCcw,
   Package,
   LayoutGrid,
   List,
@@ -25,8 +24,9 @@ import { orderStatusStyle } from '@/utils/adminStatus';
 import OrderStatistics from '@/components/admin/orders/OrderStatistics.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
-import UiButton from '@/components/ui/Button.vue';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -194,12 +194,9 @@ const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all';
     </template>
 
     <template #header-actions>
-      <div class="flex flex-wrap items-center gap-2">
-        <UiButton variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs" @click="() => { fetchOrders(); statsRef?.refresh(); }" :disabled="isLoading">
-          <RefreshCcw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-          <span>Refresh</span>
-        </UiButton>
-      </div>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isLoading" @click="() => { fetchOrders(); statsRef?.refresh(); }" />
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">

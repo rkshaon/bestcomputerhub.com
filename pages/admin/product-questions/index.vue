@@ -4,7 +4,6 @@ import { ref, computed, watch, onMounted, reactive } from 'vue';
 import { refDebounced } from '@vueuse/core';
 import {
   MessageCircleQuestion,
-  RefreshCw,
   Eye,
   EyeOff,
   Send,
@@ -38,6 +37,9 @@ import UiPagination from '@/components/ui/UiPagination.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiButton from '@/components/ui/Button.vue';
 import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -383,25 +385,10 @@ const fieldClass = 'w-full px-3 py-2 bg-background border border-input rounded-l
     </template>
 
     <template #header-actions>
-      <UiButton
-        v-if="canView"
-        variant="outline"
-        class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs"
-        :disabled="isLoading"
-        @click="fetchQuestions"
-      >
-        <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-        <span>Refresh</span>
-      </UiButton>
-      <UiButton
-        v-if="canAdd"
-        variant="primary"
-        class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs"
-        @click="modalState.openCreate()"
-      >
-        <Plus class="w-3.5 h-3.5" />
-        <span>New FAQ</span>
-      </UiButton>
+      <AdminHeaderActions>
+        <AdminRefreshButton v-if="canView" :loading="isLoading" @click="fetchQuestions" />
+        <AdminHeaderButton v-if="canAdd" variant="primary" :icon="Plus" @click="modalState.openCreate()">New FAQ</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">

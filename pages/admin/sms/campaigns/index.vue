@@ -1,7 +1,7 @@
 <!-- File: /pages/admin/sms/campaigns/index.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
-import { RefreshCw, AlertCircle, Plus, Megaphone } from 'lucide-vue-next';
+import { AlertCircle, Plus, Megaphone } from 'lucide-vue-next';
 import { refDebounced } from '@vueuse/core';
 import { useSmsService } from '@/composables/useSmsService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
@@ -18,6 +18,9 @@ import AdminSmsTabs from '@/components/admin/sms/AdminSmsTabs.vue';
 import AdminSmsCampaignForm from '@/components/admin/sms/AdminSmsCampaignForm.vue';
 import AdminSmsCampaignSummaryCards from '@/components/admin/sms/AdminSmsCampaignSummaryCards.vue';
 import AdminSmsPeriodToggle from '@/components/admin/sms/AdminSmsPeriodToggle.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({ layout: false });
 useSeoMeta({ title: 'SMS Campaigns', robots: 'noindex, nofollow' });
@@ -135,14 +138,10 @@ const doneCount = (c: SmsCampaign): number => c.progress.sent + c.progress.faile
       </div>
     </template>
     <template #header-actions>
-      <UiButton variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs" :disabled="isLoading" @click="refreshAll">
-        <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-        <span>Refresh</span>
-      </UiButton>
-      <UiButton v-if="canCreate" variant="primary" class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs" @click="isFormOpen = true">
-        <Plus class="w-3.5 h-3.5" />
-        <span>New campaign</span>
-      </UiButton>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isLoading" @click="refreshAll" />
+        <AdminHeaderButton v-if="canCreate" variant="primary" :icon="Plus" @click="isFormOpen = true">New campaign</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">
