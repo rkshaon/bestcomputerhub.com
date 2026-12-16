@@ -63,7 +63,28 @@ const checkingId = ref<number | null>(null);
 
 // Only the messages of one campaign (`?campaign=<id>`, linked from the campaign page).
 const campaignFilter = computed(() => parsePositiveInt(route.query.campaign, 0) || undefined);
-const clearCampaignFilter = () => router.replace({ query: { ...route.query, campaign: undefined, page: undefined } });
+const setCampaignFilter = (value: string) => {
+  router.replace({ query: { ...route.query, campaign: value || undefined, page: undefined } });
+};
+
+// Campaign picker options, newest first. Needs the campaign view permission; without it the logs still
+// load and the picker only offers the campaign already in the URL.
+const campaignOptions = ref<Array<{ id: number; name: string }>>([]);
+const loadCampaignOptions = async () => {
+  try {
+    const res = await smsService.getSmsCampaigns({ page_size: 100 });
+    campaignOptions.value = res.results.map((campaign) => ({ id: campaign.id, name: campaign.name }));
+  } catch {
+    campaignOptions.value = [];
+  }
+};
+const campaignSelectOptions = computed(() => {
+  const options = [...campaignOptions.value];
+  if (campaignFilter.value && !options.some((option) => option.id === campaignFilter.value)) {
+    options.unshift({ id: campaignFilter.value, name: `Campaign #${campaignFilter.value}` });
+  }
+  return options;
+});
 
 const searchQuery = ref(route.query.search ? String(route.query.search) : '');
 const debouncedSearchQuery = refDebounced(searchQuery, 300);
@@ -180,7 +201,10 @@ const checkDelivery = async (log: SmsLog) => {
   }
 };
 
-onMounted(fetchLogs);
+onMounted(() => {
+  fetchLogs();
+  loadCampaignOptions();
+});
 
 watch([debouncedSearchQuery, statusFilter, itemsPerPage, campaignFilter], () => {
   if (currentPage.value !== 1) currentPage.value = 1;
@@ -239,11 +263,6 @@ const tableColumns = computed<UiTableColumn<SmsLog>[]>(() => {
 
     <div class="space-y-4 animate-in fade-in duration-500">
       <AdminSmsTabs active="logs" />
-
-      <div v-if="campaignFilter" class="flex items-center justify-between gap-3 bg-primary/5 border border-primary/20 px-3.5 py-2.5 rounded-xl text-xs">
-        <span class="text-foreground">Showing only the messages of campaign <strong>#{{ campaignFilter }}</strong>.</span>
-        <button type="button" class="font-bold text-primary hover:underline" @click="clearCampaignFilter">Show all messages</button>
-      </div>
 
       <div class="flex items-start gap-3 bg-card border border-border px-3.5 py-2.5 rounded-xl text-xs text-muted-foreground leading-relaxed">
         <Info class="w-4 h-4 shrink-0 mt-0.5 text-primary" />
@@ -331,6 +350,18 @@ const tableColumns = computed<UiTableColumn<SmsLog>[]>(() => {
       <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card border border-border px-3.5 py-2.5 rounded-xl shadow-xs">
         <UiSearchInput v-model="searchQuery" placeholder="Search recipient or message ID..." class="w-full sm:w-80" />
         <div class="flex items-center gap-3 self-end sm:self-center">
+          <div class="flex items-center gap-2 border-l border-border pl-3">
+            <label for="sms-campaign-filter" class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Campaign:</label>
+            <select
+              id="sms-campaign-filter"
+              :value="campaignFilter ?? ''"
+              class="h-9 max-w-[14rem] px-3 bg-background border border-input rounded-lg outline-none text-xs font-semibold cursor-pointer text-foreground focus:ring-2 focus:ring-ring/20 transition-all"
+              @change="setCampaignFilter(($event.target as HTMLSelectElement).value)"
+            >
+              <option value="">All campaigns</option>
+              <option v-for="option in campaignSelectOptions" :key="option.id" :value="option.id">#{{ option.id }} · {{ option.name }}</option>
+            </select>
+          </div>
           <div class="flex items-center gap-2 border-l border-border pl-3" role="group" aria-label="Filter by status">
             <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Status:</span>
             <button
