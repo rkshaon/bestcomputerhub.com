@@ -9,6 +9,7 @@ import BackToTop from '@/components/layout/BackToTop.vue';
 const route = useRoute();
 
 const isAdminRoute = computed(() => route.path.startsWith('/admin'));
+const isProductRoute = computed(() => route.path.startsWith('/product/'));
 const isLoginRoute = computed(() => route.path === '/login' || route.path === '/login/');
 const isCompactViewport = ref(false);
 const isFooterVisible = ref(false);
@@ -69,6 +70,7 @@ onUnmounted(() => {
 <template>
   <div
     v-if="showFloatingContainer"
+    :class="isProductRoute && 'max-md:-translate-y-14'"
     class="fixed bottom-[calc(5rem_+_env(safe-area-inset-bottom,0px))] right-4 [@media(max-width:767px)_and_(max-height:480px)]:bottom-[calc(4.25rem_+_env(safe-area-inset-bottom,0px))] z-40 flex flex-col gap-3 [@media(max-width:767px)_and_(max-height:480px)]:gap-2 items-end pointer-events-none md:contents"
   >
     <div
