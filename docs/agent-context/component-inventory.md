@@ -1147,6 +1147,18 @@ Components are classified using four standard metadata properties:
 
 > `<AdminCustomerInfoPanel>` also shows the **Promotional SMS** status (Subscribed / Opted out, with when and by whom) and, with `canChangeSmsOptOut` (`customer_api.change_customerprofile`), an Opt out / Opt back in button that emits `toggle-sms-opt-out` (handled by `pages/admin/customers/[id].vue`).
 
+### `<AdminHeaderActions>`, `<AdminHeaderButton>` & `<AdminRefreshButton>`
+- **Exact File Location**: `/components/admin/ui/AdminHeaderActions.vue`, `/components/admin/ui/AdminHeaderButton.vue`, `/components/admin/ui/AdminRefreshButton.vue`
+- **Component Type**: Admin UI primitives
+- **Scope**: Admin
+- **Purpose**: The one way to fill the `header-actions` slot of the admin layout (the right side of the header row, next to the breadcrumb). Every admin page that has header buttons uses them.
+- **Props / Usage**: `AdminHeaderActions` is the wrapper (default slot). `AdminHeaderButton` takes `variant` (`outline` default, `primary`, `warning`, `warning-outline`, `danger-outline`), `icon` (a lucide component), `loading` (shows a spinner instead of the icon), `to` (renders a link) and `disabled`; the label is the slot; `v-if`, `@click`, `title` fall through. `AdminRefreshButton` takes `loading` (spins the icon) and `disabled` (defaults to `loading`); the label slot defaults to "Refresh".
+- **Order Convention**: extra actions, then Refresh, then the primary create button on the far right.
+- **What It Explicitly Does Not Own**: Permissions, click handlers and disabled rules (the page passes them).
+- **Important Behavior to Preserve**: Pages keep their own `v-if` permission checks and disabled conditions.
+
+---
+
 ### `<AdminFilterToggle>`, `<AdminFilterSelect>` & `<AdminStatCard>`
 - **Exact File Location**: `/components/admin/ui/`
 - **Component Type**: Admin / Presentational building blocks (issue #389)
