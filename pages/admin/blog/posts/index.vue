@@ -3,7 +3,6 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import {
   Search,
-  RefreshCw,
   Plus,
   Pencil,
   Trash2,
@@ -37,6 +36,9 @@ import UiPagination from '@/components/ui/UiPagination.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import UiCard from '@/components/ui/UiCard.vue';
 import UiButton from '@/components/ui/Button.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -1270,26 +1272,10 @@ const handlePublishPost = async (post: BlogPostItem) => {
     </template>
 
     <template #header-actions>
-      <div class="flex flex-wrap items-center gap-2">
-        <UiButton 
-          variant="outline" 
-          class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs cursor-pointer"
-          @click="fetchPosts"
-          :disabled="isLoading"
-        >
-          <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-          <span>Refresh</span>
-        </UiButton>
-
-        <UiButton 
-          v-if="hasPermission('blog_api.add_blogpost')"
-          @click="modalState.openCreate()"
-          class="rounded-xl h-9 px-4 gap-1.5 shadow-md shadow-primary/20 bg-primary text-primary-foreground font-bold text-xs cursor-pointer"
-        >
-          <Plus class="w-3.5 h-3.5" />
-          <span>Create Blog Post</span>
-        </UiButton>
-      </div>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isLoading" @click="fetchPosts" />
+        <AdminHeaderButton v-if="hasPermission('blog_api.add_blogpost')" variant="primary" :icon="Plus" @click="modalState.openCreate()">Create Blog Post</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4">

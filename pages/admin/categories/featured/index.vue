@@ -3,7 +3,6 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import { 
   Sparkles, 
-  RefreshCw, 
   Search, 
   Eye, 
   Edit2, 
@@ -42,6 +41,9 @@ import { validateFeaturedCategoryIcon } from '@/utils/imageValidation';
 import { refDebounced } from '@vueuse/core';
 import type { FeaturedCategory, Category } from '@/types';
 import { toastSuccess, toastError, toastInfo, extractErrorMessage } from '@/composables/useToast';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -440,48 +442,12 @@ const executeUnfeatureCategory = async () => {
     </template>
 
     <template #header-actions>
-      <div class="flex flex-wrap items-center gap-2">
-        <UiButton
-          v-if="hasUnsavedOrderChanges"
-          variant="outline"
-          class="rounded-xl h-9 px-3.5 gap-1.5 border-amber-500/30 text-amber-600 dark:text-amber-400 font-bold text-xs cursor-pointer hover:bg-amber-50 dark:hover:bg-amber-950/30"
-          @click="handleResetOrder"
-          :disabled="isSavingOrder"
-        >
-          <RotateCcw class="w-3.5 h-3.5" />
-          <span>Discard</span>
-        </UiButton>
-
-        <UiButton
-          class="rounded-xl h-9 px-4 gap-1.5 font-bold text-xs cursor-pointer bg-amber-600 hover:bg-amber-700 text-white dark:bg-amber-500 dark:hover:bg-amber-600 shadow-xs"
-          @click="handleSaveOrder"
-          :disabled="!hasUnsavedOrderChanges || isSavingOrder"
-        >
-          <Loader2 v-if="isSavingOrder" class="w-3.5 h-3.5 animate-spin" />
-          <Save v-else class="w-3.5 h-3.5" />
-          <span>Save Order</span>
-        </UiButton>
-
-        <NuxtLink to="/admin/categories/">
-          <UiButton 
-            variant="outline" 
-            class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs cursor-pointer"
-          >
-            <ArrowLeft class="w-3.5 h-3.5" />
-            <span>All Categories</span>
-          </UiButton>
-        </NuxtLink>
-
-        <UiButton 
-          variant="outline" 
-          class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs cursor-pointer"
-          @click="fetchFeaturedCategories"
-          :disabled="isLoading || isSavingOrder"
-        >
-          <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-          <span>Refresh</span>
-        </UiButton>
-      </div>
+      <AdminHeaderActions>
+        <AdminHeaderButton v-if="hasUnsavedOrderChanges" variant="warning-outline" :icon="RotateCcw" :disabled="isSavingOrder" @click="handleResetOrder">Discard</AdminHeaderButton>
+        <AdminHeaderButton :icon="ArrowLeft" to="/admin/categories/">All Categories</AdminHeaderButton>
+        <AdminRefreshButton :loading="isLoading" :disabled="isLoading || isSavingOrder" @click="fetchFeaturedCategories" />
+        <AdminHeaderButton variant="warning" :icon="Save" :loading="isSavingOrder" :disabled="!hasUnsavedOrderChanges || isSavingOrder" @click="handleSaveOrder">Save Order</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500 relative">

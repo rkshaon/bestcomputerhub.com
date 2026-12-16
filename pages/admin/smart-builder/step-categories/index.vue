@@ -5,7 +5,6 @@ import {
   FolderTree,
   Layers,
   Plus,
-  RefreshCw,
   Eye,
   Pencil,
   Trash2,
@@ -45,6 +44,9 @@ import UiPagination from '@/components/ui/UiPagination.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import UiButton from '@/components/ui/Button.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -1337,29 +1339,10 @@ const tableColumns = computed<UiTableColumn<BuilderStepCategory>[]>(() => {
     </template>
 
     <template #header-actions>
-      <div class="flex flex-wrap items-center gap-2">
-        <UiButton
-          v-if="canCreateMapping"
-          variant="primary"
-          class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs"
-          :disabled="!canLaunchCreate || hasUnsavedOrderChanges || isSavingOrder"
-          :title="createDisabledReason || 'Add Step Category'"
-          @click="modalState.openCreate()"
-        >
-          <Plus class="w-3.5 h-3.5" />
-          <span>Add Category</span>
-        </UiButton>
-        <UiButton
-          v-if="canViewMappings"
-          variant="outline"
-          class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs"
-          :disabled="isLoading || isSavingOrder || hasUnsavedOrderChanges || (!canViewSteps && selectedStepId === null)"
-          @click="fetchMappings"
-        >
-          <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-          <span>Refresh</span>
-        </UiButton>
-      </div>
+      <AdminHeaderActions>
+        <AdminRefreshButton v-if="canViewMappings" :loading="isLoading" :disabled="isLoading || isSavingOrder || hasUnsavedOrderChanges || (!canViewSteps && selectedStepId === null)" @click="fetchMappings" />
+        <AdminHeaderButton v-if="canCreateMapping" variant="primary" :icon="Plus" :disabled="!canLaunchCreate || hasUnsavedOrderChanges || isSavingOrder" :title="createDisabledReason || 'Add Step Category'" @click="modalState.openCreate()">Add Category</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">

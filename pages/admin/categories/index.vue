@@ -10,7 +10,6 @@ import {
   ChevronLeft, 
   AlertCircle, 
   Upload, 
-  RefreshCw,
   List,
   GripVertical,
   Sparkles
@@ -41,6 +40,9 @@ import { refDebounced } from '@vueuse/core';
 import type { Category, CategorySummaryResponse, CategoryFilters } from '@/types';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import { toastSuccess, toastError, toastInfo, handleApiError, extractErrorMessage } from '@/composables/useToast';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -897,45 +899,12 @@ watch(viewMode, () => {
     </template>
 
     <template #header-actions>
-      <div class="flex flex-wrap items-center gap-2">
-        <NuxtLink to="/admin/categories/featured/">
-          <UiButton 
-            variant="outline" 
-            class="rounded-xl h-9 px-3.5 gap-1.5 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30 font-bold text-xs"
-          >
-            <Sparkles class="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-            <span>Featured Categories</span>
-          </UiButton>
-        </NuxtLink>
-
-        <UiButton 
-          variant="outline" 
-          class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs"
-          @click="loadCategoriesGrid"
-          :disabled="isLoading"
-        >
-          <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-          <span>Refresh</span>
-        </UiButton>
-
-        <UiButton 
-          variant="outline" 
-          class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs"
-          @click="triggerImportModal"
-        >
-          <Upload class="w-3.5 h-3.5" />
-          <span>Import Taxonomies</span>
-        </UiButton>
-
-        <UiButton 
-          v-if="canCreateCategory"
-          class="rounded-xl h-9 px-4 gap-1.5 shadow-md shadow-primary/20 bg-primary text-primary-foreground font-bold text-xs"
-          @click="triggerCreateModal"
-        >
-          <Plus class="w-3.5 h-3.5" />
-          <span>Add Category</span>
-        </UiButton>
-      </div>
+      <AdminHeaderActions>
+        <AdminHeaderButton variant="warning-outline" :icon="Sparkles" to="/admin/categories/featured/">Featured Categories</AdminHeaderButton>
+        <AdminHeaderButton :icon="Upload" @click="triggerImportModal">Import Taxonomies</AdminHeaderButton>
+        <AdminRefreshButton :loading="isLoading" @click="loadCategoriesGrid" />
+        <AdminHeaderButton v-if="canCreateCategory" variant="primary" :icon="Plus" @click="triggerCreateModal">Add Category</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500 relative">

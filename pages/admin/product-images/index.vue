@@ -37,6 +37,9 @@ import UiPagination from '@/components/ui/UiPagination.vue';
 import type { ProductImage, ProductImageProductRef, Product, ProductImageSummaryResponse } from '@/types';
 import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
 import AdminFilterToggle from '@/components/admin/ui/AdminFilterToggle.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -766,57 +769,27 @@ const totalPages = computed(() => Math.ceil(totalItems.value / itemsPerPage.valu
     </template>
 
     <template #header-actions>
-      <div class="flex flex-wrap items-center gap-2">
-        <UiButton 
-          v-if="eligibleSelectedImageIds.length > 0"
-          variant="primary" 
-          class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs cursor-pointer"
-          @click="handleBulkOptimize"
-          :disabled="isBulkOptimizing"
-        >
-          <Loader2 v-if="isBulkOptimizing" class="w-3.5 h-3.5 animate-spin" />
-          <Sparkles v-else class="w-3.5 h-3.5" />
-          <span>Bulk Optimize ({{ eligibleSelectedImageIds.length }})</span>
-        </UiButton>
-        <UiButton 
-          variant="outline" 
-          class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs cursor-pointer"
-          @click="selectAllEligibleHighResImages"
-          title="Select all high-resolution images on this page"
-        >
-          <Sparkles class="w-3.5 h-3.5 text-blue-500" />
-          <span>Select High-Res</span>
-        </UiButton>
-        <UiButton 
-          v-if="selectedImageIds.length > 0"
-          variant="outline" 
-          class="rounded-xl h-9 px-3 text-xs font-bold text-destructive hover:bg-destructive/10 cursor-pointer"
-          @click="clearImageSelection"
-        >
-          Clear ({{ selectedImageIds.length }})
-        </UiButton>
-        <UiButton 
+      <AdminHeaderActions>
+        <AdminHeaderButton :icon="Sparkles" title="Select all high-resolution images on this page" @click="selectAllEligibleHighResImages">Select High-Res</AdminHeaderButton>
+        <AdminHeaderButton v-if="selectedImageIds.length > 0" variant="danger-outline" @click="clearImageSelection">Clear ({{ selectedImageIds.length }})</AdminHeaderButton>
+        <AdminHeaderButton
           v-if="canChangeProductImages"
-          variant="outline" 
-          class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs cursor-pointer"
-          @click="handleRecalculateResolutions"
+          :icon="RefreshCw"
+          :loading="isRecalculating"
           :disabled="isRecalculating || isFetching"
           title="Recalculate resolution and metadata for all product images"
-        >
-          <Loader2 v-if="isRecalculating" class="w-3.5 h-3.5 animate-spin" />
-          <RefreshCw v-else class="w-3.5 h-3.5 text-primary" />
-          <span>Recalculate Resolutions</span>
-        </UiButton>
-        <UiButton 
-          variant="outline" 
-          class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs cursor-pointer"
-          @click="handleRefresh"
-          :disabled="isFetching || isSummaryLoading"
-        >
-          <RefreshCw :class="['w-3.5 h-3.5', (isFetching || isSummaryLoading) && 'animate-spin']" />
-          <span>Refresh</span>
-        </UiButton>
-      </div>
+          @click="handleRecalculateResolutions"
+        >Recalculate Resolutions</AdminHeaderButton>
+        <AdminRefreshButton :loading="isFetching || isSummaryLoading" @click="handleRefresh" />
+        <AdminHeaderButton
+          v-if="eligibleSelectedImageIds.length > 0"
+          variant="primary"
+          :icon="Sparkles"
+          :loading="isBulkOptimizing"
+          :disabled="isBulkOptimizing"
+          @click="handleBulkOptimize"
+        >Bulk Optimize ({{ eligibleSelectedImageIds.length }})</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">
