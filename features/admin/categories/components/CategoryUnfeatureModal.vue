@@ -8,7 +8,7 @@ import type { Category } from '@/types';
 
 interface Props {
   isOpen: boolean;
-  category: Category | null;
+  category: Pick<Category, 'name'> | null;
   isProcessing: boolean;
 }
 
