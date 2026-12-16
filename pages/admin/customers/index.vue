@@ -11,6 +11,7 @@ import {
   Calendar, 
 } from 'lucide-vue-next';
 import { useCustomerService } from '@/composables/useCustomerService';
+import { useCustomerVerification } from '@/composables/useCustomerVerification';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { extractErrorMessage, toastError } from '@/composables/useToast';
 import { cn } from '@/utils';
@@ -20,6 +21,7 @@ import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
 import AdminFilterPopover from '@/components/admin/ui/AdminFilterPopover.vue';
 import AdminActiveFilters, { type ActiveFilterChip } from '@/components/admin/ui/AdminActiveFilters.vue';
 import AdminCustomersOverviewCard from '@/components/admin/customers/AdminCustomersOverviewCard.vue';
+import AdminVerifiedBadge from '@/components/admin/customers/AdminVerifiedBadge.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
@@ -35,6 +37,7 @@ const route = useRoute();
 const router = useRouter();
 
 const customerService = useCustomerService();
+const verification = useCustomerVerification();
 const { canViewModule, hasPermission } = useAdminPermissions();
 
 // The overview reveals order counts: the backend also requires view_sale.
@@ -245,8 +248,15 @@ const fetchOverview = async () => {
 };
 
 const refresh = () => {
+  verification.clear();
   fetchCustomers();
   fetchOverview();
+};
+
+// The loaded verified flags of a customer, or undefined while loading / failed.
+const verificationOf = (id: number) => {
+  const state = verification.states[id];
+  return state && typeof state === 'object' ? state : undefined;
 };
 
 // Fetch customer accounts from API
@@ -275,6 +285,8 @@ const fetchCustomers = async () => {
 
     customers.value = res.results || [];
     totalCount.value = res.count || 0;
+    // Verified flags come from their own endpoint; do not hold the table for them.
+    void verification.load(customers.value.map((customer) => customer.id));
   } catch (err: any) {
     fetchError.value = extractErrorMessage(err, 'Failed to retrieve customer records.');
     toastError(fetchError.value);
@@ -566,6 +578,13 @@ onMounted(() => {
           <div class="flex items-center gap-1.5 text-sm text-foreground font-medium">
             <Mail class="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             <span class="truncate">{{ customer.email }}</span>
+            <AdminVerifiedBadge
+              v-if="customer.email"
+              label="Email"
+              :verified="verificationOf(customer.id)?.email_verified"
+              :loading="verification.states[customer.id] === 'loading'"
+              :failed="verification.states[customer.id] === 'error'"
+            />
           </div>
         </template>
 
@@ -574,6 +593,12 @@ onMounted(() => {
           <div v-if="customer.phone" class="flex items-center gap-1.5 text-xs text-foreground font-medium">
             <Phone class="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             <span>{{ customer.phone }}</span>
+            <AdminVerifiedBadge
+              label="Phone"
+              :verified="verificationOf(customer.id)?.phone_verified"
+              :loading="verification.states[customer.id] === 'loading'"
+              :failed="verification.states[customer.id] === 'error'"
+            />
             <AlertCircle
               v-if="!isValidPhone(customer.phone)"
               class="w-3.5 h-3.5 text-amber-500 shrink-0 cursor-help"

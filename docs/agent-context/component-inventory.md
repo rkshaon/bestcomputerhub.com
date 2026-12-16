@@ -1237,6 +1237,22 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<AdminVerifiedBadge>`
+- **Exact File Location**: `/components/admin/customers/AdminVerifiedBadge.vue`
+- **Component Type**: Admin / Data-display
+- **Scope**: Admin
+- **Purpose**: A small shield mark beside a customer's email or phone: green check = verified, amber alert = not verified, neutral circle = loading or failed.
+- **Routes/Pages Used**: `/admin/customers/`.
+- **Main Responsibilities**: Props `label` ("Email"/"Phone"), `verified` (`true`/`false`/`undefined`), `loading`, `failed`; tooltip and `aria-label` say which state it is.
+- **What It Explicitly Does Not Own**: Fetching: the page loads the flags through `useCustomerVerification` (`GET /api/v1/customers/{id}/verification/`, one request per visible row, four at a time, kept for the visit; Refresh clears them).
+- **State Owned**: None (props only).
+- **Calls API**: No
+- **Reusability Level**: Medium.
+- **Important Behavior to Preserve**: A loading or failed check never shows as "not verified". No badge when the customer has no email or phone.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<AdminCustomerInfoPanel>`, `<AdminCustomerOrdersTab>`, `<AdminCustomerCartTab>` & `<AdminCustomerWishlistTab>`
 - **Exact File Location**: `/components/admin/customers/`
 - **Component Type**: Domain / Display components
