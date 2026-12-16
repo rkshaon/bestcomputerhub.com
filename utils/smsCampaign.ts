@@ -1,5 +1,5 @@
 // File: /utils/smsCampaign.ts
-import type { SmsCampaign, SmsCampaignStatus, SmsSenderType } from '@/types';
+import type { SmsCampaign, SmsCampaignStatus, SmsSenderType, SmsSummaryPeriod } from '@/types';
 
 export const CAMPAIGN_STATUS_LABELS: Record<SmsCampaignStatus, string> = {
   DRAFT: 'Draft',
@@ -56,3 +56,21 @@ export const campaignDoneCount = (campaign: Pick<SmsCampaign, 'progress'>): numb
 /** 0-100 for a progress bar. */
 export const campaignDonePercent = (campaign: Pick<SmsCampaign, 'progress' | 'total_recipients'>): number =>
   campaign.total_recipients > 0 ? Math.min(100, Math.round((campaignDoneCount(campaign) / campaign.total_recipients) * 100)) : 0;
+
+export const SUMMARY_PERIODS: Array<{ value: SmsSummaryPeriod; label: string }> = [
+  { value: 'today', label: 'Today' },
+  { value: '7d', label: '7 days' },
+  { value: '30d', label: '30 days' },
+  { value: 'all', label: 'All time' }
+];
+
+export const DEFAULT_SUMMARY_PERIOD: SmsSummaryPeriod = '7d';
+
+/** A `?period=` value from the URL, or the default when it is missing or unknown. */
+export const parseSummaryPeriod = (value: unknown): SmsSummaryPeriod => {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return SUMMARY_PERIODS.some((p) => p.value === raw) ? (raw as SmsSummaryPeriod) : DEFAULT_SUMMARY_PERIOD;
+};
+
+/** "12.5% failed", or an em dash while nothing has finished. */
+export const formatFailureRate = (rate: number | null): string => (rate === null ? '—' : `${rate}% failed`);

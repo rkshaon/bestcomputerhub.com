@@ -13,6 +13,7 @@ import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiBadge from '@/components/ui/UiBadge.vue';
 import UiButton from '@/components/ui/Button.vue';
 import AdminSmsCampaignForm from '@/components/admin/sms/AdminSmsCampaignForm.vue';
+import AdminSmsCampaignProgressCards from '@/components/admin/sms/AdminSmsCampaignProgressCards.vue';
 
 definePageMeta({ layout: false });
 useSeoMeta({ title: 'SMS Campaign', robots: 'noindex, nofollow' });
@@ -73,6 +74,12 @@ const segments = computed(() => {
   ];
   return rows.map((row) => ({ ...row, pct: (row.value / total.value) * 100 }));
 });
+
+// Sent / Failed cards: this campaign's messages in the SMS log, filtered by status.
+const openMessages = (statuses: number[]) => {
+  if (!campaign.value) return;
+  navigateTo({ path: '/admin/sms/', query: { campaign: String(campaign.value.id), status: statuses.join(',') } });
+};
 
 // Edit
 const isEditOpen = ref(false);
@@ -305,6 +312,9 @@ const confirmCancel = async () => {
             </div>
           </template>
         </section>
+
+        <!-- Summary cards: recipients, sent, failed, waiting, skipped -->
+        <AdminSmsCampaignProgressCards v-if="campaign.total_recipients" :campaign="campaign" @open-log="openMessages" />
 
         <!-- Progress -->
         <section v-if="campaign.total_recipients" class="bg-card border border-border rounded-2xl p-5 space-y-3">

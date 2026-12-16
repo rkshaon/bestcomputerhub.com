@@ -246,6 +246,10 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<AdminSmsLogSummaryCards>`, `<AdminSmsCampaignSummaryCards>`, `<AdminSmsCampaignProgressCards>` & `<AdminSmsPeriodToggle>`
+- **Files**: `components/admin/sms/AdminSmsLogSummaryCards.vue`, `AdminSmsCampaignSummaryCards.vue`, `AdminSmsCampaignProgressCards.vue`, `AdminSmsPeriodToggle.vue`
+- **Purpose**: Summary cards for the SMS pages, built on `AdminStatCard`, display only (the page fetches). `AdminSmsLogSummaryCards` (`summary`, `isLoading`, `error`, `selected` statuses; emits `select`, `retry`) shows Messages, Sent, Failed (failure rate) and In progress from `GET /api/v1/sms-logs/summary/`; a card selects the matching status chips and is highlighted when exactly those are selected. `AdminSmsCampaignSummaryCards` (`summary`, `selected` status; emits `select`, `retry`) shows Campaigns, Sending, Scheduled (next send) and Messages sent from `GET /api/v1/sms-campaigns/summary/`. `AdminSmsCampaignProgressCards` (`campaign`; emits `open-log`) shows Recipients, Sent, Failed, Waiting and Skipped from the campaign's own `progress`; Sent and Failed open that campaign's messages in the log. `AdminSmsPeriodToggle` (`v-model`) is the Today · 7 days · 30 days · All time window (`?period=`, default 7 days; helpers in `utils/smsCampaign.ts`).
+
 ### `<AdminSmsTabs>`, `<AdminSmsMessageField>` & `<AdminSmsCampaignForm>`
 - **Exact File Location**: `/components/admin/sms/`
 - **Component Type**: Admin / SMS

@@ -6,8 +6,8 @@ import { refDebounced } from '@vueuse/core';
 import { useSmsService } from '@/composables/useSmsService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
-import { CAMPAIGN_STATUS_LABELS, SENDER_TYPE_LABELS, audienceLabel, campaignStatusVariant, formatCampaignTime } from '@/utils/smsCampaign';
-import type { SmsCampaign, SmsCampaignStatus } from '@/types';
+import { CAMPAIGN_STATUS_LABELS, SENDER_TYPE_LABELS, DEFAULT_SUMMARY_PERIOD, audienceLabel, campaignStatusVariant, formatCampaignTime, parseSummaryPeriod } from '@/utils/smsCampaign';
+import type { SmsCampaign, SmsCampaignStatus, SmsCampaignSummary, SmsSummaryPeriod } from '@/types';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiTable from '@/components/ui/UiTable.vue';
 import UiBadge from '@/components/ui/UiBadge.vue';
@@ -16,6 +16,8 @@ import UiPagination from '@/components/ui/UiPagination.vue';
 import UiButton from '@/components/ui/Button.vue';
 import AdminSmsTabs from '@/components/admin/sms/AdminSmsTabs.vue';
 import AdminSmsCampaignForm from '@/components/admin/sms/AdminSmsCampaignForm.vue';
+import AdminSmsCampaignSummaryCards from '@/components/admin/sms/AdminSmsCampaignSummaryCards.vue';
+import AdminSmsPeriodToggle from '@/components/admin/sms/AdminSmsPeriodToggle.vue';
 
 definePageMeta({ layout: false });
 useSeoMeta({ title: 'SMS Campaigns', robots: 'noindex, nofollow' });
@@ -27,8 +29,10 @@ const smsService = useSmsService();
 const { extractErrorMessage } = useToast();
 const { hasPermission } = useAdminPermissions();
 const router = useRouter();
+const route = useRoute();
 
 const canCreate = computed(() => hasPermission(PERM_ADD));
+const canViewSummary = computed(() => hasPermission(PERM_VIEW));
 
 const campaigns = ref<SmsCampaign[]>([]);
 const totalCount = ref(0);
@@ -65,12 +69,44 @@ const fetchCampaigns = async () => {
   }
 };
 
+// Summary cards: campaigns by status, the next send and the messages sent in the period.
+const summaryPeriod = ref<SmsSummaryPeriod>(parseSummaryPeriod(route.query.period));
+const summary = ref<SmsCampaignSummary | null>(null);
+const isLoadingSummary = ref(false);
+const summaryError = ref<string | null>(null);
+const fetchSummary = async () => {
+  if (!hasPermission(PERM_VIEW)) return;
+  isLoadingSummary.value = true;
+  summaryError.value = null;
+  try {
+    summary.value = await smsService.getSmsCampaignsSummary(summaryPeriod.value);
+  } catch (err: unknown) {
+    summaryError.value = extractErrorMessage(err, 'The campaign summary could not be loaded.');
+  } finally {
+    isLoadingSummary.value = false;
+  }
+};
+const refreshAll = () => {
+  fetchCampaigns();
+  fetchSummary();
+};
+const selectSummaryCard = (status: SmsCampaignStatus | 'all') => {
+  statusFilter.value = status;
+};
+watch(summaryPeriod, () => {
+  fetchSummary();
+  router.replace({ query: { ...route.query, period: summaryPeriod.value !== DEFAULT_SUMMARY_PERIOD ? summaryPeriod.value : undefined } });
+});
+
 watch([debouncedSearch, statusFilter], () => {
   if (currentPage.value !== 1) currentPage.value = 1;
   else fetchCampaigns();
 });
 watch(currentPage, fetchCampaigns);
-onMounted(fetchCampaigns);
+onMounted(() => {
+  fetchCampaigns();
+  fetchSummary();
+});
 
 const columns: UiTableColumn<SmsCampaign>[] = [
   { key: 'name', label: 'Campaign' },
@@ -99,7 +135,7 @@ const doneCount = (c: SmsCampaign): number => c.progress.sent + c.progress.faile
       </div>
     </template>
     <template #header-actions>
-      <UiButton variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs" :disabled="isLoading" @click="fetchCampaigns">
+      <UiButton variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs" :disabled="isLoading" @click="refreshAll">
         <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
         <span>Refresh</span>
       </UiButton>
@@ -111,6 +147,22 @@ const doneCount = (c: SmsCampaign): number => c.progress.sent + c.progress.faile
 
     <div class="space-y-4 animate-in fade-in duration-500">
       <AdminSmsTabs active="campaigns" />
+
+      <!-- Summary: campaigns by status and the messages they sent in the period -->
+      <div v-if="canViewSummary" class="space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Summary</p>
+          <AdminSmsPeriodToggle v-model="summaryPeriod" />
+        </div>
+        <AdminSmsCampaignSummaryCards
+          :summary="summary"
+          :is-loading="isLoadingSummary"
+          :error="summaryError"
+          :selected="statusFilter"
+          @select="selectSummaryCard"
+          @retry="fetchSummary"
+        />
+      </div>
 
       <p class="text-xs text-muted-foreground leading-relaxed">
         A campaign sends one promotional message to many customers, batch by batch, now or at a time you choose.

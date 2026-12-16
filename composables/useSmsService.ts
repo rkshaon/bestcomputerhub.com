@@ -18,6 +18,9 @@ import type {
   SmsImportSource,
   SmsLog,
   SmsLogQueryParams,
+  SmsLogSummary,
+  SmsCampaignSummary,
+  SmsSummaryPeriod,
   SmsTemplate,
   SmsTemplatePayload
 } from '@/types';
@@ -58,6 +61,17 @@ export const useSmsService = () => {
 
   const sendTestSms = (payload: SendTestSmsPayload): Promise<SmsLog> =>
     apiClient.request<SmsLog>(`${SMS_LOGS_ENDPOINT}send-test/`, { method: 'POST', body: payload });
+
+  /** Counts for the summary cards; follows the list's search and campaign filters, not its status. */
+  const getSmsLogsSummary = (params: { period: SmsSummaryPeriod; search?: string; campaign?: number }): Promise<SmsLogSummary> => {
+    const query: Record<string, string | number> = { period: params.period };
+    if (params.search?.trim()) query.search = params.search.trim();
+    if (params.campaign) query.campaign = params.campaign;
+    return apiClient.request<SmsLogSummary>(`${SMS_LOGS_ENDPOINT}summary/`, { method: 'GET', params: query });
+  };
+
+  const getSmsCampaignsSummary = (period: SmsSummaryPeriod): Promise<SmsCampaignSummary> =>
+    apiClient.request<SmsCampaignSummary>(`${SMS_CAMPAIGNS_ENDPOINT}summary/`, { method: 'GET', params: { period } });
 
   const checkSmsDelivery = (id: number): Promise<SmsLog> =>
     apiClient.request<SmsLog>(`${SMS_LOGS_ENDPOINT}${id}/check-status/`, { method: 'POST' });
@@ -160,6 +174,8 @@ export const useSmsService = () => {
 
   return {
     getSmsLogs,
+    getSmsLogsSummary,
+    getSmsCampaignsSummary,
     sendTestSms,
     checkSmsDelivery,
     getSmsTemplates,

@@ -231,3 +231,36 @@ export interface PaginatedSmsDoNotMessage {
   previous: string | null;
   results: SmsDoNotMessageEntry[];
 }
+
+/** Window of the summary cards; `today` starts at local midnight, `7d`/`30d` roll back from now. */
+export type SmsSummaryPeriod = 'today' | '7d' | '30d' | 'all';
+
+/** GET /api/v1/sms-logs/summary/ */
+export interface SmsLogSummary {
+  period: SmsSummaryPeriod;
+  total: number;
+  pending: number;
+  processing: number;
+  /** Pending plus processing. */
+  in_progress: number;
+  sent: number;
+  failed: number;
+  /** Failed / (sent + failed) in percent; null until something finished. */
+  failure_rate: number | null;
+}
+
+/** GET /api/v1/sms-campaigns/summary/ */
+export interface SmsCampaignSummary {
+  period: SmsSummaryPeriod;
+  total: number;
+  by_status: Record<SmsCampaignStatus, number>;
+  next_scheduled_at: string | null;
+  /** Messages sent by campaigns in the period. */
+  messages: {
+    total: number;
+    in_progress: number;
+    sent: number;
+    failed: number;
+    failure_rate: number | null;
+  };
+}
