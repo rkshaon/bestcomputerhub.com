@@ -1562,6 +1562,21 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<CategoryBulkImportModal>`
+- **Exact File Location**: `/features/admin/categories/components/CategoryBulkImportModal.vue`
+- **Component Type**: Admin Modal (UI state, no API calls of its own)
+- **Scope**: Admin
+- **Purpose**: Bulk category import: choose a file type (CSV, JSON, XLSX) and a file (browse or drag and drop), then submit.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`). Props: `isOpen`, `importFile(format, file)`; emits `close` and `imported`.
+- **Main Responsibilities**: Check the file extension against the chosen type, show the file name and size, show the loading, success-count and per-row error panels, close itself 1.5 seconds after a clean import, and reset when reopened.
+- **What It Explicitly Does Not Own**: The upload call (the page passes `importFile`, built on its own `useCategoryService`, so the page's loading and error state behave as before) and refreshing the category list (the page does it on `imported`).
+- **State Owned**: Format, selected file, drag state, loading, success count, error list.
+- **Calls API**: Indirectly, through the page's `importFile`.
+- **Important Behavior to Preserve**: The markup and messages are those of the former inline modal.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<UserFormModal>`
 - **Exact File Location**: `/components/admin/UserFormModal.vue`
 - **Component Type**: Form component / Admin Modal
