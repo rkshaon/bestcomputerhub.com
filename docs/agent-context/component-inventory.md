@@ -1489,6 +1489,126 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<BrandStatCards>`
+- **Exact File Location**: `/features/admin/brands/components/BrandStatCards.vue`
+- **Component Type**: Admin summary cards (presentational)
+- **Scope**: Admin
+- **Purpose**: The three summary cards at the top of the brands page (total, active and inactive brands).
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `total`, `active`, `inactive`.
+- **What It Explicitly Does Not Own**: Computing the counts; the page derives them from the active view.
+- **Important Behavior to Preserve**: The markup is that of the former inline cards.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<BrandFilterBar>`
+- **Exact File Location**: `/features/admin/brands/components/BrandFilterBar.vue`
+- **Component Type**: Admin filter row (presentational)
+- **Scope**: Admin
+- **Purpose**: Search box, grid/list view toggle, status select and, in list view, the items-per-page select.
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). `v-model:search-query`, `v-model:view-mode`, `v-model:status-filter`, `v-model:items-per-page`.
+- **What It Explicitly Does Not Own**: URL query sync and refetching; the page watches the models.
+- **Important Behavior to Preserve**: The page-size select is shown in list view only.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<BrandGridCard>`
+- **Exact File Location**: `/features/admin/brands/components/BrandGridCard.vue`
+- **Component Type**: Admin grid card (presentational)
+- **Scope**: Admin
+- **Purpose**: One brand card of the grid view: logo, status pill, name, slug, description, item count, order and view/edit/delete buttons.
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `brand`, `isDragged`, `isDragOver`; emits `view`, `edit`, `delete` with the brand id. Drag listeners passed by the page fall through to the root.
+- **What It Explicitly Does Not Own**: Drag-and-drop state and reordering (see `useBrandReorder`).
+- **Important Behavior to Preserve**: The root is `draggable` and the drag classes follow `isDragged` / `isDragOver`.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<BrandNameCell>`
+- **Exact File Location**: `/features/admin/brands/components/BrandNameCell.vue`
+- **Component Type**: Admin table cell (presentational)
+- **Scope**: Admin
+- **Purpose**: The Brand column cell of the list table: grip handle, logo, name and one-line description.
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Prop: `brand`.
+- **What It Explicitly Does Not Own**: Row drag behaviour (row attrs come from `useBrandReorder`).
+- **Important Behavior to Preserve**: Fallback logo URL and `group-hover` classes depend on the table row being `group`.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<BrandStatusCell>`
+- **Exact File Location**: `/features/admin/brands/components/BrandStatusCell.vue`
+- **Component Type**: Admin table cell (presentational)
+- **Scope**: Admin
+- **Purpose**: The Status column cell of the list table: coloured dot plus Active/Inactive label (`is_active !== false` is active).
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Prop: `brand`.
+- **What It Explicitly Does Not Own**: Changing the status.
+- **Important Behavior to Preserve**: A missing `is_active` counts as active.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<BrandRowActions>`
+- **Exact File Location**: `/features/admin/brands/components/BrandRowActions.vue`
+- **Component Type**: Admin table row actions (presentational)
+- **Scope**: Admin
+- **Purpose**: View, edit and delete icon buttons of a list table row.
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Emits `view`, `edit`, `delete` (no payload; the page binds the row).
+- **What It Explicitly Does Not Own**: Opening the modals; the page calls `modalState`.
+- **Important Behavior to Preserve**: Button titles and aria labels.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<BrandFormModal>`
+- **Exact File Location**: `/features/admin/brands/components/BrandFormModal.vue`
+- **Component Type**: Form component / Admin Modal
+- **Scope**: Admin
+- **Purpose**: The create and edit brand modal (one component, `mode` of `create` or `edit`): name, slug (editable with auto-slug when creating, read-only when editing), logo dropzone with preview, description and display order.
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `isOpen`, `mode`, `formError`, `isSubmitPending`, `selectedLogoFile`, `logoPreviewUrl`; `v-model:form` (`BrandFormPayload`), `v-model:is-logo-drag-active`; emits `close`, `submit`, `logo-select`, `logo-drop`, `logo-remove`.
+- **What It Explicitly Does Not Own**: Validation, the create/update API calls and logo state; the page and `useBrandLogoUpload` own them.
+- **Important Behavior to Preserve**: Focuses the name input when the modal opens; the slug follows the name only in create mode; the submit label and header differ per mode.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<BrandViewModal>`
+- **Exact File Location**: `/features/admin/brands/components/BrandViewModal.vue`
+- **Component Type**: Admin Modal (presentational)
+- **Scope**: Admin
+- **Purpose**: Read-only brand details modal (logo, name, slug, status, description, id, mapped products and display order).
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `isOpen`, `brand`; emits `close`. Renders only while a brand is resolved.
+- **What It Explicitly Does Not Own**: Resolving the brand by id (`useAdminModalState` in the page).
+- **Important Behavior to Preserve**: Open only when `isOpen` and a brand is present.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<BrandDeleteModal>`
+- **Exact File Location**: `/features/admin/brands/components/BrandDeleteModal.vue`
+- **Component Type**: Admin Modal (presentational)
+- **Scope**: Admin
+- **Purpose**: Delete-brand confirmation modal.
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `isOpen`, `brand`, `isSubmitPending`; emits `close`, `confirm`.
+- **What It Explicitly Does Not Own**: The delete call and list refresh; the page owns them.
+- **Important Behavior to Preserve**: Both buttons are disabled while submitting; the spinner shows on Delete.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useBrandLogoUpload` and `useBrandReorder` (composables)
+- **Exact File Location**: `/features/admin/brands/composables/useBrandLogoUpload.ts`, `/features/admin/brands/composables/useBrandReorder.ts`
+- **Component Type**: Admin composables
+- **Scope**: Admin
+- **Purpose**: `useBrandLogoUpload(formError)` holds the brand form's logo file, preview URL (blob or saved URL) and dropzone state, validates type (image) and size (5 MB) and writes messages to `formError`. `useBrandReorder({ brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView })` owns the drag state, the grid/list drag handlers, the optimistic display-order permutation, persistence through `updateBrand`, and the table row class/attrs helpers.
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`).
+- **Calls API**: `useBrandReorder` through the page's `brandService` (`updateBrand`); `useBrandLogoUpload` does not.
+- **Important Behavior to Preserve**: A failed reorder save refreshes the active view; the page's service instance is passed in so its error state is kept.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<CategoryFormModal>`
 - **Exact File Location**: `/features/admin/categories/components/CategoryFormModal.vue`
 - **Component Type**: Form component / Admin Modal
