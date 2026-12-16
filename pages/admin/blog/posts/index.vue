@@ -1,41 +1,23 @@
 <!-- File: /pages/admin/blog/posts/index.vue -->
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
-import {
-  Search,
-  Plus,
-  Pencil,
-  Trash2,
-  Eye,
-  EyeOff,
-  Tag,
-  X,
-  Loader2,
-  Filter,
-  ChevronDown,
-  Check,
-  ExternalLink
-} from 'lucide-vue-next';
+import { Plus } from 'lucide-vue-next';
 import { useBlogService } from '@/composables/useBlogService';
 import { useCategoryService } from '@/composables/useCategoryService';
-import { useUserService } from '@/composables/useUserService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import { useInfinitePagination } from '@/composables/useInfinitePagination';
 import { useAuthStore } from '@/stores/auth';
 import { toastSuccess, toastError, handleApiError } from '@/composables/useToast';
 import { decodeHtmlEntities } from '@/utils';
-import { formatBlogDate as formatDate, getStorefrontBlogUrl } from '@/utils/blogPost';
+import { useBlogPostForm } from '@/features/admin/blog/posts/composables/useBlogPostForm';
 import BlogPostFormModal from '@/components/admin/blog/BlogPostFormModal.vue';
 import BlogPostViewModal from '@/components/admin/blog/BlogPostViewModal.vue';
 import BlogPostDeleteModal from '@/components/admin/blog/BlogPostDeleteModal.vue';
-import type { BlogPostItem, BlogCategory, Category, BlogTag, UserItem } from '@/types';
-import type { UiTableColumn } from '@/components/ui/UiTable.vue';
-import UiTable from '@/components/ui/UiTable.vue';
+import BlogPostFilterBar from '@/features/admin/blog/posts/components/BlogPostFilterBar.vue';
+import BlogPostTable from '@/features/admin/blog/posts/components/BlogPostTable.vue';
+import type { BlogPostItem, Category } from '@/types';
 import UiPagination from '@/components/ui/UiPagination.vue';
-import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
-import UiCard from '@/components/ui/UiCard.vue';
-import UiButton from '@/components/ui/Button.vue';
 import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
 import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
 import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
@@ -46,7 +28,6 @@ definePageMeta({
 
 const blogService = useBlogService();
 const categoryService = useCategoryService();
-const userService = useUserService();
 const authStore = useAuthStore();
 const { hasPermission } = useAdminPermissions();
 const route = useRoute();
@@ -141,148 +122,15 @@ const viewMappedTags = computed(() => {
   return [];
 });
 
-// Form state variables
-const formTitle = ref('');
-const formContent = ref('');
-const formAuthorId = ref<number | null>(null);
-const formFeaturedImage = ref('');
-const originalFeaturedImage = ref('');
-const formFeaturedImageAltText = ref('');
-const formSelectedCategories = ref<number[]>([]);
-const formSelectedTags = ref<number[]>([]);
-const formSeoTitle = ref('');
-const formSeoDescription = ref('');
-const formSeoFocusKeyword = ref('');
-const formSeoNoindex = ref(false);
-const formSeoNofollow = ref(false);
 
-const isSaving = ref(false);
-const formError = ref<string | null>(null);
+const totalCount = ref<number>(0);
+const isLoading = ref<boolean>(false);
+const errorMsg = ref<string | null>(null);
 
-// Option lists
-const categoriesList = ref<Category[]>([]);
-const tagsList = ref<BlogTag[]>([]);
-const usersList = ref<UserItem[]>([]);
-const areOptionsLoaded = ref(false);
-const isOptionsLoading = ref(false);
-const isAuthorManuallyModified = ref(false);
+// Category search and infinite-scrolling picker options for List filter
+const categorySearchQuery = ref('');
 
-const postHasAuthor = (post: BlogPostItem | null | undefined): boolean => {
-  if (!post || !post.author) return false;
-  if (typeof post.author === 'object') {
-    const aId = (post.author as any).id;
-    if (aId !== undefined && aId !== null && aId !== '' && aId !== 0) {
-      return true;
-    }
-    const username = (post.author as any).username;
-    const email = (post.author as any).email;
-    const fullName = (post.author as any).full_name;
-    return Boolean((username && String(username).trim()) || (email && String(email).trim()) || (fullName && String(fullName).trim()));
-  }
-  return Boolean(post.author);
-};
-
-const isAuthorFieldVisible = computed(() => {
-  if (modalState.isCreate.value) return true;
-  if (modalState.isEdit.value) {
-    return postHasAuthor(modalState.activeEntity.value);
-  }
-  return false;
-});
-
-const resolveDefaultAuthorId = (): number | null => {
-  const currentUserId = authStore.user?.id;
-  if (currentUserId === undefined || currentUserId === null || currentUserId === '') {
-    return null;
-  }
-  const matchedUser = usersList.value.find(u => String(u.id) === String(currentUserId));
-  if (matchedUser) {
-    return Number(matchedUser.id);
-  }
-  const numId = Number(currentUserId);
-  return isNaN(numId) ? null : numId;
-};
-
-// File upload state variables
-const featuredImageFile = ref<File | null>(null);
-const fileInput = ref<HTMLInputElement | null>(null);
-const previewObjectUrl = ref<string | null>(null);
-
-const handleFileSelect = (event: Event) => {
-  const target = event.target as HTMLInputElement;
-  if (target.files && target.files[0]) {
-    const file = target.files[0];
-    if (file.size > 10 * 1024 * 1024) {
-      toastError('Featured image file size must not exceed 10MB.');
-      return;
-    }
-    featuredImageFile.value = file;
-    if (previewObjectUrl.value) {
-      URL.revokeObjectURL(previewObjectUrl.value);
-    }
-    previewObjectUrl.value = URL.createObjectURL(file);
-    formFeaturedImage.value = previewObjectUrl.value;
-  }
-};
-
-const triggerFileSelect = () => {
-  fileInput.value?.click();
-};
-
-const removeSelectedFile = () => {
-  featuredImageFile.value = null;
-  formFeaturedImage.value = originalFeaturedImage.value || '';
-  if (previewObjectUrl.value) {
-    URL.revokeObjectURL(previewObjectUrl.value);
-    previewObjectUrl.value = null;
-  }
-  if (fileInput.value) {
-    fileInput.value.value = '';
-  }
-};
-
-// Modal Category Selector State
-const isModalCategoryDropdownOpen = ref(false);
-const modalCategoryDropdownRef = ref<HTMLElement | null>(null);
-const modalCategoryDropdownTriggerRef = ref<HTMLButtonElement | null>(null);
-const modalCategorySearchInputRef = ref<HTMLInputElement | null>(null);
-const modalCategorySearchQuery = ref('');
-const pendingCategoryIdsToAdd = ref<number[]>([]);
-const isAddingCategories = ref(false);
-const removingCategoryIds = ref<number[]>([]);
-let modalCategoryEpoch = 0;
-const hydratedEditSessionKey = ref<string | null>(null);
-
-const resolveEditPostIdentifier = (
-  targetPost: BlogPostItem | null | undefined,
-  fallbackId?: string | number | null
-): number | string | null => {
-  const rawId: unknown = targetPost?.id;
-  if (typeof rawId === 'number' && Number.isFinite(rawId) && rawId > 0) {
-    return rawId;
-  }
-  if (typeof rawId === 'string' && rawId.trim() !== '') {
-    return rawId.trim();
-  }
-  const rawSlug = typeof targetPost?.slug === 'string' ? targetPost.slug.trim() : '';
-  if (rawSlug) {
-    return rawSlug;
-  }
-  if (fallbackId !== undefined && fallbackId !== null && String(fallbackId).trim() !== '') {
-    return typeof fallbackId === 'number' ? fallbackId : String(fallbackId).trim();
-  }
-  return null;
-};
-
-const getEditPostIdentityKey = (
-  targetPost: BlogPostItem | null | undefined,
-  fallbackId?: string | number | null
-): string => {
-  const identifier = resolveEditPostIdentifier(targetPost, fallbackId);
-  return identifier !== null ? String(identifier) : '';
-};
-
-const modalCategoryPagination = useInfinitePagination<Category>({
+const categoryPagination = useInfinitePagination<Category>({
   fetcher: async (params) => {
     return await categoryService.getCategoriesList({
       page: params.page,
@@ -290,603 +138,28 @@ const modalCategoryPagination = useInfinitePagination<Category>({
       search: params.search
     });
   },
-  search: modalCategorySearchQuery,
+  search: categorySearchQuery,
   pageSize: 10,
   dedupeKey: (c) => String(c.id),
   autoFetch: false
 });
 
-const getModalCategoryNameById = (id: number): string => {
-  const fromEntity = modalState.activeEntity.value?.categories?.find((c: any) => Number(c?.id ?? c) === id);
-  if (fromEntity && typeof fromEntity === 'object' && fromEntity.name) return decodeHtmlEntities(fromEntity.name);
-  const fromList = categoriesList.value.find((c: any) => Number(c.id) === id);
-  if (fromList && fromList.name) return decodeHtmlEntities(fromList.name);
-  const fromModalPagination = modalCategoryPagination.items.value.find((c: any) => Number(c.id) === id);
-  if (fromModalPagination && fromModalPagination.name) return decodeHtmlEntities(fromModalPagination.name);
-  const fromFilterPagination = categoryPagination.items.value.find((c: any) => Number(c.id) === id);
-  if (fromFilterPagination && fromFilterPagination.name) return decodeHtmlEntities(fromFilterPagination.name);
-  return `Category #${id}`;
-};
-
-const getCategoryNameById = getModalCategoryNameById;
-
-const assignedEditCategories = computed<Array<{ id: number; name: string; slug?: string }>>(() => {
-  const raw = modalState.activeEntity.value?.categories;
-  if (!Array.isArray(raw) || raw.length === 0) return [];
-  const seen = new Set<number>();
-  const result: Array<{ id: number; name: string; slug?: string }> = [];
-  for (const c of raw as any[]) {
-    const numId = typeof c === 'object' && c !== null ? Number(c.id) : Number(c);
-    if (!Number.isInteger(numId) || numId <= 0 || seen.has(numId)) continue;
-    seen.add(numId);
-    const name =
-      typeof c === 'object' && c !== null && typeof c.name === 'string' && c.name.trim()
-        ? decodeHtmlEntities(c.name)
-        : getModalCategoryNameById(numId);
-    const slug = typeof c === 'object' && c !== null && typeof c.slug === 'string' ? c.slug : undefined;
-    result.push({ id: numId, name, slug });
-  }
-  return result;
-});
-
-const assignedEditCategoryIds = computed<Set<number>>(() => {
-  return new Set(assignedEditCategories.value.map((c) => c.id));
-});
-
-const isRemovingCategory = (catId: number | string): boolean => {
-  return removingCategoryIds.value.includes(Number(catId));
-};
-
-const syncUpdatedPostCategoriesState = (
-  targetPost: BlogPostItem,
-  nextCategories: BlogCategory[]
-) => {
-  const normalizedCategories = Array.isArray(nextCategories) ? nextCategories : [];
-  formSelectedCategories.value = normalizedCategories
-    .map((c: any) => Number(c?.id ?? c))
-    .filter((id) => Number.isInteger(id) && id > 0);
-
-  if (modalState.activeEntity.value) {
-    modalState.activeEntity.value = {
-      ...modalState.activeEntity.value,
-      categories: normalizedCategories
-    };
-  }
-
-  const targetIdStr = String(targetPost.id ?? modalState.activeId.value ?? '');
-  const postIndex = postsList.value.findIndex((p) => String(p.id) === targetIdStr);
-  if (postIndex !== -1 && postsList.value[postIndex]) {
-    postsList.value[postIndex] = {
-      ...postsList.value[postIndex],
-      categories: normalizedCategories
-    };
-  }
-};
-
-const closeModalCategoryDropdown = (restoreFocus = false) => {
-  if (modalState.isEdit.value && isAddingCategories.value) return;
-  if (isModalCategoryDropdownOpen.value) {
-    isModalCategoryDropdownOpen.value = false;
-    if (modalState.isEdit.value) {
-      pendingCategoryIdsToAdd.value = [];
-    }
-    if (restoreFocus) {
-      nextTick(() => {
-        modalCategoryDropdownTriggerRef.value?.focus();
-      });
-    }
-  }
-};
-
-const toggleModalCategoryDropdown = async () => {
-  if (modalState.isEdit.value && (!canEditPost.value || isAddingCategories.value)) return;
-  if (isModalCategoryDropdownOpen.value) {
-    closeModalCategoryDropdown(true);
-    return;
-  }
-
-  if (modalState.isEdit.value) {
-    pendingCategoryIdsToAdd.value = [];
-  }
-  isModalCategoryDropdownOpen.value = true;
-  if (modalCategoryPagination.items.value.length === 0 && !modalCategoryPagination.isLoading.value) {
-    modalCategoryPagination.refresh();
-  }
-  await nextTick();
-  modalCategorySearchInputRef.value?.focus();
-};
-
-const toggleCategory = (catId: string | number) => {
-  const numericId = Number(catId);
-  if (!Number.isInteger(numericId) || numericId <= 0) return;
-
-  if (modalState.isEdit.value) {
-    if (!canEditPost.value || isAddingCategories.value) return;
-    if (assignedEditCategoryIds.value.has(numericId)) return;
-
-    const idx = pendingCategoryIdsToAdd.value.indexOf(numericId);
-    if (idx === -1) {
-      pendingCategoryIdsToAdd.value = [...pendingCategoryIdsToAdd.value, numericId];
-    } else {
-      pendingCategoryIdsToAdd.value = pendingCategoryIdsToAdd.value.filter((id) => id !== numericId);
-    }
-    return;
-  }
-
-  const index = formSelectedCategories.value.indexOf(numericId);
-  if (index === -1) {
-    formSelectedCategories.value.push(numericId);
-  } else {
-    formSelectedCategories.value.splice(index, 1);
-  }
-};
-
-const handleAddModalCategories = async () => {
-  if (!modalState.isEdit.value || !canEditPost.value) return;
-  if (isAddingCategories.value || removingCategoryIds.value.length > 0 || isSaving.value) return;
-
-  const targetPost = modalState.activeEntity.value;
-  const targetIdentifier = resolveEditPostIdentifier(targetPost, modalState.activeId.value);
-  if (!targetPost || targetIdentifier === null) return;
-
-  const categoryIdsToSubmit = Array.from(
-    new Set(
-      pendingCategoryIdsToAdd.value
-        .map((id) => Number(id))
-        .filter((id) => Number.isInteger(id) && id > 0 && !assignedEditCategoryIds.value.has(id))
-    )
-  );
-  if (categoryIdsToSubmit.length === 0) return;
-
-  const requestEpoch = modalCategoryEpoch;
-  const requestPostKey = getEditPostIdentityKey(targetPost, modalState.activeId.value);
-  isAddingCategories.value = true;
-
-  try {
-    const updatedPost = await blogService.assignBlogPostCategories(targetIdentifier, categoryIdsToSubmit);
-    if (
-      requestEpoch !== modalCategoryEpoch ||
-      !modalState.isEdit.value ||
-      getEditPostIdentityKey(modalState.activeEntity.value, modalState.activeId.value) !== requestPostKey
-    ) {
-      return;
-    }
-
-    if (updatedPost && Array.isArray(updatedPost.categories)) {
-      syncUpdatedPostCategoriesState(targetPost, updatedPost.categories);
-    }
-
-    pendingCategoryIdsToAdd.value = [];
-    isModalCategoryDropdownOpen.value = false;
-    toastSuccess(
-      categoryIdsToSubmit.length === 1
-        ? 'Category added to blog post.'
-        : 'Categories added to blog post.'
-    );
-  } catch (err: any) {
-    if (
-      requestEpoch !== modalCategoryEpoch ||
-      !modalState.isEdit.value ||
-      getEditPostIdentityKey(modalState.activeEntity.value, modalState.activeId.value) !== requestPostKey
-    ) {
-      return;
-    }
-    handleApiError(err, 'Failed to add categories to blog post.');
-  } finally {
-    if (requestEpoch === modalCategoryEpoch) {
-      isAddingCategories.value = false;
-    }
-  }
-};
-
-const removeModalCategorySelection = (categoryId: number) => {
-  const index = formSelectedCategories.value.indexOf(categoryId);
-  if (index > -1) {
-    formSelectedCategories.value.splice(index, 1);
-  }
-};
-
-const handleRemoveCategory = async (catId: number | string) => {
-  const numericId = Number(catId);
-  if (!Number.isInteger(numericId) || numericId <= 0) return;
-
-  // In Create mode, simply remove from local form state
-  if (modalState.isCreate.value) {
-    removeModalCategorySelection(numericId);
-    return;
-  }
-
-  // In Edit mode, execute the DELETE request against the API
-  if (!modalState.isEdit.value) return;
-  if (!canEditPost.value) {
-    toastError('Permission denied. You do not have permission to modify this blog post.');
-    return;
-  }
-  if (isAddingCategories.value || removingCategoryIds.value.includes(numericId) || isSaving.value) {
-    return;
-  }
-
-  const targetPost = modalState.activeEntity.value;
-  const targetIdentifier = resolveEditPostIdentifier(targetPost, modalState.activeId.value);
-  if (!targetPost || targetIdentifier === null) return;
-
-  const requestEpoch = modalCategoryEpoch;
-  const requestPostKey = getEditPostIdentityKey(targetPost, modalState.activeId.value);
-  removingCategoryIds.value = [...removingCategoryIds.value, numericId];
-
-  try {
-    const res = await blogService.removeBlogPostCategory(targetIdentifier, numericId);
-    if (
-      requestEpoch !== modalCategoryEpoch ||
-      !modalState.isEdit.value ||
-      getEditPostIdentityKey(modalState.activeEntity.value, modalState.activeId.value) !== requestPostKey
-    ) {
-      return;
-    }
-
-    const updatedCategories: BlogCategory[] =
-      res && typeof res === 'object' && Array.isArray(res.categories)
-        ? res.categories
-        : (modalState.activeEntity.value?.categories || []).filter(
-            (c: any) => Number(c?.id ?? c) !== numericId
-          );
-
-    syncUpdatedPostCategoriesState(targetPost, updatedCategories);
-    toastSuccess('Category removed from blog post.');
-  } catch (err: any) {
-    if (
-      requestEpoch !== modalCategoryEpoch ||
-      !modalState.isEdit.value ||
-      getEditPostIdentityKey(modalState.activeEntity.value, modalState.activeId.value) !== requestPostKey
-    ) {
-      return;
-    }
-    handleApiError(err, 'Failed to remove category from blog post.');
-  } finally {
-    if (requestEpoch === modalCategoryEpoch) {
-      removingCategoryIds.value = removingCategoryIds.value.filter((id) => id !== numericId);
-    }
-  }
-};
-
-const clearModalCategorySelection = () => {
-  if (modalState.isEdit.value) return;
-  formSelectedCategories.value = [];
-};
-
-const mappedCategories = computed<Array<{ id: number; name: string; slug?: string }>>(() => {
-  if (modalState.isEdit.value) {
-    return assignedEditCategories.value;
-  }
-  if (!formSelectedCategories.value || formSelectedCategories.value.length === 0) {
-    return [];
-  }
-  return formSelectedCategories.value.map(catId => {
-    const numId = Number(catId);
-    return {
-      id: numId,
-      name: getModalCategoryNameById(numId)
-    };
-  });
-});
-
-const toggleTag = (tagId: string | number) => {
-  const numericId = Number(tagId);
-  const index = formSelectedTags.value.indexOf(numericId);
-  if (index === -1) {
-    formSelectedTags.value.push(numericId);
-  } else {
-    formSelectedTags.value.splice(index, 1);
-  }
-};
-
-const loadOptions = async () => {
-  if (areOptionsLoaded.value) return;
-  isOptionsLoading.value = true;
-  try {
-    const [catsRes, tagsRes, usersRes] = await Promise.all([
-      categoryService.getCategoriesList({ page_size: 100 }),
-      blogService.getBlogTags({ page_size: 100 }),
-      userService.getUsers({ page_size: 100 })
-    ]);
-    categoriesList.value = catsRes.results;
-    tagsList.value = tagsRes.results;
-    usersList.value = usersRes.results;
-    areOptionsLoaded.value = true;
-
-    // In Create mode, if the author has not been manually changed by the user, ensure the default author is set and matches options
-    if (modalState.isCreate.value && !isAuthorManuallyModified.value) {
-      const defaultAuthor = resolveDefaultAuthorId();
-      if (defaultAuthor !== null) {
-        formAuthorId.value = defaultAuthor;
-      }
-    }
-  } catch (err) {
-    console.error('Failed to load form options:', err);
-  } finally {
-    isOptionsLoading.value = false;
-  }
-};
-
-const resetForm = () => {
-  formTitle.value = '';
-  formContent.value = '';
-  isAuthorManuallyModified.value = false;
-  formAuthorId.value = resolveDefaultAuthorId();
-  formFeaturedImage.value = '';
-  originalFeaturedImage.value = '';
-  formFeaturedImageAltText.value = '';
-  formSelectedCategories.value = [];
-  formSelectedTags.value = [];
-  formSeoTitle.value = '';
-  formSeoDescription.value = '';
-  formSeoFocusKeyword.value = '';
-  formSeoNoindex.value = false;
-  formSeoNofollow.value = false;
-  formError.value = null;
-  featuredImageFile.value = null;
-  isModalCategoryDropdownOpen.value = false;
-  modalCategorySearchQuery.value = '';
-  pendingCategoryIdsToAdd.value = [];
-  isAddingCategories.value = false;
-  removingCategoryIds.value = [];
-  if (previewObjectUrl.value) {
-    URL.revokeObjectURL(previewObjectUrl.value);
-    previewObjectUrl.value = null;
-  }
-  if (fileInput.value) {
-    fileInput.value.value = '';
-  }
-};
-
-// Isolate transient modal category state whenever active modal mode or post ID changes
-watch(
-  [modalState.activeMode, modalState.activeId],
-  () => {
-    modalCategoryEpoch += 1;
-    pendingCategoryIdsToAdd.value = [];
-    isAddingCategories.value = false;
-    removingCategoryIds.value = [];
-    isModalCategoryDropdownOpen.value = false;
-    modalCategorySearchQuery.value = '';
-    if (modalState.activeMode.value !== 'edit') {
-      hydratedEditSessionKey.value = null;
-    }
-  },
-  { flush: 'sync' }
-);
-
-// Watch modal state to populate/reset fields lazily
-watch(
-  [modalState.activeEntity, modalState.isCreate, modalState.isEdit, modalState.isOpen],
-  ([post, isCreate, isEdit, isOpen]) => {
-    if (!isOpen) {
-      hydratedEditSessionKey.value = null;
-      resetForm();
-      return;
-    }
-    
-    // Lazy workflow option loading for create and edit
-    if (isCreate || isEdit) {
-      loadOptions();
-      if (modalCategoryPagination.items.value.length === 0) {
-        modalCategoryPagination.refresh();
-      }
-    }
-
-    if (isCreate) {
-      hydratedEditSessionKey.value = null;
-      resetForm();
-      // If user profile is not yet loaded in authStore, fetch it to resolve author
-      if (!authStore.user && authStore.isLoggedIn) {
-        authStore.fetchUserProfile().then(() => {
-          if (modalState.isCreate.value && !isAuthorManuallyModified.value) {
-            formAuthorId.value = resolveDefaultAuthorId();
-          }
-        }).catch(() => {});
-      }
-    } else if (isEdit && post) {
-      const editSessionKey = getEditPostIdentityKey(post, modalState.activeId.value);
-      if (hydratedEditSessionKey.value === editSessionKey) {
-        // Same open edit session (e.g., category add/remove updated activeEntity.categories):
-        // sync only category IDs and leave all unrelated edited form fields untouched.
-        formSelectedCategories.value = Array.isArray(post.categories)
-          ? post.categories.map((c: any) => Number(c?.id ?? c)).filter((id) => Number.isInteger(id) && id > 0)
-          : [];
-        return;
-      }
-
-      hydratedEditSessionKey.value = editSessionKey;
-      isAuthorManuallyModified.value = false;
-      formTitle.value = post.title || '';
-      formContent.value = post.content || '';
-      if (postHasAuthor(post)) {
-        if (typeof post.author === 'object' && post.author !== null) {
-          formAuthorId.value = post.author.id ? Number(post.author.id) : null;
-        } else if (typeof post.author === 'number' || typeof post.author === 'string') {
-          formAuthorId.value = Number(post.author) || null;
-        } else {
-          formAuthorId.value = null;
-        }
-      } else {
-        formAuthorId.value = null;
-      }
-      formFeaturedImage.value = post.featured_image || '';
-      originalFeaturedImage.value = post.featured_image || '';
-      formFeaturedImageAltText.value = post.featured_image_alt_text || '';
-      formSelectedCategories.value = post.categories ? post.categories.map((c: any) => Number(c?.id ?? c)) : [];
-      formSelectedTags.value = post.tags ? post.tags.map((t: any) => Number(t.id)) : [];
-      formSeoTitle.value = post.seo_title || '';
-      formSeoDescription.value = post.seo_description || '';
-      formSeoFocusKeyword.value = post.seo_focus_keyword || '';
-      formSeoNoindex.value = !!post.seo_noindex;
-      formSeoNofollow.value = !!post.seo_nofollow;
-      featuredImageFile.value = null;
-      formError.value = null;
-      isModalCategoryDropdownOpen.value = false;
-      modalCategorySearchQuery.value = '';
-      pendingCategoryIdsToAdd.value = [];
-      isAddingCategories.value = false;
-      removingCategoryIds.value = [];
-      if (previewObjectUrl.value) {
-        URL.revokeObjectURL(previewObjectUrl.value);
-        previewObjectUrl.value = null;
-      }
-      if (fileInput.value) {
-        fileInput.value.value = '';
-      }
-    }
-  },
-  { immediate: true }
-);
-
-const handleSavePost = async () => {
-  if (modalState.isEdit.value && !canEditPost.value) {
-    toastError('Permission denied. You do not have permission to edit blog posts.');
-    return;
-  }
-  if (!formTitle.value.trim()) {
-    formError.value = 'Title is a required field.';
-    toastError('Title is a required field.');
-    return;
-  }
-  if (isAuthorFieldVisible.value && !formAuthorId.value) {
-    formError.value = 'Please select an Author.';
-    toastError('Please select an Author.');
-    return;
-  }
-
-  isSaving.value = true;
-  formError.value = null;
-  try {
-    const payload: Record<string, any> = {
-      title: formTitle.value,
-      content: formContent.value,
-      featured_image: featuredImageFile.value,
-      featured_image_alt_text: formFeaturedImageAltText.value,
-      tags: formSelectedTags.value,
-      seo_title: formSeoTitle.value,
-      seo_description: formSeoDescription.value,
-      seo_focus_keyword: formSeoFocusKeyword.value,
-      seo_noindex: formSeoNoindex.value,
-      seo_nofollow: formSeoNofollow.value
-    };
-
-    if (modalState.isCreate.value) {
-      payload.categories = formSelectedCategories.value;
-    }
-
-    // Include author only if creating, or if the post has an author and the field is visible
-    if (modalState.isCreate.value || (modalState.isEdit.value && isAuthorFieldVisible.value && formAuthorId.value !== null)) {
-      payload.author = formAuthorId.value;
-    }
-
-    if (modalState.isCreate.value) {
-      const createdPost = await blogService.createBlogPost(payload);
-      // Synchronize category assignment on newly created post if categories were selected
-      if (createdPost?.id && formSelectedCategories.value.length > 0) {
-        try {
-          const catRes = await blogService.assignBlogPostCategories(createdPost.id, formSelectedCategories.value);
-          if (catRes && Array.isArray(catRes.categories)) {
-            createdPost.categories = catRes.categories;
-          }
-        } catch (catErr) {
-          console.warn('Post created, but category assignment sync failed:', catErr);
-        }
-      }
-      toastSuccess('Blog post created successfully.');
-    } else {
-      const postId = String(modalState.activeId.value);
-      const updatedPost = await blogService.updateBlogPost(postId, payload);
-      const preservedCategories = Array.isArray(updatedPost?.categories)
-        ? updatedPost.categories
-        : (modalState.activeEntity.value?.categories || []);
-
-      if (modalState.activeEntity.value) {
-        modalState.activeEntity.value = {
-          ...modalState.activeEntity.value,
-          ...updatedPost,
-          categories: preservedCategories
-        };
-      }
-
-      // Update the local posts list array immediately
-      const postIndex = postsList.value.findIndex(p => String(p.id) === String(postId));
-      const existingPost = postIndex !== -1 ? postsList.value[postIndex] : undefined;
-      if (postIndex !== -1 && existingPost) {
-        postsList.value[postIndex] = {
-          ...existingPost,
-          ...updatedPost,
-          categories: Array.isArray(updatedPost?.categories) ? updatedPost.categories : existingPost.categories
-        };
-      }
-
-      toastSuccess('Blog post updated successfully.');
-    }
-    await modalState.closeModal();
-    await fetchPosts();
-  } catch (err: any) {
-    formError.value = err.message || 'Failed to save blog post changes.';
-    handleApiError(err, 'Failed to save blog post.');
-  } finally {
-    isSaving.value = false;
-  }
-};
-const totalCount = ref<number>(0);
-const isLoading = ref<boolean>(false);
-const errorMsg = ref<string | null>(null);
-
-// Everything the create/edit modal needs, passed as one object.
-const blogPostForm = {
-  assignedEditCategoryIds,
-  authStore,
-  clearModalCategorySelection,
-  closeModalCategoryDropdown,
-  featuredImageFile,
-  fileInput,
-  formAuthorId,
-  formContent,
-  formError,
-  formFeaturedImage,
-  formFeaturedImageAltText,
-  formSelectedCategories,
-  formSelectedTags,
-  formSeoDescription,
-  formSeoFocusKeyword,
-  formSeoNofollow,
-  formSeoNoindex,
-  formSeoTitle,
-  formTitle,
-  handleAddModalCategories,
-  handleFileSelect,
-  handleRemoveCategory,
-  handleSavePost,
-  isAddingCategories,
-  isAuthorFieldVisible,
-  isAuthorManuallyModified,
-  isLoading,
-  isModalCategoryDropdownOpen,
-  isOptionsLoading,
-  isRemovingCategory,
-  isSaving,
-  mappedCategories,
-  modalCategoryDropdownRef,
-  modalCategoryDropdownTriggerRef,
-  modalCategoryPagination,
-  modalCategorySearchInputRef,
-  modalCategorySearchQuery,
-  modalState,
-  pendingCategoryIdsToAdd,
-  removeSelectedFile,
-  removingCategoryIds,
+// Create / edit modal state and logic
+const {
+  blogPostForm,
+  categoriesList,
   tagsList,
-  toggleCategory,
-  toggleModalCategoryDropdown,
-  toggleTag,
-  triggerFileSelect,
-  usersList,
-  canEditPost
-};
+  isModalCategoryDropdownOpen,
+  modalCategoryDropdownRef,
+  closeModalCategoryDropdown
+} = useBlogPostForm({
+  modalState,
+  canEditPost,
+  postsList,
+  isLoading,
+  filterCategories: categoryPagination.items,
+  fetchPosts: () => fetchPosts()
+});
 
 // Parse initial category IDs from URL query (?categories=1,5,8 or ?category=1)
 const parseCategoryIdsFromQuery = (queryVal: any): string[] => {
@@ -916,68 +189,8 @@ const status = ref(route.query.status ? String(route.query.status) : undefined);
 const publishedAfter = ref(route.query.published_after ? String(route.query.published_after) : undefined);
 const publishedBefore = ref(route.query.published_before ? String(route.query.published_before) : undefined);
 
-// Category search and infinite-scrolling picker options for List filter
-const categorySearchQuery = ref('');
-const isCategoryDropdownOpen = ref(false);
-const categoryDropdownRef = ref<HTMLElement | null>(null);
-const categoryDropdownTriggerRef = ref<HTMLButtonElement | null>(null);
-const categorySearchInputRef = ref<HTMLInputElement | null>(null);
 
-const categoryPagination = useInfinitePagination<Category>({
-  fetcher: async (params) => {
-    return await categoryService.getCategoriesList({
-      page: params.page,
-      page_size: 10,
-      search: params.search
-    });
-  },
-  search: categorySearchQuery,
-  pageSize: 10,
-  dedupeKey: (c) => String(c.id),
-  autoFetch: false
-});
-
-const toggleCategoryDropdown = async () => {
-  isCategoryDropdownOpen.value = !isCategoryDropdownOpen.value;
-  if (isCategoryDropdownOpen.value) {
-    if (categoryPagination.items.value.length === 0) {
-      categoryPagination.refresh();
-    }
-    await nextTick();
-    categorySearchInputRef.value?.focus();
-  } else {
-    categoryDropdownTriggerRef.value?.focus();
-  }
-};
-
-const closeCategoryDropdown = (restoreFocus = false) => {
-  if (isCategoryDropdownOpen.value) {
-    isCategoryDropdownOpen.value = false;
-    if (restoreFocus) {
-      nextTick(() => {
-        categoryDropdownTriggerRef.value?.focus();
-      });
-    }
-  }
-};
-
-const toggleCategorySelection = (categoryId: string | number) => {
-  const idStr = String(categoryId);
-  const index = selectedCategoryIds.value.indexOf(idStr);
-  if (index > -1) {
-    selectedCategoryIds.value.splice(index, 1);
-  } else {
-    selectedCategoryIds.value.push(idStr);
-  }
-};
-
-const isCategorySelected = (categoryId: string | number) => {
-  return selectedCategoryIds.value.includes(String(categoryId));
-};
-
-const clearCategorySelection = () => {
-  selectedCategoryIds.value = [];
-};
+const filterBar = ref<InstanceType<typeof BlogPostFilterBar> | null>(null);
 
 const activeCategoriesButtonLabel = computed(() => {
   if (selectedCategoryIds.value.length === 0) {
@@ -1020,8 +233,9 @@ const clearAllFilters = () => {
 // Document click / keyboard listeners for category popover dismiss
 const onDocumentClick = (e: MouseEvent) => {
   const target = e.target as HTMLElement | null;
-  if (isCategoryDropdownOpen.value && categoryDropdownRef.value && !categoryDropdownRef.value.contains(target)) {
-    closeCategoryDropdown();
+  const bar = filterBar.value;
+  if (bar?.isCategoryDropdownOpen && bar.categoryDropdownRef && !bar.categoryDropdownRef.contains(target)) {
+    bar.closeCategoryDropdown();
   }
   if (isModalCategoryDropdownOpen.value && modalCategoryDropdownRef.value && !modalCategoryDropdownRef.value.contains(target)) {
     closeModalCategoryDropdown();
@@ -1033,8 +247,8 @@ const onDocumentKeydown = (e: KeyboardEvent) => {
     if (isModalCategoryDropdownOpen.value) {
       closeModalCategoryDropdown(true);
       e.stopPropagation();
-    } else if (isCategoryDropdownOpen.value) {
-      closeCategoryDropdown(true);
+    } else if (filterBar.value?.isCategoryDropdownOpen) {
+      filterBar.value.closeCategoryDropdown(true);
       e.stopPropagation();
     }
   }
@@ -1129,16 +343,6 @@ onUnmounted(() => {
 const totalPages = computed(() => {
   return Math.ceil(totalCount.value / itemsPerPage.value) || 1;
 });
-
-const tableColumns: UiTableColumn<BlogPostItem>[] = [
-  { key: 'featured_image', label: 'Image', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
-  { key: 'title', label: 'Title', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
-  { key: 'author', label: 'Author', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
-  { key: 'status', label: 'Status', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
-  { key: 'published_at', label: 'Published Date', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
-  { key: 'created_at', label: 'Created Date', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
-  { key: 'actions', label: 'Actions', headerClass: 'px-4 py-3 text-right', cellClass: 'px-4 py-2.5 text-right' },
-];
 
 const handlePageChange = (page: number) => {
   currentPage.value = page;
@@ -1281,311 +485,47 @@ const handlePublishPost = async (post: BlogPostItem) => {
     <div class="space-y-4">
 
       <!-- Filters -->
-      <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-card border border-border px-3.5 py-2.5 rounded-xl shadow-xs">
-        <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-          <UiSearchInput v-model="searchQuery" placeholder="Search posts..." class="w-full sm:w-64" />
-          
-          <!-- Category Multi-Select Popover -->
-          <div ref="categoryDropdownRef" class="relative">
-            <button
-              ref="categoryDropdownTriggerRef"
-              type="button"
-              @click.stop="toggleCategoryDropdown"
-              :aria-expanded="isCategoryDropdownOpen"
-              class="h-9 px-3 bg-background border border-input rounded-lg outline-none text-xs font-medium cursor-pointer text-foreground focus:ring-2 focus:ring-ring/20 transition-all flex items-center justify-between gap-2 min-w-[170px]"
-              :class="selectedCategoryIds.length > 0 ? 'border-primary/50 text-foreground font-semibold' : 'text-muted-foreground'"
-            >
-              <div class="flex items-center gap-1.5 truncate">
-                <Filter class="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                <span class="truncate">{{ activeCategoriesButtonLabel }}</span>
-              </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <span 
-                  v-if="selectedCategoryIds.length > 0" 
-                  class="px-1.5 py-0.5 text-[10px] font-bold bg-primary text-primary-foreground rounded-full leading-none"
-                >
-                  {{ selectedCategoryIds.length }}
-                </span>
-                <ChevronDown :class="['w-3.5 h-3.5 transition-transform duration-200', isCategoryDropdownOpen && 'rotate-180']" />
-              </div>
-            </button>
+      <BlogPostFilterBar
+        ref="filterBar"
+        v-model:search="searchQuery"
+        v-model:category-search="categorySearchQuery"
+        v-model:category-ids="selectedCategoryIds"
+        v-model:status="status"
+        v-model:published-after="publishedAfter"
+        v-model:published-before="publishedBefore"
+        v-model:author-id="authorId"
+        v-model:tag-id="tagId"
+        v-model:items-per-page="itemsPerPage"
+        :categories="categoryPagination.items.value"
+        :is-categories-loading="categoryPagination.isLoading.value"
+        :has-more-categories="categoryPagination.hasMore.value"
+        :is-fetching-next-categories="categoryPagination.isFetchingNextPage.value"
+        :categories-error="categoryPagination.error.value"
+        :active-categories-button-label="activeCategoriesButtonLabel"
+        :has-active-filters="hasActiveFilters"
+        @load-more="categoryPagination.loadNextPage"
+        @refresh-categories="categoryPagination.refresh"
+        @clear-filters="clearAllFilters"
+      />
 
-            <!-- Category Options Popover Menu -->
-            <div 
-              v-if="isCategoryDropdownOpen"
-              @click.stop
-              @keydown.esc.stop="closeCategoryDropdown(true)"
-              class="absolute left-0 z-30 mt-1.5 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-card border border-border rounded-xl shadow-lg p-2 text-xs font-medium animate-in fade-in zoom-in-95 duration-150"
-            >
-              <!-- Category Search Input inside Popover -->
-              <div class="relative mb-2">
-                <Search class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  ref="categorySearchInputRef"
-                  v-model="categorySearchQuery"
-                  type="text"
-                  placeholder="Search categories..."
-                  class="w-full h-8 pl-8 pr-2.5 text-xs bg-muted/50 border border-input rounded-lg text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring/20"
-                />
-              </div>
-
-              <!-- Clear / Select All action -->
-              <div class="flex items-center justify-between px-1 py-1 mb-1 border-b border-border/60 text-[11px]">
-                <span class="text-muted-foreground font-semibold">Filter by Category</span>
-                <button
-                  v-if="selectedCategoryIds.length > 0"
-                  type="button"
-                  @click="clearCategorySelection"
-                  class="text-primary hover:underline font-bold cursor-pointer"
-                >
-                  Clear all ({{ selectedCategoryIds.length }})
-                </button>
-              </div>
-
-              <!-- Categories Infinite List -->
-              <div class="max-h-60 overflow-y-auto space-y-0.5 p-0.5 scrollbar-thin">
-                <button
-                  type="button"
-                  @click="clearCategorySelection"
-                  :class="[
-                    'w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center justify-between cursor-pointer gap-2',
-                    selectedCategoryIds.length === 0 ? 'bg-primary/10 text-primary font-bold' : 'hover:bg-muted text-foreground'
-                  ]"
-                >
-                  <div class="flex items-center gap-2 truncate min-w-0">
-                    <div 
-                      class="w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors"
-                      :class="selectedCategoryIds.length === 0 ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-background'"
-                    >
-                      <Check v-if="selectedCategoryIds.length === 0" class="w-3 h-3 stroke-[3]" />
-                    </div>
-                    <span class="truncate">All Categories</span>
-                  </div>
-                </button>
-
-                <button
-                  v-for="cat in categoryPagination.items.value"
-                  :key="cat.id"
-                  type="button"
-                  @click="toggleCategorySelection(cat.id)"
-                  :class="[
-                    'w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center justify-between cursor-pointer gap-2',
-                    isCategorySelected(cat.id) ? 'bg-primary/10 text-primary font-bold' : 'hover:bg-muted text-foreground'
-                  ]"
-                >
-                  <div class="flex items-center gap-2 truncate min-w-0">
-                    <div 
-                      class="w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors"
-                      :class="isCategorySelected(cat.id) ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-background'"
-                    >
-                      <Check v-if="isCategorySelected(cat.id)" class="w-3 h-3 stroke-[3]" />
-                    </div>
-                    <span class="truncate">{{ decodeHtmlEntities(cat.name) }}</span>
-                  </div>
-                  <span v-if="cat.slug" class="text-[10px] text-muted-foreground font-mono shrink-0 ml-1">
-                    /{{ cat.slug }}
-                  </span>
-                </button>
-
-                <!-- Empty Search / List State -->
-                <div 
-                  v-if="categoryPagination.items.value.length === 0 && !categoryPagination.isLoading.value" 
-                  class="py-3 text-center text-muted-foreground text-xs"
-                >
-                  No categories found.
-                </div>
-
-                <!-- Loading spinner when initial loading -->
-                <div v-if="categoryPagination.isLoading.value && categoryPagination.items.value.length === 0" class="py-4 text-center text-muted-foreground flex items-center justify-center gap-2 text-xs">
-                  <Loader2 class="w-3.5 h-3.5 animate-spin text-primary" />
-                  <span>Loading categories...</span>
-                </div>
-
-                <!-- Infinite Scroll Sentinel for Next Category Pages -->
-                <UiInfiniteScroll
-                  :has-more="categoryPagination.hasMore.value"
-                  :is-loading="categoryPagination.isFetchingNextPage.value"
-                  :error="categoryPagination.error.value"
-                  @load-more="categoryPagination.loadNextPage"
-                  @retry="categoryPagination.loadNextPage"
-                />
-              </div>
-            </div>
-          </div>
-
-          <select v-model="status" class="h-9 px-3 text-xs font-semibold border border-input rounded-lg bg-background text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer">
-            <option :value="undefined">All Statuses</option>
-            <option value="DRAFT">Draft</option>
-            <option value="PUBLISHED">Published</option>
-          </select>
-
-          <div class="flex items-center gap-1.5">
-            <label class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">From:</label>
-            <input v-model="publishedAfter" type="datetime-local" class="h-9 px-2 text-xs border border-input rounded-lg bg-background text-foreground outline-none focus:ring-2 focus:ring-ring/20" />
-          </div>
-          
-          <div class="flex items-center gap-1.5">
-            <label class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">To:</label>
-            <input v-model="publishedBefore" type="datetime-local" class="h-9 px-2 text-xs border border-input rounded-lg bg-background text-foreground outline-none focus:ring-2 focus:ring-ring/20" />
-          </div>
-
-          <input v-model.number="authorId" type="number" placeholder="Author ID" class="h-9 px-2.5 text-xs border border-input rounded-lg w-24 bg-background text-foreground outline-none focus:ring-2 focus:ring-ring/20" />
-          <input v-model.number="tagId" type="number" placeholder="Tag ID" class="h-9 px-2.5 text-xs border border-input rounded-lg w-20 bg-background text-foreground outline-none focus:ring-2 focus:ring-ring/20" />
-        </div>
-
-        <div class="flex items-center gap-2 self-end lg:self-center shrink-0">
-          <!-- Reset / Clear Filters button -->
-          <button
-            v-if="hasActiveFilters"
-            type="button"
-            @click="clearAllFilters"
-            class="h-9 px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer border border-transparent hover:border-border"
-            title="Clear all filters"
-            aria-label="Clear all filters"
-          >
-            <X class="w-3.5 h-3.5" />
-            <span>Clear Filters</span>
-          </button>
-
-          <!-- Items per page selector -->
-          <div class="flex items-center gap-1.5 border-l border-border pl-2.5">
-            <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground hidden sm:inline">Show:</span>
-            <select 
-              v-model="itemsPerPage"
-              class="h-9 px-2.5 bg-background border border-input rounded-lg text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
-            >
-              <option :value="5">5 / page</option>
-              <option :value="10">10 / page</option>
-              <option :value="25">25 / page</option>
-              <option :value="50">50 / page</option>
-              <option :value="100">100 / page</option>
-              <option :value="1000">1000 / page</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <UiCard class="p-0 rounded-xl overflow-hidden">
-        <UiTable :columns="tableColumns" :data="postsList" :loading="isLoading">
-          <template #cell-featured_image="{ item: post }">
-            <img v-if="post.featured_image" :src="post.featured_image" :alt="post.featured_image_alt_text || post.title" class="w-12 h-12 object-cover rounded-lg" />
-            <span v-else class="text-muted-foreground">—</span>
-          </template>
-          <template #cell-author="{ item: post }">
-            {{ post.author ? (post.author.full_name || post.author.username || '—') : '—' }}
-          </template>
-          <template #cell-published_at="{ item: post }">
-            {{ formatDate(post.published_at) }}
-          </template>
-          <template #cell-created_at="{ item: post }">
-            {{ formatDate(post.created_at) }}
-          </template>
-          <template #cell-actions="{ item: post }">
-            <div class="flex items-center justify-end gap-1">
-              <!-- View on Storefront -->
-              <NuxtLink
-                :to="getStorefrontBlogUrl(post)"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="h-8 w-8 p-0 text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center"
-                title="View on Storefront"
-                aria-label="View on Storefront"
-              >
-                <ExternalLink class="w-4 h-4" />
-              </NuxtLink>
-
-              <!-- View Blog Post Details -->
-              <UiButton
-                v-if="canViewPost"
-                @click="modalState.openView(post.id)"
-                variant="ghost"
-                size="sm"
-                class="h-8 w-8 p-0 cursor-pointer text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-colors inline-flex items-center justify-center"
-                title="View Blog Post"
-                aria-label="View blog post"
-              >
-                <Eye class="w-4 h-4" />
-                <span class="sr-only">View</span>
-              </UiButton>
-
-              <!-- Edit Blog Post -->
-              <UiButton
-                v-if="canEditPost"
-                @click="modalState.openEdit(post.id)"
-                variant="ghost"
-                size="sm"
-                class="h-8 w-8 p-0 cursor-pointer text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-colors inline-flex items-center justify-center"
-                title="Edit Blog Post"
-                aria-label="Edit blog post"
-              >
-                <Pencil class="w-4 h-4 text-primary" />
-                <span class="sr-only">Edit</span>
-              </UiButton>
-
-              <!-- Unpublish Blog Post -->
-              <UiButton
-                v-if="post.status === 'PUBLISHED' && hasPermission('blog_api.unpublish_blog_post')"
-                variant="ghost"
-                size="sm"
-                class="h-8 w-8 p-0 cursor-pointer text-muted-foreground hover:text-amber-500 hover:bg-muted rounded-lg transition-colors inline-flex items-center justify-center"
-                title="Unpublish Blog Post"
-                aria-label="Unpublish blog post"
-                :disabled="isUnpublishing === post.id"
-                @click="handleUnpublishPost(post)"
-              >
-                <span v-if="isUnpublishing === post.id" class="animate-spin border-2 border-amber-500/30 border-t-amber-500 rounded-full w-4 h-4"></span>
-                <EyeOff v-else class="w-4 h-4 text-amber-500" />
-                <span class="sr-only">Unpublish</span>
-              </UiButton>
-
-              <!-- Publish Blog Post -->
-              <UiButton
-                v-if="post.status !== 'PUBLISHED' && hasPermission('blog_api.publish_blog_post')"
-                variant="ghost"
-                size="sm"
-                class="h-8 w-8 p-0 cursor-pointer text-muted-foreground hover:text-emerald-500 hover:bg-muted rounded-lg transition-colors inline-flex items-center justify-center"
-                title="Publish Blog Post"
-                aria-label="Publish blog post"
-                :disabled="isPublishing === post.id"
-                @click="handlePublishPost(post)"
-              >
-                <span v-if="isPublishing === post.id" class="animate-spin border-2 border-emerald-500/30 border-t-emerald-500 rounded-full w-4 h-4"></span>
-                <Eye class="w-4 h-4 text-emerald-500" />
-                <span class="sr-only">Publish</span>
-              </UiButton>
-
-              <!-- Delete Blog Post -->
-              <UiButton
-                v-if="canDeletePost"
-                variant="ghost"
-                size="sm"
-                class="h-8 w-8 p-0 cursor-pointer text-muted-foreground hover:text-rose-500 hover:bg-muted rounded-lg transition-colors inline-flex items-center justify-center"
-                title="Delete Blog Post"
-                aria-label="Delete blog post"
-                @click="triggerDeleteModal(post)"
-              >
-                <Trash2 class="w-4 h-4 text-rose-500" />
-                <span class="sr-only">Delete</span>
-              </UiButton>
-            </div>
-          </template>
-          <template #empty>
-            <div class="text-center py-8 text-muted-foreground space-y-3">
-              <p>No blog posts found.</p>
-              <UiButton
-                v-if="hasActiveFilters"
-                variant="outline"
-                size="sm"
-                @click="clearAllFilters"
-                class="text-xs cursor-pointer gap-1.5"
-              >
-                <X class="w-3.5 h-3.5" />
-                <span>Clear Filters</span>
-              </UiButton>
-            </div>
-          </template>
-        </UiTable>
-      </UiCard>
+      <BlogPostTable
+        :posts="postsList"
+        :loading="isLoading"
+        :has-active-filters="hasActiveFilters"
+        :can-view-post="canViewPost"
+        :can-edit-post="canEditPost"
+        :can-delete-post="canDeletePost"
+        :can-publish-post="hasPermission('blog_api.publish_blog_post')"
+        :can-unpublish-post="hasPermission('blog_api.unpublish_blog_post')"
+        :is-publishing="isPublishing"
+        :is-unpublishing="isUnpublishing"
+        @view="modalState.openView($event)"
+        @edit="modalState.openEdit($event)"
+        @publish="handlePublishPost"
+        @unpublish="handleUnpublishPost"
+        @delete="triggerDeleteModal"
+        @clear-filters="clearAllFilters"
+      />
 
       <UiPagination
         :current-page="currentPage"
