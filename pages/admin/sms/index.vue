@@ -9,14 +9,16 @@ import { useToast } from '@/composables/useToast';
 import { cn } from '@/utils';
 import { isValidPhone } from '@/utils/phone';
 import { describeGatewayAnswer, describeSendAnswer, canCheckDelivery, smsStatusClass } from '@/utils/smsLog';
-import type { SmsLog, SmsSenderType, SmsStatus } from '@/types';
-import { SENDER_TYPE_HINTS, SENDER_TYPE_LABELS } from '@/utils/smsCampaign';
+import type { SmsLog, SmsLogSummary, SmsSenderType, SmsStatus, SmsSummaryPeriod } from '@/types';
+import { SENDER_TYPE_HINTS, SENDER_TYPE_LABELS, DEFAULT_SUMMARY_PERIOD, parseSummaryPeriod } from '@/utils/smsCampaign';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiTable from '@/components/ui/UiTable.vue';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiButton from '@/components/ui/Button.vue';
 import AdminSmsTabs from '@/components/admin/sms/AdminSmsTabs.vue';
+import AdminSmsLogSummaryCards from '@/components/admin/sms/AdminSmsLogSummaryCards.vue';
+import AdminSmsPeriodToggle from '@/components/admin/sms/AdminSmsPeriodToggle.vue';
 
 definePageMeta({
   layout: false
@@ -42,6 +44,7 @@ const route = useRoute();
 const router = useRouter();
 
 const canSend = computed(() => hasPermission(PERM_SEND));
+const canViewSummary = computed(() => hasPermission(PERM_VIEW));
 const canCheck = computed(() => hasPermission(PERM_CHECK));
 
 const parsePositiveInt = (value: unknown, fallback: number): number => {
@@ -143,6 +146,35 @@ const fetchLogs = async () => {
   }
 };
 
+// Summary cards: follow the search and campaign filters and the period, not the status chips.
+const summaryPeriod = ref<SmsSummaryPeriod>(parseSummaryPeriod(route.query.period));
+const summary = ref<SmsLogSummary | null>(null);
+const isLoadingSummary = ref(false);
+const summaryError = ref<string | null>(null);
+const fetchSummary = async () => {
+  if (!hasPermission(PERM_VIEW)) return;
+  isLoadingSummary.value = true;
+  summaryError.value = null;
+  try {
+    summary.value = await smsService.getSmsLogsSummary({
+      period: summaryPeriod.value,
+      search: debouncedSearchQuery.value,
+      campaign: campaignFilter.value
+    });
+  } catch (err: unknown) {
+    summaryError.value = extractErrorMessage(err, 'The SMS summary could not be loaded.');
+  } finally {
+    isLoadingSummary.value = false;
+  }
+};
+const refreshAll = () => {
+  fetchLogs();
+  fetchSummary();
+};
+const selectSummaryCard = (statuses: SmsStatus[]) => {
+  statusFilter.value = [...statuses];
+};
+
 // The SMS is sent in the background; refresh once shortly after a send so
 // the new row moves on from Pending without a manual refresh.
 let followUpTimer: ReturnType<typeof setTimeout> | null = null;
@@ -150,7 +182,7 @@ const scheduleFollowUpRefresh = () => {
   if (followUpTimer) clearTimeout(followUpTimer);
   followUpTimer = setTimeout(() => {
     followUpTimer = null;
-    fetchLogs();
+    refreshAll();
   }, 4000);
 };
 onBeforeUnmount(() => {
@@ -203,8 +235,11 @@ const checkDelivery = async (log: SmsLog) => {
 
 onMounted(() => {
   fetchLogs();
+  fetchSummary();
   loadCampaignOptions();
 });
+
+watch([summaryPeriod, debouncedSearchQuery, campaignFilter], fetchSummary);
 
 watch([debouncedSearchQuery, statusFilter, itemsPerPage, campaignFilter], () => {
   if (currentPage.value !== 1) currentPage.value = 1;
@@ -212,12 +247,13 @@ watch([debouncedSearchQuery, statusFilter, itemsPerPage, campaignFilter], () => 
 });
 watch(currentPage, fetchLogs);
 
-watch([debouncedSearchQuery, statusFilter, currentPage, itemsPerPage], () => {
+watch([debouncedSearchQuery, statusFilter, currentPage, itemsPerPage, summaryPeriod], () => {
   router.replace({
     query: {
       ...route.query,
       search: debouncedSearchQuery.value.trim() || undefined,
       status: statusFilter.value.length ? statusFilter.value.join(',') : undefined,
+      period: summaryPeriod.value !== DEFAULT_SUMMARY_PERIOD ? summaryPeriod.value : undefined,
       page: currentPage.value !== 1 ? String(currentPage.value) : undefined,
       pageSize: itemsPerPage.value !== 10 ? String(itemsPerPage.value) : undefined
     }
@@ -254,7 +290,7 @@ const tableColumns = computed<UiTableColumn<SmsLog>[]>(() => {
         variant="outline"
         class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs"
         :disabled="isLoading"
-        @click="fetchLogs"
+        @click="refreshAll"
       >
         <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
         <span>Refresh</span>
@@ -263,6 +299,22 @@ const tableColumns = computed<UiTableColumn<SmsLog>[]>(() => {
 
     <div class="space-y-4 animate-in fade-in duration-500">
       <AdminSmsTabs active="logs" />
+
+      <!-- Summary: messages by status for the period, following search and campaign -->
+      <div v-if="canViewSummary" class="space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Summary</p>
+          <AdminSmsPeriodToggle v-model="summaryPeriod" />
+        </div>
+        <AdminSmsLogSummaryCards
+          :summary="summary"
+          :is-loading="isLoadingSummary"
+          :error="summaryError"
+          :selected="statusFilter"
+          @select="selectSummaryCard"
+          @retry="fetchSummary"
+        />
+      </div>
 
       <div class="flex items-start gap-3 bg-card border border-border px-3.5 py-2.5 rounded-xl text-xs text-muted-foreground leading-relaxed">
         <Info class="w-4 h-4 shrink-0 mt-0.5 text-primary" />
