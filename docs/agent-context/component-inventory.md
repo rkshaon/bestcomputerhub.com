@@ -1372,6 +1372,84 @@ Components are classified using four standard metadata properties:
   - The create response has no `is_active`; the emitted group is marked active (a new group always is).
 
 ---
+### `<BuilderListToolbar>`
+- **Exact File Location**: `/features/admin/smart-builder/builders/components/BuilderListToolbar.vue`
+- **Component Type**: Feature component (toolbar)
+- **Scope**: Admin
+- **Purpose**: Builder count and page-size select.
+- **Routes/Pages Used**: `/admin/smart-builder/builders` only.
+- **Main Responsibilities**: Presentational; `v-model:items-per-page`, props `total-count`, `page-sizes`.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Builders page only).
+
+---
+
+### `<BuildersTable>`
+- **Exact File Location**: `/features/admin/smart-builder/builders/components/BuildersTable.vue`
+- **Component Type**: Feature component (table)
+- **Scope**: Admin
+- **Purpose**: Builders table: name/slug/status/created cells, status switch, row actions, empty state and pagination footer.
+- **Routes/Pages Used**: `/admin/smart-builder/builders` only.
+- **Main Responsibilities**: Presentational; owns the column list; emits `view`, `edit`, `delete` (slug), `toggle-active` (builder), `create`; `v-model:current-page`. The page owns data and permissions.
+- **State Owned**: Column list only.
+- **Calls API**: No
+- **Reusability Level**: Low (Builders page only).
+
+---
+
+### `<BuilderFormModal>`
+- **Exact File Location**: `/features/admin/smart-builder/builders/components/BuilderFormModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Create / Edit Builder modal.
+- **Routes/Pages Used**: `/admin/smart-builder/builders` only.
+- **Main Responsibilities**: Presentational; `v-model:name|slug|description|is-active`; emits `close`, `submit`, `clear-field`. Exposes `focus()` for the Name input; derives the live slug error locally.
+- **State Owned**: Name input template ref only.
+- **Calls API**: No
+- **Reusability Level**: Low (Builders page only).
+
+---
+
+### `<BuilderViewModal>`
+- **Exact File Location**: `/features/admin/smart-builder/builders/components/BuilderViewModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Builder Details modal (slug, status, description, timestamps, `<BuilderStepsAccordion>`).
+- **Routes/Pages Used**: `/admin/smart-builder/builders` only.
+- **Main Responsibilities**: Presentational; emits `close`, `edit`, `delete` (slug).
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Builders page only).
+
+---
+
+### `<BuilderDeleteModal>`
+- **Exact File Location**: `/features/admin/smart-builder/builders/components/BuilderDeleteModal.vue`
+- **Component Type**: Feature component (modal)
+- **Scope**: Admin
+- **Purpose**: Soft-delete confirmation for a builder.
+- **Routes/Pages Used**: `/admin/smart-builder/builders` only.
+- **Main Responsibilities**: Presentational; emits `close`, `confirm`; shows `delete-error`.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Builders page only).
+
+---
+
+### `builderForm.ts`
+- **Exact File Location**: `/features/admin/smart-builder/builders/builderForm.ts`
+- **Component Type**: Feature helper (TypeScript)
+- **Scope**: Admin
+- **Purpose**: `BuilderFieldErrors` type and `extractFieldErrors(err)`, which pulls the first message per field (`name`, `slug`, `description`, `is_active`) out of a DRF error payload.
+- **Routes/Pages Used**: `/admin/smart-builder/builders` only.
+- **Main Responsibilities**: Pure function.
+- **State Owned**: None.
+- **Calls API**: No
+- **Reusability Level**: Low (Builders page only).
+
+---
+
 
 ### `<BuilderStepFilterBar>`
 - **Exact File Location**: `/features/admin/smart-builder/steps/components/BuilderStepFilterBar.vue`
