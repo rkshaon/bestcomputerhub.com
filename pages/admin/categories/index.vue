@@ -418,7 +418,10 @@ const fetchCategoriesPage = async () => {
     if (onlyMenusFilter.value) {
       filters.is_menu = true;
     }
-    if (parentFilter.value !== 'all') {
+    if (parentFilter.value === 'none') {
+      // "Main Categories Only": the API's `parent` filter takes ids or slugs, not "none".
+      filters.is_parent = true;
+    } else if (parentFilter.value !== 'all') {
       filters.parent = parentFilter.value;
     }
     if (menuFilter.value !== 'all') {
