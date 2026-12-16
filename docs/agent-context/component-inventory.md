@@ -1608,6 +1608,72 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<CategoryStatCards>`
+- **Exact File Location**: `/features/admin/categories/components/CategoryStatCards.vue`
+- **Component Type**: Admin summary cards (presentational)
+- **Scope**: Admin
+- **Purpose**: The five summary cards at the top of the categories page (total, main, sub, menu and sub-menu categories).
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`). Prop: `summary`.
+- **What It Explicitly Does Not Own**: Fetching the summary; the page does it.
+- **Important Behavior to Preserve**: The markup is that of the former inline cards; the menu and sub-menu counts fall back to 0.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CategoryBulkActionBar>`
+- **Exact File Location**: `/features/admin/categories/components/CategoryBulkActionBar.vue`
+- **Component Type**: Admin bulk action bar (presentational)
+- **Scope**: Admin
+- **Purpose**: Shows how many categories are selected with "Mark as Menu", "Remove from Menu" and clear-selection buttons.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`), grid view (`variant="card"`, default) and the list view table header (`variant="bar"`). Props: `selectedCount`, `isUpdating`, `variant`. Emits `bulk-menu-update` (boolean) and `clear`.
+- **What It Explicitly Does Not Own**: The selection state and the bulk update call.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CategoryGridCard>`
+- **Exact File Location**: `/features/admin/categories/components/CategoryGridCard.vue`
+- **Component Type**: Admin grid card (presentational)
+- **Scope**: Admin
+- **Purpose**: One category card of the categories grid view: grip, checkbox, icon, featured and menu badges, name, slug, parent, description and order, with an `actions` slot for the footer buttons.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`). Props: `category`, `selected`, `isDragged`, `isDragOver`, `parentName`. Emits `toggle-select`. Drag listeners passed by the page fall through to the root element.
+- **What It Explicitly Does Not Own**: Selection and drag state, and the action buttons (see `<CategoryRowActions>`).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CategoryRowActions>`
+- **Exact File Location**: `/features/admin/categories/components/CategoryRowActions.vue`
+- **Component Type**: Admin row actions (presentational)
+- **Scope**: Admin
+- **Purpose**: The storefront link, menu toggle, featured toggle, view, featured icon, edit and delete buttons of a category, in the grid card (`variant="card"`) or list row (`variant="row"`) sizing.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`). Props: `category`, `variant`, `storefrontUrl`, `togglingMenuSlug`, `processingFeaturedCategoryId`, `canToggleMenu`, `canToggleFeatured`, `canView`, `canEdit`, `canDelete`. Emits `toggle-menu`, `toggle-featured`, `view`, `featured-icon`, `edit`, `delete` (each with the category).
+- **What It Explicitly Does Not Own**: Permission checks and the actions themselves; the page passes the `can*` flags and handles the emits.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CategoryNameCell>` and `<CategoryMenuStatusCell>`
+- **Exact File Location**: `/features/admin/categories/components/CategoryNameCell.vue`, `/features/admin/categories/components/CategoryMenuStatusCell.vue`
+- **Component Type**: Admin table cells (presentational)
+- **Scope**: Admin
+- **Purpose**: The "Classification" cell (icon, name, featured badge, id) and the "Menu" cell (In Menu / Hidden) of the categories list view.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`). Prop: `category`.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useCategorySelection` and `useCategoryReorder` (composables)
+- **Exact File Location**: `/features/admin/categories/composables/useCategorySelection.ts`, `/features/admin/categories/composables/useCategoryReorder.ts`
+- **Component Type**: Admin page composables
+- **Scope**: Admin
+- **Purpose**: `useCategorySelection(categories)` owns the selected ids and the select-all, indeterminate, toggle and clear logic. `useCategoryReorder(categories, reorderCategory, reload)` owns the drag-and-drop state and handlers (reorder only within the same parent level, optimistic update, reload on failure) and `getTableRowAttrs` for the list rows.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`).
+- **What They Explicitly Do Not Own**: Fetching categories (the page passes the list ref and a reload callback) and clearing the selection on view-mode change.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<UserFormModal>`
 - **Exact File Location**: `/components/admin/UserFormModal.vue`
 - **Component Type**: Form component / Admin Modal
