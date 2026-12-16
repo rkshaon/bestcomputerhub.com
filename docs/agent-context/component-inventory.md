@@ -1952,6 +1952,103 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<AttributeFilterBar>`
+- **Exact File Location**: `/features/admin/attributes/components/AttributeFilterBar.vue`
+- **Component Type**: Toolbar / Admin
+- **Scope**: Admin
+- **Purpose**: Attribute list toolbar: total count, search, storefront-filter select and page-size select.
+- **Routes/Pages Used**: Admin Attributes Page (`/admin/attributes/`).
+- **Props / Model**: `v-model:search-query`, `v-model:filterable-filter` (`all|yes|no`), `v-model:items-per-page`; props `totalCount`, `pageSizes`.
+- **Main Responsibilities**: Renders the controls only.
+- **What It Explicitly Does Not Own**: URL sync, debouncing and fetching (parent page).
+- **Calls API**: No.
+- **Reusability Level**: Low (attributes page only).
+- **Important Behavior to Preserve**: Markup, wording and accessibility attributes are unchanged from the former inline page markup.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<AttributeTable>`
+- **Exact File Location**: `/features/admin/attributes/components/AttributeTable.vue`
+- **Component Type**: Table / Admin
+- **Scope**: Admin
+- **Purpose**: Attributes table with name, group, value count, storefront-filter switch, order and row actions, empty state and pagination footer.
+- **Routes/Pages Used**: Admin Attributes Page (`/admin/attributes/`).
+- **Props / Model**: `v-model:current-page`; props `attributes`, `isLoading`, `togglingId`, `totalPages`, `totalCount`, `itemsPerPage`, `canView`, `canCreate`, `canEdit`, `canDelete`; emits `view`, `edit`, `delete` (id), `create`, `toggle-filterable` (attribute).
+- **Main Responsibilities**: Builds the permission-dependent columns and renders cells.
+- **What It Explicitly Does Not Own**: Fetching, modal routing and the filterable toggle request (parent page).
+- **Calls API**: No.
+- **Reusability Level**: Low (attributes page only).
+- **Important Behavior to Preserve**: Markup, wording and accessibility attributes are unchanged from the former inline page markup.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<AttributeFormModal>`
+- **Exact File Location**: `/features/admin/attributes/components/AttributeFormModal.vue`
+- **Component Type**: Form component / Admin Modal
+- **Scope**: Admin
+- **Purpose**: Create / edit attribute modal.
+- **Routes/Pages Used**: Admin Attributes Page (`/admin/attributes/`).
+- **Props / Model**: `isOpen`, `isCreate`, `isEdit`, `isResolving`, `attribute`; emits `close`, `saved`.
+- **Main Responsibilities**: Owns form state, field validation, minimal PATCH payload and the create/update requests; focuses the name field on open.
+- **What It Explicitly Does Not Own**: Modal URL state and refreshing the list (parent page, on `saved`).
+- **Calls API**: Yes (`useAttributeService`: create/update attribute).
+- **Reusability Level**: Low (attributes page only).
+- **Important Behavior to Preserve**: Markup, wording and accessibility attributes are unchanged from the former inline page markup.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<AttributeViewModal>`
+- **Exact File Location**: `/features/admin/attributes/components/AttributeViewModal.vue`
+- **Component Type**: Detail Modal / Admin
+- **Scope**: Admin
+- **Purpose**: View attribute modal with the values panel (add, search, rename, delete values with infinite scroll).
+- **Routes/Pages Used**: Admin Attributes Page (`/admin/attributes/`).
+- **Props / Model**: `isOpen`, `attribute`, `isResolving`, `canEdit`; emits `close`, `edit` (id), `values-changed`.
+- **Main Responsibilities**: Header, values panel template and edit/close footer; calls `useAttributeValues`.
+- **What It Explicitly Does Not Own**: Refreshing the attribute list (parent reacts to `values-changed`).
+- **Calls API**: Yes (through `useAttributeValues`).
+- **Reusability Level**: Low (attributes page only).
+- **Important Behavior to Preserve**: Markup, wording and accessibility attributes are unchanged from the former inline page markup.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<AttributeDeleteModal>`
+- **Exact File Location**: `/features/admin/attributes/components/AttributeDeleteModal.vue`
+- **Component Type**: Confirmation Modal / Admin
+- **Scope**: Admin
+- **Purpose**: Delete attribute confirmation with backend error display.
+- **Routes/Pages Used**: Admin Attributes Page (`/admin/attributes/`).
+- **Props / Model**: `isOpen`, `attribute`, `isResolving`, `isDeleting`, `error`; emits `close`, `confirm`.
+- **Main Responsibilities**: Renders the confirmation only.
+- **What It Explicitly Does Not Own**: The delete request and permission check (parent page).
+- **Calls API**: No.
+- **Reusability Level**: Low (attributes page only).
+- **Important Behavior to Preserve**: Markup, wording and accessibility attributes are unchanged from the former inline page markup.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useAttributeValues`
+- **Exact File Location**: `/features/admin/attributes/composables/useAttributeValues.ts`
+- **Component Type**: Composable / Admin
+- **Scope**: Admin
+- **Purpose**: State and actions for the attribute values panel: paginated list, add (get-or-create), rename and delete.
+- **Routes/Pages Used**: Admin Attributes Page, through `<AttributeViewModal>`.
+- **Props / Model**: `useAttributeValues(viewAttributeId: Ref<number | null>, onChanged)`; also exports `PERM_VIEW_VALUES`.
+- **Main Responsibilities**: Value permissions, `useInfinitePagination` list (20 per page, fetched only while an attribute is open), panel reset when the attribute changes.
+- **What It Explicitly Does Not Own**: Modal open state and the attribute list (`onChanged` is called after add/delete).
+- **Calls API**: Yes (`useAttributeService`: value list, get-or-create, update, delete).
+- **Related Composables/Services**: `useAttributeService`, `useAdminPermissions`, `useInfinitePagination`, `useToast`.
+- **Reusability Level**: Low.
+- **Important Behavior to Preserve**: A value used by active products cannot be deleted (backend error is shown).
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<BannerFormModal>`
 - **Exact File Location**: `/features/admin/banners/components/BannerFormModal.vue`
 - **Component Type**: Form component / Admin Modal
