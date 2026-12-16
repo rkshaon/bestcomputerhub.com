@@ -5,23 +5,12 @@ import {
   Plus, 
   Search, 
   Filter, 
-  Edit2, 
-  Trash2, 
   Layers, 
   ChevronRight, 
   ChevronLeft, 
-  ChevronDown, 
-  Image as ImageIcon, 
-  ExternalLink, 
   AlertCircle, 
-  X, 
-  FolderOpen, 
-  Info, 
   Upload, 
   RefreshCw,
-  Menu,
-  ListTree,
-  Loader2,
   List,
   GripVertical,
   Sparkles
@@ -34,12 +23,20 @@ import CategoryBulkImportModal from '@/features/admin/categories/components/Cate
 import CategoryFilterBar from '@/features/admin/categories/components/CategoryFilterBar.vue';
 import CategoryDeleteModal from '@/features/admin/categories/components/CategoryDeleteModal.vue';
 import CategoryUnfeatureModal from '@/features/admin/categories/components/CategoryUnfeatureModal.vue';
+import CategoryStatCards from '@/features/admin/categories/components/CategoryStatCards.vue';
+import CategoryBulkActionBar from '@/features/admin/categories/components/CategoryBulkActionBar.vue';
+import CategoryGridCard from '@/features/admin/categories/components/CategoryGridCard.vue';
+import CategoryRowActions from '@/features/admin/categories/components/CategoryRowActions.vue';
+import CategoryNameCell from '@/features/admin/categories/components/CategoryNameCell.vue';
+import CategoryMenuStatusCell from '@/features/admin/categories/components/CategoryMenuStatusCell.vue';
+import { useCategorySelection } from '@/features/admin/categories/composables/useCategorySelection';
+import { useCategoryReorder } from '@/features/admin/categories/composables/useCategoryReorder';
 import { useCategoryService } from '@/composables/useCategoryService';
 import { useProductService } from '@/composables/useProductService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
-import { cn, decodeHtmlEntities } from '@/utils';
+import { decodeHtmlEntities } from '@/utils';
 import { refDebounced } from '@vueuse/core';
 import type { Category, CategorySummaryResponse, CategoryFilters } from '@/types';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
@@ -373,94 +370,20 @@ const importCategoryFile = (format: 'csv' | 'json' | 'xlsx', file: File) => {
 };
 
 // Category Drag and Drop Reordering handlers
-const draggedCatId = ref<string | null>(null);
-const dragOverCatId = ref<string | null>(null);
-const isReordering = ref(false);
-
-const onCatDragStart = (e: DragEvent, cat: Category) => {
-  draggedCatId.value = String(cat.id);
-  if (e.dataTransfer) {
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', String(cat.id));
-  }
-};
-
-const onCatDragOver = (e: DragEvent, cat: Category) => {
-  e.preventDefault();
-  if (e.dataTransfer) {
-    e.dataTransfer.dropEffect = 'move';
-  }
-  if (draggedCatId.value && draggedCatId.value !== String(cat.id)) {
-    dragOverCatId.value = String(cat.id);
-  }
-};
-
-const onCatDragLeave = (_e: DragEvent, cat: Category) => {
-  if (dragOverCatId.value === String(cat.id)) {
-    dragOverCatId.value = null;
-  }
-};
-
-const onCatDragEnd = (_e: DragEvent) => {
-  draggedCatId.value = null;
-  dragOverCatId.value = null;
-};
-
-const onCatDrop = async (e: DragEvent, targetCat: Category) => {
-  e.preventDefault();
-  const sourceId = draggedCatId.value;
-  draggedCatId.value = null;
-  dragOverCatId.value = null;
-
-  if (!sourceId || sourceId === String(targetCat.id) || isReordering.value) return;
-
-  const currentList = [...categoriesList.value];
-  const draggedIdx = currentList.findIndex(c => String(c.id) === sourceId);
-  const targetIdx = currentList.findIndex(c => String(c.id) === String(targetCat.id));
-
-  if (draggedIdx === -1 || targetIdx === -1) return;
-
-  const draggedCat = currentList[draggedIdx];
-  if (!draggedCat) return;
-
-  if (draggedCat.parentCategoryId !== targetCat.parentCategoryId) {
-    toastError('Categories can only be reordered within the same parent level.');
-    return;
-  }
-
-  const [movedItem] = currentList.splice(draggedIdx, 1);
-  if (!movedItem) return;
-  currentList.splice(targetIdx, 0, movedItem);
-
-  categoriesList.value = currentList;
-
-  const newDisplayOrder = targetIdx + 1;
-
-  isReordering.value = true;
-  try {
-    await categoryService.reorderCategory(movedItem.slug, newDisplayOrder);
-    toastSuccess(`Category [${movedItem.name}] reordered successfully.`);
-  } catch (err: any) {
-    handleApiError(err, 'Failed to reorder category.');
-    await fetchCategoriesPage();
-  } finally {
-    isReordering.value = false;
-  }
-};
-
-const getTableRowAttrs = (cat: Category) => ({
-  draggable: true,
-  ondragstart: (e: DragEvent) => onCatDragStart(e, cat),
-  ondragover: (e: DragEvent) => onCatDragOver(e, cat),
-  ondragleave: (e: DragEvent) => onCatDragLeave(e, cat),
-  ondrop: (e: DragEvent) => onCatDrop(e, cat),
-  ondragend: (e: DragEvent) => onCatDragEnd(e),
-  class: cn(
-    'cursor-grab active:cursor-grabbing',
-    draggedCatId.value === String(cat.id) && 'opacity-40 bg-muted/50',
-    dragOverCatId.value === String(cat.id) && 'bg-primary/10 border-dashed border-primary'
-  )
-});
+const {
+  draggedCatId,
+  dragOverCatId,
+  onCatDragStart,
+  onCatDragOver,
+  onCatDragLeave,
+  onCatDragEnd,
+  onCatDrop,
+  getTableRowAttrs
+} = useCategoryReorder(
+  categoriesList,
+  (slug, newDisplayOrder) => categoryService.reorderCategory(slug, newDisplayOrder),
+  () => fetchCategoriesPage()
+);
 
 // Retrieve parent category name by ID (Local state resolution)
 const getParentName = (parentId?: string): string => {
@@ -869,40 +792,15 @@ const toggleCategoryMenu = async (cat: Category) => {
 };
 
 // BULK SELECTION & MENU MANAGEMENT
-const selectedCategoryIds = ref<string[]>([]);
+const {
+  selectedCategoryIds,
+  isAllSelected,
+  isSomeSelected,
+  toggleSelectAll,
+  toggleSelectCategory,
+  clearSelection
+} = useCategorySelection(categoriesList);
 const isBulkUpdatingMenu = ref(false);
-
-const isAllSelected = computed(() => {
-  if (!categoriesList.value.length) return false;
-  return categoriesList.value.every(cat => selectedCategoryIds.value.includes(String(cat.id)));
-});
-
-const isSomeSelected = computed(() => {
-  return selectedCategoryIds.value.length > 0 && !isAllSelected.value;
-});
-
-const toggleSelectAll = () => {
-  if (isAllSelected.value) {
-    selectedCategoryIds.value = [];
-  } else {
-    const currentIds = categoriesList.value.map(cat => String(cat.id));
-    selectedCategoryIds.value = Array.from(new Set([...selectedCategoryIds.value, ...currentIds]));
-  }
-};
-
-const toggleSelectCategory = (id: string | number) => {
-  const key = String(id);
-  const index = selectedCategoryIds.value.indexOf(key);
-  if (index > -1) {
-    selectedCategoryIds.value.splice(index, 1);
-  } else {
-    selectedCategoryIds.value.push(key);
-  }
-};
-
-const clearSelection = () => {
-  selectedCategoryIds.value = [];
-};
 
 const handleBulkMenuUpdate = async (showInMenu: boolean) => {
   if (!selectedCategoryIds.value.length || isBulkUpdatingMenu.value) return;
@@ -1042,54 +940,7 @@ watch(viewMode, () => {
 
     <div class="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500 relative">
       
-      <!-- Active Analytics row -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-      <UiCard class="flex items-center gap-3 p-3 rounded-xl">
-        <div class="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-inner">
-          <Layers class="w-4 h-4" />
-        </div>
-        <div class="min-w-0">
-          <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Total Classes</p>
-          <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ categorySummary.total_categories }}</p>
-        </div>
-      </UiCard>
-      <UiCard class="flex items-center gap-3 p-3 rounded-xl">
-        <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-inner">
-          <FolderOpen class="w-4 h-4" />
-        </div>
-        <div class="min-w-0">
-          <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Main Categories</p>
-          <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ categorySummary.root_categories }}</p>
-        </div>
-      </UiCard>
-      <UiCard class="flex items-center gap-3 p-3 rounded-xl">
-        <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 shadow-inner">
-          <ChevronDown class="w-4 h-4" />
-        </div>
-        <div class="min-w-0">
-          <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Sub-Categories</p>
-          <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ categorySummary.sub_categories }}</p>
-        </div>
-      </UiCard>
-      <UiCard class="flex items-center gap-3 p-3 rounded-xl">
-        <div class="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 shadow-inner">
-          <Menu class="w-4 h-4" />
-        </div>
-        <div class="min-w-0">
-          <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Menu Categories</p>
-          <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ categorySummary.menu_categories ?? 0 }}</p>
-        </div>
-      </UiCard>
-      <UiCard class="flex items-center gap-3 p-3 rounded-xl">
-        <div class="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-950/30 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 shadow-inner">
-          <ListTree class="w-4 h-4" />
-        </div>
-        <div class="min-w-0">
-          <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground truncate">Sub-Menu Categories</p>
-          <p class="text-xl font-display font-bold tracking-tight text-foreground leading-tight">{{ categorySummary.sub_menu_categories ?? 0 }}</p>
-        </div>
-      </UiCard>
-    </div>
+    <CategoryStatCards :summary="categorySummary" />
 
     <!-- Filter row -->
     <CategoryFilterBar
@@ -1134,238 +985,51 @@ watch(viewMode, () => {
     <!-- Grid View Mode -->
     <div v-else-if="viewMode === 'grid'" class="space-y-6">
       <!-- Bulk Action Bar when items are selected in Grid View -->
-      <div 
-        v-if="selectedCategoryIds.length > 0" 
-        class="bg-card text-card-foreground border border-border rounded-2xl p-3 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs"
-      >
-        <div class="flex items-center gap-2 font-medium text-foreground">
-          <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-primary text-primary-foreground">
-            {{ selectedCategoryIds.length }}
-          </span>
-          <span>{{ selectedCategoryIds.length === 1 ? 'category' : 'categories' }} selected</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <UiButton
-            size="sm"
-            variant="outline"
-            class="h-8 px-3 text-xs gap-1.5 font-bold border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 cursor-pointer"
-            :disabled="isBulkUpdatingMenu"
-            @click="handleBulkMenuUpdate(true)"
-          >
-            <Loader2 v-if="isBulkUpdatingMenu" class="w-3.5 h-3.5 animate-spin" />
-            <Menu v-else class="w-3.5 h-3.5" />
-            <span>Mark as Menu</span>
-          </UiButton>
-
-          <UiButton
-            size="sm"
-            variant="outline"
-            class="h-8 px-3 text-xs gap-1.5 font-bold border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30 cursor-pointer"
-            :disabled="isBulkUpdatingMenu"
-            @click="handleBulkMenuUpdate(false)"
-          >
-            <Loader2 v-if="isBulkUpdatingMenu" class="w-3.5 h-3.5 animate-spin" />
-            <Menu v-else class="w-3.5 h-3.5" />
-            <span>Remove from Menu</span>
-          </UiButton>
-
-          <button
-            type="button"
-            @click="clearSelection"
-            class="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-colors cursor-pointer"
-            title="Clear Selection"
-            aria-label="Clear selection"
-          >
-            <X class="w-4 h-4" />
-          </button>
-        </div>
-      </div>
+      <CategoryBulkActionBar
+        v-if="selectedCategoryIds.length > 0"
+        :selected-count="selectedCategoryIds.length"
+        :is-updating="isBulkUpdatingMenu"
+        @bulk-menu-update="handleBulkMenuUpdate"
+        @clear="clearSelection"
+      />
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <div 
-          v-for="cat in categoriesList" 
+        <CategoryGridCard
+          v-for="cat in categoriesList"
           :key="cat.id"
-          draggable="true"
+          :category="cat"
+          :selected="selectedCategoryIds.includes(String(cat.id))"
+          :is-dragged="draggedCatId === String(cat.id)"
+          :is-drag-over="dragOverCatId === String(cat.id)"
+          :parent-name="getParentName(cat.parentCategoryId)"
           @dragstart="onCatDragStart($event, cat)"
           @dragover.prevent="onCatDragOver($event, cat)"
           @dragleave="onCatDragLeave($event, cat)"
           @drop="onCatDrop($event, cat)"
           @dragend="onCatDragEnd($event)"
-          :class="[
-            'bg-card text-card-foreground border rounded-2xl p-6 shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-300 flex flex-col justify-between group cursor-grab active:cursor-grabbing',
-            draggedCatId === String(cat.id) ? 'opacity-40 scale-[0.98]' : '',
-            dragOverCatId === String(cat.id) ? 'border-primary/60 border-dashed bg-primary/5' : 'border-border'
-          ]"
+          @toggle-select="toggleSelectCategory"
         >
-          <div class="space-y-4">
-            <!-- Icon & Menu Status & Checkbox -->
-            <div class="flex items-start justify-between gap-4">
-              <div class="flex items-center gap-3">
-                <GripVertical class="w-4 h-4 text-muted-foreground/30 group-hover:text-muted-foreground/80 cursor-grab active:cursor-grabbing shrink-0" />
-                <input
-                  type="checkbox"
-                  :checked="selectedCategoryIds.includes(String(cat.id))"
-                  @change="toggleSelectCategory(cat.id)"
-                  class="w-4 h-4 rounded border-border text-primary focus:ring-primary/20 cursor-pointer accent-primary shrink-0"
-                  :aria-label="`Select ${cat.name}`"
-                />
-                <div class="w-12 h-12 bg-background border border-border rounded-xl flex items-center justify-center text-xl shadow-sm shrink-0 group-hover:scale-105 transition-transform duration-300 overflow-hidden">
-                  <span>{{ cat.icon || '📁' }}</span>
-                </div>
-              </div>
-
-              <div v-if="cat.is_featured === true" class="flex items-center gap-1.5 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20 text-amber-600 dark:text-amber-400">
-                <Sparkles class="w-3 h-3 fill-amber-500 text-amber-500" />
-                <span class="text-[10px] uppercase font-bold tracking-widest">
-                  Featured
-                </span>
-              </div>
-
-              <div class="flex items-center gap-2 bg-muted/50 px-3 py-1 rounded-full border border-border/60">
-                <span :class="cn(
-                  'w-2 h-2 rounded-full ring-4',
-                  cat.show_in_menu === true 
-                    ? 'bg-emerald-500 ring-emerald-500/10' 
-                    : 'bg-muted-foreground/30 ring-muted-foreground/10'
-                )"></span>
-                <span class="text-[10px] uppercase font-bold tracking-widest" :class="cat.show_in_menu === true ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'">
-                  {{ cat.show_in_menu === true ? 'In Menu' : 'Hidden' }}
-                </span>
-              </div>
-            </div>
-
-            <!-- Name and Slug -->
-            <div>
-              <h3 class="text-base font-bold text-foreground group-hover:text-primary transition-colors leading-tight">
-                {{ decodeHtmlEntities(cat.name) }}
-              </h3>
-              <div class="mt-1 flex items-center gap-2 flex-wrap">
-                <span class="font-mono text-[10px] text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/60 uppercase tracking-wider font-semibold">
-                  /{{ cat.slug }}
-                </span>
-                <span v-if="cat.parentCategoryId" class="text-[10px] text-muted-foreground font-semibold flex items-center gap-1">
-                  <span class="w-1 h-1 rounded-full bg-muted-foreground/60"></span>
-                  {{ decodeHtmlEntities(getParentName(cat.parentCategoryId)) }}
-                </span>
-              </div>
-            </div>
-
-            <!-- Description -->
-            <p class="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-              {{ cat.description || 'No database memo recorded for this classification node.' }}
-            </p>
-
-            <!-- Order & Hierarchy Metadata -->
-            <div class="pt-3 border-t border-border/60 flex items-center justify-between text-xs">
-              <div class="flex items-center gap-1.5 text-muted-foreground">
-                <span class="text-[11px] font-bold text-foreground font-mono">
-                  Order: #{{ cat.order !== undefined ? cat.order : 0 }}
-                </span>
-              </div>
-              <span v-if="cat.subCategories?.length" class="text-[11px] font-semibold text-muted-foreground">
-                {{ cat.subCategories.length }} sub-nodes
-              </span>
-              <span v-else class="text-[11px] text-muted-foreground">
-                {{ cat.parentCategoryId ? 'Sub-category' : 'Main category' }}
-              </span>
-            </div>
-          </div>
-
-          <!-- Card Actions Footer -->
-          <div class="mt-5 pt-3 border-t border-border/60 flex items-center justify-between">
-            <span class="text-[10px] font-mono font-semibold text-muted-foreground truncate max-w-[120px]">
-              {{ cat.id }}
-            </span>
-
-            <div class="flex items-center gap-1">
-              <!-- View on Storefront -->
-              <NuxtLink
-                :to="getCategoryStorefrontUrl(cat)"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="p-2 text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-all cursor-pointer inline-flex items-center justify-center"
-                title="View on Storefront"
-                aria-label="View category on storefront"
-              >
-                <ExternalLink class="w-4 h-4" />
-              </NuxtLink>
-
-              <button 
-                v-if="canToggleCategoryMenu(cat)"
-                type="button"
-                @click="toggleCategoryMenu(cat)" 
-                :disabled="togglingMenuSlug === cat.slug"
-                :class="[
-                  'p-2 rounded-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
-                  cat.show_in_menu === true
-                    ? 'text-amber-600 dark:text-amber-400 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/30'
-                    : 'text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
-                ]"
-                :title="cat.show_in_menu === true ? 'Remove from Menu' : 'Mark as Menu'"
-                :aria-label="cat.show_in_menu === true ? 'Remove from Menu' : 'Mark as Menu'"
-              >
-                <Loader2 v-if="togglingMenuSlug === cat.slug" class="w-4 h-4 animate-spin text-primary" />
-                <Menu v-else class="w-4 h-4" />
-              </button>
-              <button 
-                v-if="canToggleCategoryFeatured(cat)"
-                type="button"
-                @click="handleToggleFeatured(cat)" 
-                :disabled="processingFeaturedCategoryId === cat.id || (!cat.is_featured && !cat.featured_icon)"
-                :class="[
-                  'p-2 rounded-lg transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed',
-                  cat.is_featured === true
-                    ? 'text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30'
-                    : cat.featured_icon
-                      ? 'text-muted-foreground hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/30'
-                      : 'text-muted-foreground/40'
-                ]"
-                :title="cat.is_featured ? 'Remove from Featured Categories' : (cat.featured_icon ? 'Mark as Featured Category' : 'Featured icon required before category can be featured')"
-                :aria-label="cat.is_featured ? 'Remove from Featured' : 'Mark as Featured'"
-              >
-                <Loader2 v-if="processingFeaturedCategoryId === cat.id" class="w-4 h-4 animate-spin text-primary" />
-                <Sparkles v-else class="w-4 h-4" :class="{ 'fill-amber-500 text-amber-500': cat.is_featured }" />
-              </button>
-              <button 
-                v-if="canViewCategory"
-                @click="triggerViewModal(cat)" 
-                class="p-2 text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-all cursor-pointer"
-                title="Inspect Node Properties"
-                aria-label="Inspect category properties"
-              >
-                <Info class="w-4 h-4" />
-              </button>
-              <button 
-                v-if="canEditCategory"
-                @click="openFeaturedIconModal(cat)" 
-                class="p-2 text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-all cursor-pointer relative"
-                title="Manage Featured Icon"
-                aria-label="Manage featured icon"
-              >
-                <ImageIcon class="w-4 h-4" />
-                <span v-if="cat.featured_icon" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-primary ring-2 ring-card"></span>
-              </button>
-              <button 
-                v-if="canEditCategory"
-                @click="triggerEditModal(cat)" 
-                class="p-2 text-muted-foreground hover:text-yellow-500 hover:bg-muted rounded-lg transition-all cursor-pointer"
-                title="Modify Class Configurations"
-                aria-label="Modify category configurations"
-              >
-                <Edit2 class="w-4 h-4" />
-              </button>
-              <button 
-                v-if="canDeleteCategory"
-                @click="deleteCategoryNode(cat)" 
-                class="p-2 text-muted-foreground hover:text-destructive hover:bg-muted rounded-lg transition-all cursor-pointer"
-                title="Deregister Node"
-                aria-label="Delete category node"
-              >
-                <Trash2 class="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
+          <template #actions>
+            <CategoryRowActions
+              variant="card"
+              :category="cat"
+              :storefront-url="getCategoryStorefrontUrl(cat)"
+              :toggling-menu-slug="togglingMenuSlug"
+              :processing-featured-category-id="processingFeaturedCategoryId"
+              :can-toggle-menu="canToggleCategoryMenu(cat)"
+              :can-toggle-featured="canToggleCategoryFeatured(cat)"
+              :can-view="canViewCategory"
+              :can-edit="canEditCategory"
+              :can-delete="canDeleteCategory"
+              @toggle-menu="toggleCategoryMenu"
+              @toggle-featured="handleToggleFeatured"
+              @view="triggerViewModal"
+              @featured-icon="openFeaturedIconModal"
+              @edit="triggerEditModal"
+              @delete="deleteCategoryNode"
+            />
+          </template>
+        </CategoryGridCard>
 
         <!-- Empty state in grid mode -->
         <div v-if="categoriesList.length === 0" class="col-span-1 md:col-span-2 lg:col-span-3 py-16 text-center bg-card border border-border rounded-2xl">
@@ -1430,52 +1094,14 @@ watch(viewMode, () => {
       </template>
       <!-- Bulk Action Bar inside Table Header Slot -->
       <template #header>
-        <div 
-          v-if="selectedCategoryIds.length > 0" 
-          class="px-4 py-2.5 bg-primary/5 border-b border-border flex flex-wrap items-center justify-between gap-3 text-xs"
-        >
-          <div class="flex items-center gap-2 font-medium text-foreground">
-            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-primary text-primary-foreground">
-              {{ selectedCategoryIds.length }}
-            </span>
-            <span>{{ selectedCategoryIds.length === 1 ? 'category' : 'categories' }} selected</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <UiButton
-              size="sm"
-              variant="outline"
-              class="h-8 px-3 text-xs gap-1.5 font-bold border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 cursor-pointer"
-              :disabled="isBulkUpdatingMenu"
-              @click="handleBulkMenuUpdate(true)"
-            >
-              <Loader2 v-if="isBulkUpdatingMenu" class="w-3.5 h-3.5 animate-spin" />
-              <Menu v-else class="w-3.5 h-3.5" />
-              <span>Mark as Menu</span>
-            </UiButton>
-
-            <UiButton
-              size="sm"
-              variant="outline"
-              class="h-8 px-3 text-xs gap-1.5 font-bold border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30 cursor-pointer"
-              :disabled="isBulkUpdatingMenu"
-              @click="handleBulkMenuUpdate(false)"
-            >
-              <Loader2 v-if="isBulkUpdatingMenu" class="w-3.5 h-3.5 animate-spin" />
-              <Menu v-else class="w-3.5 h-3.5" />
-              <span>Remove from Menu</span>
-            </UiButton>
-
-            <button
-              type="button"
-              @click="clearSelection"
-              class="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-colors cursor-pointer"
-              title="Clear Selection"
-              aria-label="Clear selection"
-            >
-              <X class="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+        <CategoryBulkActionBar
+          v-if="selectedCategoryIds.length > 0"
+          variant="bar"
+          :selected-count="selectedCategoryIds.length"
+          :is-updating="isBulkUpdatingMenu"
+          @bulk-menu-update="handleBulkMenuUpdate"
+          @clear="clearSelection"
+        />
       </template>
 
       <!-- Select All Header -->
@@ -1507,124 +1133,34 @@ watch(viewMode, () => {
 
       <!-- Category Identifier -->
       <template #cell-name="{ item: cat }">
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 bg-card border border-border rounded-lg flex items-center justify-center text-sm shadow-2xs shrink-0 group-hover:scale-105 transition-transform duration-200">
-            <span>{{ cat.icon || '📁' }}</span>
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <h4 class="text-xs font-bold text-foreground group-hover:text-primary transition-colors leading-tight truncate">{{ decodeHtmlEntities(cat.name) }}</h4>
-              <span v-if="cat.is_featured" class="px-1.5 py-0.2 text-[9px] font-bold rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shrink-0">Featured</span>
-            </div>
-            <p class="text-[10px] text-muted-foreground font-mono tracking-wider mt-0.5 truncate">{{ cat.id }}</p>
-          </div>
-        </div>
+        <CategoryNameCell :category="cat" />
       </template>
 
       <!-- Menu Status -->
       <template #cell-show_in_menu="{ item: cat }">
-        <div class="flex items-center gap-1.5">
-          <span :class="cn(
-            'w-1.5 h-1.5 rounded-full ring-2',
-            cat.show_in_menu === true
-              ? 'bg-emerald-500 ring-emerald-500/10'
-              : 'bg-muted-foreground/30 ring-muted-foreground/10'
-          )"></span>
-          <span class="text-xs font-semibold" :class="cat.show_in_menu === true ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'">
-            {{ cat.show_in_menu === true ? 'In Menu' : 'Hidden' }}
-          </span>
-        </div>
+        <CategoryMenuStatusCell :category="cat" />
       </template>
 
       <!-- Action button overrides -->
       <template #cell-actions="{ item: cat }">
-        <div class="flex items-center justify-end gap-1 opacity-90 group-hover:opacity-100 transition-opacity">
-          <!-- View on Storefront -->
-          <NuxtLink
-            :to="getCategoryStorefrontUrl(cat)"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="p-1.5 text-muted-foreground hover:text-primary hover:bg-muted rounded-md transition-all cursor-pointer inline-flex items-center justify-center"
-            title="View on Storefront"
-            aria-label="View category on storefront"
-          >
-            <ExternalLink class="w-3.5 h-3.5" />
-          </NuxtLink>
-
-          <button 
-            v-if="canToggleCategoryMenu(cat)"
-            type="button"
-            @click="toggleCategoryMenu(cat)" 
-            :disabled="togglingMenuSlug === cat.slug"
-            :class="[
-              'p-1.5 rounded-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
-              cat.show_in_menu === true
-                ? 'text-amber-600 dark:text-amber-400 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/30'
-                : 'text-muted-foreground hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
-            ]"
-            :title="cat.show_in_menu === true ? 'Remove from Menu' : 'Mark as Menu'"
-            :aria-label="cat.show_in_menu === true ? 'Remove from Menu' : 'Mark as Menu'"
-          >
-            <Loader2 v-if="togglingMenuSlug === cat.slug" class="w-3.5 h-3.5 animate-spin text-primary" />
-            <Menu v-else class="w-3.5 h-3.5" />
-          </button>
-          <button 
-            v-if="canToggleCategoryFeatured(cat)"
-            type="button"
-            @click="handleToggleFeatured(cat)" 
-            :disabled="processingFeaturedCategoryId === cat.id || (!cat.is_featured && !cat.featured_icon)"
-            :class="[
-              'p-1.5 rounded-md transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed',
-              cat.is_featured === true
-                ? 'text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30'
-                : cat.featured_icon
-                  ? 'text-muted-foreground hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/30'
-                  : 'text-muted-foreground/40'
-            ]"
-            :title="cat.is_featured ? 'Remove from Featured Categories' : (cat.featured_icon ? 'Mark as Featured Category' : 'Featured icon required before category can be featured')"
-            :aria-label="cat.is_featured ? 'Remove from Featured' : 'Mark as Featured'"
-          >
-            <Loader2 v-if="processingFeaturedCategoryId === cat.id" class="w-3.5 h-3.5 animate-spin text-primary" />
-            <Sparkles v-else class="w-3.5 h-3.5" :class="{ 'fill-amber-500 text-amber-500': cat.is_featured }" />
-          </button>
-          <button 
-            v-if="canViewCategory"
-            @click="triggerViewModal(cat)" 
-            class="p-1.5 text-muted-foreground hover:text-primary hover:bg-muted rounded-md transition-all cursor-pointer"
-            title="Inspect Node Properties"
-            aria-label="Inspect category properties"
-          >
-            <Info class="w-3.5 h-3.5" />
-          </button>
-          <button 
-            v-if="canEditCategory"
-            @click="openFeaturedIconModal(cat)" 
-            class="p-1.5 text-muted-foreground hover:text-primary hover:bg-muted rounded-md transition-all cursor-pointer relative"
-            title="Manage Featured Icon"
-            aria-label="Manage featured icon"
-          >
-            <ImageIcon class="w-3.5 h-3.5" />
-            <span v-if="cat.featured_icon" class="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-primary ring-2 ring-card"></span>
-          </button>
-          <button 
-            v-if="canEditCategory"
-            @click="triggerEditModal(cat)" 
-            class="p-1.5 text-muted-foreground hover:text-yellow-500 hover:bg-muted rounded-md transition-all cursor-pointer"
-            title="Modify Class Configurations"
-            aria-label="Modify category configurations"
-          >
-            <Edit2 class="w-3.5 h-3.5" />
-          </button>
-          <button 
-            v-if="canDeleteCategory"
-            @click="deleteCategoryNode(cat)" 
-            class="p-1.5 text-muted-foreground hover:text-destructive hover:bg-muted rounded-md transition-all cursor-pointer"
-            title="Deregister Node"
-            aria-label="Delete category node"
-          >
-            <Trash2 class="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <CategoryRowActions
+          variant="row"
+          :category="cat"
+          :storefront-url="getCategoryStorefrontUrl(cat)"
+          :toggling-menu-slug="togglingMenuSlug"
+          :processing-featured-category-id="processingFeaturedCategoryId"
+          :can-toggle-menu="canToggleCategoryMenu(cat)"
+          :can-toggle-featured="canToggleCategoryFeatured(cat)"
+          :can-view="canViewCategory"
+          :can-edit="canEditCategory"
+          :can-delete="canDeleteCategory"
+          @toggle-menu="toggleCategoryMenu"
+          @toggle-featured="handleToggleFeatured"
+          @view="triggerViewModal"
+          @featured-icon="openFeaturedIconModal"
+          @edit="triggerEditModal"
+          @delete="deleteCategoryNode"
+        />
       </template>
 
       <!-- Empty State Override -->
