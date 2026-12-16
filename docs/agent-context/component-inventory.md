@@ -1172,7 +1172,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Admin / Presentational modal, extracted from `pages/admin/blog/posts/index.vue`
 - **Scope**: Admin
 - **Props**: a single `form` object (`BlogPostFormBinding`) holding the page's existing refs, computed values and handlers (form fields, category picker state, `modalState`, `handleSavePost`, …). The component destructures it once, so its template, including the `ref="fileInput"` / category dropdown template refs, resolves to the page's own refs and reads exactly as it did in the page.
-- Display only: all form state and logic stay in the page. Moving them into a form composable is a possible later step.
+- Display only: all form state and logic live in `useBlogPostForm` (see below), which returns this binding object.
 
 ### `<BlogPostViewModal>` & `<BlogPostDeleteModal>`
 - **Exact File Location**: `/components/admin/blog/` (issue #399)
@@ -1180,7 +1180,16 @@ Components are classified using four standard metadata properties:
 - **Scope**: Admin
 - **`<BlogPostViewModal>`**: read-only post details. Props `isOpen`, `isResolving`, `post`, `canEdit`, `categories`, `tags`; emits `close` and `edit(id)`.
 - **`<BlogPostDeleteModal>`**: deletion confirmation. Props `isOpen`, `isResolving`, `isDeleting`, `post`; emits `close` and `confirm`.
-- Display only: the page owns the modal state, loads the post and performs the delete. `getStorefrontBlogUrl` and `formatBlogDate` live in `/utils/blogPost.ts`. The create/edit modal is still inside the page.
+- Display only: the page owns the modal state, loads the post and performs the delete. `getStorefrontBlogUrl` and `formatBlogDate` live in `/utils/blogPost.ts`. The create/edit modal is `<BlogPostFormModal>`.
+
+### `useBlogPostForm`, `<BlogPostFilterBar>` & `<BlogPostTable>`
+- **Exact File Location**: `/features/admin/blog/posts/composables/useBlogPostForm.ts` and `/features/admin/blog/posts/components/` (issue #441)
+- **Component Type**: Admin / Composable and presentational components, extracted from `pages/admin/blog/posts/index.vue`
+- **Scope**: Admin
+- **`useBlogPostForm({ modalState, canEditPost, postsList, isLoading, filterCategories, fetchPosts })`**: all state and logic of the create/edit modal (form fields, modal category picker, featured image upload, lazy option loading, hydration from the active post, save). Returns `blogPostForm` (the binding object for `<BlogPostFormModal>`), `categoriesList`, `tagsList`, `isModalCategoryDropdownOpen`, `modalCategoryDropdownRef` and `closeModalCategoryDropdown`.
+- **`<BlogPostFilterBar>`**: filter row. `v-model`s: `search`, `categorySearch`, `categoryIds`, `status`, `publishedAfter`, `publishedBefore`, `authorId`, `tagId`, `itemsPerPage`. Props: `categories`, `isCategoriesLoading`, `hasMoreCategories`, `isFetchingNextCategories`, `categoriesError`, `activeCategoriesButtonLabel`, `hasActiveFilters`. Emits `load-more`, `refresh-categories`, `clear-filters`. Exposes `isCategoryDropdownOpen`, `categoryDropdownRef` and `closeCategoryDropdown` for the page's document click / Escape handlers.
+- **`<BlogPostTable>`**: posts table with the row actions. Props `posts`, `loading`, `hasActiveFilters`, `canViewPost`, `canEditPost`, `canDeletePost`, `canPublishPost`, `canUnpublishPost`, `isPublishing`, `isUnpublishing`. Emits `view(id)`, `edit(id)`, `publish(post)`, `unpublish(post)`, `delete(post)`, `clear-filters`.
+- The page keeps routing, URL sync, fetching, permission checks and the publish / unpublish / delete flows.
 
 ### `<AdminLoadingState>`, `<AdminErrorState>` & `<AdminEmptyState>`
 - **Exact File Location**: `/components/admin/ui/` (issue #393)
