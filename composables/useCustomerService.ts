@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import { extractErrorMessage } from './useToast';
-import type { CustomerAddress, CustomerCart, CustomerOverview, CustomerDetail, CustomerQueryParams, CustomerSummary, NewCustomersReport, PaginatedCustomers, PaginatedCustomerWishlist, SmsPreferences } from '@/types';
+import type { CustomerAddress, CustomerCart, CustomerOverview, CustomerDetail, CustomerQueryParams, CustomerSummary, CustomerVerification, NewCustomersReport, PaginatedCustomers, PaginatedCustomerWishlist, SmsPreferences } from '@/types';
 
 export const useCustomerService = () => {
   const apiClient = useApiClient();
@@ -52,6 +52,12 @@ export const useCustomerService = () => {
       }
       if (typeof params.phone_valid === 'boolean') {
         queryParams.append('phone_valid', String(params.phone_valid));
+      }
+      if (typeof params.phone_verified === 'boolean') {
+        queryParams.append('phone_verified', String(params.phone_verified));
+      }
+      if (typeof params.email_verified === 'boolean') {
+        queryParams.append('email_verified', String(params.email_verified));
       }
       if (typeof params.repeat_customer === 'boolean') {
         queryParams.append('repeat_customer', String(params.repeat_customer));
@@ -186,6 +192,13 @@ export const useCustomerService = () => {
     apiClient.request<CustomerSummary>(`/api/v1/customers/${id}/summary/`, { method: 'GET' });
 
   /**
+   * Whether the customer's email and phone are verified: GET /api/v1/customers/{id}/verification/
+   * Needs customer_api.view_customerprofile.
+   */
+  const getCustomerVerification = (id: number | string): Promise<CustomerVerification> =>
+    apiClient.request<CustomerVerification>(`/api/v1/customers/${id}/verification/`, { method: 'GET' });
+
+  /**
    * The customer's current cart (staff, read-only): GET /api/v1/customers/{id}/cart/
    * Needs customer_api.view_customerprofile and cart_api.view_cart.
    */
@@ -219,6 +232,7 @@ export const useCustomerService = () => {
     changeCustomerPhone,
     getCustomersOverview,
     getCustomerSummary,
+    getCustomerVerification,
     getCustomerCart,
     getCustomerWishlist,
     getCustomerAddresses,

@@ -27,3 +27,12 @@ export interface UpdateBrandPayload {
   logo?: File | null;
 }
 
+
+export interface BrandFormPayload {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  is_active: boolean;
+  display_order: number;
+}

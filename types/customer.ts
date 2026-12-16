@@ -32,6 +32,9 @@ export interface CustomerQueryParams {
   has_phone?: boolean;
   has_email?: boolean;
   phone_valid?: boolean;
+  /** true: the account's current phone / its email is verified. */
+  phone_verified?: boolean;
+  email_verified?: boolean;
   has_ordered?: boolean;
   repeat_customer?: boolean;
   reachable?: boolean;
@@ -141,6 +144,15 @@ export interface CustomerDetail extends CustomerItem {
   notes: string;
   is_active: boolean;
   updated_at: string;
+}
+
+/** GET /api/v1/customers/{id}/verification/ (read-only, one query). */
+export interface CustomerVerification {
+  customer_id: number;
+  /** The account has an email and a verified email record. */
+  email_verified: boolean;
+  /** A verified record exists for the account's current phone. */
+  phone_verified: boolean;
 }
 
 /**

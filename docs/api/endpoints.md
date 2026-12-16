@@ -159,12 +159,13 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/customer-addresses/` | GET | Customers | `useCustomerAddressService` |
 | `/api/v1/customer-addresses/` | POST | Customers | `useCustomerAddressService` |
 | `/api/v1/customer-addresses/{id}/` | PATCH | Customers | `useCustomerAddressService` |
-| `/api/v1/customers/` | GET | Customers | `useCustomerService` (`getCustomers`: `page`, `page_size`, `search`, `customer_type`, `is_active`, `duplicate_phone`, `duplicate_email`, `has_phone` and `has_email`: `true` customers whose user account has one, `false` those without; `phone_valid`: `true` a valid phone, `false` a phone that is not valid; `has_ordered`: `true` customers with at least one order that is not cancelled or returned; `repeat_customer`: `true` customers with two or more such orders; `reachable`: `true` customers with a valid phone or email; `has_shipping_address`: `true` customers with a saved shipping address) |
+| `/api/v1/customers/` | GET | Customers | `useCustomerService` (`getCustomers`: `page`, `page_size`, `search`, `customer_type`, `is_active`, `duplicate_phone`, `duplicate_email`, `has_phone` and `has_email`: `true` customers whose user account has one, `false` those without; `phone_valid`: `true` a valid phone, `false` a phone that is not valid; `has_ordered`: `true` customers with at least one order that is not cancelled or returned; `repeat_customer`: `true` customers with two or more such orders; `reachable`: `true` customers with a valid phone or email; `has_shipping_address`: `true` customers with a saved shipping address; `phone_verified` / `email_verified`: `true` customers whose current phone / email is verified, `false` those not verified) |
 | `/api/v1/customers/reports/new-customers/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/me/sms-preferences/` | GET, PATCH | Customers | `useCustomerService` (`getMySmsPreferences`, `updateMySmsPreferences`: the signed-in customer's promotional SMS opt-out `{ sms_marketing_opt_out, sms_marketing_changed_at, sms_marketing_changed_by }`) |
 | `/api/v1/customers/{id}/` | PATCH | Customers | `useCustomerService` (`setSmsMarketingOptOut`: staff, `{ sms_marketing_opt_out }`, needs `customer_api.change_customerprofile`) |
 | `/api/v1/customers/{id}/summary/` | GET | Customers | `useCustomerService` |
+| `/api/v1/customers/{id}/verification/` | GET | Customers | `useCustomerService` (`getCustomerVerification`: `{ customer_id, email_verified, phone_verified }` from one query, needs `customer_api.view_customerprofile`; loaded per visible row by `useCustomerVerification` on `/admin/customers`) |
 | `/api/v1/customers/{id}/convert-to-staff/` | POST | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/cart/` | GET | Customers | `useCustomerService` |
 | `/api/v1/customers/{id}/wishlist/` | GET | Customers | `useCustomerService` |
@@ -197,6 +198,8 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sms-do-not-message/{id}/` | DELETE | SMS | `useSmsService` (`removeSmsDoNotMessage`) |
 | `/api/v1/sms-logs/summary/` | GET | SMS | `useSmsService` (`getSmsLogsSummary`: counts by status and failure rate for `period` = `today`/`7d`/`30d`/`all`, following `search` and `campaign` but not `status`; needs `view_smslog`) |
 | `/api/v1/sms-campaigns/summary/` | GET | SMS | `useSmsService` (`getSmsCampaignsSummary`: campaigns by status, next scheduled send and messages sent/failed in the period; needs `view_smscampaign`) |
+| `/api/v1/sms-contact-lists/summary/` | GET | SMS | `useSmsService` (`getSmsContactListsSummary`: active lists and the numbers in them; needs `view_smscontactlist`) |
+| `/api/v1/sms-do-not-message/summary/` | GET | SMS | `useSmsService` (`getSmsDoNotMessageSummary`: blocked numbers and customers who opted out; needs `view_smsdonotmessage`) |
 | `/api/v1/sms-logs/send-test/` | POST | SMS | `useSmsService` (optional `sender_type`, default `MASKED`) |
 | `/api/v1/sms-logs/{id}/check-status/` | POST | SMS | `useSmsService` |
 | `/api/v1/auth/email-verification/status/` | GET | Auth | `useEmailVerification` |

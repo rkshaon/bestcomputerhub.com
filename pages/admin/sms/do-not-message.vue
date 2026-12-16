@@ -1,13 +1,13 @@
 <!-- File: /pages/admin/sms/do-not-message.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
-import { RefreshCw, AlertCircle, Plus, Loader2, Trash2, Search } from 'lucide-vue-next';
+import { AlertCircle, Plus, Loader2, Trash2, Search, Ban, UserX } from 'lucide-vue-next';
 import { refDebounced } from '@vueuse/core';
 import { useSmsService } from '@/composables/useSmsService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
 import { formatCampaignTime } from '@/utils/smsCampaign';
-import type { SmsDoNotMessageEntry } from '@/types';
+import type { SmsDoNotMessageEntry, SmsDoNotMessageSummary } from '@/types';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiTable from '@/components/ui/UiTable.vue';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
@@ -15,6 +15,10 @@ import UiPagination from '@/components/ui/UiPagination.vue';
 import UiButton from '@/components/ui/Button.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import AdminSmsTabs from '@/components/admin/sms/AdminSmsTabs.vue';
+import AdminSmsTotalsCards, { type SmsTotalsCard } from '@/components/admin/sms/AdminSmsTotalsCards.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({ layout: false });
 useSeoMeta({ title: 'SMS Do Not Message', robots: 'noindex, nofollow' });
@@ -59,12 +63,40 @@ const fetchEntries = async () => {
   }
 };
 
+const summary = ref<SmsDoNotMessageSummary | null>(null);
+const isSummaryLoading = ref(false);
+const summaryError = ref<string | null>(null);
+
+const fetchSummary = async () => {
+  if (!hasPermission(PERM_VIEW)) return;
+  isSummaryLoading.value = true;
+  summaryError.value = null;
+  try {
+    summary.value = await smsService.getSmsDoNotMessageSummary();
+  } catch (err: unknown) {
+    summaryError.value = extractErrorMessage(err, 'Failed to load the totals.');
+  } finally {
+    isSummaryLoading.value = false;
+  }
+};
+
+const summaryCards = computed<SmsTotalsCard[]>(() => {
+  const s = summary.value;
+  if (!s) return [];
+  return [
+    { key: 'blocked', label: 'Blocked numbers', value: s.blocked, note: 'on this list', icon: Ban, tone: 'bg-red-100 dark:bg-red-950/30 text-red-600 dark:text-red-400' },
+    { key: 'opted-out', label: 'Customers opted out', value: s.customers_opted_out, note: 'of promotional SMS', icon: UserX, tone: 'bg-amber-100 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400' }
+  ];
+});
+
+const refreshAll = () => Promise.all([fetchEntries(), fetchSummary()]);
+
 watch(debouncedSearch, () => {
   currentPage.value = 1;
   fetchEntries();
 });
 watch(currentPage, fetchEntries);
-onMounted(fetchEntries);
+onMounted(refreshAll);
 
 const columns: UiTableColumn[] = [
   { key: 'phone', label: 'Number' },
@@ -96,7 +128,7 @@ const save = async () => {
     await smsService.addSmsDoNotMessage({ phone: phone.value.trim(), note: note.value.trim() });
     toastSuccess('Number added. It will not get promotional SMS.');
     isFormOpen.value = false;
-    await fetchEntries();
+    await refreshAll();
   } catch (err: unknown) {
     const data = (err as { data?: Record<string, unknown> })?.data;
     if (data && typeof data === 'object' && (data.phone || data.note)) {
@@ -120,7 +152,7 @@ const confirmRemove = async () => {
     await smsService.removeSmsDoNotMessage(removing.value.id);
     toastSuccess('Number removed. It can get promotional SMS again.');
     removing.value = null;
-    await fetchEntries();
+    await refreshAll();
   } catch (err: unknown) {
     handleApiError(err, 'Failed to remove the number.');
   } finally {
@@ -138,18 +170,16 @@ const confirmRemove = async () => {
       </div>
     </template>
     <template #header-actions>
-      <UiButton variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs" :disabled="isLoading" @click="fetchEntries">
-        <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-        <span>Refresh</span>
-      </UiButton>
-      <UiButton v-if="canAdd" variant="primary" class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs" @click="openAdd">
-        <Plus class="w-3.5 h-3.5" />
-        <span>Add a number</span>
-      </UiButton>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isLoading || isSummaryLoading" @click="refreshAll" />
+        <AdminHeaderButton v-if="canAdd" variant="primary" :icon="Plus" @click="openAdd">Add a number</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">
       <AdminSmsTabs active="blocked" />
+
+      <AdminSmsTotalsCards :cards="summaryCards" :is-loading="isSummaryLoading" :error="summaryError" @retry="fetchSummary" />
 
       <p class="text-xs text-muted-foreground leading-relaxed">
         Numbers here never get promotional SMS, whether they belong to a customer or an imported list. It is checked when a campaign starts and again before every batch.

@@ -1,7 +1,7 @@
 <!-- File: /pages/admin/sms/campaigns/[id].vue -->
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { ChevronLeft, Loader2, Send, Ban, Pencil, Eye, AlertTriangle, RefreshCw } from 'lucide-vue-next';
+import { ChevronLeft, Loader2, Send, Ban, Pencil, Eye, AlertTriangle } from 'lucide-vue-next';
 import { useSmsService } from '@/composables/useSmsService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
@@ -14,6 +14,8 @@ import UiBadge from '@/components/ui/UiBadge.vue';
 import UiButton from '@/components/ui/Button.vue';
 import AdminSmsCampaignForm from '@/components/admin/sms/AdminSmsCampaignForm.vue';
 import AdminSmsCampaignProgressCards from '@/components/admin/sms/AdminSmsCampaignProgressCards.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({ layout: false });
 useSeoMeta({ title: 'SMS Campaign', robots: 'noindex, nofollow' });
@@ -193,10 +195,9 @@ const confirmCancel = async () => {
       </div>
     </template>
     <template #header-actions>
-      <UiButton variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs" :disabled="isLoading" @click="load()">
-        <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-        <span>Refresh</span>
-      </UiButton>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isLoading" @click="load()" />
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-5 animate-in fade-in duration-500 max-w-4xl">

@@ -9,9 +9,9 @@ import {
   Phone, 
   ExternalLink, 
   Calendar, 
-  RefreshCw 
 } from 'lucide-vue-next';
 import { useCustomerService } from '@/composables/useCustomerService';
+import { useCustomerVerification } from '@/composables/useCustomerVerification';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { extractErrorMessage, toastError } from '@/composables/useToast';
 import { cn } from '@/utils';
@@ -21,10 +21,13 @@ import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
 import AdminFilterPopover from '@/components/admin/ui/AdminFilterPopover.vue';
 import AdminActiveFilters, { type ActiveFilterChip } from '@/components/admin/ui/AdminActiveFilters.vue';
 import AdminCustomersOverviewCard from '@/components/admin/customers/AdminCustomersOverviewCard.vue';
+import AdminVerifiedBadge from '@/components/admin/customers/AdminVerifiedBadge.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
 import type { CustomerItem, CustomerOverview, CustomerType } from '@/types';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -34,6 +37,7 @@ const route = useRoute();
 const router = useRouter();
 
 const customerService = useCustomerService();
+const verification = useCustomerVerification();
 const { canViewModule, hasPermission } = useAdminPermissions();
 
 // The overview reveals order counts: the backend also requires view_sale.
@@ -60,6 +64,8 @@ const shippingAddressFilter = ref<boolean>(route.query.has_shipping_address === 
 const repeatFilter = ref<boolean>(route.query.repeat_customer === 'true');
 const reachableFilter = ref<boolean>(route.query.reachable === 'true');
 // '' = off, 'true' = only customers with a phone, 'false' = only those without.
+const phoneVerifiedFilter = ref<boolean>(route.query.phone_verified === 'true');
+const emailVerifiedFilter = ref<boolean>(route.query.email_verified === 'true');
 const phoneFilter = ref<'' | 'true' | 'false'>(
   route.query.has_phone === 'true' || route.query.has_phone === 'false' ? route.query.has_phone : ''
 );
@@ -77,6 +83,8 @@ const activeFilterChips = computed<ActiveFilterChip[]>(() => {
   const chips: ActiveFilterChip[] = [];
   if (customerTypeFilter.value) chips.push({ key: 'customer_type', label: `Type: ${customerTypeFilter.value}` });
   if (activeStatusFilter.value) chips.push({ key: 'is_active', label: activeStatusFilter.value === 'true' ? 'Active' : 'Inactive' });
+  if (phoneVerifiedFilter.value) chips.push({ key: 'phone_verified', label: 'Verified phone' });
+  if (emailVerifiedFilter.value) chips.push({ key: 'email_verified', label: 'Verified email' });
   if (phoneFilter.value) chips.push({ key: 'has_phone', label: phoneFilter.value === 'true' ? 'Has phone' : 'No phone' });
   if (phoneValidFilter.value) chips.push({ key: 'phone_valid', label: phoneValidFilter.value === 'true' ? 'Valid phone' : 'Invalid phone' });
   if (emailFilter.value) chips.push({ key: 'has_email', label: emailFilter.value === 'true' ? 'Has email' : 'No email' });
@@ -96,6 +104,8 @@ const removeFilter = (key: string) => {
   switch (key) {
     case 'customer_type': customerTypeFilter.value = ''; break;
     case 'is_active': activeStatusFilter.value = ''; break;
+    case 'phone_verified': phoneVerifiedFilter.value = false; break;
+    case 'email_verified': emailVerifiedFilter.value = false; break;
     case 'has_phone': phoneFilter.value = ''; break;
     case 'phone_valid': phoneValidFilter.value = ''; break;
     case 'has_email': emailFilter.value = ''; break;
@@ -111,6 +121,8 @@ const clearAllFilters = () => {
   customerTypeFilter.value = '';
   activeStatusFilter.value = '';
   phoneFilter.value = '';
+  phoneVerifiedFilter.value = false;
+  emailVerifiedFilter.value = false;
   phoneValidFilter.value = '';
   emailFilter.value = '';
   orderedFilter.value = false;
@@ -244,8 +256,16 @@ const fetchOverview = async () => {
 };
 
 const refresh = () => {
+  verification.clear();
   fetchCustomers();
   fetchOverview();
+};
+
+// The loaded verified flags of a customer, or undefined while loading / failed
+// (those show no mark, the same as a customer that is not verified).
+const verificationOf = (id: number) => {
+  const state = verification.states[id];
+  return state && typeof state === 'object' ? state : undefined;
 };
 
 // Fetch customer accounts from API
@@ -266,6 +286,8 @@ const fetchCustomers = async () => {
       has_phone: hasPhoneParam.value,
       has_email: hasEmailParam.value,
       phone_valid: phoneValidParam.value,
+      phone_verified: phoneVerifiedFilter.value || undefined,
+      email_verified: emailVerifiedFilter.value || undefined,
       has_ordered: orderedParam.value,
       repeat_customer: repeatParam.value,
       reachable: reachableParam.value,
@@ -274,6 +296,8 @@ const fetchCustomers = async () => {
 
     customers.value = res.results || [];
     totalCount.value = res.count || 0;
+    // Verified flags come from their own endpoint; do not hold the table for them.
+    void verification.load(customers.value.map((customer) => customer.id));
   } catch (err: any) {
     fetchError.value = extractErrorMessage(err, 'Failed to retrieve customer records.');
     toastError(fetchError.value);
@@ -307,6 +331,12 @@ const updateUrlQuery = () => {
   if (emailFilter.value) query.has_email = emailFilter.value;
   else delete query.has_email;
 
+  if (phoneVerifiedFilter.value) query.phone_verified = 'true';
+  else delete query.phone_verified;
+
+  if (emailVerifiedFilter.value) query.email_verified = 'true';
+  else delete query.email_verified;
+
   if (phoneValidFilter.value) query.phone_valid = phoneValidFilter.value;
   else delete query.phone_valid;
 
@@ -332,7 +362,7 @@ const updateUrlQuery = () => {
 };
 
 // Filter/Search change watcher resets pagination to page 1
-watch([debouncedSearchQuery, customerTypeFilter, activeStatusFilter, duplicatePhoneFilter, duplicateEmailFilter, phoneFilter, emailFilter, phoneValidFilter, orderedFilter, repeatFilter, reachableFilter, shippingAddressFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, customerTypeFilter, activeStatusFilter, duplicatePhoneFilter, duplicateEmailFilter, phoneFilter, emailFilter, phoneValidFilter, phoneVerifiedFilter, emailVerifiedFilter, orderedFilter, repeatFilter, reachableFilter, shippingAddressFilter, itemsPerPage], () => {
   if (currentPage.value !== 1) {
     currentPage.value = 1;
   } else {
@@ -365,16 +395,9 @@ onMounted(() => {
     </template>
 
     <template #header-actions>
-      <button
-        @click="refresh"
-        :disabled="isLoading"
-        class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground transition-all disabled:opacity-50 cursor-pointer shadow-xs"
-        title="Refresh customers list"
-        aria-label="Refresh customers list"
-      >
-        <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isLoading }" />
-        <span>Refresh</span>
-      </button>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isLoading" title="Refresh customers list" aria-label="Refresh customers list" @click="refresh" />
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4">
@@ -457,6 +480,13 @@ onMounted(() => {
                   title="Show only customers who have a phone number that is not valid"
                   @click="togglePhoneValidFilter('false')"
                 />
+                <AdminFilterToggle
+                  id="customers-verified-phone-filter"
+                  :pressed="phoneVerifiedFilter"
+                  label="VERIFIED phone"
+                  title="Show only customers whose phone number is verified"
+                  @click="phoneVerifiedFilter = !phoneVerifiedFilter"
+                />
               </div>
             </div>
             <div class="space-y-2">
@@ -475,6 +505,13 @@ onMounted(() => {
                   label="NO email"
                   title="Show only customers whose account has no email address"
                   @click="toggleEmailFilter('false')"
+                />
+                <AdminFilterToggle
+                  id="customers-verified-email-filter"
+                  :pressed="emailVerifiedFilter"
+                  label="VERIFIED email"
+                  title="Show only customers whose email is verified"
+                  @click="emailVerifiedFilter = !emailVerifiedFilter"
                 />
               </div>
             </div>
@@ -572,6 +609,10 @@ onMounted(() => {
           <div class="flex items-center gap-1.5 text-sm text-foreground font-medium">
             <Mail class="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             <span class="truncate">{{ customer.email }}</span>
+            <AdminVerifiedBadge
+              v-if="verificationOf(customer.id)?.email_verified"
+              label="Email"
+            />
           </div>
         </template>
 
@@ -580,6 +621,10 @@ onMounted(() => {
           <div v-if="customer.phone" class="flex items-center gap-1.5 text-xs text-foreground font-medium">
             <Phone class="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             <span>{{ customer.phone }}</span>
+            <AdminVerifiedBadge
+              v-if="verificationOf(customer.id)?.phone_verified"
+              label="Phone"
+            />
             <AlertCircle
               v-if="!isValidPhone(customer.phone)"
               class="w-3.5 h-3.5 text-amber-500 shrink-0 cursor-help"
