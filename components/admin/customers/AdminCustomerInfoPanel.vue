@@ -12,6 +12,8 @@ defineProps<{
   isChangingSmsOptOut?: boolean;
   /** Staff with customer_api.change_customer_phone, for a customer account. */
   canEditPhone?: boolean;
+  /** From the verification endpoint; the mark shows only when true. */
+  emailVerified?: boolean;
 }>();
 
 defineEmits<{ (e: 'toggle-sms-opt-out'): void; (e: 'edit-phone'): void }>();
@@ -43,6 +45,11 @@ const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-mu
             <a v-if="customer.email" :href="`mailto:${customer.email}`" class="text-primary hover:underline">{{ customer.email }}</a>
             <span v-else class="text-muted-foreground">—</span>
             <UiCopyButton :value="customer.email" label="email address" class="ml-1" />
+            <span
+              v-if="customer.email && emailVerified === true"
+              class="ml-1.5 inline-flex items-center gap-0.5 text-xs font-bold text-emerald-600 dark:text-emerald-400"
+              title="Email verified"
+            ><CheckCircle2 class="w-3 h-3" aria-hidden="true" /> Verified</span>
           </dd>
         </div>
       </div>

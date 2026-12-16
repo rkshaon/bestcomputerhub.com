@@ -1241,14 +1241,14 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/components/admin/customers/AdminVerifiedBadge.vue`
 - **Component Type**: Admin / Data-display
 - **Scope**: Admin
-- **Purpose**: A small shield mark beside a customer's email or phone: green check = verified, amber alert = not verified, neutral circle = loading or failed.
+- **Purpose**: A small green shield check beside a customer's email or phone, shown only when it is verified.
 - **Routes/Pages Used**: `/admin/customers/`.
-- **Main Responsibilities**: Props `label` ("Email"/"Phone"), `verified` (`true`/`false`/`undefined`), `loading`, `failed`; tooltip and `aria-label` say which state it is.
-- **What It Explicitly Does Not Own**: Fetching: the page loads the flags through `useCustomerVerification` (`GET /api/v1/customers/{id}/verification/`, one request per visible row, four at a time, kept for the visit; Refresh clears them).
+- **Main Responsibilities**: Prop `label` ("Email"/"Phone") for the tooltip and `aria-label`.
+- **What It Explicitly Does Not Own**: Fetching and the decision to show it: the page loads the flags through `useCustomerVerification` (`GET /api/v1/customers/{id}/verification/`, one request per visible row, four at a time, kept for the visit; Refresh clears them) and renders the badge only for a `true` flag.
 - **State Owned**: None (props only).
 - **Calls API**: No
 - **Reusability Level**: Medium.
-- **Important Behavior to Preserve**: A loading or failed check never shows as "not verified". No badge when the customer has no email or phone.
+- **Important Behavior to Preserve**: Not verified, loading and failed all show nothing.
 - **Known Architectural Risks**: None.
 
 ---
@@ -1258,7 +1258,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Domain / Display components
 - **Scope**: Admin
 - **Purpose**: The rest of the admin customer details page (`/admin/customers/{id}`):
-  - `<AdminCustomerInfoPanel>`: left panel with email, phone, type and status, Facebook, member since, last updated and the staff note. Takes the `customer` prop and makes no API call.
+  - `<AdminCustomerInfoPanel>`: left panel with email, phone, type and status, Facebook, member since, last updated and the staff note. Takes the `customer` prop and an optional `emailVerified` prop (the page loads it from `GET /api/v1/customers/{id}/verification/`; a "Verified" mark shows beside the email only when true, nothing otherwise) and makes no API call.
   - `<AdminCustomerOrdersTab>`: the customer's orders from `useSalesService().getSales({ customer })`, paginated 10 per page: order number (links to `/admin/orders/{id}`), date, status badge and total.
   - `<AdminCustomerCartTab>`: the current cart from `getCustomerCart`: product, price, quantity, line total and subtotal.
   - `<AdminCustomerWishlistTab>`: the wishlist from `getCustomerWishlist`, paginated: product, price and date added.
