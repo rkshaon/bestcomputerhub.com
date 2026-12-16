@@ -1581,6 +1581,20 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<CategoryFilterBar>`
+- **Exact File Location**: `/features/admin/categories/components/CategoryFilterBar.vue`
+- **Component Type**: Admin filter bar
+- **Scope**: Admin
+- **Purpose**: The filter row of the categories page: search, grid/list/tree switch, Only Parents and Only Menus, the Level and Menu dropdowns, ordering, page size, the "No ..." relationship toggles, refresh and clear.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`). `v-model`s: `search`, `viewMode`, `onlyParents`, `onlyMenus`, `parent`, `menu`, `ordering`, `itemsPerPage`, `noSubcategory`, `noProduct`, `noBlogPost`, `noSupplier`. Props: `categories`, `hasActiveFilters`. Emits `refresh` and `clear`. Exposes `parentItems`.
+- **Main Responsibilities**: Load the Level and Menu dropdown options (infinite scroll), open and close the two dropdowns (outside click, Escape, focus return) and label the selected option.
+- **What It Explicitly Does Not Own**: Filter state, URL sync and the category fetch (the page owns them).
+- **Calls API**: Yes (`getCategoriesList` for the dropdown options).
+- **Important Behavior to Preserve**: The markup and behaviour are those of the former inline filter row. The page reads `parentItems` to show a parent's name.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<CategoryDeleteModal>` and `<CategoryUnfeatureModal>`
 - **Exact File Location**: `/features/admin/categories/components/CategoryDeleteModal.vue`, `/features/admin/categories/components/CategoryUnfeatureModal.vue`
 - **Component Type**: Admin confirmation modals (presentational, no API calls)
