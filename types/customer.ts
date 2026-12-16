@@ -32,6 +32,9 @@ export interface CustomerQueryParams {
   has_phone?: boolean;
   has_email?: boolean;
   phone_valid?: boolean;
+  /** true: the account's current phone / its email is verified. */
+  phone_verified?: boolean;
+  email_verified?: boolean;
   has_ordered?: boolean;
   repeat_customer?: boolean;
   reachable?: boolean;

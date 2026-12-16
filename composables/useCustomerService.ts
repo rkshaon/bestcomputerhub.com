@@ -53,6 +53,12 @@ export const useCustomerService = () => {
       if (typeof params.phone_valid === 'boolean') {
         queryParams.append('phone_valid', String(params.phone_valid));
       }
+      if (typeof params.phone_verified === 'boolean') {
+        queryParams.append('phone_verified', String(params.phone_verified));
+      }
+      if (typeof params.email_verified === 'boolean') {
+        queryParams.append('email_verified', String(params.email_verified));
+      }
       if (typeof params.repeat_customer === 'boolean') {
         queryParams.append('repeat_customer', String(params.repeat_customer));
       }
