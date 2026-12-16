@@ -20,7 +20,6 @@ import {
   Clock,
   RotateCcw,
   Flag,
-  RefreshCw,
   LayoutGrid,
   List,
   Upload,
@@ -38,6 +37,9 @@ import { useInfinitePagination, type PaginatedResponse } from '@/composables/use
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -623,25 +625,10 @@ const getTableRowAttrs = (brand: Brand) => ({
     </template>
 
     <template #header-actions>
-      <div class="flex flex-wrap items-center gap-2">
-        <UiButton 
-          variant="outline" 
-          class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs"
-          @click="refreshActiveView"
-          :disabled="isLoading || isGridLoading"
-        >
-          <RefreshCw :class="['w-3.5 h-3.5', (isLoading || isGridLoading) && 'animate-spin']" />
-          <span>Refresh</span>
-        </UiButton>
-
-        <UiButton 
-          class="rounded-xl h-9 px-3.5 gap-1.5 shadow-md shadow-primary/10 bg-primary text-primary-foreground font-bold text-xs"
-          @click="modalState.openCreate()"
-        >
-          <Plus class="w-3.5 h-3.5" />
-          <span>Add Brand</span>
-        </UiButton>
-      </div>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isLoading || isGridLoading" @click="refreshActiveView" />
+        <AdminHeaderButton variant="primary" :icon="Plus" @click="modalState.openCreate()">Add Brand</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">

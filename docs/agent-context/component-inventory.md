@@ -1147,6 +1147,18 @@ Components are classified using four standard metadata properties:
 
 > `<AdminCustomerInfoPanel>` also shows the **Promotional SMS** status (Subscribed / Opted out, with when and by whom) and, with `canChangeSmsOptOut` (`customer_api.change_customerprofile`), an Opt out / Opt back in button that emits `toggle-sms-opt-out` (handled by `pages/admin/customers/[id].vue`).
 
+### `<AdminHeaderActions>`, `<AdminHeaderButton>` & `<AdminRefreshButton>`
+- **Exact File Location**: `/components/admin/ui/AdminHeaderActions.vue`, `/components/admin/ui/AdminHeaderButton.vue`, `/components/admin/ui/AdminRefreshButton.vue`
+- **Component Type**: Admin UI primitives
+- **Scope**: Admin
+- **Purpose**: The one way to fill the `header-actions` slot of the admin layout (the right side of the header row, next to the breadcrumb). Every admin page that has header buttons uses them.
+- **Props / Usage**: `AdminHeaderActions` is the wrapper (default slot). `AdminHeaderButton` takes `variant` (`outline` default, `primary`, `warning`, `warning-outline`, `danger-outline`), `icon` (a lucide component), `loading` (shows a spinner instead of the icon), `to` (renders a link) and `disabled`; the label is the slot; `v-if`, `@click`, `title` fall through. `AdminRefreshButton` takes `loading` (spins the icon) and `disabled` (defaults to `loading`); the label slot defaults to "Refresh".
+- **Order Convention**: extra actions, then Refresh, then the primary create button on the far right.
+- **What It Explicitly Does Not Own**: Permissions, click handlers and disabled rules (the page passes them).
+- **Important Behavior to Preserve**: Pages keep their own `v-if` permission checks and disabled conditions.
+
+---
+
 ### `<AdminFilterToggle>`, `<AdminFilterSelect>` & `<AdminStatCard>`
 - **Exact File Location**: `/components/admin/ui/`
 - **Component Type**: Admin / Presentational building blocks (issue #389)
@@ -1962,6 +1974,37 @@ Components are classified using four standard metadata properties:
 - **Reusability Level**: Medium
 - **Important Behavior to Preserve**: Real backend REST communications, Trailing slashes in navigation, Permission-gated administrative CRUD actions.
 - **Known Architectural Risks**: None.
+
+---
+
+### Content Security Page Section Components
+- **Exact File Locations**:
+  - `/features/admin/content-security/components/ContentSecurityHeader.vue`
+  - `/features/admin/content-security/components/ScanProgressBanner.vue`
+  - `/features/admin/content-security/components/ContentSecurityMainTabs.vue`
+  - `/features/admin/content-security/components/ContentSecurityOverviewTab.vue`
+  - `/features/admin/content-security/components/ContentScanResultsPanel.vue`
+  - `/features/admin/content-security/components/DetectionRulesSubTabBar.vue`
+  - `/features/admin/content-security/components/FindingDetailModal.vue`
+  - `/features/admin/content-security/components/FindingReviewModal.vue`
+  - `/features/admin/content-security/components/FindingResolveModal.vue`
+  - `/features/admin/content-security/components/ContentScanDetailModal.vue`
+  - `/composables/useContentSecurityOverview.ts`
+- **Component Type**: Feature component / Data-display / Modal / Composable
+- **Scope**: Admin
+- **Purpose**: Presentational sections of `/pages/admin/content-security/` extracted from the page: header with Run Scan button, scan progress banner, main tab navigation (`v-model`), overview cards and recent findings, scan results filters/table/pagination, detection-rule sub-tab bar with the Add button, and the finding details, finding review, finding resolve and scan details modals. `useContentSecurityOverview` supplies the overview tab's static sample findings and derived summary metrics.
+- **Routes/Pages Used**: Content Security Admin (`/admin/content-security/`).
+- **Main Responsibilities**:
+  - Render props and emit events (`run`, `go-to-rules`, `go-to-results`, `open-finding`, `reset`, `view-detail`, `add`, `close`, `review`, `resolve`, `submit`); two-way values use `v-model` (`mainTab`, scan filters and pagination, rules sub-tab, review decision and notes).
+  - `FindingDetailModal` owns the severity and review-status badge styling and date formatting; `ContentScanResultsPanel` owns the scan table columns and status/risk cells; `DetectionRulesSubTabBar` owns the Add button label/type mapping and its scrollbar styles.
+- **What They Explicitly Do Not Own**: Routing and URL query sync, data fetching, permission checks, review/resolve submission and validation (kept in the page).
+- **State Owned**: None (all state is passed in via props/`v-model`).
+- **Calls API**: No.
+- **Related Composables/Services**: `useContentSecurityOverview`; types `SecurityFinding` and `OverviewSummaryMetrics` in `/types/content-security.ts`; `FindingActionTarget` exported by `FindingReviewModal.vue`.
+- **Responsive Responsibility**: Unchanged from the original page markup.
+- **Reusability Level**: Low (page-specific decomposition)
+- **Important Behavior to Preserve**: Markup, classes, wording, permission-gated buttons, `v-show` on the overview/results/rules sections applied by the page, review/resolve note limit of 2000 characters.
+- **Known Architectural Risks**: The overview cards still use static sample data and a never-set `isScanning` flag in the page (pre-existing).
 
 
 ---

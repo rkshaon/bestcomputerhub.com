@@ -1,7 +1,7 @@
 <!-- File: /pages/admin/blog/tags/index.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
-import { Tag, Search, RefreshCw, AlertCircle, Plus, X, Loader2, Pencil, Trash2, Wand2 } from 'lucide-vue-next';
+import { Tag, Search, AlertCircle, Plus, X, Loader2, Pencil, Trash2, Wand2 } from 'lucide-vue-next';
 import { refDebounced } from '@vueuse/core';
 import { useBlogService, isBlogTagInappropriate } from '@/composables/useBlogService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
@@ -18,6 +18,9 @@ import UiButton from '@/components/ui/Button.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
 import AdminFilterToggle from '@/components/admin/ui/AdminFilterToggle.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -405,26 +408,10 @@ const tableColumns = computed<UiTableColumn<BlogTag>[]>(() => {
     </template>
 
     <template #header-actions>
-      <div class="flex flex-wrap items-center gap-2">
-        <UiButton 
-          v-if="canCreateTag"
-          variant="primary"
-          class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs"
-          @click="modalState.openCreate()"
-        >
-          <Plus class="w-3.5 h-3.5" />
-          <span>Add Tag</span>
-        </UiButton>
-        <UiButton 
-          variant="outline" 
-          class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs"
-          @click="fetchTags"
-          :disabled="isLoading"
-        >
-          <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-          <span>Refresh</span>
-        </UiButton>
-      </div>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isLoading" @click="fetchTags" />
+        <AdminHeaderButton v-if="canCreateTag" variant="primary" :icon="Plus" @click="modalState.openCreate()">Add Tag</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">

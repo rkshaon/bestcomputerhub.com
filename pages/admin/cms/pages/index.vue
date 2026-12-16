@@ -3,7 +3,6 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import { 
   Plus, 
-  RefreshCw, 
   AlertCircle
 } from 'lucide-vue-next';
 import { refDebounced } from '@vueuse/core';
@@ -27,6 +26,9 @@ import CmsSectionFormModal from '@/features/admin/cms/pages/components/CmsSectio
 import { useCmsPageComposition } from '@/features/admin/cms/pages/composables/useCmsPageComposition';
 import { useCreatePageSections } from '@/features/admin/cms/pages/composables/useCreatePageSections';
 import { getPageStatusKey } from '@/features/admin/cms/pages/helpers';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -396,26 +398,10 @@ onMounted(async () => {
     </template>
 
     <template #header-actions>
-      <div class="flex items-center gap-2">
-        <UiButton 
-          variant="outline" 
-          class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs"
-          @click="fetchPages"
-          :disabled="isLoading"
-        >
-          <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-          <span>Refresh</span>
-        </UiButton>
-
-        <UiButton 
-          v-if="canCreate"
-          class="rounded-xl h-9 px-3.5 gap-1.5 shadow-md shadow-primary/10 bg-primary text-primary-foreground font-bold text-xs"
-          @click="modalState.openCreate()"
-        >
-          <Plus class="w-3.5 h-3.5" />
-          <span>New Page</span>
-        </UiButton>
-      </div>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isLoading" @click="fetchPages" />
+        <AdminHeaderButton v-if="canCreate" variant="primary" :icon="Plus" @click="modalState.openCreate()">New Page</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <!-- Permission Guard -->

@@ -12,7 +12,6 @@ import {
   ExternalLink,
   Layers, 
   Star, 
-  RefreshCw, 
   AlertCircle, 
   Loader2, 
   ShoppingCart,
@@ -43,6 +42,9 @@ import ProductDetailsModal from '@/components/admin/ProductDetailsModal.vue';
 import ProductFormModal from '@/features/admin/products/components/ProductFormModal.vue';
 import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
 import AdminFilterToggle from '@/components/admin/ui/AdminFilterToggle.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -801,26 +803,10 @@ onUnmounted(() => {
     </template>
 
     <template #header-actions>
-      <div class="flex flex-wrap items-center gap-2">
-        <UiButton 
-          variant="outline" 
-          class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs"
-          @click="refreshActiveView"
-          :disabled="isLoading || isGridLoading"
-        >
-          <RefreshCw :class="['w-3.5 h-3.5', (isLoading || isGridLoading) && 'animate-spin']" />
-          <span>Refresh</span>
-        </UiButton>
-
-        <UiButton 
-          v-if="canCreateProduct"
-          class="rounded-xl h-9 px-4 gap-1.5 shadow-md shadow-primary/20 bg-primary text-primary-foreground font-bold text-xs"
-          @click="modalState.openCreate()"
-        >
-          <Plus class="w-3.5 h-3.5" />
-          <span>Add Product</span>
-        </UiButton>
-      </div>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isLoading || isGridLoading" @click="refreshActiveView" />
+        <AdminHeaderButton v-if="canCreateProduct" variant="primary" :icon="Plus" @click="modalState.openCreate()">Add Product</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">
