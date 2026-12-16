@@ -700,5 +700,43 @@ export interface DetectionRulesSummary {
   total: number;
 }
 
+// ==========================================
+// Content Security overview (admin page)
+// ==========================================
+export type SecurityStatus = 'Clean' | 'Needs Review' | 'High Risk' | 'Critical' | 'Resolved';
+export type SecuritySeverity = 'Low' | 'Medium' | 'High' | 'Critical';
+export type SecurityContentType = 'Product' | 'Category';
+export type DetectorType = 'Keyword' | 'Domain' | 'HTML' | 'Attribute' | 'Redirect' | 'Hidden Content' | 'Obfuscation';
 
+export interface SecurityFinding {
+  id: string;
+  contentType: SecurityContentType;
+  contentId: string | number;
+  contentName: string;
+  contentSlug: string;
+  categoryName?: string;
+  field: string;
+  riskScore: number;
+  status: SecurityStatus;
+  severity: SecuritySeverity;
+  detector: DetectorType;
+  ruleName: string;
+  description: string;
+  matchedValue: string;
+  contextSnippetBefore: string;
+  contextSnippetMatched: string;
+  contextSnippetAfter: string;
+  lineOffset: number;
+  scannedAt: string;
+  storefrontUrl: string;
+  adminEditUrl: string;
+}
 
+export interface OverviewSummaryMetrics {
+  total: number;
+  clean: number;
+  cleanPercent: string;
+  needsReview: number;
+  high: number;
+  critical: number;
+}

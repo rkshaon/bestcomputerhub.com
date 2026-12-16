@@ -1797,6 +1797,37 @@ Components are classified using four standard metadata properties:
 - **Important Behavior to Preserve**: Real backend REST communications, Trailing slashes in navigation, Permission-gated administrative CRUD actions.
 - **Known Architectural Risks**: None.
 
+---
+
+### Content Security Page Section Components
+- **Exact File Locations**:
+  - `/features/admin/content-security/components/ContentSecurityHeader.vue`
+  - `/features/admin/content-security/components/ScanProgressBanner.vue`
+  - `/features/admin/content-security/components/ContentSecurityMainTabs.vue`
+  - `/features/admin/content-security/components/ContentSecurityOverviewTab.vue`
+  - `/features/admin/content-security/components/ContentScanResultsPanel.vue`
+  - `/features/admin/content-security/components/DetectionRulesSubTabBar.vue`
+  - `/features/admin/content-security/components/FindingDetailModal.vue`
+  - `/features/admin/content-security/components/FindingReviewModal.vue`
+  - `/features/admin/content-security/components/FindingResolveModal.vue`
+  - `/features/admin/content-security/components/ContentScanDetailModal.vue`
+  - `/composables/useContentSecurityOverview.ts`
+- **Component Type**: Feature component / Data-display / Modal / Composable
+- **Scope**: Admin
+- **Purpose**: Presentational sections of `/pages/admin/content-security/` extracted from the page: header with Run Scan button, scan progress banner, main tab navigation (`v-model`), overview cards and recent findings, scan results filters/table/pagination, detection-rule sub-tab bar with the Add button, and the finding details, finding review, finding resolve and scan details modals. `useContentSecurityOverview` supplies the overview tab's static sample findings and derived summary metrics.
+- **Routes/Pages Used**: Content Security Admin (`/admin/content-security/`).
+- **Main Responsibilities**:
+  - Render props and emit events (`run`, `go-to-rules`, `go-to-results`, `open-finding`, `reset`, `view-detail`, `add`, `close`, `review`, `resolve`, `submit`); two-way values use `v-model` (`mainTab`, scan filters and pagination, rules sub-tab, review decision and notes).
+  - `FindingDetailModal` owns the severity and review-status badge styling and date formatting; `ContentScanResultsPanel` owns the scan table columns and status/risk cells; `DetectionRulesSubTabBar` owns the Add button label/type mapping and its scrollbar styles.
+- **What They Explicitly Do Not Own**: Routing and URL query sync, data fetching, permission checks, review/resolve submission and validation (kept in the page).
+- **State Owned**: None (all state is passed in via props/`v-model`).
+- **Calls API**: No.
+- **Related Composables/Services**: `useContentSecurityOverview`; types `SecurityFinding` and `OverviewSummaryMetrics` in `/types/content-security.ts`; `FindingActionTarget` exported by `FindingReviewModal.vue`.
+- **Responsive Responsibility**: Unchanged from the original page markup.
+- **Reusability Level**: Low (page-specific decomposition)
+- **Important Behavior to Preserve**: Markup, classes, wording, permission-gated buttons, `v-show` on the overview/results/rules sections applied by the page, review/resolve note limit of 2000 characters.
+- **Known Architectural Risks**: The overview cards still use static sample data and a never-set `isScanning` flag in the page (pre-existing).
+
 
 ---
 
