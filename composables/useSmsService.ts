@@ -20,6 +20,8 @@ import type {
   SmsLogQueryParams,
   SmsLogSummary,
   SmsCampaignSummary,
+  SmsContactListSummary,
+  SmsDoNotMessageSummary,
   SmsSummaryPeriod,
   SmsTemplate,
   SmsTemplatePayload
@@ -72,6 +74,12 @@ export const useSmsService = () => {
 
   const getSmsCampaignsSummary = (period: SmsSummaryPeriod): Promise<SmsCampaignSummary> =>
     apiClient.request<SmsCampaignSummary>(`${SMS_CAMPAIGNS_ENDPOINT}summary/`, { method: 'GET', params: { period } });
+
+  const getSmsContactListsSummary = (): Promise<SmsContactListSummary> =>
+    apiClient.request<SmsContactListSummary>(`${SMS_CONTACT_LISTS_ENDPOINT}summary/`, { method: 'GET' });
+
+  const getSmsDoNotMessageSummary = (): Promise<SmsDoNotMessageSummary> =>
+    apiClient.request<SmsDoNotMessageSummary>(`${SMS_DO_NOT_MESSAGE_ENDPOINT}summary/`, { method: 'GET' });
 
   const checkSmsDelivery = (id: number): Promise<SmsLog> =>
     apiClient.request<SmsLog>(`${SMS_LOGS_ENDPOINT}${id}/check-status/`, { method: 'POST' });
@@ -176,6 +184,8 @@ export const useSmsService = () => {
     getSmsLogs,
     getSmsLogsSummary,
     getSmsCampaignsSummary,
+    getSmsContactListsSummary,
+    getSmsDoNotMessageSummary,
     sendTestSms,
     checkSmsDelivery,
     getSmsTemplates,
