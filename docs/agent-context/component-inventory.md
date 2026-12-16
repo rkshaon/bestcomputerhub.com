@@ -1369,6 +1369,97 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<NavigationMenuFilterBar>`
+- **Exact File Location**: `/features/admin/cms/navigation/components/NavigationMenuFilterBar.vue`
+- **Component Type**: Admin feature component
+- **Scope**: Admin
+- **Purpose**: Search box, status select and page-size select of the navigation menus list.
+- **Routes/Pages Used**: Admin CMS Navigation Page (`/admin/cms/navigation/`). `v-model`s: `search`, `status`, `itemsPerPage`.
+- **What It Explicitly Does Not Own**: Filter state, debouncing, URL sync and the menus fetch (the page owns them).
+- **Calls API**: No.
+- **Important Behavior to Preserve**: The markup and behaviour are those of the former inline section of the page.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<NavigationMenusTable>`
+- **Exact File Location**: `/features/admin/cms/navigation/components/NavigationMenusTable.vue`
+- **Component Type**: Admin feature component
+- **Scope**: Admin
+- **Purpose**: Navigation menus table (name/key, status, item count, last updated, actions) with its pagination footer.
+- **Routes/Pages Used**: Admin CMS Navigation Page (`/admin/cms/navigation/`). Props: `menus`, `loading`, `selectedMenuId`, `canEdit`, `canDelete`, `totalCount`, `totalPages`, `itemsPerPage`; `v-model:currentPage`. Emits `select`, `edit`, `delete`.
+- **What It Explicitly Does Not Own**: Fetching, filtering, slicing into pages and permission checks.
+- **Calls API**: No.
+- **Important Behavior to Preserve**: The markup and behaviour are those of the former inline section of the page.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<NavigationItemsWorkspace>`
+- **Exact File Location**: `/features/admin/cms/navigation/components/NavigationItemsWorkspace.vue`
+- **Component Type**: Admin feature component
+- **Scope**: Admin
+- **Purpose**: Items workspace of the selected menu: header with expand/collapse, reload, add root item and close, item filter and reorder notice, loading/error/empty states and the `NavigationTreeNode` tree.
+- **Routes/Pages Used**: Admin CMS Navigation Page (`/admin/cms/navigation/`). Props: selected menu, item count, parent ids, expanded ids, loading/error/reorder flags, visible tree, `pageLookup`, permission flags; `v-model:itemSearch`. Emits `expand-all`, `collapse-all`, `reload`, `retry`, `add-item`, `close`, `toggle-expand`, `edit`, `delete`, `toggle-visibility`, `move-sibling`, `reorder-drop`.
+- **What It Explicitly Does Not Own**: Tree assembly, reordering, API requests and modal state (the page owns them).
+- **Calls API**: No.
+- **Important Behavior to Preserve**: The markup and behaviour are those of the former inline section of the page.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<NavigationMenuFormModal>` and `<NavigationMenuDeleteModal>`
+- **Exact File Location**: `/features/admin/cms/navigation/components/NavigationMenuFormModal.vue`, `/features/admin/cms/navigation/components/NavigationMenuDeleteModal.vue`
+- **Component Type**: Admin feature component
+- **Scope**: Admin
+- **Purpose**: Create/edit and delete-confirmation modals for a navigation menu (URL-driven by `useAdminModalState` in the page).
+- **Routes/Pages Used**: Admin CMS Navigation Page (`/admin/cms/navigation/`). Form modal: `v-model:form`, props `isOpen`, `isEdit`, `isResolving`, `entity`, `isSubmitting`, `error`; emits `close`, `submit`, `name-input`, `key-input`. Delete modal: props `isOpen`, `menu`, `isDeleting`; emits `close`, `confirm`.
+- **What It Explicitly Does Not Own**: Validation, key slugification, API requests and modal routing state.
+- **Calls API**: No.
+- **Important Behavior to Preserve**: The markup and behaviour are those of the former inline section of the page.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<NavigationItemFormModal>`
+- **Exact File Location**: `/features/admin/cms/navigation/components/NavigationItemFormModal.vue`
+- **Component Type**: Admin feature component
+- **Scope**: Admin
+- **Purpose**: Create/edit navigation item modal: label, cycle-safe parent select, link type switch, searchable CMS page picker with infinite scroll, external URL and visibility flags.
+- **Routes/Pages Used**: Admin CMS Navigation Page (`/admin/cms/navigation/`). `v-model:form`, `v-model:pagePickerOpen`, `v-model:pageSearch`; props for parent options, selected page summary and the page picker list state. Emits `close`, `submit`, `link-type-change`, `select-page`, `clear-page`, `ensure-pages`, `retry-pages`, `load-more-pages`.
+- **What It Explicitly Does Not Own**: Page list fetching (see `useNavigationPageResolver`), validation and API requests.
+- **Calls API**: No.
+- **Important Behavior to Preserve**: The markup and behaviour are those of the former inline section of the page.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<NavigationItemDeleteModal>`
+- **Exact File Location**: `/features/admin/cms/navigation/components/NavigationItemDeleteModal.vue`
+- **Component Type**: Admin feature component
+- **Scope**: Admin
+- **Purpose**: Delete-confirmation modal for a navigation item showing its resolved target and child count.
+- **Routes/Pages Used**: Admin CMS Navigation Page (`/admin/cms/navigation/`). Props `isOpen`, `item`, `pageLookup`, `isDeleting`; emits `close`, `confirm`.
+- **What It Explicitly Does Not Own**: The delete request and permission checks.
+- **Calls API**: No.
+- **Important Behavior to Preserve**: The markup and behaviour are those of the former inline section of the page.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useNavigationTree` and `useNavigationPageResolver` (composables)
+- **Exact File Location**: `/features/admin/cms/navigation/composables/useNavigationTree.ts`, `/features/admin/cms/navigation/composables/useNavigationPageResolver.ts` (shared types in `/features/admin/cms/navigation/types.ts`)
+- **Component Type**: Admin feature composables
+- **Scope**: Admin
+- **Purpose**: `useNavigationTree` derives the sorted flat item list, nested tree, search-filtered tree, parent ids, sibling lookup and cycle-safe parent options from the selected menu. `useNavigationPageResolver` owns the paginated CMS page picker and the cache that resolves page ids to title/slug (also exports `formatPageSlugPath`).
+- **Routes/Pages Used**: Admin CMS Navigation Page (`/admin/cms/navigation/`) and the navigation components above.
+- **What It Explicitly Does Not Own**: Menu/item fetching, permission checks, URL sync and modal state.
+- **Calls API**: `useNavigationPageResolver` only (`getPagesList`, `getPageDetail`); `useNavigationTree` is pure.
+- **Important Behavior to Preserve**: Items sort by `sort_order` then `id`; an item whose parent is missing is treated as a root; page lookups are batched 8 at a time.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<ProductImageGallery>`
 - **Exact File Location**: `/components/admin/ProductImageGallery.vue`
 - **Component Type**: Domain / Feature component / Image Management
