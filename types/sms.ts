@@ -264,3 +264,18 @@ export interface SmsCampaignSummary {
     failure_rate: number | null;
   };
 }
+
+/** GET /api/v1/sms-contact-lists/summary/ */
+export interface SmsContactListSummary {
+  lists: number;
+  /** Imported numbers in the active lists. */
+  contacts: number;
+}
+
+/** GET /api/v1/sms-do-not-message/summary/ */
+export interface SmsDoNotMessageSummary {
+  /** Numbers on the do-not-message list. */
+  blocked: number;
+  /** Active customers who opted out of promotional SMS. */
+  customers_opted_out: number;
+}
