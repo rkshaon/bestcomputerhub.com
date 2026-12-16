@@ -250,7 +250,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/components/admin/sms/`
 - **Component Type**: Admin / SMS
 - **Scope**: `/admin/sms` (Logs), `/admin/sms/templates`, `/admin/sms/campaigns` and `/admin/sms/campaigns/{id}`
-- **Purpose**: `AdminSmsTabs` (`active` prop) is the Logs · Campaigns · Templates tab bar, each tab shown by its view permission. `AdminSmsMessageField` (`v-model`, `id`) is a message box with `{first_name}`/`{full_name}`/`{store}` insert buttons and an estimated size with a Unicode warning. `AdminSmsCampaignForm` (`isOpen`, `campaign?`; emits `close`, `saved`) is the create/edit-draft modal: name, optional template, message, Sender (Masked or Non-masked radio buttons in one row, Masked by default), All or Selected customers (searchable picker with chips).
+- **Purpose**: `AdminSmsTabs` (`active` prop) is the Logs · Campaigns · Templates tab bar, each tab shown by its view permission, with `AdminSmsOngoingBanner` below it: campaigns with status `SENDING` (name link, sent / total, progress bar, failed count), shown only when one is sending. Its data comes from `useOngoingSmsCampaigns` (shared state, refreshed on route change and every 20 s while something is sending, paused in a hidden tab, only with `sms_api.view_smscampaign`), which also drives the pulsing count badge on the sidebar SMS item in `layouts/admin.vue`. `AdminSmsMessageField` (`v-model`, `id`) is a message box with `{first_name}`/`{full_name}`/`{store}` insert buttons and an estimated size with a Unicode warning. `AdminSmsCampaignForm` (`isOpen`, `campaign?`; emits `close`, `saved`) is the create/edit-draft modal: name, optional template, message, Sender (Masked or Non-masked radio buttons in one row, Masked by default), All or Selected customers (searchable picker with chips).
 - **Calls API**: `AdminSmsCampaignForm` through `useSmsService` and `useCustomerService`.
 
 ---
@@ -1558,6 +1558,21 @@ Components are classified using four standard metadata properties:
 - **Responsive Responsibility**: Max-width desktop modal sizing (`max-w-lg`), scrollable body (`max-h-[60vh]`).
 - **Reusability Level**: High
 - **Important Behavior to Preserve**: Strict read-only presentation, html description rendering (`v-html`), line-break pre-wrap styling, parent category lookup resolution, and resolving overlay presentation.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CategoryBulkImportModal>`
+- **Exact File Location**: `/features/admin/categories/components/CategoryBulkImportModal.vue`
+- **Component Type**: Admin Modal (UI state, no API calls of its own)
+- **Scope**: Admin
+- **Purpose**: Bulk category import: choose a file type (CSV, JSON, XLSX) and a file (browse or drag and drop), then submit.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`). Props: `isOpen`, `importFile(format, file)`; emits `close` and `imported`.
+- **Main Responsibilities**: Check the file extension against the chosen type, show the file name and size, show the loading, success-count and per-row error panels, close itself 1.5 seconds after a clean import, and reset when reopened.
+- **What It Explicitly Does Not Own**: The upload call (the page passes `importFile`, built on its own `useCategoryService`, so the page's loading and error state behave as before) and refreshing the category list (the page does it on `imported`).
+- **State Owned**: Format, selected file, drag state, loading, success count, error list.
+- **Calls API**: Indirectly, through the page's `importFile`.
+- **Important Behavior to Preserve**: The markup and messages are those of the former inline modal.
 - **Known Architectural Risks**: None.
 
 ---

@@ -43,7 +43,8 @@ export interface SmsLogQueryParams {
   page?: number;
   page_size?: number;
   search?: string;
-  status?: SmsStatus;
+  /** One or several statuses; sent comma-separated. */
+  status?: SmsStatus | SmsStatus[];
   /** Only the messages of one campaign. */
   campaign?: number;
 }
