@@ -43,7 +43,8 @@ export const useSmsService = () => {
     if (params.page) query.page = params.page;
     if (params.page_size) query.page_size = params.page_size;
     if (params.search?.trim()) query.search = params.search.trim();
-    if (params.status) query.status = params.status;
+    const statuses = Array.isArray(params.status) ? params.status : params.status ? [params.status] : [];
+    if (statuses.length) query.status = statuses.join(',');
     if (params.campaign) query.campaign = params.campaign;
 
     const data = await apiClient.request<PaginatedSmsLogs>(SMS_LOGS_ENDPOINT, { method: 'GET', params: query });
@@ -82,7 +83,8 @@ export const useSmsService = () => {
     if (params.page) query.page = params.page;
     if (params.page_size) query.page_size = params.page_size;
     if (params.search?.trim()) query.search = params.search.trim();
-    if (params.status) query.status = params.status;
+    const statuses = Array.isArray(params.status) ? params.status : params.status ? [params.status] : [];
+    if (statuses.length) query.status = statuses.join(',');
     return apiClient.request<PaginatedSmsCampaigns>(SMS_CAMPAIGNS_ENDPOINT, { method: 'GET', params: query });
   };
   const getSmsCampaign = (id: number | string): Promise<SmsCampaign> =>

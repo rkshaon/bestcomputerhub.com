@@ -48,9 +48,10 @@ const parsePositiveInt = (value: unknown, fallback: number): number => {
   const parsed = parseInt(String(value ?? ''), 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 };
-const parseStatus = (value: unknown): SmsStatus | 'all' => {
-  const parsed = Number(value);
-  return STATUS_OPTIONS.some((option) => option.value === parsed) ? (parsed as SmsStatus) : 'all';
+// `?status=3,4` -> [3, 4]; unknown values are dropped.
+const parseStatuses = (value: unknown): SmsStatus[] => {
+  const wanted = String(Array.isArray(value) ? value[0] : (value ?? '')).split(',').map(Number);
+  return STATUS_OPTIONS.map((option) => option.value).filter((status) => wanted.includes(status));
 };
 
 // Log list state
@@ -66,7 +67,12 @@ const clearCampaignFilter = () => router.replace({ query: { ...route.query, camp
 
 const searchQuery = ref(route.query.search ? String(route.query.search) : '');
 const debouncedSearchQuery = refDebounced(searchQuery, 300);
-const statusFilter = ref<SmsStatus | 'all'>(parseStatus(route.query.status));
+const statusFilter = ref<SmsStatus[]>(parseStatuses(route.query.status));
+const toggleStatus = (value: SmsStatus) => {
+  statusFilter.value = statusFilter.value.includes(value)
+    ? statusFilter.value.filter((status) => status !== value)
+    : [...statusFilter.value, value];
+};
 const currentPage = ref(parsePositiveInt(route.query.page, 1));
 const itemsPerPage = ref(parsePositiveInt(route.query.pageSize, 10));
 const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / itemsPerPage.value)));
@@ -102,7 +108,7 @@ const fetchLogs = async () => {
       page: currentPage.value,
       page_size: itemsPerPage.value,
       search: debouncedSearchQuery.value,
-      status: statusFilter.value === 'all' ? undefined : statusFilter.value,
+      status: statusFilter.value.length ? statusFilter.value : undefined,
       campaign: campaignFilter.value
     });
     logs.value = res.results;
@@ -187,7 +193,7 @@ watch([debouncedSearchQuery, statusFilter, currentPage, itemsPerPage], () => {
     query: {
       ...route.query,
       search: debouncedSearchQuery.value.trim() || undefined,
-      status: statusFilter.value === 'all' ? undefined : String(statusFilter.value),
+      status: statusFilter.value.length ? statusFilter.value.join(',') : undefined,
       page: currentPage.value !== 1 ? String(currentPage.value) : undefined,
       pageSize: itemsPerPage.value !== 10 ? String(itemsPerPage.value) : undefined
     }
@@ -325,16 +331,26 @@ const tableColumns = computed<UiTableColumn<SmsLog>[]>(() => {
       <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card border border-border px-3.5 py-2.5 rounded-xl shadow-xs">
         <UiSearchInput v-model="searchQuery" placeholder="Search recipient or message ID..." class="w-full sm:w-80" />
         <div class="flex items-center gap-3 self-end sm:self-center">
-          <div class="flex items-center gap-2 border-l border-border pl-3">
-            <label for="sms-status-filter" class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Status:</label>
-            <select
-              id="sms-status-filter"
-              v-model="statusFilter"
-              class="h-9 px-3 bg-background border border-input rounded-lg outline-none text-[10px] font-bold uppercase tracking-wider cursor-pointer text-foreground focus:ring-2 focus:ring-ring/20 transition-all"
+          <div class="flex items-center gap-2 border-l border-border pl-3" role="group" aria-label="Filter by status">
+            <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Status:</span>
+            <button
+              type="button"
+              :aria-pressed="!statusFilter.length"
+              :class="cn('h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all', !statusFilter.length ? 'bg-primary text-primary-foreground border-primary' : 'bg-background border-input text-foreground hover:bg-accent')"
+              @click="statusFilter = []"
             >
-              <option value="all">All</option>
-              <option v-for="option in STATUS_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
-            </select>
+              All
+            </button>
+            <button
+              v-for="option in STATUS_OPTIONS"
+              :key="option.value"
+              type="button"
+              :aria-pressed="statusFilter.includes(option.value)"
+              :class="cn('h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all', statusFilter.includes(option.value) ? 'bg-primary text-primary-foreground border-primary' : 'bg-background border-input text-foreground hover:bg-accent')"
+              @click="toggleStatus(option.value)"
+            >
+              {{ option.label }}
+            </button>
           </div>
           <div class="flex items-center gap-1.5 border-l border-border pl-2.5">
             <label for="sms-page-size" class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground hidden sm:inline">Show:</label>
