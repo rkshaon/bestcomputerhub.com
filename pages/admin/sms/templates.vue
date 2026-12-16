@@ -1,7 +1,7 @@
 <!-- File: /pages/admin/sms/templates.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
-import { RefreshCw, AlertCircle, Plus, Loader2, Pencil, Trash2, Search } from 'lucide-vue-next';
+import { AlertCircle, Plus, Loader2, Pencil, Trash2, Search } from 'lucide-vue-next';
 import { refDebounced } from '@vueuse/core';
 import { useSmsService } from '@/composables/useSmsService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
@@ -15,6 +15,9 @@ import UiButton from '@/components/ui/Button.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import AdminSmsTabs from '@/components/admin/sms/AdminSmsTabs.vue';
 import AdminSmsMessageField from '@/components/admin/sms/AdminSmsMessageField.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({ layout: false });
 useSeoMeta({ title: 'SMS Templates', robots: 'noindex, nofollow' });
@@ -155,14 +158,10 @@ const confirmDelete = async () => {
       </div>
     </template>
     <template #header-actions>
-      <UiButton variant="outline" class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs" :disabled="isLoading" @click="fetchTemplates">
-        <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-        <span>Refresh</span>
-      </UiButton>
-      <UiButton v-if="canCreate" variant="primary" class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs" @click="openCreate">
-        <Plus class="w-3.5 h-3.5" />
-        <span>New template</span>
-      </UiButton>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isLoading" @click="fetchTemplates" />
+        <AdminHeaderButton v-if="canCreate" variant="primary" :icon="Plus" @click="openCreate">New template</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">

@@ -4,7 +4,6 @@ import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import {
   LayoutList,
   Plus,
-  RefreshCw,
   Eye,
   Pencil,
   Power,
@@ -34,6 +33,9 @@ import UiTable from '@/components/ui/UiTable.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiButton from '@/components/ui/Button.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -548,27 +550,10 @@ const tableColumns = computed<UiTableColumn<BuilderStepGroup>[]>(() => {
     </template>
 
     <template #header-actions>
-      <div class="flex flex-wrap items-center gap-2">
-        <UiButton
-          v-if="canCreate"
-          variant="primary"
-          class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs"
-          @click="modalState.openCreate()"
-        >
-          <Plus class="w-3.5 h-3.5" />
-          <span>Add Group</span>
-        </UiButton>
-        <UiButton
-          v-if="canView"
-          variant="outline"
-          class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs"
-          :disabled="isLoading"
-          @click="fetchGroups"
-        >
-          <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-          <span>Refresh</span>
-        </UiButton>
-      </div>
+      <AdminHeaderActions>
+        <AdminRefreshButton v-if="canView" :loading="isLoading" @click="fetchGroups" />
+        <AdminHeaderButton v-if="canCreate" variant="primary" :icon="Plus" @click="modalState.openCreate()">Add Group</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">

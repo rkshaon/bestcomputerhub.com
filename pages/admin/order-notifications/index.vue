@@ -1,7 +1,7 @@
 <!-- File: /pages/admin/order-notifications/index.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
-import { Mail, Search, RefreshCw, AlertCircle, Plus, X, Loader2, Pencil, Trash2, Info } from 'lucide-vue-next';
+import { Mail, Search, AlertCircle, Plus, X, Loader2, Pencil, Trash2, Info } from 'lucide-vue-next';
 import { refDebounced } from '@vueuse/core';
 import { useOrderNotificationService } from '@/composables/useOrderNotificationService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
@@ -15,6 +15,9 @@ import UiSearchInput from '@/components/ui/UiSearchInput.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiButton from '@/components/ui/Button.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 
 definePageMeta({
   layout: false
@@ -301,26 +304,10 @@ const tableColumns = computed<UiTableColumn<OrderNotificationRecipient>[]>(() =>
     </template>
 
     <template #header-actions>
-      <div class="flex flex-wrap items-center gap-2">
-        <UiButton
-          v-if="canCreate"
-          variant="primary"
-          class="rounded-xl h-9 px-3.5 gap-1.5 font-bold text-xs"
-          @click="modalState.openCreate()"
-        >
-          <Plus class="w-3.5 h-3.5" />
-          <span>Add Recipient</span>
-        </UiButton>
-        <UiButton
-          variant="outline"
-          class="rounded-xl h-9 px-3.5 gap-1.5 border-border font-bold text-xs"
-          :disabled="isLoading"
-          @click="fetchRecipients"
-        >
-          <RefreshCw :class="['w-3.5 h-3.5', isLoading && 'animate-spin']" />
-          <span>Refresh</span>
-        </UiButton>
-      </div>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isLoading" @click="fetchRecipients" />
+        <AdminHeaderButton v-if="canCreate" variant="primary" :icon="Plus" @click="modalState.openCreate()">Add Recipient</AdminHeaderButton>
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">
