@@ -1300,6 +1300,20 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### Step Categories page components (`<StepCategoryFilterBar>`, `<StepCategoryStepContextPrompt>`, `<StepCategoryReorderNotices>`, `<StepCategoryTable>`, `<StepCategoryFormModal>`, `<StepCategoryViewModal>`, `<StepCategoryDeleteModal>`)
+- **Exact File Location**: `/features/admin/smart-builder/components/` (one file per component); helpers in `/features/admin/smart-builder/stepCategoryHelpers.ts` (URL/number parsers, `ALLOWED_PAGE_SIZES`, `StatusFilter`, field-error extraction); reorder logic in `/composables/useStepCategoryReorder.ts`.
+- **Component Type**: Admin presentational components (props, `v-model`s and emits; no API calls)
+- **Scope**: Admin
+- **Purpose**: The parts of the Step Categories admin page: the Builder Step selector and status/page-size toolbar, the "step ID required" prompt, the reorder limitation/unsaved-changes notices, the mappings table (reorder arrows, active switch, row actions, empty state, pagination footer), and the create/edit, view and delete modals.
+- **Routes/Pages Used**: Admin Step Categories Page (`/admin/smart-builder/step-categories/`).
+- **Main Responsibilities**: Render the markup and emit every user action. `StepCategoryFilterBar` and `StepCategoryFormModal` expose their dropdown containers (`toolbarContainer`, `stepContainer`, `categoryContainer`) for the page's outside-click handling and `focus*` helpers for the page's focus management. `StepCategoryTable` builds its own column list from the `can*` props.
+- **What They Explicitly Do Not Own**: Data fetching, URL sync, permission checks, form state, validation and submit/delete calls (the page owns them).
+- **`useStepCategoryReorder`**: Takes the page's refs (`mappings`, `totalCount`, `currentPage`, `itemsPerPage`, `statusFilter`, `selectedStepId`, `canEditMapping`, `fetchMappings`) and owns the order snapshot, drag and Up/Down moves, discard, save (`reorderBuilderStepCategory`) and the row attrs/classes. Calls the API and toasts.
+- **Important Behavior to Preserve**: The markup, wording and behaviour are those of the former inline page code; reordering stays disabled unless a single step's full, unfiltered list is on one page.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<BuilderStepGroupsPanel>`
 - **Exact File Location**: `/components/admin/BuilderStepGroupsPanel.vue`
 - **Component Type**: Domain / Feature component / Admin inline panel
