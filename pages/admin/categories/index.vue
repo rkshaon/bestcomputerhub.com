@@ -34,6 +34,8 @@ import CategoryFormModal from '@/features/admin/categories/components/CategoryFo
 import CategoryFeaturedIconModal from '@/features/admin/categories/components/CategoryFeaturedIconModal.vue';
 import CategoryViewModal from '@/features/admin/categories/components/CategoryViewModal.vue';
 import CategoryBulkImportModal from '@/features/admin/categories/components/CategoryBulkImportModal.vue';
+import CategoryDeleteModal from '@/features/admin/categories/components/CategoryDeleteModal.vue';
+import CategoryUnfeatureModal from '@/features/admin/categories/components/CategoryUnfeatureModal.vue';
 import { useCategoryService } from '@/composables/useCategoryService';
 import { useProductService } from '@/composables/useProductService';
 import { useInfinitePagination } from '@/composables/useInfinitePagination';
@@ -41,7 +43,6 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
-import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import { cn, decodeHtmlEntities } from '@/utils';
 import { refDebounced } from '@vueuse/core';
 import type { Category, CategorySummaryResponse, CategoryFilters } from '@/types';
@@ -2112,50 +2113,14 @@ watch(viewMode, () => {
     />
 
     <!-- Delete Confirmation Modal -->
-    <UiAdminModal 
+    <CategoryDeleteModal
       :is-open="categoryModalState.isDelete.value && (!!categoryToDelete || categoryModalState.isResolving.value)"
-      max-width="max-w-md"
-      :show-close-button="false"
+      :category="categoryToDelete"
+      :is-resolving="categoryModalState.isResolving.value"
+      :is-deleting="isDeleting"
       @close="categoryModalState.closeModal()"
-    >
-      <div class="p-6 space-y-6">
-        <div class="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center">
-          <Trash2 class="w-6 h-6" />
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-foreground">Confirm Category Deletion</h3>
-          <p v-if="categoryModalState.isResolving.value && !categoryToDelete" class="text-xs text-muted-foreground mt-1.5 flex items-center gap-2">
-            <Loader2 class="w-3.5 h-3.5 animate-spin text-primary" />
-            <span>Resolving category details...</span>
-          </p>
-          <p v-else class="text-xs text-muted-foreground mt-1.5 leading-relaxed">
-            Are you sure you want to delete Category <span class="font-bold text-foreground">"{{ categoryToDelete?.name }}"</span>? Unlinking from nested classes might occur automatically.
-          </p>
-        </div>
-
-        <div class="flex items-center justify-end gap-3 pt-2">
-          <UiButton 
-            variant="outline" 
-            class="rounded-xl h-10 px-5 text-xs font-bold cursor-pointer"
-            @click="categoryModalState.closeModal()"
-            :disabled="isDeleting || (categoryModalState.isResolving.value && !categoryToDelete)"
-          >
-            Cancel
-          </UiButton>
-
-          <UiButton 
-            class="rounded-xl h-10 px-5 text-xs font-bold bg-destructive text-destructive-foreground hover:bg-destructive/90 gap-2 cursor-pointer"
-            @click="executeDeleteCategory"
-            :disabled="isDeleting || (categoryModalState.isResolving.value && !categoryToDelete) || !categoryToDelete"
-          >
-            <Loader2 v-if="isDeleting" class="w-4 h-4 animate-spin" />
-            <Trash2 v-else class="w-3.5 h-3.5" />
-            <span>Delete Category</span>
-          </UiButton>
-        </div>
-      </div>
-    </UiAdminModal>
+      @confirm="executeDeleteCategory"
+    />
 
     <!-- Featured Icon Management Modal -->
     <CategoryFeaturedIconModal
@@ -2166,49 +2131,13 @@ watch(viewMode, () => {
     />
 
     <!-- Unfeature Category Confirmation Modal -->
-    <UiAdminModal
+    <CategoryUnfeatureModal
       :is-open="isUnfeatureConfirmOpen && !!categoryToUnfeature"
-      max-width="max-w-md"
-      :show-close-button="false"
+      :category="categoryToUnfeature"
+      :is-processing="processingFeaturedCategoryId === categoryToUnfeature?.id"
       @close="isUnfeatureConfirmOpen = false; categoryToUnfeature = null;"
-    >
-      <div class="p-6 space-y-6">
-        <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-          <Sparkles class="w-6 h-6" />
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-foreground">Remove Category from Featured</h3>
-          <p class="text-xs text-muted-foreground mt-1.5 leading-relaxed">
-            Are you sure you want to unfeature Category <span class="font-bold text-foreground">"{{ decodeHtmlEntities(categoryToUnfeature?.name || '') }}"</span>? It will no longer appear in featured category sections on the storefront.
-          </p>
-          <p class="text-[11px] text-muted-foreground/80 mt-2 italic">
-            Note: The category's featured icon asset will be retained and not deleted.
-          </p>
-        </div>
-
-        <div class="flex items-center justify-end gap-3 pt-2">
-          <UiButton
-            variant="outline"
-            class="rounded-xl h-10 px-5 text-xs font-bold cursor-pointer"
-            @click="isUnfeatureConfirmOpen = false; categoryToUnfeature = null;"
-            :disabled="processingFeaturedCategoryId === categoryToUnfeature?.id"
-          >
-            Cancel
-          </UiButton>
-
-          <UiButton
-            class="rounded-xl h-10 px-5 text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-600 gap-2 cursor-pointer"
-            @click="executeUnfeatureCategory"
-            :disabled="processingFeaturedCategoryId === categoryToUnfeature?.id"
-          >
-            <Loader2 v-if="processingFeaturedCategoryId === categoryToUnfeature?.id" class="w-4 h-4 animate-spin" />
-            <Sparkles v-else class="w-3.5 h-3.5" />
-            <span>Unfeature Category</span>
-          </UiButton>
-        </div>
-      </div>
-    </UiAdminModal>
+      @confirm="executeUnfeatureCategory"
+    />
 
     </div>
   </NuxtLayout>

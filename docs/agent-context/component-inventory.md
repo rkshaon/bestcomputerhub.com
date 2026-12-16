@@ -1581,6 +1581,19 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<CategoryDeleteModal>` and `<CategoryUnfeatureModal>`
+- **Exact File Location**: `/features/admin/categories/components/CategoryDeleteModal.vue`, `/features/admin/categories/components/CategoryUnfeatureModal.vue`
+- **Component Type**: Admin confirmation modals (presentational, no API calls)
+- **Scope**: Admin
+- **Purpose**: Ask the admin to confirm deleting a category, or removing it from the featured list.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`). Delete props: `isOpen`, `category`, `isResolving`, `isDeleting`. Unfeature props: `isOpen`, `category`, `isProcessing`. Both emit `close` and `confirm`.
+- **Main Responsibilities**: Show the message, the resolving state (delete) and the busy state, and disable the buttons while busy.
+- **What It Explicitly Does Not Own**: The delete and unfeature calls, the open/closed state and the URL modal state; the page keeps them.
+- **Important Behavior to Preserve**: The markup and messages are those of the former inline modals.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<UserFormModal>`
 - **Exact File Location**: `/components/admin/UserFormModal.vue`
 - **Component Type**: Form component / Admin Modal
