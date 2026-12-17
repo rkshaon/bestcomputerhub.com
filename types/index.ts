@@ -24,3 +24,4 @@ export * from './attribute';
 export * from './review';
 export * from './productQuestion';
 export * from './sms';
+export * from './email';

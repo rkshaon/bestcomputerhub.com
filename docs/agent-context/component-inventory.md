@@ -261,6 +261,15 @@ Components are classified using four standard metadata properties:
 - **Files**: `components/admin/sms/AdminSmsLogSummaryCards.vue`, `AdminSmsCampaignSummaryCards.vue`, `AdminSmsCampaignProgressCards.vue`, `AdminSmsPeriodToggle.vue`
 - **Purpose**: Summary cards for the SMS pages, built on `AdminStatCard`, display only (the page fetches). `AdminSmsLogSummaryCards` (`summary`, `isLoading`, `error`, `selected` statuses; emits `select`, `retry`) shows Messages, Sent, Failed (failure rate) and In progress from `GET /api/v1/sms-logs/summary/` (it follows the log's search, campaign and Type filters; the page's Type dropdown is `?type=`, options in `SMS_TYPE_OPTIONS` of `utils/smsLog.ts`); a card selects the matching status chips and is highlighted when exactly those are selected. `AdminSmsCampaignSummaryCards` (`summary`, `selected` status; emits `select`, `retry`) shows Campaigns, Sending, Scheduled (next send) and Messages sent from `GET /api/v1/sms-campaigns/summary/`; the campaigns page also shows a red warning above the cards when the summary's `stalled` count is above 0, and a **Stalled · <time>** badge under the status of each stalled row (`formatOverdue` in `utils/smsCampaign.ts`). `AdminSmsCampaignProgressCards` (`campaign`; emits `open-log`) shows Recipients, Sent, Failed, Waiting and Skipped from the campaign's own `progress`; Sent and Failed open that campaign's messages in the log. `AdminSmsPeriodToggle` (`v-model`) is the Today · 7 days · 30 days · All time window (`?period=`, default 7 days; helpers in `utils/smsCampaign.ts`).
 
+### `<AdminEmailTabs>` & `<AdminEmailLogSummaryCards>`
+- **Files**: `components/admin/email/AdminEmailTabs.vue`, `AdminEmailLogSummaryCards.vue`
+- **Component Type**: Admin / Email
+- **Scope**: `/admin/email` (Logs); the other email admin pages land in later slices and will reuse `AdminEmailTabs`
+- **Purpose**: Twins of `AdminSmsTabs`/`AdminSmsLogSummaryCards` for the email admin feature, not a shared/generalized component (mirrors the project's existing choice to keep SMS and email as separate, parallel admin apps). `AdminEmailTabs` (`active` prop) is the Logs · Campaigns · Templates · Lists · Do not message tab bar, each tab shown by its own view permission; it does not yet carry a stalled-campaign banner (added with the campaigns slice, mirroring `AdminSmsOngoingBanner`). `AdminEmailLogSummaryCards` (`summary`, `isLoading`, `error`, `selected` statuses; emits `select`, `retry`) shows Messages, Sent (accepted by the mail server), Failed (failure rate) and In progress from `GET /api/v1/email-logs/summary/` (follows the log's search, campaign, Type and provider filters; the page's Type dropdown options are in `EMAIL_TYPE_OPTIONS` of `utils/emailLog.ts`). Both reuse `AdminSmsPeriodToggle` directly for the Today · 7 days · 30 days · All time window, since `EmailSummaryPeriod` and `SmsSummaryPeriod` are the same type.
+- **Calls API**: Neither directly; the page fetches through `useEmailService`.
+
+---
+
 ### `<AdminSmsTabs>`, `<AdminSmsMessageField>` & `<AdminSmsCampaignForm>`
 - **Exact File Location**: `/components/admin/sms/`
 - **Component Type**: Admin / SMS

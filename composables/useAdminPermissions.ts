@@ -249,6 +249,53 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     createPermission: 'sms_api.send_test_sms',
     editPermission: 'sms_api.check_sms_delivery'
   },
+  // Before `email`: findModule() prefix-matches `/admin/email` otherwise.
+  emailCampaigns: {
+    key: 'emailCampaigns',
+    route: '/admin/email/campaigns',
+    name: 'Email Campaigns',
+    iconKey: 'Mails',
+    viewPermission: 'email_api.view_emailcampaign',
+    createPermission: 'email_api.add_emailcampaign',
+    editPermission: 'email_api.change_emailcampaign'
+  },
+  emailTemplates: {
+    key: 'emailTemplates',
+    route: '/admin/email/templates',
+    name: 'Email Templates',
+    iconKey: 'Mails',
+    viewPermission: 'email_api.view_emailtemplate',
+    createPermission: 'email_api.add_emailtemplate',
+    editPermission: 'email_api.change_emailtemplate',
+    deletePermission: 'email_api.delete_emailtemplate'
+  },
+  emailContactLists: {
+    key: 'emailContactLists',
+    route: '/admin/email/lists',
+    name: 'Email Lists',
+    iconKey: 'Mails',
+    viewPermission: 'email_api.view_emailcontactlist',
+    createPermission: 'email_api.add_emailcontactlist',
+    editPermission: 'email_api.change_emailcontactlist',
+    deletePermission: 'email_api.delete_emailcontactlist'
+  },
+  emailDoNotMessage: {
+    key: 'emailDoNotMessage',
+    route: '/admin/email/do-not-message',
+    name: 'Email Do Not Message',
+    iconKey: 'Mails',
+    viewPermission: 'email_api.view_emaildonotmessage',
+    createPermission: 'email_api.add_emaildonotmessage',
+    deletePermission: 'email_api.delete_emaildonotmessage'
+  },
+  email: {
+    key: 'email',
+    route: '/admin/email',
+    name: 'Email',
+    iconKey: 'Mails',
+    viewPermission: 'email_api.view_emaillog',
+    createPermission: 'email_api.send_test_email'
+  },
   customers: {
     key: 'customers',
     route: '/admin/customers',

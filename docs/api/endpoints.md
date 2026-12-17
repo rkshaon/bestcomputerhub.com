@@ -5,11 +5,11 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 209 |
-| GET | 86 |
-| POST | 67 |
-| PATCH | 28 |
-| DELETE | 25 |
+| Total Unique Operations | 241 |
+| GET | 100 |
+| POST | 80 |
+| PATCH | 30 |
+| DELETE | 28 |
 | PUT | 3 |
 
 ## 1. API Architecture
@@ -202,6 +202,30 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sms-do-not-message/summary/` | GET | SMS | `useSmsService` (`getSmsDoNotMessageSummary`: blocked numbers and customers who opted out; needs `view_smsdonotmessage`) |
 | `/api/v1/sms-logs/send-test/` | POST | SMS | `useSmsService` (optional `sender_type`, default `MASKED`) |
 | `/api/v1/sms-logs/{id}/check-status/` | POST | SMS | `useSmsService` |
+| `/api/v1/email-logs/` | GET | Email | `useEmailService` (`?campaign=<id>` limits it to one campaign's messages; `?status=3,4` takes one or several statuses; `?email_type=` limits it to one kind of message; `?provider=`) |
+| `/api/v1/email-logs/send-test/` | POST | Email | `useEmailService` (`recipient`, optional `subject`/`body`, defaulted on the server) |
+| `/api/v1/email-logs/summary/` | GET | Email | `useEmailService` (`getEmailLogsSummary`: counts by status and failure rate for `period`, following `search`, `campaign`, `email_type` and `provider` but not `status`; needs `view_emaillog`) |
+| `/api/v1/email-templates/` | GET, POST | Email | `useEmailService` (`getEmailTemplates`, `createEmailTemplate`) |
+| `/api/v1/email-templates/{id}/` | PATCH, DELETE | Email | `useEmailService` (`updateEmailTemplate`, `deleteEmailTemplate`; soft delete) |
+| `/api/v1/email-templates/preview/` | POST | Email | `useEmailService` (`previewEmailTemplate`: renders a subject/body with a sample name; sends and saves nothing) |
+| `/api/v1/email-campaigns/` | GET, POST | Email | `useEmailService` (`getEmailCampaigns` — `status` is exact-match, not comma-joined; `createEmailCampaign`) |
+| `/api/v1/email-campaigns/{id}/` | GET, PATCH | Email | `useEmailService` (`getEmailCampaign`, `updateEmailCampaign`; a draft or scheduled campaign only) |
+| `/api/v1/email-campaigns/{id}/preview/` | GET | Email | `useEmailService` (`previewEmailCampaign`: recipients, skipped by reason, sample subjects/bodies, warnings) |
+| `/api/v1/email-campaigns/{id}/send/` | POST | Email | `useEmailService` (`sendEmailCampaign`: now, or `scheduled_at` read in `SMS_CAMPAIGN_TIMEZONE`; needs `email_api.send_email_campaign`) |
+| `/api/v1/email-campaigns/{id}/cancel/` | POST | Email | `useEmailService` (`cancelEmailCampaign`; there is no delete) |
+| `/api/v1/email-campaigns/{id}/test-send/` | POST | Email | `useEmailService` (`testSendEmailCampaign(id, email)`) |
+| `/api/v1/email-campaigns/summary/` | GET | Email | `useEmailService` (`getEmailCampaignsSummary`: campaigns by status, next scheduled send, messages sent/failed in the period, and `stalled`; needs `view_emailcampaign`) |
+| `/api/v1/email-contact-lists/` | GET, POST | Email | `useEmailService` (`getEmailContactLists`, `createEmailContactList`: multipart `file` or `text`, `name`, `source`, `consent_confirmed`; no leading-zero concept) |
+| `/api/v1/email-contact-lists/{id}/` | GET, DELETE | Email | `useEmailService` (`getEmailContactList`, `deleteEmailContactList`; refused while an unfinished campaign uses the list) |
+| `/api/v1/email-contact-lists/{id}/contacts/` | GET | Email | `useEmailService` (`getEmailContacts`: paged, `search` on address or name) |
+| `/api/v1/email-contact-lists/import-preview/` | POST | Email | `useEmailService` (`previewEmailImport`: what an import would do; saves nothing) |
+| `/api/v1/email-contact-lists/{id}/import-preview/` | POST | Email | `useEmailService` (`previewEmailImport` with a list id) |
+| `/api/v1/email-contact-lists/{id}/import/` | POST | Email | `useEmailService` (`appendEmailContacts`: needs `consent_confirmed`) |
+| `/api/v1/email-contact-lists/summary/` | GET | Email | `useEmailService` (`getEmailContactListsSummary`; needs `view_emailcontactlist`) |
+| `/api/v1/email-do-not-message/` | GET, POST | Email | `useEmailService` (`getEmailDoNotMessage`, `addEmailDoNotMessage`) |
+| `/api/v1/email-do-not-message/{id}/` | DELETE | Email | `useEmailService` (`removeEmailDoNotMessage`) |
+| `/api/v1/email-do-not-message/summary/` | GET | Email | `useEmailService` (`getEmailDoNotMessageSummary`: blocked addresses and customers who opted out of the shared SMS/email flag; needs `view_emaildonotmessage`) |
+| `/api/v1/email/unsubscribe/` | GET, POST | Email | `useEmailService` (`getEmailUnsubscribeStatus`, `confirmEmailUnsubscribe`; public, unauthenticated, used by the storefront `/unsubscribe/` page) |
 | `/api/v1/auth/email-verification/status/` | GET | Auth | `useEmailVerification` |
 | `/api/v1/auth/email-verification/request/` | POST | Auth | `useEmailVerification` |
 | `/api/v1/auth/phone-verification/request/` | POST | Auth | `usePhoneVerification` |
