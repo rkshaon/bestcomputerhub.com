@@ -98,6 +98,8 @@ export const useEmailService = () => {
     if (params.search?.trim()) query.search = params.search.trim();
     return apiClient.request<PaginatedEmailTemplates>(EMAIL_TEMPLATES_ENDPOINT, { method: 'GET', params: query });
   };
+  const getEmailTemplate = (id: number): Promise<EmailTemplate> =>
+    apiClient.request<EmailTemplate>(`${EMAIL_TEMPLATES_ENDPOINT}${id}/`, { method: 'GET' });
   const createEmailTemplate = (payload: EmailTemplatePayload): Promise<EmailTemplate> =>
     apiClient.request<EmailTemplate>(EMAIL_TEMPLATES_ENDPOINT, { method: 'POST', body: payload });
   const updateEmailTemplate = (id: number, payload: Partial<EmailTemplatePayload>): Promise<EmailTemplate> =>
@@ -204,6 +206,7 @@ export const useEmailService = () => {
     getEmailDoNotMessageSummary,
     sendTestEmail,
     getEmailTemplates,
+    getEmailTemplate,
     createEmailTemplate,
     updateEmailTemplate,
     deleteEmailTemplate,

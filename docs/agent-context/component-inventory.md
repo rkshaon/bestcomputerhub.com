@@ -409,10 +409,11 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Shared UI / Form component
 - **Scope**: Shared across Admin and Storefront
 - **Purpose**: Rich text WYSIWYG content editor supporting formatting toolbars, HTML source editing mode, sanitization, and live HTML `v-model` binding.
-- **Total Distinct Routes**: 9 distinct routes (4 admin routes, 5 storefront routes).
+- **Total Distinct Routes**: 10 distinct routes (5 admin routes, 5 storefront routes).
 - **Usage Locations & Distinction**:
   - **Direct Usage in Pages**:
     - `/pages/admin/blog/posts/index.vue` (Route: `/admin/blog/posts/`) — Admin Blog Post creation and editing.
+    - `/pages/admin/email/templates.vue` (Route: `/admin/email/templates/`) — Admin email template body editing. The backend sends the stored HTML unmodified as the email's body (no further transform), and the Preview button renders it through the backend and shows the result in a sandboxed `<iframe>`, not `v-html`.
     - `/pages/admin/products/[id].vue` (Route: `/admin/products/[id]/`) — Admin Product specification and description editing.
     - `/pages/index.vue` (Route: `/`) — Homepage overview inline content editing.
     - `/pages/product/[slug].vue` (Route: `/product/{slug}/`) — Storefront product detail inline content editing.
