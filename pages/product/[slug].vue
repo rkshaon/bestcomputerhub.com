@@ -44,6 +44,7 @@ import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import { buildProductJsonLd } from '@/utils/productJsonLd';
+import { imageAttrs, thumbnailSrc } from '@/utils/productImageSrcset';
 import ProductImageGallery from '@/components/admin/ProductImageGallery.vue';
 import UiButton from '@/components/ui/Button.vue';
 import ProductStickyBuyBar from '@/components/product/ProductStickyBuyBar.vue';
@@ -233,6 +234,12 @@ const formatDate = (dateStr?: string | null): string => {
     return String(dateStr);
   }
 };
+
+// The main image is shown about 420px wide on tablets and up, nearly full width on phones.
+const selectedImageAttrs = computed(() => {
+  const current = galleryImages.value.find((img) => img.image === selectedImage.value);
+  return imageAttrs(current, selectedImage.value, '(min-width: 640px) 420px, 92vw');
+});
 
 // Resolved alt text for currently selected image
 const selectedImageAlt = computed(() => {
@@ -862,7 +869,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                     :aria-label="img.alt_text ? `View ${img.alt_text}` : `View product image ${idx + 1}`"
                   >
                     <img 
-                      :src="img.image" 
+                      :src="thumbnailSrc(img)" 
                       :alt="img.alt_text || `${decodeHtmlEntities(product.name)} thumbnail ${idx + 1}`" 
                       class="w-full h-full object-contain" 
                     />
@@ -873,7 +880,9 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                 <div class="flex-1 min-w-0 w-full sm:max-w-[380px] lg:max-w-[420px] aspect-square mx-auto sm:mx-0 rounded-2xl sm:rounded-3xl lg:rounded-[2rem] overflow-hidden bg-muted/40 border group relative flex items-center justify-center p-2">
                   <img 
                     v-if="selectedImage" 
-                    :src="selectedImage" 
+                    :src="selectedImageAttrs?.src || selectedImage"
+                    :srcset="selectedImageAttrs?.srcset"
+                    :sizes="selectedImageAttrs?.sizes"
                     :alt="selectedImageAlt" 
                     class="w-full h-full object-contain transition-transform duration-700 group-hover:scale-105" 
                   />

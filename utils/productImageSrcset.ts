@@ -18,12 +18,9 @@ export interface ProductImageAttrs {
  *
  * @param sizes What the image occupies in the layout, e.g. `(min-width: 1024px) 25vw, 50vw`.
  */
-export const productImageAttrs = (
-  product: Pick<Product, 'images' | 'default_image'>,
-  sizes: string
-): ProductImageAttrs | null => {
-  const image = product.default_image && typeof product.default_image === 'object' ? (product.default_image as ProductImage) : null;
-  const original = image?.image || product.images?.[0] || '';
+/** `src`/`srcset`/`sizes` for one image record (a product image or a default image). */
+export const imageAttrs = (image: ProductImage | null | undefined, fallbackSrc: string, sizes: string): ProductImageAttrs | null => {
+  const original = image?.image || fallbackSrc;
   if (!original) return null;
 
   const small = image?.image_small;
@@ -36,3 +33,14 @@ export const productImageAttrs = (
   candidates.push(`${original} ${image?.width && image.width > 0 ? image.width : 1600}w`);
   return { src: original, srcset: candidates.join(', '), sizes };
 };
+
+export const productImageAttrs = (
+  product: Pick<Product, 'images' | 'default_image'>,
+  sizes: string
+): ProductImageAttrs | null => {
+  const image = product.default_image && typeof product.default_image === 'object' ? (product.default_image as ProductImage) : null;
+  return imageAttrs(image, product.images?.[0] || '', sizes);
+};
+
+/** The small (400px) copy for a thumbnail, or the original when there is none. */
+export const thumbnailSrc = (image: Pick<ProductImage, 'image' | 'image_small'>): string => image.image_small || image.image || '';
