@@ -76,11 +76,6 @@ const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-mu
               class="ml-1.5 inline-flex items-center gap-0.5 text-xs font-bold text-emerald-600 dark:text-emerald-400"
               title="Phone verified"
             ><CheckCircle2 class="w-3 h-3" aria-hidden="true" /> Verified</span>
-            <span
-              v-else-if="customer.phone && customer.phone_verified === false"
-              class="ml-1.5 text-xs font-bold text-amber-600 dark:text-amber-400"
-              title="The account phone is not verified"
-            >Not verified</span>
           </dd>
         </div>
       </div>
