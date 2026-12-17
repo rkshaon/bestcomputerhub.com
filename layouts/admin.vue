@@ -59,6 +59,7 @@ import { useUIStore } from '@/stores/ui';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useSalesService, pendingOrdersCount } from '@/composables/useSalesService';
 import { useOngoingSmsCampaigns } from '@/composables/useOngoingSmsCampaigns';
+import { useOngoingEmailCampaigns } from '@/composables/useOngoingEmailCampaigns';
 import { cn } from '@/utils';
 
 const route = useRoute();
@@ -67,6 +68,7 @@ const uiStore = useUIStore();
 const { canViewModule } = useAdminPermissions();
 const salesService = useSalesService();
 const { count: ongoingSmsCount, refresh: refreshOngoingSms, stopPolling: stopOngoingSmsPolling } = useOngoingSmsCampaigns();
+const { count: ongoingEmailCount, refresh: refreshOngoingEmail, stopPolling: stopOngoingEmailPolling } = useOngoingEmailCampaigns();
 
 const isSidebarOpen = ref(true);
 const isMobileMenuOpen = ref(false);
@@ -77,6 +79,7 @@ const fetchPendingCount = () => {
     salesService.getPendingOrdersCount().catch(() => {});
   }
   refreshOngoingSms();
+  refreshOngoingEmail();
 };
 
 let pollInterval: ReturnType<typeof setInterval> | null = null;
@@ -95,6 +98,7 @@ onUnmounted(() => {
     clearInterval(pollInterval);
   }
   stopOngoingSmsPolling();
+  stopOngoingEmailPolling();
 });
 
 const iconMap = {
@@ -460,6 +464,14 @@ const handleLogout = () => {
                     {{ ongoingSmsCount }}
                   </span>
                   <span
+                    v-if="item.href === '/admin/email/' && ongoingEmailCount > 0"
+                    class="ml-auto flex items-center gap-1.5 text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0 border bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/25"
+                    :title="`${ongoingEmailCount} email ${ongoingEmailCount === 1 ? 'campaign is' : 'campaigns are'} sending`"
+                  >
+                    <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                    {{ ongoingEmailCount }}
+                  </span>
+                  <span
                     v-if="item.href === '/admin/orders' && pendingOrdersCount !== null"
                     :class="cn(
                       'ml-auto text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0 shadow-xs border transition-colors',
@@ -509,6 +521,13 @@ const handleLogout = () => {
                     :title="`${ongoingSmsCount} SMS ${ongoingSmsCount === 1 ? 'campaign is' : 'campaigns are'} sending`"
                   >
                     {{ ongoingSmsCount }}
+                  </span>
+                  <span
+                    v-if="item.href === '/admin/email/' && ongoingEmailCount > 0"
+                    class="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center text-[9px] leading-none font-black border border-amber-600 bg-amber-500 text-white shadow-xs animate-pulse"
+                    :title="`${ongoingEmailCount} email ${ongoingEmailCount === 1 ? 'campaign is' : 'campaigns are'} sending`"
+                  >
+                    {{ ongoingEmailCount }}
                   </span>
                   <span
                     v-if="item.href === '/admin/orders' && pendingOrdersCount !== null"
@@ -770,6 +789,14 @@ const handleLogout = () => {
                   >
                     <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
                     {{ ongoingSmsCount }}
+                  </span>
+                  <span
+                    v-if="item.href === '/admin/email/' && ongoingEmailCount > 0"
+                    class="ml-auto flex items-center gap-1.5 text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0 border bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/25"
+                    :title="`${ongoingEmailCount} email ${ongoingEmailCount === 1 ? 'campaign is' : 'campaigns are'} sending`"
+                  >
+                    <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                    {{ ongoingEmailCount }}
                   </span>
                   <span
                     v-if="item.href === '/admin/orders' && pendingOrdersCount !== null"

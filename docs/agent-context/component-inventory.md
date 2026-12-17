@@ -264,9 +264,42 @@ Components are classified using four standard metadata properties:
 ### `<AdminEmailTabs>` & `<AdminEmailLogSummaryCards>`
 - **Files**: `components/admin/email/AdminEmailTabs.vue`, `AdminEmailLogSummaryCards.vue`
 - **Component Type**: Admin / Email
-- **Scope**: `/admin/email` (Logs); the other email admin pages land in later slices and will reuse `AdminEmailTabs`
-- **Purpose**: Twins of `AdminSmsTabs`/`AdminSmsLogSummaryCards` for the email admin feature, not a shared/generalized component (mirrors the project's existing choice to keep SMS and email as separate, parallel admin apps). `AdminEmailTabs` (`active` prop) is the Logs · Campaigns · Templates · Lists · Do not message tab bar, each tab shown by its own view permission; it does not yet carry a stalled-campaign banner (added with the campaigns slice, mirroring `AdminSmsOngoingBanner`). `AdminEmailLogSummaryCards` (`summary`, `isLoading`, `error`, `selected` statuses; emits `select`, `retry`) shows Messages, Sent (accepted by the mail server), Failed (failure rate) and In progress from `GET /api/v1/email-logs/summary/` (follows the log's search, campaign, Type and provider filters; the page's Type dropdown options are in `EMAIL_TYPE_OPTIONS` of `utils/emailLog.ts`). Both reuse `AdminSmsPeriodToggle` directly for the Today · 7 days · 30 days · All time window, since `EmailSummaryPeriod` and `SmsSummaryPeriod` are the same type.
+- **Scope**: `/admin/email` (Logs), `/admin/email/templates`, `/admin/email/do-not-message`, `/admin/email/lists`, `/admin/email/campaigns`, `/admin/email/campaigns/{id}`
+- **Purpose**: Twins of `AdminSmsTabs`/`AdminSmsLogSummaryCards` for the email admin feature, not a shared/generalized component (mirrors the project's existing choice to keep SMS and email as separate, parallel admin apps). `AdminEmailTabs` (`active` prop) is the Logs · Campaigns · Templates · Lists · Do not message tab bar, each tab shown by its own view permission; it also renders `AdminEmailOngoingBanner` (a sending-campaigns banner, twin of `AdminSmsOngoingBanner`) right under the nav, so it shows on every email admin page. `AdminEmailLogSummaryCards` (`summary`, `isLoading`, `error`, `selected` statuses; emits `select`, `retry`) shows Messages, Sent (accepted by the mail server), Failed (failure rate) and In progress from `GET /api/v1/email-logs/summary/` (follows the log's search, campaign, Type and provider filters; the page's Type dropdown options are in `EMAIL_TYPE_OPTIONS` of `utils/emailLog.ts`). Both reuse `AdminSmsPeriodToggle` directly for the Today · 7 days · 30 days · All time window, since `EmailSummaryPeriod` and `SmsSummaryPeriod` are the same type.
 - **Calls API**: Neither directly; the page fetches through `useEmailService`.
+
+---
+
+### `<AdminEmailTotalsCards>`
+- **Exact File Location**: `/components/admin/email/AdminEmailTotalsCards.vue`
+- **Component Type**: Admin display component
+- **Scope**: Admin / Email — the Do Not Message page (blocked addresses, customers opted out; `GET /api/v1/email-do-not-message/summary/`) and the Lists page (lists, addresses; `GET /api/v1/email-contact-lists/summary/`)
+- **Purpose**: Twin of `AdminSmsTotalsCards` (already generic in its props shape, but kept as its own file per the project's existing choice to keep SMS and email as separate, parallel admin apps rather than one shared generalized component).
+- **Routes/Pages Used**: `/admin/email/do-not-message/`, `/admin/email/lists/`. Props: `cards` (`EmailTotalsCard[]`: key, label, value, note, icon, tone), `isLoading`, `error`; emits `retry`.
+- **What It Explicitly Does Not Own**: Fetching (the page does). The cards are not buttons, since there is nothing to filter by, and there is no period.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<AdminEmailImportModal>` & `<AdminEmailContactsModal>`
+- **Exact File Locations**: `/components/admin/email/AdminEmailImportModal.vue`, `/components/admin/email/AdminEmailContactsModal.vue`
+- **Component Type**: Admin dialog components
+- **Scope**: Admin / Email — the Lists page (`/admin/email/lists/`): importing a new list or appending to an existing one (`AdminEmailImportModal`), and viewing the addresses already in a list (`AdminEmailContactsModal`)
+- **Purpose**: Twins of `AdminSmsImportModal`/`AdminSmsContactsModal`. `AdminEmailImportModal` drops the leading-zero checkbox/report line entirely — there is no such concept for email addresses, only for Bangladeshi phone numbers.
+- **Routes/Pages Used**: `/admin/email/lists/`. Props: `isOpen`, `list?: EmailContactList | null` (append target, or view target); `AdminEmailImportModal` emits `close`/`saved(listId)`, `AdminEmailContactsModal` emits `close`.
+- **What It Explicitly Does Not Own**: Opening/closing itself — the page drives both through `useAdminModalState` (`?modal=edit&id=` for append, `?modal=view&id=` for the contacts list), since `EmailContactListViewSet` supports retrieve by id, unlike SMS's twins which still use local `ref`s (not changed here, out of scope).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<AdminEmailCampaignForm>`, `<AdminEmailCampaignProgressCards>`, `<AdminEmailCampaignSummaryCards>` & `<AdminEmailOngoingBanner>`
+- **Exact File Locations**: `/components/admin/email/AdminEmailCampaignForm.vue`, `AdminEmailCampaignProgressCards.vue`, `AdminEmailCampaignSummaryCards.vue`, `AdminEmailOngoingBanner.vue`
+- **Component Type**: Admin dialog/display components
+- **Scope**: `/admin/email/campaigns/`, `/admin/email/campaigns/{id}/`, and (the banner only) every email admin page via `AdminEmailTabs`
+- **Purpose**: Twins of `AdminSmsCampaignForm`/`AdminSmsCampaignProgressCards`/`AdminSmsCampaignSummaryCards`/`AdminSmsOngoingBanner`. `AdminEmailCampaignSummaryCards` is kept as its own file even though `EmailCampaignSummary` is structurally identical to `SmsCampaignSummary` — same reasoning as `AdminEmailTotalsCards`. `AdminEmailCampaignForm` drops sender type entirely (no such concept for email) and uses `UiRichTextEditor` for the body instead of a plain textarea (confirmed it re-syncs its contenteditable on an external `modelValue` change, e.g. from picking a template, so no forced remount is needed). The form, the campaign detail page and the preview both render the HTML body in a sandboxed `<iframe sandbox="" :srcdoc>`, never `v-html`, for the same reason templates.vue's preview does.
+- **Routes/Pages Used**: see Scope. `AdminEmailCampaignForm` props `isOpen`, `campaign?: EmailCampaign | null`, emits `close`/`saved`. `AdminEmailCampaignProgressCards` prop `campaign: EmailCampaign`, emits `open-log(statuses: EmailStatus[])`. `AdminEmailCampaignSummaryCards` props `summary`, `isLoading`, `error`, `selected`, emits `retry`/`select`. `AdminEmailOngoingBanner` takes no props (reads `useOngoingEmailCampaigns`).
+- **What It Explicitly Does Not Own**: Sending/cancelling/testing — those are state transitions on the campaign detail page itself, not CRUD, so they stay as plain `ref`-driven dialogs rather than URL-driven ones.
+- **Known Architectural Risks**: None.
 
 ---
 
@@ -409,10 +442,11 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Shared UI / Form component
 - **Scope**: Shared across Admin and Storefront
 - **Purpose**: Rich text WYSIWYG content editor supporting formatting toolbars, HTML source editing mode, sanitization, and live HTML `v-model` binding.
-- **Total Distinct Routes**: 9 distinct routes (4 admin routes, 5 storefront routes).
+- **Total Distinct Routes**: 10 distinct routes (5 admin routes, 5 storefront routes).
 - **Usage Locations & Distinction**:
   - **Direct Usage in Pages**:
     - `/pages/admin/blog/posts/index.vue` (Route: `/admin/blog/posts/`) — Admin Blog Post creation and editing.
+    - `/pages/admin/email/templates.vue` (Route: `/admin/email/templates/`) — Admin email template body editing. The backend sends the stored HTML unmodified as the email's body (no further transform), and the Preview button renders it through the backend and shows the result in a sandboxed `<iframe>`, not `v-html`.
     - `/pages/admin/products/[id].vue` (Route: `/admin/products/[id]/`) — Admin Product specification and description editing.
     - `/pages/index.vue` (Route: `/`) — Homepage overview inline content editing.
     - `/pages/product/[slug].vue` (Route: `/product/{slug}/`) — Storefront product detail inline content editing.

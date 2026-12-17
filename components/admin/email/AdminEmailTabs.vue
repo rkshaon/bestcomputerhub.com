@@ -4,7 +4,7 @@ import { computed } from 'vue';
 import { cn } from '@/utils';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 
-/** Logs · Campaigns · Templates · Lists · Do not message; at the top of every email admin page (mirrors `AdminSmsTabs`). */
+/** Logs · Campaigns · Templates · Lists · Do not message, then the "campaign is sending" banner; at the top of every email admin page (mirrors `AdminSmsTabs`). */
 defineProps<{ active: 'logs' | 'campaigns' | 'templates' | 'lists' | 'blocked' }>();
 
 const { hasPermission } = useAdminPermissions();
@@ -36,5 +36,6 @@ const tabs = computed(() =>
         {{ tab.label }}
       </NuxtLink>
     </nav>
+    <AdminEmailOngoingBanner />
   </div>
 </template>

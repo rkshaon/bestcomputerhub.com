@@ -5,8 +5,8 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 241 |
-| GET | 100 |
+| Total Unique Operations | 242 |
+| GET | 101 |
 | POST | 80 |
 | PATCH | 30 |
 | DELETE | 28 |
@@ -206,7 +206,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/email-logs/send-test/` | POST | Email | `useEmailService` (`recipient`, optional `subject`/`body`, defaulted on the server) |
 | `/api/v1/email-logs/summary/` | GET | Email | `useEmailService` (`getEmailLogsSummary`: counts by status and failure rate for `period`, following `search`, `campaign`, `email_type` and `provider` but not `status`; needs `view_emaillog`) |
 | `/api/v1/email-templates/` | GET, POST | Email | `useEmailService` (`getEmailTemplates`, `createEmailTemplate`) |
-| `/api/v1/email-templates/{id}/` | PATCH, DELETE | Email | `useEmailService` (`updateEmailTemplate`, `deleteEmailTemplate`; soft delete) |
+| `/api/v1/email-templates/{id}/` | GET, PATCH, DELETE | Email | `useEmailService` (`getEmailTemplate`, used to resolve the Edit modal's `?modal=edit&id=` directly; `updateEmailTemplate`, `deleteEmailTemplate`; soft delete) |
 | `/api/v1/email-templates/preview/` | POST | Email | `useEmailService` (`previewEmailTemplate`: renders a subject/body with a sample name; sends and saves nothing) |
 | `/api/v1/email-campaigns/` | GET, POST | Email | `useEmailService` (`getEmailCampaigns` — `status` is exact-match, not comma-joined; `createEmailCampaign`) |
 | `/api/v1/email-campaigns/{id}/` | GET, PATCH | Email | `useEmailService` (`getEmailCampaign`, `updateEmailCampaign`; a draft or scheduled campaign only) |
