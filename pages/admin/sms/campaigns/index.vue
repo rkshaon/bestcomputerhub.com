@@ -1,12 +1,12 @@
 <!-- File: /pages/admin/sms/campaigns/index.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
-import { AlertCircle, Plus, Megaphone } from 'lucide-vue-next';
+import { AlertCircle, AlertTriangle, Plus, Megaphone } from 'lucide-vue-next';
 import { refDebounced } from '@vueuse/core';
 import { useSmsService } from '@/composables/useSmsService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
-import { CAMPAIGN_STATUS_LABELS, SENDER_TYPE_LABELS, DEFAULT_SUMMARY_PERIOD, audienceLabel, campaignStatusVariant, formatCampaignTime, parseSummaryPeriod } from '@/utils/smsCampaign';
+import { CAMPAIGN_STATUS_LABELS, SENDER_TYPE_LABELS, DEFAULT_SUMMARY_PERIOD, audienceLabel, campaignStatusVariant, formatCampaignTime, formatOverdue, parseSummaryPeriod } from '@/utils/smsCampaign';
 import type { SmsCampaign, SmsCampaignStatus, SmsCampaignSummary, SmsSummaryPeriod } from '@/types';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiTable from '@/components/ui/UiTable.vue';
@@ -153,6 +153,17 @@ const doneCount = (c: SmsCampaign): number => c.progress.sent + c.progress.faile
           <p class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Summary</p>
           <AdminSmsPeriodToggle v-model="summaryPeriod" />
         </div>
+        <p
+          v-if="summary?.stalled"
+          class="flex items-start gap-2 bg-destructive/10 border border-destructive/40 rounded-xl px-3.5 py-3 text-xs text-foreground"
+          role="alert"
+        >
+          <AlertTriangle class="w-4 h-4 shrink-0 text-destructive" aria-hidden="true" />
+          <span>
+            <strong class="text-destructive">{{ summary.stalled === 1 ? '1 campaign is stalled' : `${summary.stalled} campaigns are stalled` }}.</strong>
+            A sending campaign has not sent its next batch, or a scheduled one has not started. The sender (Celery Beat or the worker) may not be running: ask whoever runs the server to check it. Nothing is lost; sending continues where it stopped and no number is sent twice.
+          </span>
+        </p>
         <AdminSmsCampaignSummaryCards
           :summary="summary"
           :is-loading="isLoadingSummary"
@@ -197,7 +208,14 @@ const doneCount = (c: SmsCampaign): number => c.progress.sent + c.progress.faile
           </div>
         </template>
         <template #cell-status="{ item }">
-          <UiBadge :variant="campaignStatusVariant(item.status)">{{ CAMPAIGN_STATUS_LABELS[item.status] }}</UiBadge>
+          <div class="flex flex-col items-start gap-1">
+            <UiBadge :variant="campaignStatusVariant(item.status)">{{ CAMPAIGN_STATUS_LABELS[item.status] }}</UiBadge>
+            <UiBadge
+              v-if="item.stalled"
+              variant="error"
+              :title="`The sender looks stopped: ${item.status === 'SCHEDULED' ? 'it should have started' : 'the next batch was due'} ${formatOverdue(item.overdue_seconds)} ago`"
+            >Stalled · {{ formatOverdue(item.overdue_seconds) }}</UiBadge>
+          </div>
         </template>
         <template #cell-audience_type="{ item }">
           <span class="text-xs text-muted-foreground">

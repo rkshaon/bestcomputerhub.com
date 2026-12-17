@@ -118,6 +118,10 @@ export interface SmsCampaign {
   skipped: Record<string, number>;
   progress: SmsCampaignProgress;
   size: SmsSize;
+  /** The sender (Celery Beat / worker) looks stopped: the next batch, or the scheduled start, is long overdue. */
+  stalled?: boolean;
+  /** Seconds the dispatcher is overdue; null when not stalled. */
+  overdue_seconds?: number | null;
   created_by: number | null;
   created_at: string;
   updated_at: string;
@@ -260,6 +264,8 @@ export interface SmsCampaignSummary {
   total: number;
   by_status: Record<SmsCampaignStatus, number>;
   next_scheduled_at: string | null;
+  /** Campaigns whose dispatcher is overdue (Beat or the worker is probably stopped). */
+  stalled?: number;
   /** Messages sent by campaigns in the period. */
   messages: {
     total: number;

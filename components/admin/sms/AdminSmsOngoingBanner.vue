@@ -1,15 +1,20 @@
 <!-- File: /components/admin/sms/AdminSmsOngoingBanner.vue -->
 <script setup lang="ts">
 import { computed, onMounted } from 'vue';
+import { AlertTriangle } from 'lucide-vue-next';
 import { useOngoingSmsCampaigns } from '@/composables/useOngoingSmsCampaigns';
-import { campaignDoneCount, campaignDonePercent } from '@/utils/smsCampaign';
+import { campaignDoneCount, campaignDonePercent, formatOverdue } from '@/utils/smsCampaign';
 
-/** Campaigns going out right now: name, sent / total, progress bar, failed count, link. Hidden when none. */
+/**
+ * Campaigns going out right now: name, sent / total, progress bar, failed count, link. Hidden when none.
+ * A campaign whose next batch is long overdue turns the banner red (Celery Beat or the worker is probably stopped).
+ */
 const MAX_SHOWN = 3;
 
 const { ongoing, refresh } = useOngoingSmsCampaigns();
 
 const shown = computed(() => ongoing.value.slice(0, MAX_SHOWN));
+const stalledCount = computed(() => ongoing.value.filter((campaign) => campaign.stalled).length);
 const hiddenCount = computed(() => Math.max(0, ongoing.value.length - MAX_SHOWN));
 
 onMounted(refresh);
@@ -18,11 +23,21 @@ onMounted(refresh);
 <template>
   <section
     v-if="ongoing.length"
-    class="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3.5 py-3 space-y-2.5"
-    role="status"
-    aria-live="polite"
+    :class="stalledCount ? 'bg-destructive/10 border-destructive/40' : 'bg-amber-500/10 border-amber-500/30'"
+    class="border rounded-xl px-3.5 py-3 space-y-2.5"
+    :role="stalledCount ? 'alert' : 'status'"
+    :aria-live="stalledCount ? 'assertive' : 'polite'"
   >
-    <p class="flex items-center gap-2 text-xs font-bold text-amber-700 dark:text-amber-400">
+    <p v-if="stalledCount" class="flex items-start gap-2 text-xs font-bold text-destructive">
+      <AlertTriangle class="w-4 h-4 shrink-0" aria-hidden="true" />
+      <span>
+        {{ stalledCount === 1 ? 'A campaign has stopped sending' : `${stalledCount} campaigns have stopped sending` }}.
+        <span class="font-medium text-foreground">
+          The sender (Celery Beat or the worker) may not be running. Ask whoever runs the server to check it; sending continues where it stopped once it is back, and no number is sent twice.
+        </span>
+      </span>
+    </p>
+    <p v-else class="flex items-center gap-2 text-xs font-bold text-amber-700 dark:text-amber-400">
       <span class="relative flex h-2.5 w-2.5">
         <span class="absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-60 animate-ping" />
         <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-amber-500" />
@@ -37,7 +52,7 @@ onMounted(refresh);
             {{ campaign.name }}
           </NuxtLink>
           <span class="tabular-nums text-muted-foreground shrink-0">
-            {{ campaignDoneCount(campaign) }} / {{ campaign.total_recipients }}
+            <span v-if="campaign.stalled" class="text-destructive font-semibold">stopped {{ formatOverdue(campaign.overdue_seconds) }} ago · </span>{{ campaignDoneCount(campaign) }} / {{ campaign.total_recipients }}
             <span v-if="campaign.progress.failed" class="text-destructive font-semibold"> · {{ campaign.progress.failed }} failed</span>
           </span>
         </div>
