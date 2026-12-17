@@ -1,13 +1,18 @@
 <!-- File: /components/commerce/RelatedProductCard.vue -->
 <script setup lang="ts">
+import { computed } from 'vue';
 import { Star, ShoppingCart, Package } from 'lucide-vue-next';
 import type { Product } from '@/types';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
+import { productImageAttrs } from '@/utils/productImageSrcset';
 import { useCartStore } from '@/stores/cart';
 
-defineProps<{
+const props = defineProps<{
   product: Product;
 }>();
+
+// The card shows the image at about 200px wide.
+const cardImage = computed(() => productImageAttrs(props.product, '200px'));
 
 const cartStore = useCartStore();
 </script>
@@ -17,8 +22,10 @@ const cartStore = useCartStore();
     <!-- Image Area -->
     <div class="h-32 sm:h-36 w-full p-2 overflow-hidden bg-muted/30 relative flex items-center justify-center">
       <img 
-        v-if="product.images && product.images.length > 0 && product.images[0]"
-        :src="product.images[0]" 
+        v-if="cardImage"
+        :src="cardImage.src"
+        :srcset="cardImage.srcset"
+        :sizes="cardImage.sizes"
         :alt="decodeHtmlEntities(product.name)"
         class="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-500"
         loading="lazy"

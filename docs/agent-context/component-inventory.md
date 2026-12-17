@@ -703,7 +703,7 @@ Components are classified using four standard metadata properties:
 - **Purpose**: Standardized product card item for listings, search results, category pages, and home showcases.
 - **Routes/Pages Used**: Homepage (`/`), Product Catalog (`/products`), Category pages (`/product-category/.../`), Brand pages (`/brand/[slug]/`), Offers (`/offers/`), New Arrivals (`/new-arrivals/`).
 - **Main Responsibilities**:
-  - Render product primary image with hover secondary image cross-fade transition inside an independent product detail `<NuxtLink>`.
+  - Render product primary image with hover secondary image cross-fade transition inside an independent product detail `<NuxtLink>`. The image gets a `srcset`/`sizes` from `productImageAttrs` (`/utils/productImageSrcset.ts`): the backend's 400px `image_small` and 800px `image_medium` plus the original, so phones download the small copy; with no copies it is the plain original `src`.
   - Render brand name, formatted title with `decodeHtmlEntities` (independent `<NuxtLink>`), rating badge, and regular/sale price comparison via `formatCurrency` (independent `<NuxtLink>`).
   - Render stock availability badge.
   - Provide independent "Buy Now" quick action button outside navigation links.
@@ -747,7 +747,7 @@ Components are classified using four standard metadata properties:
 - **Purpose**: Compact product card representation used for related recommendations and upsell sections.
 - **Routes/Pages Used**: Blog post page (`/blog/[slug]/`). The product detail page uses `<CommerceRelatedProductRow>` instead.
 - **Main Responsibilities**:
-  - Render product thumbnail image, brand name, formatted title with `decodeHtmlEntities`, and prices via `formatCurrency`.
+  - Render product thumbnail image (with `srcset`/`sizes` from `productImageAttrs`, `sizes="200px"`), brand name, formatted title with `decodeHtmlEntities`, and prices via `formatCurrency`.
   - Provide quick "Buy Now" action button.
 - **What It Explicitly Does Not Own**: Cart state logic (delegates to `useCartStore`).
 - **State Owned**: None.
