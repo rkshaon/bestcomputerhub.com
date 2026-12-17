@@ -264,7 +264,7 @@ Components are classified using four standard metadata properties:
 ### `<AdminEmailTabs>` & `<AdminEmailLogSummaryCards>`
 - **Files**: `components/admin/email/AdminEmailTabs.vue`, `AdminEmailLogSummaryCards.vue`
 - **Component Type**: Admin / Email
-- **Scope**: `/admin/email` (Logs), `/admin/email/templates`, `/admin/email/do-not-message`; the remaining email admin pages (lists, campaigns) land in later slices and will reuse `AdminEmailTabs`
+- **Scope**: `/admin/email` (Logs), `/admin/email/templates`, `/admin/email/do-not-message`, `/admin/email/lists`; campaigns land in a later slice and will reuse `AdminEmailTabs`
 - **Purpose**: Twins of `AdminSmsTabs`/`AdminSmsLogSummaryCards` for the email admin feature, not a shared/generalized component (mirrors the project's existing choice to keep SMS and email as separate, parallel admin apps). `AdminEmailTabs` (`active` prop) is the Logs · Campaigns · Templates · Lists · Do not message tab bar, each tab shown by its own view permission; it does not yet carry a stalled-campaign banner (added with the campaigns slice, mirroring `AdminSmsOngoingBanner`). `AdminEmailLogSummaryCards` (`summary`, `isLoading`, `error`, `selected` statuses; emits `select`, `retry`) shows Messages, Sent (accepted by the mail server), Failed (failure rate) and In progress from `GET /api/v1/email-logs/summary/` (follows the log's search, campaign, Type and provider filters; the page's Type dropdown options are in `EMAIL_TYPE_OPTIONS` of `utils/emailLog.ts`). Both reuse `AdminSmsPeriodToggle` directly for the Today · 7 days · 30 days · All time window, since `EmailSummaryPeriod` and `SmsSummaryPeriod` are the same type.
 - **Calls API**: Neither directly; the page fetches through `useEmailService`.
 
@@ -273,10 +273,21 @@ Components are classified using four standard metadata properties:
 ### `<AdminEmailTotalsCards>`
 - **Exact File Location**: `/components/admin/email/AdminEmailTotalsCards.vue`
 - **Component Type**: Admin display component
-- **Scope**: Admin / Email — the Do Not Message page (blocked addresses, customers opted out; `GET /api/v1/email-do-not-message/summary/`); will be reused by the Lists page in a later slice
+- **Scope**: Admin / Email — the Do Not Message page (blocked addresses, customers opted out; `GET /api/v1/email-do-not-message/summary/`) and the Lists page (lists, addresses; `GET /api/v1/email-contact-lists/summary/`)
 - **Purpose**: Twin of `AdminSmsTotalsCards` (already generic in its props shape, but kept as its own file per the project's existing choice to keep SMS and email as separate, parallel admin apps rather than one shared generalized component).
-- **Routes/Pages Used**: `/admin/email/do-not-message/`. Props: `cards` (`EmailTotalsCard[]`: key, label, value, note, icon, tone), `isLoading`, `error`; emits `retry`.
+- **Routes/Pages Used**: `/admin/email/do-not-message/`, `/admin/email/lists/`. Props: `cards` (`EmailTotalsCard[]`: key, label, value, note, icon, tone), `isLoading`, `error`; emits `retry`.
 - **What It Explicitly Does Not Own**: Fetching (the page does). The cards are not buttons, since there is nothing to filter by, and there is no period.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<AdminEmailImportModal>` & `<AdminEmailContactsModal>`
+- **Exact File Locations**: `/components/admin/email/AdminEmailImportModal.vue`, `/components/admin/email/AdminEmailContactsModal.vue`
+- **Component Type**: Admin dialog components
+- **Scope**: Admin / Email — the Lists page (`/admin/email/lists/`): importing a new list or appending to an existing one (`AdminEmailImportModal`), and viewing the addresses already in a list (`AdminEmailContactsModal`)
+- **Purpose**: Twins of `AdminSmsImportModal`/`AdminSmsContactsModal`. `AdminEmailImportModal` drops the leading-zero checkbox/report line entirely — there is no such concept for email addresses, only for Bangladeshi phone numbers.
+- **Routes/Pages Used**: `/admin/email/lists/`. Props: `isOpen`, `list?: EmailContactList | null` (append target, or view target); `AdminEmailImportModal` emits `close`/`saved(listId)`, `AdminEmailContactsModal` emits `close`.
+- **What It Explicitly Does Not Own**: URL-driven state — both are opened from an already-loaded row via local `ref`s on the page, the same approach `pages/admin/sms/lists.vue` uses for its own twins.
 - **Known Architectural Risks**: None.
 
 ---
