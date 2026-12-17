@@ -30,7 +30,7 @@ const { trackSelectItem } = useAnalytics();
 
 // Product grids are 2 columns on phones, 3-5 on wide screens.
 const cardImage = computed(() =>
-  productImageAttrs(props.product, '(min-width: 1280px) 22vw, (min-width: 1024px) 30vw, 50vw')
+  productImageAttrs(props.product, '(min-width: 1536px) 280px, (min-width: 1280px) 22vw, (min-width: 1024px) 30vw, 50vw')
 );
 
 const productUrl = computed(() => `/product/${props.product.slug}/`);
