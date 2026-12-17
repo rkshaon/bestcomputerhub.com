@@ -638,7 +638,7 @@ Components are classified using four standard metadata properties:
 - **Scope**: Storefront
 - **Purpose**: Coordinated floating quick-action overlay combining Call, WhatsApp, and `<BackToTop>` mounted in `/app.vue`.
 - **Routes/Pages Used**: Storefront routes (hidden on `/admin/*`; Call & WhatsApp hidden on `/login` and `/login/`, preserved on `/signup` and `/signup/`).
-- **Main Responsibilities**: Render direct Call (`tel:`) and WhatsApp actions and compose `<BackToTop>` cleanly without mobile button overlap.
+- **Main Responsibilities**: Render direct Call (`tel:`) and WhatsApp actions and compose `<BackToTop>` cleanly without mobile button overlap. Below `md` the two actions sit behind one **Contact** button (`aria-expanded`, `aria-controls="floating-contact-menu"`) that opens them with text labels and closes on outside tap, Escape or route change; from `md` up they stay two always-visible buttons with hover tooltips.
 - **What It Explicitly Does Not Own**: Scroll tracking or back-to-top visibility state (delegated to `<BackToTop>`).
 - **State Owned**: Route-based visibility computed flags (`showFloatingContainer`, `showContactActions`).
 - **Calls API**: No
