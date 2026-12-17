@@ -287,7 +287,7 @@ Components are classified using four standard metadata properties:
 - **Scope**: Admin / Email — the Lists page (`/admin/email/lists/`): importing a new list or appending to an existing one (`AdminEmailImportModal`), and viewing the addresses already in a list (`AdminEmailContactsModal`)
 - **Purpose**: Twins of `AdminSmsImportModal`/`AdminSmsContactsModal`. `AdminEmailImportModal` drops the leading-zero checkbox/report line entirely — there is no such concept for email addresses, only for Bangladeshi phone numbers.
 - **Routes/Pages Used**: `/admin/email/lists/`. Props: `isOpen`, `list?: EmailContactList | null` (append target, or view target); `AdminEmailImportModal` emits `close`/`saved(listId)`, `AdminEmailContactsModal` emits `close`.
-- **What It Explicitly Does Not Own**: URL-driven state — both are opened from an already-loaded row via local `ref`s on the page, the same approach `pages/admin/sms/lists.vue` uses for its own twins.
+- **What It Explicitly Does Not Own**: Opening/closing itself — the page drives both through `useAdminModalState` (`?modal=edit&id=` for append, `?modal=view&id=` for the contacts list), since `EmailContactListViewSet` supports retrieve by id, unlike SMS's twins which still use local `ref`s (not changed here, out of scope).
 - **Known Architectural Risks**: None.
 
 ---

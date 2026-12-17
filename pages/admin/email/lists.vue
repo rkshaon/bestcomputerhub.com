@@ -5,6 +5,7 @@ import { AlertCircle, Plus, Loader2, Trash2, Search, Eye, FilePlus2, ListChecks,
 import { refDebounced } from '@vueuse/core';
 import { useEmailService } from '@/composables/useEmailService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
+import { useAdminModalState } from '@/composables/useAdminModalState';
 import { useToast } from '@/composables/useToast';
 import { formatCampaignTime } from '@/utils/smsCampaign';
 import type { EmailContactList, EmailContactListSummary } from '@/types';
@@ -38,6 +39,7 @@ const { hasPermission } = useAdminPermissions();
 const route = useRoute();
 const router = useRouter();
 
+const canView = computed(() => hasPermission(PERM_VIEW));
 const canCreate = computed(() => hasPermission(PERM_ADD));
 const canAppend = computed(() => hasPermission(PERM_CHANGE));
 const canDelete = computed(() => hasPermission(PERM_DELETE));
@@ -145,39 +147,52 @@ const columns: UiTableColumn[] = [
   { key: 'actions', label: '', align: 'right' }
 ];
 
-// Import (new list) / add addresses (existing list). Not URL-driven: matches
-// pages/admin/sms/lists.vue, which these three modals twin directly, and
-// which take the already-fetched row object rather than resolving one by id.
-const isImportOpen = ref(false);
-const appendTo = ref<EmailContactList | null>(null);
-const openImport = () => {
-  appendTo.value = null;
-  isImportOpen.value = true;
-};
-const openAppend = (item: EmailContactList) => {
-  appendTo.value = item;
-  isImportOpen.value = true;
-};
+// Create (import), append (add addresses), view (addresses) and delete are all
+// URL-driven: the backend's EmailContactListViewSet mixes in RetrieveModelMixin,
+// so a list can always be resolved from its id, same as the templates page.
+const modalState = useAdminModalState<EmailContactList>({
+  getItems: async (id) => {
+    const numId = Number(id);
+    if (!Number.isFinite(numId) || numId <= 0) return null;
+    // Permissions are non-transitive: each mode needs its own check.
+    const rawMode = route.query.modal ?? route.query.action;
+    const mode = typeof rawMode === 'string' ? rawMode.trim() : '';
+    if (mode === 'edit' && !canAppend.value) return null;
+    if (mode === 'view' && !canView.value) return null;
+    if (mode === 'delete' && !canDelete.value) return null;
+    return await emailService.getEmailContactList(numId);
+  },
+  onResolveError: (_id, err) => {
+    if (err) handleApiError(err, 'Failed to load the list.');
+    modalState.closeModal({ replace: true });
+  }
+});
+
+const isImportOpen = computed(() => {
+  if (modalState.isCreate.value) return canCreate.value;
+  return modalState.isEdit.value && canAppend.value && (!!modalState.activeEntity.value || modalState.isResolving.value);
+});
+const isViewOpen = computed(() => modalState.isView.value && canView.value && (!!modalState.activeEntity.value || modalState.isResolving.value));
+const isDeleteOpen = computed(() => modalState.isDelete.value && canDelete.value && (!!modalState.activeEntity.value || modalState.isResolving.value));
+const appendTo = computed(() => (modalState.isEdit.value ? modalState.activeEntity.value : null));
+
 const onImported = async () => {
-  isImportOpen.value = false;
+  await modalState.closeModal();
   await refreshAll();
 };
 
-// View the addresses
-const viewing = ref<EmailContactList | null>(null);
-
 // Delete
-const deleting = ref<EmailContactList | null>(null);
 const isDeleting = ref(false);
 const deleteError = ref<string | null>(null);
 const confirmDelete = async () => {
-  if (!deleting.value || isDeleting.value) return;
+  const list = modalState.activeEntity.value;
+  if (!list || isDeleting.value) return;
   isDeleting.value = true;
   deleteError.value = null;
   try {
-    await emailService.deleteEmailContactList(deleting.value.id);
+    await emailService.deleteEmailContactList(list.id);
     toastSuccess('List deleted.');
-    deleting.value = null;
+    await modalState.closeModal();
     await refreshAll();
   } catch (err: unknown) {
     // E.g. "This list is used by an unfinished campaign: ...": show it in the dialog.
@@ -187,6 +202,7 @@ const confirmDelete = async () => {
     isDeleting.value = false;
   }
 };
+watch(() => modalState.isDelete.value, (isDelete) => { if (isDelete) deleteError.value = null; });
 </script>
 
 <template>
@@ -200,7 +216,7 @@ const confirmDelete = async () => {
     <template #header-actions>
       <AdminHeaderActions>
         <AdminRefreshButton :loading="isLoading || isSummaryLoading" @click="refreshAll" />
-        <AdminHeaderButton v-if="canCreate" variant="primary" :icon="Plus" @click="openImport">Import list</AdminHeaderButton>
+        <AdminHeaderButton v-if="canCreate" variant="primary" :icon="Plus" @click="modalState.openCreate()">Import list</AdminHeaderButton>
       </AdminHeaderActions>
     </template>
 
@@ -252,13 +268,13 @@ const confirmDelete = async () => {
         </template>
         <template #cell-actions="{ item }">
           <div class="flex items-center justify-end gap-1">
-            <button type="button" class="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10" :aria-label="`View addresses in ${item.name}`" :title="`View addresses in ${item.name}`" @click="viewing = item">
+            <button v-if="canView" type="button" class="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10" :aria-label="`View addresses in ${item.name}`" :title="`View addresses in ${item.name}`" @click="modalState.openView(item.id)">
               <Eye class="w-4 h-4" />
             </button>
-            <button v-if="canAppend" type="button" class="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10" :aria-label="`Add addresses to ${item.name}`" :title="`Add addresses to ${item.name}`" @click="openAppend(item)">
+            <button v-if="canAppend" type="button" class="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10" :aria-label="`Add addresses to ${item.name}`" :title="`Add addresses to ${item.name}`" @click="modalState.openEdit(item.id)">
               <FilePlus2 class="w-4 h-4" />
             </button>
-            <button v-if="canDelete" type="button" class="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10" :aria-label="`Delete ${item.name}`" :title="`Delete ${item.name}`" @click="deleteError = null; deleting = item">
+            <button v-if="canDelete" type="button" class="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10" :aria-label="`Delete ${item.name}`" :title="`Delete ${item.name}`" @click="modalState.openDelete(item.id)">
               <Trash2 class="w-4 h-4" />
             </button>
           </div>
@@ -276,18 +292,18 @@ const confirmDelete = async () => {
       </UiTable>
     </div>
 
-    <AdminEmailImportModal :is-open="isImportOpen" :list="appendTo" @close="isImportOpen = false" @saved="onImported" />
-    <AdminEmailContactsModal :is-open="!!viewing" :list="viewing" @close="viewing = null" />
+    <AdminEmailImportModal :is-open="isImportOpen" :list="appendTo" @close="modalState.closeModal()" @saved="onImported" />
+    <AdminEmailContactsModal :is-open="isViewOpen" :list="modalState.activeEntity.value" @close="modalState.closeModal()" />
 
-    <UiAdminModal :is-open="!!deleting" max-width="max-w-md" :show-close-button="false" @close="deleting = null">
+    <UiAdminModal :is-open="isDeleteOpen" max-width="max-w-md" :show-close-button="false" @close="modalState.closeModal()">
       <div class="p-6 space-y-4">
         <h2 class="text-lg font-display font-black text-foreground">Delete this list?</h2>
         <p class="text-sm text-muted-foreground">
-          "{{ deleting?.name }}" and its {{ deleting?.contact_count }} addresses will be deleted. Campaigns already sent keep their record of who was messaged. This cannot be undone.
+          "{{ modalState.activeEntity.value?.name }}" and its {{ modalState.activeEntity.value?.contact_count }} addresses will be deleted. Campaigns already sent keep their record of who was messaged. This cannot be undone.
         </p>
         <p v-if="deleteError" class="text-xs font-semibold text-destructive" role="alert">{{ deleteError }}</p>
         <div class="flex items-center justify-end gap-2">
-          <UiButton variant="outline" class="rounded-xl h-10 px-4 font-bold text-xs" @click="deleting = null">Keep it</UiButton>
+          <UiButton variant="outline" class="rounded-xl h-10 px-4 font-bold text-xs" @click="modalState.closeModal()">Keep it</UiButton>
           <UiButton variant="primary" class="rounded-xl h-10 px-4 gap-1.5 font-bold text-xs bg-destructive hover:bg-destructive/90" :disabled="isDeleting" @click="confirmDelete">
             <Loader2 v-if="isDeleting" class="w-3.5 h-3.5 animate-spin" />
             <span>Delete</span>
