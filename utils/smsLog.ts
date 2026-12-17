@@ -1,5 +1,19 @@
 // File: /utils/smsLog.ts
-import type { SmsLog, SmsStatus } from '@/types';
+import type { SmsLog, SmsStatus, SmsType } from '@/types';
+
+/** The kinds of SMS, for the log's Type filter, in display order. */
+export const SMS_TYPE_OPTIONS: Array<{ value: SmsType; label: string }> = [
+  { value: 'WELCOME', label: 'Welcome' },
+  { value: 'PHONE_VERIFICATION', label: 'Phone verification' },
+  { value: 'CAMPAIGN', label: 'Campaign' },
+  { value: 'TEST', label: 'Test' }
+];
+
+/** `?type=WELCOME` -> 'WELCOME'; anything unknown is dropped. */
+export function parseSmsType(value: unknown): SmsType | undefined {
+  const raw = String(Array.isArray(value) ? value[0] : (value ?? ''));
+  return SMS_TYPE_OPTIONS.find((option) => option.value === raw)?.value;
+}
 
 /**
  * Short text for a raw gateway answer, as stored on an SMS log
