@@ -703,7 +703,7 @@ Components are classified using four standard metadata properties:
 - **Purpose**: Standardized product card item for listings, search results, category pages, and home showcases.
 - **Routes/Pages Used**: Homepage (`/`), Product Catalog (`/products`), Category pages (`/product-category/.../`), Brand pages (`/brand/[slug]/`), Offers (`/offers/`), New Arrivals (`/new-arrivals/`).
 - **Main Responsibilities**:
-  - Render product primary image with hover secondary image cross-fade transition inside an independent product detail `<NuxtLink>`. The image gets a `srcset`/`sizes` from `productImageAttrs` (`/utils/productImageSrcset.ts`): the backend's 400px `image_small` and 800px `image_medium` plus the original, so phones download the small copy; with no copies it is the plain original `src`.
+  - Render product primary image with hover secondary image cross-fade transition inside an independent product detail `<NuxtLink>`. The image gets a `srcset`/`sizes` from `productImageAttrs` (`/utils/productImageSrcset.ts`; the product page also uses `imageAttrs` for the main image, `srcset` medium + original, and `thumbnailSrc`, the 400px copy, for the gallery thumbnails): the backend's 400px `image_small` and 800px `image_medium` plus the original, so phones download the small copy; with no copies it is the plain original `src`.
   - Render brand name, formatted title with `decodeHtmlEntities` (independent `<NuxtLink>`), rating badge, and regular/sale price comparison via `formatCurrency` (independent `<NuxtLink>`).
   - Render stock availability badge.
   - Provide independent "Buy Now" quick action button outside navigation links.
