@@ -3,6 +3,9 @@
 /** Backend `SmsStatus`: 1 Pending, 2 Processing, 3 Sent (accepted by the gateway), 4 Failed. */
 export type SmsStatus = 1 | 2 | 3 | 4;
 
+/** Backend `SmsType`: what a message is for. */
+export type SmsType = 'WELCOME' | 'PHONE_VERIFICATION' | 'CAMPAIGN' | 'TEST';
+
 /** One row of `GET /api/v1/sms-logs/`. Gateway payloads are stored raw. */
 /** `MASKED` sends with the sender ID, `NON_MASKED` without it (the gateway's own number). */
 export type SmsSenderType = 'MASKED' | 'NON_MASKED';
@@ -47,6 +50,8 @@ export interface SmsLogQueryParams {
   status?: SmsStatus | SmsStatus[];
   /** Only the messages of one campaign. */
   campaign?: number;
+  /** Only one kind of message (welcome, verification, campaign, test). */
+  sms_type?: SmsType;
 }
 
 export interface SendTestSmsPayload {

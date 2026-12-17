@@ -179,7 +179,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/email/order-notification-recipients/` | POST | Notifications | `useOrderNotificationService` |
 | `/api/v1/email/order-notification-recipients/{id}/` | PATCH | Notifications | `useOrderNotificationService` |
 | `/api/v1/email/order-notification-recipients/{id}/` | DELETE | Notifications | `useOrderNotificationService` |
-| `/api/v1/sms-logs/` | GET | SMS | `useSmsService` (`?campaign=<id>` limits it to one campaign's messages, picked from a dropdown on `/admin/sms/` or via "View messages"; `?status=3,4` takes one or several statuses) |
+| `/api/v1/sms-logs/` | GET | SMS | `useSmsService` (`?campaign=<id>` limits it to one campaign's messages, picked from a dropdown on `/admin/sms/` or via "View messages"; `?status=3,4` takes one or several statuses; `?sms_type=WELCOME`/`PHONE_VERIFICATION`/`CAMPAIGN`/`TEST` limits it to one kind of message, picked from the Type dropdown) |
 | `/api/v1/sms-templates/` | GET, POST | SMS | `useSmsService` (`getSmsTemplates`, `createSmsTemplate`) |
 | `/api/v1/sms-templates/{id}/` | PATCH, DELETE | SMS | `useSmsService` (`updateSmsTemplate`, `deleteSmsTemplate`) |
 | `/api/v1/sms-campaigns/` | GET, POST | SMS | `useSmsService` (`getSmsCampaigns`, `createSmsCampaign`; `?status=SENDING` feeds the "campaign is sending" sidebar badge and SMS-page banner via `useOngoingSmsCampaigns`; `sender_type` `MASKED`/`NON_MASKED`, default masked) |
@@ -196,7 +196,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sms-contact-lists/{id}/import/` | POST | SMS | `useSmsService` (`appendSmsContacts`: needs `consent_confirmed`, optional `add_leading_zero`) |
 | `/api/v1/sms-do-not-message/` | GET, POST | SMS | `useSmsService` (`getSmsDoNotMessage`, `addSmsDoNotMessage`) |
 | `/api/v1/sms-do-not-message/{id}/` | DELETE | SMS | `useSmsService` (`removeSmsDoNotMessage`) |
-| `/api/v1/sms-logs/summary/` | GET | SMS | `useSmsService` (`getSmsLogsSummary`: counts by status and failure rate for `period` = `today`/`7d`/`30d`/`all`, following `search` and `campaign` but not `status`; needs `view_smslog`) |
+| `/api/v1/sms-logs/summary/` | GET | SMS | `useSmsService` (`getSmsLogsSummary`: counts by status and failure rate for `period` = `today`/`7d`/`30d`/`all`, following `search`, `campaign` and `sms_type` but not `status`; needs `view_smslog`) |
 | `/api/v1/sms-campaigns/summary/` | GET | SMS | `useSmsService` (`getSmsCampaignsSummary`: campaigns by status, next scheduled send and messages sent/failed in the period; needs `view_smscampaign`) |
 | `/api/v1/sms-contact-lists/summary/` | GET | SMS | `useSmsService` (`getSmsContactListsSummary`: active lists and the numbers in them; needs `view_smscontactlist`) |
 | `/api/v1/sms-do-not-message/summary/` | GET | SMS | `useSmsService` (`getSmsDoNotMessageSummary`: blocked numbers and customers who opted out; needs `view_smsdonotmessage`) |
