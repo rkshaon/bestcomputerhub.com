@@ -47,9 +47,15 @@ const router = useRouter();
 const canSend = computed(() => hasPermission(PERM_SEND));
 const canViewSummary = computed(() => hasPermission(PERM_VIEW));
 
+const ALLOWED_PAGE_SIZES = [5, 10, 25, 50, 100, 1000] as const;
+
 const parsePositiveInt = (value: unknown, fallback: number): number => {
   const parsed = parseInt(String(value ?? ''), 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
+const parsePageSize = (value: unknown): number => {
+  const parsed = parsePositiveInt(value, 10);
+  return (ALLOWED_PAGE_SIZES as readonly number[]).includes(parsed) ? parsed : 10;
 };
 // `?status=3,4` -> [3, 4]; unknown values are dropped.
 const parseStatuses = (value: unknown): EmailStatus[] => {
@@ -100,7 +106,7 @@ const toggleStatus = (value: EmailStatus) => {
 // Message type (welcome, verification, order confirmation, campaign, test...); undefined = all.
 const typeFilter = ref<EmailType | undefined>(parseEmailType(route.query.type));
 const currentPage = ref(parsePositiveInt(route.query.page, 1));
-const itemsPerPage = ref(parsePositiveInt(route.query.pageSize, 10));
+const itemsPerPage = ref(parsePageSize(route.query.pageSize));
 const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / itemsPerPage.value)));
 
 // Test send form state
@@ -419,10 +425,12 @@ const tableColumns: UiTableColumn<EmailLog>[] = [
               v-model="itemsPerPage"
               class="h-9 px-2.5 bg-background border border-input rounded-lg text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
+              <option :value="5">5 / page</option>
               <option :value="10">10 / page</option>
               <option :value="25">25 / page</option>
               <option :value="50">50 / page</option>
               <option :value="100">100 / page</option>
+              <option :value="1000">1000 / page</option>
             </select>
           </div>
         </div>
