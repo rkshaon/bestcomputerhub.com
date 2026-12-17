@@ -76,7 +76,7 @@ const fetchSummary = async () => {
   }
 };
 
-// Promotional SMS opt-out: staff with change_customerprofile (the backend enforces it).
+// Promotional opt-out (SMS and email share one flag): staff with change_customerprofile (the backend enforces it).
 const canChangeSmsOptOut = computed(() => hasPermission('customer_api.change_customerprofile') && !!customer.value?.is_active);
 const isChangingSmsOptOut = ref(false);
 
@@ -86,9 +86,9 @@ const toggleSmsOptOut = async () => {
   try {
     await customerService.setSmsMarketingOptOut(customerId, !customer.value.sms_marketing_opt_out);
     customer.value = await customerService.getCustomer(customerId);
-    toastSuccess(customer.value.sms_marketing_opt_out ? 'Opted out of promotional SMS.' : 'Opted back in to promotional SMS.');
+    toastSuccess(customer.value.sms_marketing_opt_out ? 'Opted out of promotional SMS and email.' : 'Opted back in to promotional SMS and email.');
   } catch (err) {
-    handleApiError(err, 'Failed to change the SMS preference.');
+    handleApiError(err, 'Failed to change the promotional messages preference.');
   } finally {
     isChangingSmsOptOut.value = false;
   }
