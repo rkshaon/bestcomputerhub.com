@@ -79,7 +79,7 @@ Administrative access is managed in `/composables/useAdminPermissions.ts` using 
 | `smsDoNotMessage`| `/admin/sms/do-not-message`| `sms_api.view_smsdonotmessage` (add / delete `smsdonotmessage`) |
 | `smsTemplates`| `/admin/sms/templates`| `sms_api.view_smstemplate` (add / change / delete `smstemplate`) |
 | `sms`| `/admin/sms`| `sms_api.view_smslog` (test send: `sms_api.send_test_sms`; check delivery: `sms_api.check_sms_delivery`) |
-| `emailCampaigns`| `/admin/email/campaigns`| `email_api.view_emailcampaign` (create `add_emailcampaign`, edit a draft/scheduled campaign `change_emailcampaign`; send, schedule, cancel and test send: `email_api.send_email_campaign`). Pages land in a later slice |
+| `emailCampaigns`| `/admin/email/campaigns`| `email_api.view_emailcampaign` (create `add_emailcampaign`, edit a draft/scheduled campaign `change_emailcampaign`; send, schedule, cancel and test send: `email_api.send_email_campaign`). List at `/admin/email/campaigns/`, detail at `/admin/email/campaigns/{id}/` |
 | `emailContactLists`| `/admin/email/lists`| `email_api.view_emailcontactlist` (import `add_emailcontactlist`, add addresses `change_emailcontactlist`, delete `delete_emailcontactlist`) |
 | `emailDoNotMessage`| `/admin/email/do-not-message`| `email_api.view_emaildonotmessage` (add `add_emaildonotmessage` / delete `delete_emaildonotmessage`) |
 | `emailTemplates`| `/admin/email/templates`| `email_api.view_emailtemplate` (add / change / delete `emailtemplate`) |
