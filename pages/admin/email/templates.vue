@@ -98,6 +98,20 @@ const updateRouteQuery = () => {
 watch(debouncedSearch, () => { currentPage.value = 1; updateRouteQuery(); fetchTemplates(); });
 watch(itemsPerPage, () => { currentPage.value = 1; updateRouteQuery(); fetchTemplates(); });
 watch(currentPage, () => { updateRouteQuery(); fetchTemplates(); });
+
+// Restores page/pageSize/search on browser Back/Forward (mirrors pages/admin/attributes/index.vue).
+watch(
+  () => route.query,
+  (q) => {
+    const nextPage = parsePositiveInt(q.page, 1);
+    if (currentPage.value !== nextPage) currentPage.value = nextPage;
+    const nextSize = parsePageSize(q.pageSize);
+    if (itemsPerPage.value !== nextSize) itemsPerPage.value = nextSize;
+    const nextSearch = typeof q.search === 'string' ? q.search : '';
+    if (searchQuery.value !== nextSearch) searchQuery.value = nextSearch;
+  }
+);
+
 onMounted(fetchTemplates);
 
 const columns: UiTableColumn[] = [
@@ -117,7 +131,11 @@ const modalState = useAdminModalState<EmailTemplate>({
   getItems: async (id) => {
     const numId = Number(id);
     if (!Number.isFinite(numId) || numId <= 0) return null;
-    if (!canEdit.value) return null;
+    // Permissions are non-transitive: a delete-only mode must not require canEdit.
+    const rawMode = route.query.modal ?? route.query.action;
+    const mode = typeof rawMode === 'string' ? rawMode.trim() : '';
+    if (mode === 'edit' && !canEdit.value) return null;
+    if (mode === 'delete' && !canDelete.value) return null;
     return await emailService.getEmailTemplate(numId);
   },
   onResolveError: (_id, err) => {
@@ -384,7 +402,7 @@ const confirmDelete = async () => {
               placeholder="Write the email body..."
               min-height="min-h-[220px]"
               :error="formErrors.body"
-              helper-text="This is sent as the email's HTML. The preview below shows how it will actually look in an inbox."
+              :helper-text="canPreview ? `This is sent as the email's HTML. The preview below shows how it will actually look in an inbox.` : `This is sent as the email's HTML.`"
             />
           </div>
 
