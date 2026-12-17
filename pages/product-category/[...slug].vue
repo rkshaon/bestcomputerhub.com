@@ -1245,7 +1245,7 @@ const resetFilters = () => {
                 :to="getSubcategoryUrl(subcat)"
                 @click="handleSubcategoryClick(subcat)"
                 :class="[
-                  'inline-flex items-center justify-center px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-medium transition-all duration-200 cursor-pointer border select-none max-w-full text-center break-words',
+                  'inline-flex items-center justify-center min-h-8 sm:min-h-0 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-medium transition-all duration-200 cursor-pointer border select-none max-w-full text-center break-words',
                   isSubcategoryActive(subcat)
                     ? 'bg-primary text-primary-foreground border-primary shadow-xs scale-[1.02]'
                     : 'bg-transparent hover:bg-background text-muted-foreground hover:text-foreground border-border/80 hover:border-border'

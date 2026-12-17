@@ -13,8 +13,8 @@ defineProps<{
 </script>
 
 <template>
-  <nav class="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-medium uppercase tracking-widest text-muted-foreground overflow-x-auto whitespace-nowrap custom-submenu-scrollbar py-1" aria-label="Breadcrumb">
-    <NuxtLink to="/" class="hover:text-primary transition-colors shrink-0 flex items-center gap-1.5" aria-label="Home">
+  <nav class="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-medium uppercase tracking-widest text-muted-foreground overflow-x-auto whitespace-nowrap custom-submenu-scrollbar" aria-label="Breadcrumb">
+    <NuxtLink to="/" class="hover:text-primary transition-colors shrink-0 flex items-center gap-1.5 py-2" aria-label="Home">
       <svg
         viewBox="0 0 576 512"
         class="w-3.5 h-3.5 shrink-0"
@@ -36,11 +36,11 @@ defineProps<{
       <NuxtLink 
         v-if="index < items.length - 1" 
         :to="bc.url" 
-        class="hover:text-primary transition-colors shrink-0"
+        class="hover:text-primary transition-colors shrink-0 py-2"
       >
         {{ decodeHtmlEntities(bc.name) }}
       </NuxtLink>
-      <span v-else class="text-foreground font-semibold truncate max-w-[160px] sm:max-w-[260px] md:max-w-none shrink-0">
+      <span v-else class="text-foreground font-semibold truncate py-2 max-w-[160px] sm:max-w-[260px] md:max-w-none shrink-0">
         {{ decodeHtmlEntities(bc.name) }}
       </span>
     </template>
