@@ -113,10 +113,11 @@ const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-mu
       <div :class="rowClass">
         <MessageSquare :class="iconClass" aria-hidden="true" />
         <div class="min-w-0">
-          <dt :class="labelClass">Promotional SMS</dt>
+          <dt :class="labelClass">Promotional messages</dt>
           <dd>
             <span v-if="customer.sms_marketing_opt_out" class="font-semibold text-amber-600 dark:text-amber-400">Opted out</span>
             <span v-else class="font-semibold text-emerald-600 dark:text-emerald-400">Subscribed</span>
+            <span class="block text-xs text-muted-foreground">One switch covers both promotional SMS and email.</span>
             <span v-if="customer.sms_marketing_changed_at" class="block text-xs text-muted-foreground">
               Changed {{ formatDate(customer.sms_marketing_changed_at) }}{{ customer.sms_marketing_changed_by === 'CUSTOMER' ? ' by the customer' : customer.sms_marketing_changed_by === 'STAFF' ? ' by staff' : '' }}
             </span>
