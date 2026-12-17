@@ -74,3 +74,13 @@ export const parseSummaryPeriod = (value: unknown): SmsSummaryPeriod => {
 
 /** "12.5% failed", or an em dash while nothing has finished. */
 export const formatFailureRate = (rate: number | null): string => (rate === null ? '—' : `${rate}% failed`);
+
+/** "20 minutes", "3 hours", "2 days" for how long a campaign has been overdue. */
+export const formatOverdue = (seconds: number | null | undefined): string => {
+  const minutes = Math.max(1, Math.round((seconds ?? 0) / 60));
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'}`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `${hours} hour${hours === 1 ? '' : 's'}`;
+  const days = Math.round(hours / 24);
+  return `${days} days`;
+};
