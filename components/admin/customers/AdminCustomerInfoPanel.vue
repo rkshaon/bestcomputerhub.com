@@ -100,7 +100,7 @@ const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-mu
         <CalendarDays :class="iconClass" aria-hidden="true" />
         <div>
           <dt :class="labelClass">Member since</dt>
-          <dd>{{ formatDate(customer.created_at) }}</dd>
+          <dd>{{ formatDate(customer.date_joined) }}</dd>
         </div>
       </div>
       <div :class="rowClass">

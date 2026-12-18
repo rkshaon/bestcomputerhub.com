@@ -10,7 +10,10 @@ export interface CustomerItem {
   phone: string | null;
   facebook_profile_url: string | null;
   customer_type: CustomerType;
+  /** When the profile row was written. Not the registration date: use `date_joined`. */
   created_at: string;
+  /** When the account registered (`User.date_joined`): "Registration Date" / "Member since". */
+  date_joined?: string | null;
   is_active?: boolean;
 }
 
