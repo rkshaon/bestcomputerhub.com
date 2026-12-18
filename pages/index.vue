@@ -95,6 +95,9 @@ const homepageRichText = `
 
 <template>
   <div class="space-y-4">
+    <!-- The page's one fixed top-level heading; the hero banner title below is an h2 and rotates. -->
+    <h1 class="sr-only">Best Computer Hub: Branded Gaming PC, Laptop and Networking Shop in Bangladesh</h1>
+
     <!-- Hero Section -->
     <HomeHeroSection />
 

@@ -917,7 +917,7 @@ Components are classified using four standard metadata properties:
   - Cycle through promotional hero slides with automated autoplay (5s default, configurable via `autoplay` and `autoplayInterval` props).
   - Support mouse hover pause, touch swipe gestures (`useSwipe`), and directional slide transition animations.
   - Render horizontally centered slide pagination dot indicators and hideable previous/next navigation controls (controlled via `showControls` prop and styling).
-- **What It Explicitly Does Not Own**: Banner content (served by the backend banner/placement APIs).
+- **What It Explicitly Does Not Own**: Banner content (served by the backend banner/placement APIs), and the page's `<h1>`: the homepage has one fixed, visually hidden `<h1>` in `pages/index.vue`, so the banner title is an `<h2>` (it rotates and may be absent).
 - **State Owned**: `currentIndex`, `direction`, `isPaused`, slider DOM ref, lazily fetched `bannerData`.
 - **Calls API**: Yes — `bannerService.getPlacementsList()` then `getAvailableBanners()` per placement via non-blocking `useAsyncData` (`lazy: true`); shows the `Loading hero banners` skeleton while pending.
 - **Related Composables/Services**: `@vueuse/core` (`useIntervalFn`, `useSwipe`, `usePreferredReducedMotion`).
