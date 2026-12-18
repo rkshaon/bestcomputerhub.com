@@ -28,6 +28,7 @@ import CommerceCategoryAttributeFilters from '@/components/commerce/CategoryAttr
 import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
+import { metaDescription } from '@/utils/seoText';
 
 const route = useRoute();
 const router = useRouter();
@@ -355,10 +356,10 @@ const pageTitle = computed(() => {
 });
 
 const pageDescription = computed(() => {
-  if (activeCategory.value?.description) {
-    return activeCategory.value.description;
-  }
-  return `Explore top quality ${pageTitle.value} at Best Computer Hub in Bangladesh. Authentic products with reliable warranty and fast shipping.`;
+  return metaDescription(
+    activeCategory.value?.description,
+    `Explore top quality ${pageTitle.value} at Best Computer Hub in Bangladesh. Authentic products with reliable warranty and fast shipping.`
+  );
 });
 
 // Attribute-filtered views (`?attr_*=`) are faceted duplicates of the category:

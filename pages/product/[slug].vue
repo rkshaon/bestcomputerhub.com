@@ -44,6 +44,7 @@ import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import { buildProductJsonLd } from '@/utils/productJsonLd';
+import { metaDescription } from '@/utils/seoText';
 import { imageAttrs, thumbnailSrc } from '@/utils/productImageSrcset';
 import ProductImageGallery from '@/components/admin/ProductImageGallery.vue';
 import UiButton from '@/components/ui/Button.vue';
@@ -253,9 +254,9 @@ const selectedImageAlt = computed(() => {
 // Dynamic SEO metadata
 useSeoMeta({
   title: () => product.value ? `${decodeHtmlEntities(product.value.name)} | Best Computer Hub` : 'Product Details | Best Computer Hub',
-  description: () => product.value?.short_description || product.value?.description || 'Authentic hardware and computing components at Best Computer Hub. Official warranty and express fulfillment.',
+  description: () => metaDescription(product.value?.short_description || product.value?.description, 'Authentic hardware and computing components at Best Computer Hub. Official warranty and express fulfillment.'),
   ogTitle: () => decodeHtmlEntities(product.value?.name) || 'Product Details',
-  ogDescription: () => product.value?.short_description || product.value?.description || 'Shop authentic computer components with official warranty at Best Computer Hub.',
+  ogDescription: () => metaDescription(product.value?.short_description || product.value?.description, 'Shop authentic computer components with official warranty at Best Computer Hub.'),
   ogImage: () => selectedImage.value || '/logo.png'
 });
 useHead({

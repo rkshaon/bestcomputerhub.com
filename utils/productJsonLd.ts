@@ -1,13 +1,6 @@
 // File: /utils/productJsonLd.ts
 import type { Product } from '@/types';
-import { decodeHtmlEntities } from '@/utils';
-
-/** Plain text of a (possibly HTML) description, collapsed and shortened. */
-const toPlainText = (value: string | null | undefined, max = 500): string => {
-  if (!value) return '';
-  const text = decodeHtmlEntities(value.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
-  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
-};
+import { toPlainText } from '@/utils/seoText';
 
 export interface ProductJsonLdOptions {
   /** Absolute URL of the product page. */
