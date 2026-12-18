@@ -30,6 +30,7 @@ import {
   Images
 } from 'lucide-vue-next';
 import { formatCurrency, cn, decodeHtmlEntities } from '@/utils';
+import { toSeoDescription } from '@/utils/seoDescription';
 import { useCartStore } from '@/stores/cart';
 import { useUIStore } from '@/stores/ui';
 import { useProductService } from '@/composables/useProductService';
@@ -253,9 +254,9 @@ const selectedImageAlt = computed(() => {
 // Dynamic SEO metadata
 useSeoMeta({
   title: () => product.value ? `${decodeHtmlEntities(product.value.name)} | Best Computer Hub` : 'Product Details | Best Computer Hub',
-  description: () => product.value?.short_description || product.value?.description || 'Authentic hardware and computing components at Best Computer Hub. Official warranty and express fulfillment.',
+  description: () => toSeoDescription(product.value?.short_description || product.value?.description) || 'Authentic hardware and computing components at Best Computer Hub. Official warranty and express fulfillment.',
   ogTitle: () => decodeHtmlEntities(product.value?.name) || 'Product Details',
-  ogDescription: () => product.value?.short_description || product.value?.description || 'Shop authentic computer components with official warranty at Best Computer Hub.',
+  ogDescription: () => toSeoDescription(product.value?.short_description || product.value?.description) || 'Shop authentic computer components with official warranty at Best Computer Hub.',
   ogImage: () => selectedImage.value || '/logo.png'
 });
 useHead({
