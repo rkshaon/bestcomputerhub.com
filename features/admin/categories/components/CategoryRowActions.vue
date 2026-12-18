@@ -1,7 +1,7 @@
 <!-- File: /features/admin/categories/components/CategoryRowActions.vue -->
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Edit2, Trash2, Loader2, Menu, Info, ExternalLink, Image as ImageIcon, Sparkles } from 'lucide-vue-next';
+import { Edit2, Trash2, Loader2, Menu, Info, ExternalLink, FolderPlus, Image as ImageIcon, Sparkles } from 'lucide-vue-next';
 import type { Category } from '@/types';
 
 const props = defineProps<{
@@ -14,6 +14,7 @@ const props = defineProps<{
   canToggleFeatured: boolean;
   canView: boolean;
   canEdit: boolean;
+  canCreate?: boolean;
   canDelete: boolean;
 }>();
 
@@ -23,6 +24,7 @@ const emit = defineEmits<{
   (e: 'view', cat: Category): void;
   (e: 'featured-icon', cat: Category): void;
   (e: 'edit', cat: Category): void;
+  (e: 'add-subcategory', cat: Category): void;
   (e: 'delete', cat: Category): void;
 }>();
 
@@ -109,6 +111,16 @@ const iconDotClass = computed(() => isCard.value
     >
       <ImageIcon :class="iconClass" />
       <span v-if="category.featured_icon" :class="iconDotClass"></span>
+    </button>
+    <button
+      v-if="canCreate"
+      type="button"
+      @click="emit('add-subcategory', category)"
+      :class="[padClass, roundClass, 'text-muted-foreground hover:text-primary hover:bg-muted transition-all cursor-pointer']"
+      title="Add subcategory"
+      aria-label="Add subcategory"
+    >
+      <FolderPlus :class="iconClass" />
     </button>
     <button
       v-if="canEdit"
