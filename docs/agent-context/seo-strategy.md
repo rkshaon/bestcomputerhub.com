@@ -1293,6 +1293,8 @@ Every `<img>` element rendered across the storefront and administrative interfac
 
 ## Structured Data (JSON-LD)
 
+Meta and social descriptions on product, category and brand pages go through `metaDescription` (`/utils/seoText.ts`): the backend descriptions are HTML, so tags are removed, entities decoded and the text shortened to about 160 characters, with the page's generic sentence as the fallback when there is no text. Never pass a raw description to `useSeoMeta`.
+
 Product pages (`/product/{slug}`) emit a schema.org `Product` JSON-LD script built by `buildProductJsonLd` (`/utils/productJsonLd.ts`) and injected with `useHead` from `/pages/product/[slug].vue`.
 
 - **Included only when real**: name, plain-text description (HTML stripped, 500 characters), images (absolute URLs, default first), SKU, brand, an `Offer` (price in `BDT`, product URL, `NewCondition`) and an `aggregateRating`. An `Offer` needs a positive price; `aggregateRating` only appears when the product has reviews. A missing field is left out, never faked.
