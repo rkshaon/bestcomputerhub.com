@@ -352,6 +352,16 @@ const handleCloseFormModal = async () => {
   }
 };
 
+// "Show in list" after adding: close the form and filter the list down to
+// the new category so it is easy to find on any page or tree level.
+const handleShowCreatedInList = async (name: string) => {
+  await handleCloseFormModal();
+  clearAllFilters();
+  viewMode.value = 'list';
+  currentPage.value = 1;
+  searchQuery.value = name;
+};
+
 const handleCategorySaved = async () => {
   await fetchAllCategoriesRawList();
   if (treeRef.value?.refreshRoots) {
@@ -1171,6 +1181,7 @@ watch(viewMode, () => {
       :can-set-menu="canMarkCategoryAsMenu"
       @close="handleCloseFormModal"
       @saved="handleCategorySaved"
+      @show-in-list="handleShowCreatedInList"
     />
 
     <!-- Read-Only Category Inspection Modal -->

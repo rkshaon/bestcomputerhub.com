@@ -1,7 +1,7 @@
 <!-- File: /features/admin/categories/components/CategoryFormModal.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue';
-import { X, AlertCircle, Loader2, ChevronDown } from 'lucide-vue-next';
+import { X, AlertCircle, Loader2, ChevronDown, CheckCircle2 } from 'lucide-vue-next';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
 import CategoryParentPicker from './CategoryParentPicker.vue';
 import { useCategoryService } from '@/composables/useCategoryService';
@@ -28,6 +28,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'close'): void;
   (e: 'saved'): void;
+  (e: 'show-in-list', name: string): void;
 }>();
 
 const categoryService = useCategoryService();
@@ -36,6 +37,8 @@ const isSubmitPending = ref(false);
 const formError = ref<string | null>(null);
 const categoryNameInput = ref<HTMLInputElement | null>(null);
 const showMoreOptions = ref(false);
+// Set after a successful add: the form is replaced by a confirmation.
+const createdCategory = ref<{ name: string; slug: string } | null>(null);
 
 const formPayload = ref({
   id: '' as string | number,
@@ -60,6 +63,7 @@ const originalCategoryDetails = ref<{
 
 const populateForm = () => {
   formError.value = null;
+  createdCategory.value = null;
   if (props.mode === 'create') {
     formPayload.value = {
       id: '',
@@ -162,13 +166,11 @@ const submitCreateCategory = async () => {
       show_in_menu: props.canSetMenu ? Boolean(formPayload.value.show_in_menu) : undefined
     });
 
-    toastSuccess(
-      created?.slug
-        ? `Category [${formPayload.value.name}] created with slug "${created.slug}".`
-        : `Category [${formPayload.value.name}] created successfully.`
-    );
+    createdCategory.value = {
+      name: created?.name || formPayload.value.name.trim(),
+      slug: created?.slug || ''
+    };
     emit('saved');
-    emit('close');
   } catch (err: any) {
     const msg = extractErrorMessage(err, 'Could not add the category. Please try again.');
     formError.value = msg;
@@ -266,6 +268,18 @@ const submitUpdateCategory = async () => {
   }
 };
 
+// Keep the parent and menu choice so several categories can be added in a row.
+const addAnother = () => {
+  const parentCategoryId = formPayload.value.parentCategoryId;
+  const showInMenu = formPayload.value.show_in_menu;
+  populateForm();
+  formPayload.value.parentCategoryId = parentCategoryId;
+  formPayload.value.show_in_menu = showInMenu;
+  nextTick(() => {
+    categoryNameInput.value?.focus();
+  });
+};
+
 const handleFormSubmit = () => {
   if (props.mode === 'create') {
     submitCreateCategory();
@@ -300,7 +314,7 @@ const handleFormSubmit = () => {
         </button>
       </div>
 
-      <div class="p-8 space-y-6 overflow-y-auto max-h-[60vh]">
+      <div v-if="!createdCategory" class="p-8 space-y-6 overflow-y-auto max-h-[60vh]">
         <div v-if="formError" class="p-4 bg-rose-50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900 flex items-start gap-3 rounded-2xl text-rose-600 dark:text-rose-400">
           <AlertCircle class="w-5 h-5 shrink-0 mt-0.5" />
           <p class="text-xs font-semibold leading-relaxed">{{ formError }}</p>
@@ -419,7 +433,45 @@ const handleFormSubmit = () => {
         </div>
       </div>
 
-      <div class="p-8 border-t border-slate-100 dark:border-slate-900 flex items-center justify-end gap-3 bg-slate-50/50 dark:bg-slate-900/50">
+      <div v-if="createdCategory" class="p-8 space-y-6" role="status">
+        <div class="flex items-start gap-4">
+          <div class="w-12 h-12 shrink-0 rounded-2xl bg-emerald-100 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+            <CheckCircle2 class="w-6 h-6" aria-hidden="true" />
+          </div>
+          <div class="min-w-0">
+            <h4 class="text-lg font-bold text-slate-950 dark:text-slate-50">Category added</h4>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1 break-words">
+              <span class="font-bold">{{ createdCategory.name }}</span> is now in your categories.
+            </p>
+            <p v-if="createdCategory.slug" class="text-[11px] text-slate-400 mt-1 font-mono break-all">Web address name: {{ createdCategory.slug }}</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+          <button
+            type="button"
+            @click="emit('close')"
+            class="px-5 py-3 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-xs font-bold transition-all cursor-pointer"
+          >
+            Done
+          </button>
+          <button
+            type="button"
+            @click="emit('show-in-list', createdCategory.name)"
+            class="px-5 py-3 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-xs font-bold transition-all cursor-pointer"
+          >
+            Show in list
+          </button>
+          <button
+            type="button"
+            @click="addAnother"
+            class="bg-primary text-primary-foreground hover:bg-primary/95 px-6 py-3 rounded-xl text-xs font-bold shadow-lg shadow-primary/20 transition-all cursor-pointer"
+          >
+            Add another
+          </button>
+        </div>
+      </div>
+
+      <div v-if="!createdCategory" class="p-8 border-t border-slate-100 dark:border-slate-900 flex items-center justify-end gap-3 bg-slate-50/50 dark:bg-slate-900/50">
         <button 
           type="button"
           @click="emit('close')" 
