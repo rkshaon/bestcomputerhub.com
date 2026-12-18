@@ -190,7 +190,7 @@ const columns: UiTableColumn<CustomerItem>[] = [
   { key: 'phone', label: 'Phone', headerClass: 'px-6 py-3', cellClass: 'px-6 py-4' },
   { key: 'customer_type', label: 'Customer Type', headerClass: 'px-6 py-3', cellClass: 'px-6 py-4' },
   { key: 'facebook_profile_url', label: 'Facebook', headerClass: 'px-6 py-3', cellClass: 'px-6 py-4' },
-  { key: 'created_at', label: 'Registration Date', headerClass: 'px-6 py-3', cellClass: 'px-6 py-4' },
+  { key: 'date_joined', label: 'Registration Date', headerClass: 'px-6 py-3', cellClass: 'px-6 py-4' },
   { key: 'is_active', label: 'Status', headerClass: 'px-6 py-3', cellClass: 'px-6 py-4' }
 ];
 
@@ -661,10 +661,10 @@ onMounted(() => {
         </template>
 
         <!-- Registration Date Column -->
-        <template #cell-created_at="{ item: customer }">
+        <template #cell-date_joined="{ item: customer }">
           <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Calendar class="w-3.5 h-3.5 shrink-0" />
-            <span>{{ formatDate(customer.created_at) }}</span>
+            <span>{{ formatDate(customer.date_joined) }}</span>
           </div>
         </template>
 
