@@ -683,11 +683,24 @@ watch(() => route.query, async (newQuery) => {
 });
 
 // Modal toggles
+// Parent to pre-fill in the add form ('' = none). Set by "Add subcategory".
+const createParentId = ref('');
+
 const triggerCreateModal = async () => {
   if (!canCreateCategory.value) {
     toastError('You do not have permission to create categories.');
     return;
   }
+  createParentId.value = '';
+  await categoryModalState.openCreate();
+};
+
+const triggerAddSubcategory = async (parent: Category) => {
+  if (!canCreateCategory.value) {
+    toastError('You do not have permission to create categories.');
+    return;
+  }
+  createParentId.value = String(parent.id);
   await categoryModalState.openCreate();
 };
 
@@ -1002,12 +1015,14 @@ watch(viewMode, () => {
               :can-toggle-featured="canToggleCategoryFeatured(cat)"
               :can-view="canViewCategory"
               :can-edit="canEditCategory"
+              :can-create="canCreateCategory"
               :can-delete="canDeleteCategory"
               @toggle-menu="toggleCategoryMenu"
               @toggle-featured="handleToggleFeatured"
               @view="triggerViewModal"
               @featured-icon="openFeaturedIconModal"
               @edit="triggerEditModal"
+              @add-subcategory="triggerAddSubcategory"
               @delete="deleteCategoryNode"
             />
           </template>
@@ -1056,6 +1071,7 @@ watch(viewMode, () => {
       @toggle-featured="handleToggleFeatured"
       @view="triggerViewModal"
       @edit="triggerEditModal"
+      @add-subcategory="triggerAddSubcategory"
       @delete="deleteCategoryNode"
       @featured-icon="openFeaturedIconModal"
     />
@@ -1135,12 +1151,14 @@ watch(viewMode, () => {
           :can-toggle-featured="canToggleCategoryFeatured(cat)"
           :can-view="canViewCategory"
           :can-edit="canEditCategory"
+          :can-create="canCreateCategory"
           :can-delete="canDeleteCategory"
           @toggle-menu="toggleCategoryMenu"
           @toggle-featured="handleToggleFeatured"
           @view="triggerViewModal"
           @featured-icon="openFeaturedIconModal"
           @edit="triggerEditModal"
+          @add-subcategory="triggerAddSubcategory"
           @delete="deleteCategoryNode"
         />
       </template>
@@ -1179,6 +1197,7 @@ watch(viewMode, () => {
       :categories="allCategoriesList"
       :is-resolving="categoryModalState.isResolving.value"
       :can-set-menu="canMarkCategoryAsMenu"
+      :initial-parent-id="createParentId"
       @close="handleCloseFormModal"
       @saved="handleCategorySaved"
       @show-in-list="handleShowCreatedInList"

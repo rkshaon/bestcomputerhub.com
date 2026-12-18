@@ -10,6 +10,7 @@ import {
   Loader2,
   GripVertical,
   ExternalLink,
+  FolderPlus,
   Image as ImageIcon,
   Sparkles
 } from 'lucide-vue-next';
@@ -41,6 +42,7 @@ const emit = defineEmits<{
   (e: 'toggle-featured', cat: Category): void;
   (e: 'view', cat: Category): void;
   (e: 'edit', cat: Category): void;
+  (e: 'add-subcategory', cat: Category): void;
   (e: 'delete', cat: Category): void;
   (e: 'featured-icon', cat: Category): void;
   (e: 'reorder', payload: { source: Category; target: Category }): void;
@@ -138,6 +140,7 @@ const canToggleCategoryFeatured = (cat: Category): boolean => {
 };
 
 const canViewCategory = computed(() => hasPermission(['store.view_category', 'view_category', 'categories.view_category', 'category_api.view_category']));
+const canCreateCategory = computed(() => hasPermission(['store.add_category', 'add_category', 'categories.add_category', 'category_api.add_category']));
 const canEditCategory = computed(() => hasPermission(['store.change_category', 'change_category', 'categories.change_category', 'category_api.change_category']));
 const canDeleteCategory = computed(() => hasPermission(['store.delete_category', 'delete_category', 'categories.delete_category', 'category_api.delete_category']));
 
@@ -348,6 +351,18 @@ const onNodeDrop = (e: DragEvent) => {
           <span v-if="node.featured_icon" class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-primary ring-2 ring-background"></span>
         </button>
 
+        <!-- Add Subcategory Button -->
+        <button
+          v-if="canCreateCategory"
+          type="button"
+          @click.stop="$emit('add-subcategory', node)"
+          class="p-1.5 text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-all cursor-pointer"
+          title="Add subcategory"
+          aria-label="Add subcategory"
+        >
+          <FolderPlus class="w-3.5 h-3.5" />
+        </button>
+
         <!-- Edit Button -->
         <button
           v-if="canEditCategory"
@@ -391,6 +406,7 @@ const onNodeDrop = (e: DragEvent) => {
         @toggle-featured="$emit('toggle-featured', $event)"
         @view="$emit('view', $event)"
         @edit="$emit('edit', $event)"
+        @add-subcategory="$emit('add-subcategory', $event)"
         @delete="$emit('delete', $event)"
         @featured-icon="$emit('featured-icon', $event)"
         @reorder="$emit('reorder', $event)"

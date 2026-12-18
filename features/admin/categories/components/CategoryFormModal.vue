@@ -16,13 +16,16 @@ interface Props {
   categories?: Category[];
   isResolving?: boolean;
   canSetMenu?: boolean;
+  /** Parent to pre-select when adding ("Add subcategory"). */
+  initialParentId?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   category: null,
   categories: () => [],
   isResolving: false,
-  canSetMenu: false
+  canSetMenu: false,
+  initialParentId: ''
 });
 
 const emit = defineEmits<{
@@ -72,7 +75,7 @@ const populateForm = () => {
       short_description_title: '',
       short_description: '',
       description: '',
-      parentCategoryId: '',
+      parentCategoryId: props.initialParentId || '',
       show_in_menu: false
     };
     originalCategoryDetails.value = null;
