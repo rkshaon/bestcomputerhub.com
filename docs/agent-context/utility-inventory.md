@@ -121,6 +121,31 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `toPlainText`, `SEO_DESCRIPTION_MAX` & `toSeoDescription`
+- **File Location**: `/utils/seoDescription.ts`
+- **Category**: Formatter
+- **Scope**: Shared (Storefront & Admin)
+- **Purpose**: Turns a description that may contain HTML into plain text: tags removed, entities decoded, whitespace collapsed, and the result shortened. `toSeoDescription` is the same helper with the meta description length applied.
+- **Parameters & Return Value**:
+  - `toPlainText(value: string | null | undefined, max = 500)` — Returns `string`, the plain text, shortened to `max` characters with a trailing ellipsis.
+  - `SEO_DESCRIPTION_MAX: 160` — Length a meta description is shortened to.
+  - `toSeoDescription(value: string | null | undefined)` — Returns `string`, plain text shortened to `SEO_DESCRIPTION_MAX`.
+- **Example Usage**:
+  ```ts
+  toSeoDescription('<strong>Short</strong><ul><li>16 GB RAM</li></ul>'); // "Short 16 GB RAM"
+  toPlainText(product.short_description, 500); // schema.org description
+  ```
+- **Files or Features Currently Using It**: `/utils/productJsonLd.ts` (JSON-LD description), product detail page, product category page and brand page (`description` and `og:description`).
+- **Side Effects**: None (Pure function).
+- **Accesses Browser State**: No.
+- **Performs Network Work**: No.
+- **Related Utilities**: `decodeHtmlEntities` in `/utils/index.ts` does the entity decoding.
+- **What It Explicitly Does Not Do**: Does not sanitize HTML for rendering; it only produces text for meta tags and structured data.
+- **Reusability Level**: High.
+- **Edge Cases & Behavior**: Empty, `null` and `undefined` return `''`; a description that already fits is returned unchanged.
+
+---
+
 ### `formatDate`
 - **File Location**: `/utils/index.ts`
 - **Category**: Formatter

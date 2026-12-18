@@ -1,6 +1,7 @@
 <!-- File: /pages/product-category/[...slug].vue -->
 <script setup lang="ts">
 import { decodeHtmlEntities } from '@/utils';
+import { toSeoDescription } from '@/utils/seoDescription';
 import { ref, computed, reactive, onMounted, watch, nextTick, toRef } from 'vue';
 import { SlidersHorizontal, Search, ChevronRight, ChevronDown, Home, ArrowLeft, Menu, Loader2, Edit2, Save } from 'lucide-vue-next';
 import { useRoute, useRouter } from 'vue-router';
@@ -355,10 +356,8 @@ const pageTitle = computed(() => {
 });
 
 const pageDescription = computed(() => {
-  if (activeCategory.value?.description) {
-    return activeCategory.value.description;
-  }
-  return `Explore top quality ${pageTitle.value} at Best Computer Hub in Bangladesh. Authentic products with reliable warranty and fast shipping.`;
+  return toSeoDescription(activeCategory.value?.description)
+    || `Explore top quality ${pageTitle.value} at Best Computer Hub in Bangladesh. Authentic products with reliable warranty and fast shipping.`;
 });
 
 // Attribute-filtered views (`?attr_*=`) are faceted duplicates of the category:
