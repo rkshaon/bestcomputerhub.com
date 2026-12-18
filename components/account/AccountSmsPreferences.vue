@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Promotional SMS switch on the profile card: offers and greetings by SMS.
+ * Promotional messages switch on the profile card: one flag for offers and
+ * greetings by both SMS and email (the backend shares it across channels).
  * Saved immediately. Order updates and verification codes are always sent.
  * GET/PATCH /api/v1/customers/me/sms-preferences/
  */
@@ -34,7 +35,7 @@ const toggle = async () => {
   try {
     const saved = await customerService.updateMySmsPreferences(next);
     optedOut.value = saved.sms_marketing_opt_out;
-    toastSuccess(optedOut.value ? 'You will no longer get offers by SMS.' : 'You will get offers and greetings by SMS.');
+    toastSuccess(optedOut.value ? 'You will no longer get offers by SMS or email.' : 'You will get offers and greetings by SMS and email.');
   } catch (err) {
     handleApiError(err, 'Your SMS preference could not be saved.');
   } finally {
@@ -45,13 +46,13 @@ const toggle = async () => {
 
 <template>
   <div v-if="!unavailable" class="space-y-1.5">
-    <dt class="text-xs font-bold uppercase tracking-widest text-muted-foreground">Promotional SMS</dt>
+    <dt class="text-xs font-bold uppercase tracking-widest text-muted-foreground">Promotional messages</dt>
     <dd class="flex items-start gap-3">
       <button
         type="button"
         role="switch"
         :aria-checked="!optedOut"
-        aria-label="Receive offers and greetings by SMS"
+        aria-label="Receive offers and greetings by SMS and email"
         :disabled="isLoading || isSaving"
         :class="[
           'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:cursor-not-allowed',
@@ -68,7 +69,7 @@ const toggle = async () => {
       </button>
       <span class="text-sm text-muted-foreground">
         <span class="font-medium text-foreground">{{ optedOut ? 'Off' : 'On' }}</span>
-        - offers and greetings by SMS. Order updates and verification codes are always sent.
+        - offers and greetings by SMS and email. Order updates and verification codes are always sent.
       </span>
     </dd>
   </div>

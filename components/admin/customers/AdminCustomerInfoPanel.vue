@@ -76,11 +76,6 @@ const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-mu
               class="ml-1.5 inline-flex items-center gap-0.5 text-xs font-bold text-emerald-600 dark:text-emerald-400"
               title="Phone verified"
             ><CheckCircle2 class="w-3 h-3" aria-hidden="true" /> Verified</span>
-            <span
-              v-else-if="customer.phone && customer.phone_verified === false"
-              class="ml-1.5 text-xs font-bold text-amber-600 dark:text-amber-400"
-              title="The account phone is not verified"
-            >Not verified</span>
           </dd>
         </div>
       </div>
@@ -118,10 +113,11 @@ const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-mu
       <div :class="rowClass">
         <MessageSquare :class="iconClass" aria-hidden="true" />
         <div class="min-w-0">
-          <dt :class="labelClass">Promotional SMS</dt>
+          <dt :class="labelClass">Promotional messages</dt>
           <dd>
             <span v-if="customer.sms_marketing_opt_out" class="font-semibold text-amber-600 dark:text-amber-400">Opted out</span>
             <span v-else class="font-semibold text-emerald-600 dark:text-emerald-400">Subscribed</span>
+            <span class="block text-xs text-muted-foreground">One switch covers both promotional SMS and email.</span>
             <span v-if="customer.sms_marketing_changed_at" class="block text-xs text-muted-foreground">
               Changed {{ formatDate(customer.sms_marketing_changed_at) }}{{ customer.sms_marketing_changed_by === 'CUSTOMER' ? ' by the customer' : customer.sms_marketing_changed_by === 'STAFF' ? ' by staff' : '' }}
             </span>

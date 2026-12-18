@@ -2,16 +2,31 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue';
 import { useRoute } from '#app';
-import { Phone } from 'lucide-vue-next';
+import { Phone, MessageCircle, X } from 'lucide-vue-next';
 import { STORE_CONTACT } from '@/constants/contact';
 import BackToTop from '@/components/layout/BackToTop.vue';
 
 const route = useRoute();
 
 const isAdminRoute = computed(() => route.path.startsWith('/admin'));
+const isProductRoute = computed(() => route.path.startsWith('/product/'));
 const isLoginRoute = computed(() => route.path === '/login' || route.path === '/login/');
 const isCompactViewport = ref(false);
 const isFooterVisible = ref(false);
+
+// Below md the call and WhatsApp actions sit behind one Contact button.
+const isContactOpen = ref(false);
+const contactRef = ref<HTMLElement | null>(null);
+
+const closeContact = () => {
+  isContactOpen.value = false;
+};
+const onDocumentPointerDown = (event: PointerEvent) => {
+  if (isContactOpen.value && contactRef.value && !contactRef.value.contains(event.target as Node)) closeContact();
+};
+const onDocumentKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') closeContact();
+};
 
 const showFloatingContainer = computed(() => !isAdminRoute.value);
 const showContactActions = computed(
@@ -48,12 +63,15 @@ const observeFooter = () => {
 onMounted(() => {
   updateViewport();
   window.addEventListener('resize', updateViewport);
+  document.addEventListener('pointerdown', onDocumentPointerDown);
+  document.addEventListener('keydown', onDocumentKeydown);
   observeFooter();
 });
 
 watch(
   () => route.path,
   async () => {
+    closeContact();
     await nextTick();
     observeFooter();
   }
@@ -61,6 +79,8 @@ watch(
 
 onUnmounted(() => {
   window.removeEventListener('resize', updateViewport);
+  document.removeEventListener('pointerdown', onDocumentPointerDown);
+  document.removeEventListener('keydown', onDocumentKeydown);
   footerObserver?.disconnect();
   footerObserver = null;
 });
@@ -69,18 +89,25 @@ onUnmounted(() => {
 <template>
   <div
     v-if="showFloatingContainer"
+    :class="isProductRoute && 'max-md:-translate-y-14'"
     class="fixed bottom-[calc(5rem_+_env(safe-area-inset-bottom,0px))] right-4 [@media(max-width:767px)_and_(max-height:480px)]:bottom-[calc(4.25rem_+_env(safe-area-inset-bottom,0px))] z-40 flex flex-col gap-3 [@media(max-width:767px)_and_(max-height:480px)]:gap-2 items-end pointer-events-none md:contents"
   >
     <div
       v-if="showContactActions"
+      ref="contactRef"
       class="flex flex-col gap-3 [@media(max-width:767px)_and_(max-height:480px)]:gap-2 items-end pointer-events-auto md:fixed md:bottom-24 md:right-6 md:z-50 md:gap-3"
       role="region"
       aria-label="Quick contact actions"
     >
+      <!-- Call and WhatsApp (below md only shown while the Contact menu is open) -->
+      <div
+        id="floating-contact-menu"
+        :class="['flex-col items-end gap-3 [@media(max-width:767px)_and_(max-height:480px)]:gap-2 md:contents', isContactOpen ? 'flex' : 'hidden md:contents']"
+      >
       <!-- 1. Call Button -->
       <div class="group relative flex items-center">
         <span 
-          class="absolute right-full mr-3 px-3 py-1.5 rounded-xl bg-popover/95 backdrop-blur-md border border-border text-popover-foreground text-xs font-semibold whitespace-nowrap shadow-md opacity-0 pointer-events-none group-hover:opacity-100 transition-all duration-200 hidden md:block"
+          class="absolute right-full mr-3 px-3 py-1.5 rounded-xl bg-popover/95 backdrop-blur-md border border-border text-popover-foreground text-xs font-semibold whitespace-nowrap shadow-md opacity-100 md:opacity-0 pointer-events-none md:group-hover:opacity-100 transition-all duration-200"
         >
           Call {{ STORE_CONTACT.displayPhone }}
         </span>
@@ -96,7 +123,7 @@ onUnmounted(() => {
       <!-- 2. WhatsApp Button -->
       <div class="group relative flex items-center">
         <span 
-          class="absolute right-full mr-3 px-3 py-1.5 rounded-xl bg-popover/95 backdrop-blur-md border border-border text-popover-foreground text-xs font-semibold whitespace-nowrap shadow-md opacity-0 pointer-events-none group-hover:opacity-100 transition-all duration-200 hidden md:block"
+          class="absolute right-full mr-3 px-3 py-1.5 rounded-xl bg-popover/95 backdrop-blur-md border border-border text-popover-foreground text-xs font-semibold whitespace-nowrap shadow-md opacity-100 md:opacity-0 pointer-events-none md:group-hover:opacity-100 transition-all duration-200"
         >
           Chat on WhatsApp
         </span>
@@ -117,6 +144,20 @@ onUnmounted(() => {
           </svg>
         </a>
       </div>
+      </div>
+
+      <!-- Contact toggle (below md): one button instead of two -->
+      <button
+        type="button"
+        class="md:hidden w-12 h-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg shadow-primary/25 active:scale-95 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        :aria-expanded="isContactOpen"
+        aria-controls="floating-contact-menu"
+        :aria-label="isContactOpen ? 'Close contact options' : 'Contact us'"
+        @click="isContactOpen = !isContactOpen"
+      >
+        <X v-if="isContactOpen" class="w-5 h-5" />
+        <MessageCircle v-else class="w-5 h-5" />
+      </button>
     </div>
 
     <!-- 3. Return to Top Button (participates in mobile flex stack, independently fixed on md+) -->

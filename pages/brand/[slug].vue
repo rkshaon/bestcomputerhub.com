@@ -33,6 +33,7 @@ import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
+import { metaDescription } from '@/utils/seoText';
 
 const route = useRoute();
 const router = useRouter();
@@ -232,10 +233,10 @@ const cleanShortDescription = computed(() => {
 
 const pageTitle = computed(() => `${brandTitle.value} Products`);
 const pageDescription = computed(() => {
-  if (brandDetail.value?.description && brandDetail.value.description.trim()) {
-    return brandDetail.value.description.trim();
-  }
-  return `Explore authentic ${brandTitle.value} products at Best Computer Hub. Official warranty, verified specifications, and competitive prices.`;
+  return metaDescription(
+    brandDetail.value?.description,
+    `Explore authentic ${brandTitle.value} products at Best Computer Hub. Official warranty, verified specifications, and competitive prices.`
+  );
 });
 
 useSeoMeta({

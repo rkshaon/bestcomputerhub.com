@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import { Star, ShoppingCart, Package } from 'lucide-vue-next';
 import type { Product } from '@/types';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
+import { productImageAttrs } from '@/utils/productImageSrcset';
 import { useCartStore } from '@/stores/cart';
 import { useAnalytics } from '@/composables/useAnalytics';
 
@@ -27,6 +28,11 @@ const props = withDefaults(
 const cartStore = useCartStore();
 const { trackSelectItem } = useAnalytics();
 
+// Product grids are 2 columns on phones, 3-5 on wide screens.
+const cardImage = computed(() =>
+  productImageAttrs(props.product, '(min-width: 1536px) 280px, (min-width: 1280px) 22vw, (min-width: 1024px) 30vw, 50vw')
+);
+
 const productUrl = computed(() => `/product/${props.product.slug}/`);
 
 const handleSelect = () => {
@@ -44,8 +50,10 @@ const handleSelect = () => {
       @click="handleSelect"
     >
       <img 
-        v-if="product.images && product.images.length > 0 && product.images[0]"
-        :src="product.images[0]" 
+        v-if="cardImage"
+        :src="cardImage.src"
+        :srcset="cardImage.srcset"
+        :sizes="cardImage.sizes"
         :alt="decodeHtmlEntities(product.name)"
         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         loading="lazy"

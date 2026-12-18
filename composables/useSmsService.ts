@@ -18,6 +18,7 @@ import type {
   SmsImportSource,
   SmsLog,
   SmsLogQueryParams,
+  SmsType,
   SmsLogSummary,
   SmsCampaignSummary,
   SmsContactListSummary,
@@ -51,6 +52,7 @@ export const useSmsService = () => {
     const statuses = Array.isArray(params.status) ? params.status : params.status ? [params.status] : [];
     if (statuses.length) query.status = statuses.join(',');
     if (params.campaign) query.campaign = params.campaign;
+    if (params.sms_type) query.sms_type = params.sms_type;
 
     const data = await apiClient.request<PaginatedSmsLogs>(SMS_LOGS_ENDPOINT, { method: 'GET', params: query });
     return {
@@ -64,11 +66,12 @@ export const useSmsService = () => {
   const sendTestSms = (payload: SendTestSmsPayload): Promise<SmsLog> =>
     apiClient.request<SmsLog>(`${SMS_LOGS_ENDPOINT}send-test/`, { method: 'POST', body: payload });
 
-  /** Counts for the summary cards; follows the list's search and campaign filters, not its status. */
-  const getSmsLogsSummary = (params: { period: SmsSummaryPeriod; search?: string; campaign?: number }): Promise<SmsLogSummary> => {
+  /** Counts for the summary cards; follows the list's search, campaign and type filters, not its status. */
+  const getSmsLogsSummary = (params: { period: SmsSummaryPeriod; search?: string; campaign?: number; sms_type?: SmsType }): Promise<SmsLogSummary> => {
     const query: Record<string, string | number> = { period: params.period };
     if (params.search?.trim()) query.search = params.search.trim();
     if (params.campaign) query.campaign = params.campaign;
+    if (params.sms_type) query.sms_type = params.sms_type;
     return apiClient.request<SmsLogSummary>(`${SMS_LOGS_ENDPOINT}summary/`, { method: 'GET', params: query });
   };
 

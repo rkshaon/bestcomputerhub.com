@@ -43,8 +43,12 @@ import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
+import { buildProductJsonLd } from '@/utils/productJsonLd';
+import { metaDescription } from '@/utils/seoText';
+import { imageAttrs, thumbnailSrc } from '@/utils/productImageSrcset';
 import ProductImageGallery from '@/components/admin/ProductImageGallery.vue';
 import UiButton from '@/components/ui/Button.vue';
+import ProductStickyBuyBar from '@/components/product/ProductStickyBuyBar.vue';
 import { useAnalytics } from '@/composables/useAnalytics';
 
 const route = useRoute();
@@ -232,6 +236,12 @@ const formatDate = (dateStr?: string | null): string => {
   }
 };
 
+// The main image is shown about 420px wide on tablets and up, nearly full width on phones.
+const selectedImageAttrs = computed(() => {
+  const current = galleryImages.value.find((img) => img.image === selectedImage.value);
+  return imageAttrs(current, selectedImage.value, '(min-width: 640px) 420px, 92vw');
+});
+
 // Resolved alt text for currently selected image
 const selectedImageAlt = computed(() => {
   const current = galleryImages.value.find(img => img.image === selectedImage.value);
@@ -244,13 +254,29 @@ const selectedImageAlt = computed(() => {
 // Dynamic SEO metadata
 useSeoMeta({
   title: () => product.value ? `${decodeHtmlEntities(product.value.name)} | Best Computer Hub` : 'Product Details | Best Computer Hub',
-  description: () => product.value?.short_description || product.value?.description || 'Authentic hardware and computing components at Best Computer Hub. Official warranty and express fulfillment.',
+  description: () => metaDescription(product.value?.short_description || product.value?.description, 'Authentic hardware and computing components at Best Computer Hub. Official warranty and express fulfillment.'),
   ogTitle: () => decodeHtmlEntities(product.value?.name) || 'Product Details',
-  ogDescription: () => product.value?.short_description || product.value?.description || 'Shop authentic computer components with official warranty at Best Computer Hub.',
+  ogDescription: () => metaDescription(product.value?.short_description || product.value?.description, 'Shop authentic computer components with official warranty at Best Computer Hub.'),
   ogImage: () => selectedImage.value || '/logo.png'
 });
 useHead({
   link: [{ rel: 'canonical', href: computed(() => `https://bestcomputerhub.com${route.path}`) }]
+});
+
+// schema.org Product data for search engines (price, availability, rating).
+const productJsonLd = computed(() => {
+  if (!product.value || isUnavailable.value) return '';
+  const origin = 'https://bestcomputerhub.com';
+  const images = galleryImages.value
+    .map((img) => img.image)
+    .filter((src): src is string => Boolean(src))
+    .map((src) => new URL(src, origin).href);
+  return JSON.stringify(buildProductJsonLd(product.value, { url: `${origin}${route.path}`, images }));
+});
+useHead({
+  script: computed(() =>
+    productJsonLd.value ? [{ type: 'application/ld+json', key: 'product-jsonld', innerHTML: productJsonLd.value }] : []
+  )
 });
 
 // Category and Origin resolution
@@ -518,6 +544,23 @@ const addToCart = () => {
   toastSuccess(`Added ${quantity.value} × "${product.value.name}" to cart.`);
   uiStore.isCartOpen = true;
 };
+
+// The sticky mobile buy bar shows only while the in-page buy button is out of view.
+const buyRowRef = ref<HTMLElement | null>(null);
+const isBuyRowVisible = ref(true);
+let buyRowObserver: IntersectionObserver | null = null;
+
+watch(buyRowRef, (el) => {
+  buyRowObserver?.disconnect();
+  buyRowObserver = null;
+  if (!el || typeof IntersectionObserver === 'undefined') return;
+  buyRowObserver = new IntersectionObserver(([entry]) => {
+    isBuyRowVisible.value = !!entry?.isIntersecting;
+  });
+  buyRowObserver.observe(el);
+});
+
+onUnmounted(() => buyRowObserver?.disconnect());
 
 const isItemInCart = computed(() => {
   if (!product.value) return false;
@@ -827,7 +870,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                     :aria-label="img.alt_text ? `View ${img.alt_text}` : `View product image ${idx + 1}`"
                   >
                     <img 
-                      :src="img.image" 
+                      :src="thumbnailSrc(img)" 
                       :alt="img.alt_text || `${decodeHtmlEntities(product.name)} thumbnail ${idx + 1}`" 
                       class="w-full h-full object-contain" 
                     />
@@ -838,7 +881,9 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                 <div class="flex-1 min-w-0 w-full sm:max-w-[380px] lg:max-w-[420px] aspect-square mx-auto sm:mx-0 rounded-2xl sm:rounded-3xl lg:rounded-[2rem] overflow-hidden bg-muted/40 border group relative flex items-center justify-center p-2">
                   <img 
                     v-if="selectedImage" 
-                    :src="selectedImage" 
+                    :src="selectedImageAttrs?.src || selectedImage"
+                    :srcset="selectedImageAttrs?.srcset"
+                    :sizes="selectedImageAttrs?.sizes"
                     :alt="selectedImageAlt" 
                     class="w-full h-full object-contain transition-transform duration-700 group-hover:scale-105" 
                   />
@@ -1086,7 +1131,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                   </div>
                 </div>
 
-                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+                <div ref="buyRowRef" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
                   <div class="flex items-center justify-between sm:justify-start gap-3 bg-background border h-10 sm:h-11 rounded-xl px-3 py-1.5 w-full sm:w-auto shrink-0">
                     <button 
                       @click="quantity = Math.max(1, quantity - 1)" 
@@ -1376,6 +1421,14 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
         </div>
       </div>
     </UiAdminModal>
+
+    <ProductStickyBuyBar
+      v-if="product && !isUnavailable"
+      :visible="!isBuyRowVisible"
+      :price="Number(product.current_selling_price || product.price)"
+      :in-cart="isItemInCart"
+      @buy="addToCart"
+    />
   </div>
 </template>
 

@@ -8,8 +8,8 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
 import { cn } from '@/utils';
 import { isValidPhone } from '@/utils/phone';
-import { describeGatewayAnswer, describeSendAnswer, canCheckDelivery, smsStatusClass } from '@/utils/smsLog';
-import type { SmsLog, SmsLogSummary, SmsSenderType, SmsStatus, SmsSummaryPeriod } from '@/types';
+import { describeGatewayAnswer, describeSendAnswer, canCheckDelivery, smsStatusClass, SMS_TYPE_OPTIONS, parseSmsType } from '@/utils/smsLog';
+import type { SmsLog, SmsLogSummary, SmsSenderType, SmsStatus, SmsSummaryPeriod, SmsType } from '@/types';
 import { SENDER_TYPE_HINTS, SENDER_TYPE_LABELS, DEFAULT_SUMMARY_PERIOD, parseSummaryPeriod } from '@/utils/smsCampaign';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiTable from '@/components/ui/UiTable.vue';
@@ -99,6 +99,8 @@ const toggleStatus = (value: SmsStatus) => {
     ? statusFilter.value.filter((status) => status !== value)
     : [...statusFilter.value, value];
 };
+// Message type (welcome, verification, campaign, test); undefined = all.
+const typeFilter = ref<SmsType | undefined>(parseSmsType(route.query.type));
 const currentPage = ref(parsePositiveInt(route.query.page, 1));
 const itemsPerPage = ref(parsePositiveInt(route.query.pageSize, 10));
 const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / itemsPerPage.value)));
@@ -135,7 +137,8 @@ const fetchLogs = async () => {
       page_size: itemsPerPage.value,
       search: debouncedSearchQuery.value,
       status: statusFilter.value.length ? statusFilter.value : undefined,
-      campaign: campaignFilter.value
+      campaign: campaignFilter.value,
+      sms_type: typeFilter.value
     });
     logs.value = res.results;
     totalCount.value = res.count;
@@ -148,7 +151,7 @@ const fetchLogs = async () => {
   }
 };
 
-// Summary cards: follow the search and campaign filters and the period, not the status chips.
+// Summary cards: follow the search, campaign and type filters and the period, not the status chips.
 const summaryPeriod = ref<SmsSummaryPeriod>(parseSummaryPeriod(route.query.period));
 const summary = ref<SmsLogSummary | null>(null);
 const isLoadingSummary = ref(false);
@@ -161,7 +164,8 @@ const fetchSummary = async () => {
     summary.value = await smsService.getSmsLogsSummary({
       period: summaryPeriod.value,
       search: debouncedSearchQuery.value,
-      campaign: campaignFilter.value
+      campaign: campaignFilter.value,
+      sms_type: typeFilter.value
     });
   } catch (err: unknown) {
     summaryError.value = extractErrorMessage(err, 'The SMS summary could not be loaded.');
@@ -241,20 +245,21 @@ onMounted(() => {
   loadCampaignOptions();
 });
 
-watch([summaryPeriod, debouncedSearchQuery, campaignFilter], fetchSummary);
+watch([summaryPeriod, debouncedSearchQuery, campaignFilter, typeFilter], fetchSummary);
 
-watch([debouncedSearchQuery, statusFilter, itemsPerPage, campaignFilter], () => {
+watch([debouncedSearchQuery, statusFilter, itemsPerPage, campaignFilter, typeFilter], () => {
   if (currentPage.value !== 1) currentPage.value = 1;
   else fetchLogs();
 });
 watch(currentPage, fetchLogs);
 
-watch([debouncedSearchQuery, statusFilter, currentPage, itemsPerPage, summaryPeriod], () => {
+watch([debouncedSearchQuery, statusFilter, typeFilter, currentPage, itemsPerPage, summaryPeriod], () => {
   router.replace({
     query: {
       ...route.query,
       search: debouncedSearchQuery.value.trim() || undefined,
       status: statusFilter.value.length ? statusFilter.value.join(',') : undefined,
+      type: typeFilter.value,
       period: summaryPeriod.value !== DEFAULT_SUMMARY_PERIOD ? summaryPeriod.value : undefined,
       page: currentPage.value !== 1 ? String(currentPage.value) : undefined,
       pageSize: itemsPerPage.value !== 10 ? String(itemsPerPage.value) : undefined
@@ -408,6 +413,18 @@ const tableColumns = computed<UiTableColumn<SmsLog>[]>(() => {
             >
               <option value="">All campaigns</option>
               <option v-for="option in campaignSelectOptions" :key="option.id" :value="option.id">#{{ option.id }} · {{ option.name }}</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2 border-l border-border pl-3">
+            <label for="sms-type-filter" class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Type:</label>
+            <select
+              id="sms-type-filter"
+              :value="typeFilter ?? ''"
+              class="h-9 px-3 bg-background border border-input rounded-lg outline-none text-xs font-semibold cursor-pointer text-foreground focus:ring-2 focus:ring-ring/20 transition-all"
+              @change="typeFilter = parseSmsType(($event.target as HTMLSelectElement).value)"
+            >
+              <option value="">All types</option>
+              <option v-for="option in SMS_TYPE_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
             </select>
           </div>
           <div class="flex items-center gap-2 border-l border-border pl-3" role="group" aria-label="Filter by status">

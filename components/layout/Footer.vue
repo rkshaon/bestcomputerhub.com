@@ -97,7 +97,6 @@ const FALLBACK_FOOTER_SECTIONS: FooterSectionColumn[] = [
       { id: 'support-account', label: 'My account', url: '/my-account/', open_in_new_tab: false, children: [] },
       { id: 'support-cart', label: 'Cart', url: null, open_in_new_tab: false, children: [] },
       { id: 'support-compare', label: 'Compare', url: null, open_in_new_tab: false, children: [] },
-      { id: 'support-wishlist', label: 'Wishlist', url: null, open_in_new_tab: false, children: [] },
       { id: 'support-checkout', label: 'Checkout', url: null, open_in_new_tab: false, children: [] },
       { id: 'support-track', label: 'Track Your Order', url: null, open_in_new_tab: false, children: [] }
     ]

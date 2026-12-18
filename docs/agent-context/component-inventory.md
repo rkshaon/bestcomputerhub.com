@@ -259,13 +259,55 @@ Components are classified using four standard metadata properties:
 
 ### `<AdminSmsLogSummaryCards>`, `<AdminSmsCampaignSummaryCards>`, `<AdminSmsCampaignProgressCards>` & `<AdminSmsPeriodToggle>`
 - **Files**: `components/admin/sms/AdminSmsLogSummaryCards.vue`, `AdminSmsCampaignSummaryCards.vue`, `AdminSmsCampaignProgressCards.vue`, `AdminSmsPeriodToggle.vue`
-- **Purpose**: Summary cards for the SMS pages, built on `AdminStatCard`, display only (the page fetches). `AdminSmsLogSummaryCards` (`summary`, `isLoading`, `error`, `selected` statuses; emits `select`, `retry`) shows Messages, Sent, Failed (failure rate) and In progress from `GET /api/v1/sms-logs/summary/`; a card selects the matching status chips and is highlighted when exactly those are selected. `AdminSmsCampaignSummaryCards` (`summary`, `selected` status; emits `select`, `retry`) shows Campaigns, Sending, Scheduled (next send) and Messages sent from `GET /api/v1/sms-campaigns/summary/`. `AdminSmsCampaignProgressCards` (`campaign`; emits `open-log`) shows Recipients, Sent, Failed, Waiting and Skipped from the campaign's own `progress`; Sent and Failed open that campaign's messages in the log. `AdminSmsPeriodToggle` (`v-model`) is the Today · 7 days · 30 days · All time window (`?period=`, default 7 days; helpers in `utils/smsCampaign.ts`).
+- **Purpose**: Summary cards for the SMS pages, built on `AdminStatCard`, display only (the page fetches). `AdminSmsLogSummaryCards` (`summary`, `isLoading`, `error`, `selected` statuses; emits `select`, `retry`) shows Messages, Sent, Failed (failure rate) and In progress from `GET /api/v1/sms-logs/summary/` (it follows the log's search, campaign and Type filters; the page's Type dropdown is `?type=`, options in `SMS_TYPE_OPTIONS` of `utils/smsLog.ts`); a card selects the matching status chips and is highlighted when exactly those are selected. `AdminSmsCampaignSummaryCards` (`summary`, `selected` status; emits `select`, `retry`) shows Campaigns, Sending, Scheduled (next send) and Messages sent from `GET /api/v1/sms-campaigns/summary/`; the campaigns page also shows a red warning above the cards when the summary's `stalled` count is above 0, and a **Stalled · <time>** badge under the status of each stalled row (`formatOverdue` in `utils/smsCampaign.ts`). `AdminSmsCampaignProgressCards` (`campaign`; emits `open-log`) shows Recipients, Sent, Failed, Waiting and Skipped from the campaign's own `progress`; Sent and Failed open that campaign's messages in the log. `AdminSmsPeriodToggle` (`v-model`) is the Today · 7 days · 30 days · All time window (`?period=`, default 7 days; helpers in `utils/smsCampaign.ts`).
+
+### `<AdminEmailTabs>` & `<AdminEmailLogSummaryCards>`
+- **Files**: `components/admin/email/AdminEmailTabs.vue`, `AdminEmailLogSummaryCards.vue`
+- **Component Type**: Admin / Email
+- **Scope**: `/admin/email` (Logs), `/admin/email/templates`, `/admin/email/do-not-message`, `/admin/email/lists`, `/admin/email/campaigns`, `/admin/email/campaigns/{id}`
+- **Purpose**: Twins of `AdminSmsTabs`/`AdminSmsLogSummaryCards` for the email admin feature, not a shared/generalized component (mirrors the project's existing choice to keep SMS and email as separate, parallel admin apps). `AdminEmailTabs` (`active` prop) is the Logs · Campaigns · Templates · Lists · Do not message tab bar, each tab shown by its own view permission; it also renders `AdminEmailOngoingBanner` (a sending-campaigns banner, twin of `AdminSmsOngoingBanner`) right under the nav, so it shows on every email admin page. `AdminEmailLogSummaryCards` (`summary`, `isLoading`, `error`, `selected` statuses; emits `select`, `retry`) shows Messages, Sent (accepted by the mail server), Failed (failure rate) and In progress from `GET /api/v1/email-logs/summary/` (follows the log's search, campaign, Type and provider filters; the page's Type dropdown options are in `EMAIL_TYPE_OPTIONS` of `utils/emailLog.ts`). Both reuse `AdminSmsPeriodToggle` directly for the Today · 7 days · 30 days · All time window, since `EmailSummaryPeriod` and `SmsSummaryPeriod` are the same type.
+- **Calls API**: Neither directly; the page fetches through `useEmailService`.
+
+---
+
+### `<AdminEmailTotalsCards>`
+- **Exact File Location**: `/components/admin/email/AdminEmailTotalsCards.vue`
+- **Component Type**: Admin display component
+- **Scope**: Admin / Email — the Do Not Message page (blocked addresses, customers opted out; `GET /api/v1/email-do-not-message/summary/`) and the Lists page (lists, addresses; `GET /api/v1/email-contact-lists/summary/`)
+- **Purpose**: Twin of `AdminSmsTotalsCards` (already generic in its props shape, but kept as its own file per the project's existing choice to keep SMS and email as separate, parallel admin apps rather than one shared generalized component).
+- **Routes/Pages Used**: `/admin/email/do-not-message/`, `/admin/email/lists/`. Props: `cards` (`EmailTotalsCard[]`: key, label, value, note, icon, tone), `isLoading`, `error`; emits `retry`.
+- **What It Explicitly Does Not Own**: Fetching (the page does). The cards are not buttons, since there is nothing to filter by, and there is no period.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<AdminEmailImportModal>` & `<AdminEmailContactsModal>`
+- **Exact File Locations**: `/components/admin/email/AdminEmailImportModal.vue`, `/components/admin/email/AdminEmailContactsModal.vue`
+- **Component Type**: Admin dialog components
+- **Scope**: Admin / Email — the Lists page (`/admin/email/lists/`): importing a new list or appending to an existing one (`AdminEmailImportModal`), and viewing the addresses already in a list (`AdminEmailContactsModal`)
+- **Purpose**: Twins of `AdminSmsImportModal`/`AdminSmsContactsModal`. `AdminEmailImportModal` drops the leading-zero checkbox/report line entirely — there is no such concept for email addresses, only for Bangladeshi phone numbers.
+- **Routes/Pages Used**: `/admin/email/lists/`. Props: `isOpen`, `list?: EmailContactList | null` (append target, or view target); `AdminEmailImportModal` emits `close`/`saved(listId)`, `AdminEmailContactsModal` emits `close`.
+- **What It Explicitly Does Not Own**: Opening/closing itself — the page drives both through `useAdminModalState` (`?modal=edit&id=` for append, `?modal=view&id=` for the contacts list), since `EmailContactListViewSet` supports retrieve by id, unlike SMS's twins which still use local `ref`s (not changed here, out of scope).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<AdminEmailCampaignForm>`, `<AdminEmailCampaignProgressCards>`, `<AdminEmailCampaignSummaryCards>` & `<AdminEmailOngoingBanner>`
+- **Exact File Locations**: `/components/admin/email/AdminEmailCampaignForm.vue`, `AdminEmailCampaignProgressCards.vue`, `AdminEmailCampaignSummaryCards.vue`, `AdminEmailOngoingBanner.vue`
+- **Component Type**: Admin dialog/display components
+- **Scope**: `/admin/email/campaigns/`, `/admin/email/campaigns/{id}/`, and (the banner only) every email admin page via `AdminEmailTabs`
+- **Purpose**: Twins of `AdminSmsCampaignForm`/`AdminSmsCampaignProgressCards`/`AdminSmsCampaignSummaryCards`/`AdminSmsOngoingBanner`. `AdminEmailCampaignSummaryCards` is kept as its own file even though `EmailCampaignSummary` is structurally identical to `SmsCampaignSummary` — same reasoning as `AdminEmailTotalsCards`. `AdminEmailCampaignForm` drops sender type entirely (no such concept for email) and uses `UiRichTextEditor` for the body instead of a plain textarea (confirmed it re-syncs its contenteditable on an external `modelValue` change, e.g. from picking a template, so no forced remount is needed). The form, the campaign detail page and the preview both render the HTML body in a sandboxed `<iframe sandbox="" :srcdoc>`, never `v-html`, for the same reason templates.vue's preview does.
+- **Routes/Pages Used**: see Scope. `AdminEmailCampaignForm` props `isOpen`, `campaign?: EmailCampaign | null`, emits `close`/`saved`. `AdminEmailCampaignProgressCards` prop `campaign: EmailCampaign`, emits `open-log(statuses: EmailStatus[])`. `AdminEmailCampaignSummaryCards` props `summary`, `isLoading`, `error`, `selected`, emits `retry`/`select`. `AdminEmailOngoingBanner` takes no props (reads `useOngoingEmailCampaigns`).
+- **What It Explicitly Does Not Own**: Sending/cancelling/testing — those are state transitions on the campaign detail page itself, not CRUD, so they stay as plain `ref`-driven dialogs rather than URL-driven ones.
+- **Known Architectural Risks**: None.
+
+---
 
 ### `<AdminSmsTabs>`, `<AdminSmsMessageField>` & `<AdminSmsCampaignForm>`
 - **Exact File Location**: `/components/admin/sms/`
 - **Component Type**: Admin / SMS
 - **Scope**: `/admin/sms` (Logs), `/admin/sms/templates`, `/admin/sms/campaigns` and `/admin/sms/campaigns/{id}`
-- **Purpose**: `AdminSmsTabs` (`active` prop) is the Logs · Campaigns · Templates tab bar, each tab shown by its view permission, with `AdminSmsOngoingBanner` below it: campaigns with status `SENDING` (name link, sent / total, progress bar, failed count), shown only when one is sending. Its data comes from `useOngoingSmsCampaigns` (shared state, refreshed on route change and every 20 s while something is sending, paused in a hidden tab, only with `sms_api.view_smscampaign`), which also drives the pulsing count badge on the sidebar SMS item in `layouts/admin.vue`. `AdminSmsMessageField` (`v-model`, `id`) is a message box with `{first_name}`/`{full_name}`/`{store}` insert buttons and an estimated size with a Unicode warning. `AdminSmsCampaignForm` (`isOpen`, `campaign?`; emits `close`, `saved`) is the create/edit-draft modal: name, optional template, message, Sender (Masked or Non-masked radio buttons in one row, Masked by default), All or Selected customers (searchable picker with chips).
+- **Purpose**: `AdminSmsTabs` (`active` prop) is the Logs · Campaigns · Templates tab bar, each tab shown by its view permission, with `AdminSmsOngoingBanner` below it: campaigns with status `SENDING` (name link, sent / total, progress bar, failed count), shown only when one is sending; it turns red ("stopped sending", with how long the next batch is overdue) when the backend marks a campaign `stalled`, meaning Celery Beat or the worker is probably down. Its data comes from `useOngoingSmsCampaigns` (shared state, refreshed on route change and every 20 s while something is sending, paused in a hidden tab, only with `sms_api.view_smscampaign`), which also drives the pulsing count badge on the sidebar SMS item in `layouts/admin.vue`. `AdminSmsMessageField` (`v-model`, `id`) is a message box with `{first_name}`/`{full_name}`/`{store}` insert buttons and an estimated size with a Unicode warning. `AdminSmsCampaignForm` (`isOpen`, `campaign?`; emits `close`, `saved`) is the create/edit-draft modal: name, optional template, message, Sender (Masked or Non-masked radio buttons in one row, Masked by default), All or Selected customers (searchable picker with chips).
 - **Calls API**: `AdminSmsCampaignForm` through `useSmsService` and `useCustomerService`.
 
 ---
@@ -400,10 +442,11 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Shared UI / Form component
 - **Scope**: Shared across Admin and Storefront
 - **Purpose**: Rich text WYSIWYG content editor supporting formatting toolbars, HTML source editing mode, sanitization, and live HTML `v-model` binding.
-- **Total Distinct Routes**: 9 distinct routes (4 admin routes, 5 storefront routes).
+- **Total Distinct Routes**: 10 distinct routes (5 admin routes, 5 storefront routes).
 - **Usage Locations & Distinction**:
   - **Direct Usage in Pages**:
     - `/pages/admin/blog/posts/index.vue` (Route: `/admin/blog/posts/`) — Admin Blog Post creation and editing.
+    - `/pages/admin/email/templates.vue` (Route: `/admin/email/templates/`) — Admin email template body editing. The backend sends the stored HTML unmodified as the email's body (no further transform), and the Preview button renders it through the backend and shows the result in a sandboxed `<iframe>`, not `v-html`.
     - `/pages/admin/products/[id].vue` (Route: `/admin/products/[id]/`) — Admin Product specification and description editing.
     - `/pages/index.vue` (Route: `/`) — Homepage overview inline content editing.
     - `/pages/product/[slug].vue` (Route: `/product/{slug}/`) — Storefront product detail inline content editing.
@@ -638,14 +681,14 @@ Components are classified using four standard metadata properties:
 - **Scope**: Storefront
 - **Purpose**: Coordinated floating quick-action overlay combining Call, WhatsApp, and `<BackToTop>` mounted in `/app.vue`.
 - **Routes/Pages Used**: Storefront routes (hidden on `/admin/*`; Call & WhatsApp hidden on `/login` and `/login/`, preserved on `/signup` and `/signup/`).
-- **Main Responsibilities**: Render direct Call (`tel:`) and WhatsApp actions and compose `<BackToTop>` cleanly without mobile button overlap.
+- **Main Responsibilities**: Render direct Call (`tel:`) and WhatsApp actions and compose `<BackToTop>` cleanly without mobile button overlap. Below `md` the two actions sit behind one **Contact** button (`aria-expanded`, `aria-controls="floating-contact-menu"`) that opens them with text labels and closes on outside tap, Escape or route change; from `md` up they stay two always-visible buttons with hover tooltips.
 - **What It Explicitly Does Not Own**: Scroll tracking or back-to-top visibility state (delegated to `<BackToTop>`).
 - **State Owned**: Route-based visibility computed flags (`showFloatingContainer`, `showContactActions`).
 - **Calls API**: No
 - **Related Composables/Services**: `STORE_CONTACT` constants, `<BackToTop>`.
 - **Responsive Responsibility**: Single shared `fixed` vertical stack above `<BottomNav>` below `md` (`< 768px`, `bottom-[calc(5rem_+_env(safe-area-inset-bottom,0px))] right-4 z-40`, compact short-landscape spacing for `max-height: 480px`), automatically hiding Call & WhatsApp via `IntersectionObserver` when `<footer>` is visible below `lg` (`< 1024px`), and dissolving via `md:contents` at `>= 768px` so Call & WhatsApp remain independently fixed at `md:bottom-24 md:right-6 md:z-50` while `<BackToTop>` remains independently fixed at `md:bottom-6 md:right-6 md:z-40`.
 - **Reusability Level**: Medium
-- **Important Behavior to Preserve**: Non-blocking container (`pointer-events-none` on wrapper, `pointer-events-auto` on buttons), upward stack flow when `<BackToTop>` appears on mobile, static desktop positioning, and intentional `/admin` + `/login` route hiding.
+- **Important Behavior to Preserve**: Non-blocking container (`pointer-events-none` on wrapper, `pointer-events-auto` on buttons), upward stack flow when `<BackToTop>` appears on mobile, static desktop positioning, and intentional `/admin` + `/login` route hiding. On `/product/*` below `md` the stack is lifted one bar height (`max-md:-translate-y-14`) so it clears `<ProductStickyBuyBar>`.
 - **Known Architectural Risks**: None.
 
 ---
@@ -703,7 +746,7 @@ Components are classified using four standard metadata properties:
 - **Purpose**: Standardized product card item for listings, search results, category pages, and home showcases.
 - **Routes/Pages Used**: Homepage (`/`), Product Catalog (`/products`), Category pages (`/product-category/.../`), Brand pages (`/brand/[slug]/`), Offers (`/offers/`), New Arrivals (`/new-arrivals/`).
 - **Main Responsibilities**:
-  - Render product primary image with hover secondary image cross-fade transition inside an independent product detail `<NuxtLink>`.
+  - Render product primary image with hover secondary image cross-fade transition inside an independent product detail `<NuxtLink>`. The image gets a `srcset`/`sizes` from `productImageAttrs` (`/utils/productImageSrcset.ts`; the product page also uses `imageAttrs` for the main image, `srcset` medium + original, and `thumbnailSrc`, the 400px copy, for the gallery thumbnails): the backend's 400px `image_small` and 800px `image_medium` plus the original, so phones download the small copy; with no copies it is the plain original `src`.
   - Render brand name, formatted title with `decodeHtmlEntities` (independent `<NuxtLink>`), rating badge, and regular/sale price comparison via `formatCurrency` (independent `<NuxtLink>`).
   - Render stock availability badge.
   - Provide independent "Buy Now" quick action button outside navigation links.
@@ -747,7 +790,7 @@ Components are classified using four standard metadata properties:
 - **Purpose**: Compact product card representation used for related recommendations and upsell sections.
 - **Routes/Pages Used**: Blog post page (`/blog/[slug]/`). The product detail page uses `<CommerceRelatedProductRow>` instead.
 - **Main Responsibilities**:
-  - Render product thumbnail image, brand name, formatted title with `decodeHtmlEntities`, and prices via `formatCurrency`.
+  - Render product thumbnail image (with `srcset`/`sizes` from `productImageAttrs`, `sizes="200px"`), brand name, formatted title with `decodeHtmlEntities`, and prices via `formatCurrency`.
   - Provide quick "Buy Now" action button.
 - **What It Explicitly Does Not Own**: Cart state logic (delegates to `useCartStore`).
 - **State Owned**: None.
@@ -874,7 +917,7 @@ Components are classified using four standard metadata properties:
   - Cycle through promotional hero slides with automated autoplay (5s default, configurable via `autoplay` and `autoplayInterval` props).
   - Support mouse hover pause, touch swipe gestures (`useSwipe`), and directional slide transition animations.
   - Render horizontally centered slide pagination dot indicators and hideable previous/next navigation controls (controlled via `showControls` prop and styling).
-- **What It Explicitly Does Not Own**: Banner content (served by the backend banner/placement APIs).
+- **What It Explicitly Does Not Own**: Banner content (served by the backend banner/placement APIs), and the page's `<h1>`: the homepage has one fixed, visually hidden `<h1>` in `pages/index.vue`, so the banner title is an `<h2>` (it rotates and may be absent).
 - **State Owned**: `currentIndex`, `direction`, `isPaused`, slider DOM ref, lazily fetched `bannerData`.
 - **Calls API**: Yes — `bannerService.getPlacementsList()` then `getAvailableBanners()` per placement via non-blocking `useAsyncData` (`lazy: true`); shows the `Loading hero banners` skeleton while pending.
 - **Related Composables/Services**: `@vueuse/core` (`useIntervalFn`, `useSwipe`, `usePreferredReducedMotion`).
@@ -2063,6 +2106,22 @@ Components are classified using four standard metadata properties:
 - **Calls API**: `useCmsPageComposition` via `useCmsService` (section endpoints); `useCreatePageSections` no.
 - **Related Composables/Services**: `helpers.ts` (`getSectionType`, `getSectionBlockValue`, `getDefaultValueForType`, status/slug helpers) and `types.ts` in the same feature folder.
 - **Important Behavior to Preserve**: 409 conflict message and toast; section refetch after save.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductStickyBuyBar>`
+- **Exact File Location**: `/components/product/ProductStickyBuyBar.vue`
+- **Component Type**: Storefront / Commerce UI
+- **Scope**: Storefront
+- **Purpose**: Mobile-only bar (below `md`) pinned above `<BottomNav>` with the price and the buy button, so a shopper reading the description or specs does not scroll back up.
+- **Routes/Pages Used**: `/product/{slug}/`.
+- **Main Responsibilities**: Props `price`, `inCart` (label "Add More to Cart" instead of "Buy Now") and `visible`; emits `buy`.
+- **What It Explicitly Does Not Own**: Cart logic and when to show: the page calls its own `addToCart` on `buy` and passes `visible` only while the in-page buy row is out of view (an `IntersectionObserver` on that row).
+- **State Owned**: None (props only).
+- **Calls API**: No
+- **Reusability Level**: Low (product page).
+- **Important Behavior to Preserve**: Hidden at `md` and up; sits at `bottom-[calc(3.5rem+safe-area)]`, above `<BottomNav>` (`h-14`); mirrors the in-page button's behavior exactly.
 - **Known Architectural Risks**: None.
 
 ---

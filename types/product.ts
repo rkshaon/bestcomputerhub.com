@@ -11,6 +11,9 @@ export interface ProductImage {
   id?: string | number;
   product?: ProductImageProductRef | string | number | null;
   image?: string;
+  /** 400px / 800px WebP copies (only when the original is larger). */
+  image_small?: string | null;
+  image_medium?: string | null;
   alt_text?: string;
   is_default?: boolean;
   display_order?: number;
