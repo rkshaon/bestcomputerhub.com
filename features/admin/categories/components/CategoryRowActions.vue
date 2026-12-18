@@ -1,7 +1,7 @@
 <!-- File: /features/admin/categories/components/CategoryRowActions.vue -->
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Edit2, Trash2, Loader2, Menu, Info, ExternalLink, Image as ImageIcon, Sparkles } from 'lucide-vue-next';
+import { Edit2, Trash2, Loader2, Menu, Info, ExternalLink, FolderPlus, Image as ImageIcon, Sparkles } from 'lucide-vue-next';
 import type { Category } from '@/types';
 
 const props = defineProps<{
@@ -14,6 +14,7 @@ const props = defineProps<{
   canToggleFeatured: boolean;
   canView: boolean;
   canEdit: boolean;
+  canCreate?: boolean;
   canDelete: boolean;
 }>();
 
@@ -23,6 +24,7 @@ const emit = defineEmits<{
   (e: 'view', cat: Category): void;
   (e: 'featured-icon', cat: Category): void;
   (e: 'edit', cat: Category): void;
+  (e: 'add-subcategory', cat: Category): void;
   (e: 'delete', cat: Category): void;
 }>();
 
@@ -85,7 +87,7 @@ const iconDotClass = computed(() => isCard.value
             ? 'text-muted-foreground hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/30'
             : 'text-muted-foreground/40'
       ]"
-      :title="category.is_featured ? 'Remove from Featured Categories' : (category.featured_icon ? 'Mark as Featured Category' : 'Featured icon required before category can be featured')"
+      :title="category.is_featured ? 'Remove from Featured Categories' : (category.featured_icon ? 'Mark as Featured Category' : 'Upload a featured icon first (the picture button), then you can feature this category')"
       :aria-label="category.is_featured ? 'Remove from Featured' : 'Mark as Featured'"
     >
       <Loader2 v-if="processingFeaturedCategoryId === category.id" :class="[iconClass, 'animate-spin text-primary']" />
@@ -95,8 +97,8 @@ const iconDotClass = computed(() => isCard.value
       v-if="canView"
       @click="emit('view', category)"
       :class="[padClass, roundClass, 'text-muted-foreground hover:text-primary hover:bg-muted transition-all cursor-pointer']"
-      title="Inspect Node Properties"
-      aria-label="Inspect category properties"
+      title="View details"
+      aria-label="View category details"
     >
       <Info :class="iconClass" />
     </button>
@@ -111,11 +113,21 @@ const iconDotClass = computed(() => isCard.value
       <span v-if="category.featured_icon" :class="iconDotClass"></span>
     </button>
     <button
+      v-if="canCreate"
+      type="button"
+      @click="emit('add-subcategory', category)"
+      :class="[padClass, roundClass, 'text-muted-foreground hover:text-primary hover:bg-muted transition-all cursor-pointer']"
+      title="Add subcategory"
+      aria-label="Add subcategory"
+    >
+      <FolderPlus :class="iconClass" />
+    </button>
+    <button
       v-if="canEdit"
       @click="emit('edit', category)"
       :class="[padClass, roundClass, 'text-muted-foreground hover:text-yellow-500 hover:bg-muted transition-all cursor-pointer']"
-      title="Modify Class Configurations"
-      aria-label="Modify category configurations"
+      title="Edit category"
+      aria-label="Edit category"
     >
       <Edit2 :class="iconClass" />
     </button>
@@ -123,8 +135,8 @@ const iconDotClass = computed(() => isCard.value
       v-if="canDelete"
       @click="emit('delete', category)"
       :class="[padClass, roundClass, 'text-muted-foreground hover:text-destructive hover:bg-muted transition-all cursor-pointer']"
-      title="Deregister Node"
-      aria-label="Delete category node"
+      title="Delete category"
+      aria-label="Delete category"
     >
       <Trash2 :class="iconClass" />
     </button>
