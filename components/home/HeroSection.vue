@@ -259,9 +259,9 @@ const isExternalUrl = (url?: string) => {
 
           <!-- Banner Copy and CTA -->
           <div v-if="currentHeroBanner.title || currentHeroBanner.subtitle || currentHeroBanner.cta_text || currentHeroBanner.cta_url" class="relative z-10 max-w-xl space-y-3 sm:space-y-4 md:space-y-6">
-            <h1 v-if="currentHeroBanner.title" class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-display font-extrabold tracking-tight leading-[1.05] text-white">
+            <h2 v-if="currentHeroBanner.title" class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-display font-extrabold tracking-tight leading-[1.05] text-white">
               {{ currentHeroBanner.title }}
-            </h1>
+            </h2>
 
             <p v-if="currentHeroBanner.subtitle" class="text-sm sm:text-base md:text-lg text-white/80 leading-relaxed font-normal max-w-lg line-clamp-2 sm:line-clamp-3">
               {{ currentHeroBanner.subtitle }}
