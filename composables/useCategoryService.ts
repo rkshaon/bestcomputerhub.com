@@ -401,7 +401,7 @@ export const useCategoryService = () => {
     }
   };
 
-  const createCategory = async (payload: { name: string; slug?: string; short_description_title?: string; short_description?: string; description: string; parentCategoryId?: string; icon?: string; image?: string; order?: number }): Promise<Category> => {
+  const createCategory = async (payload: { name: string; slug?: string; short_description_title?: string; short_description?: string; description: string; parentCategoryId?: string; icon?: string; image?: string; order?: number; show_in_menu?: boolean }): Promise<Category> => {
     isLoading.value = true;
     errorMsg.value = null;
 

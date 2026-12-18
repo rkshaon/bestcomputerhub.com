@@ -1168,6 +1168,7 @@ watch(viewMode, () => {
       :category="categoryModalState.activeEntity.value || selectedCategory"
       :categories="allCategoriesList"
       :is-resolving="categoryModalState.isResolving.value"
+      :can-set-menu="canMarkCategoryAsMenu"
       @close="handleCloseFormModal"
       @saved="handleCategorySaved"
     />

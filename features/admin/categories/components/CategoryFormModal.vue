@@ -1,7 +1,7 @@
 <!-- File: /features/admin/categories/components/CategoryFormModal.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue';
-import { X, AlertCircle, Loader2 } from 'lucide-vue-next';
+import { X, AlertCircle, Loader2, ChevronDown } from 'lucide-vue-next';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
 import CategoryParentPicker from './CategoryParentPicker.vue';
 import { useCategoryService } from '@/composables/useCategoryService';
@@ -15,12 +15,14 @@ interface Props {
   category?: Category | null;
   categories?: Category[];
   isResolving?: boolean;
+  canSetMenu?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   category: null,
   categories: () => [],
-  isResolving: false
+  isResolving: false,
+  canSetMenu: false
 });
 
 const emit = defineEmits<{
@@ -33,6 +35,7 @@ const categoryService = useCategoryService();
 const isSubmitPending = ref(false);
 const formError = ref<string | null>(null);
 const categoryNameInput = ref<HTMLInputElement | null>(null);
+const showMoreOptions = ref(false);
 
 const formPayload = ref({
   id: '' as string | number,
@@ -42,10 +45,7 @@ const formPayload = ref({
   short_description: '',
   description: '',
   parentCategoryId: '' as string | number,
-  icon: '',
-  image: '',
-  order: 0,
-  show_in_menu: true
+  show_in_menu: false
 });
 
 const originalCategoryDetails = ref<{
@@ -55,9 +55,6 @@ const originalCategoryDetails = ref<{
   short_description: string;
   description: string;
   parentCategoryId: string | number;
-  icon: string;
-  image: string;
-  order: number;
   show_in_menu: boolean;
 } | null>(null);
 
@@ -72,12 +69,10 @@ const populateForm = () => {
       short_description: '',
       description: '',
       parentCategoryId: '',
-      icon: '📁',
-      image: '',
-      order: 0,
-      show_in_menu: true
+      show_in_menu: false
     };
     originalCategoryDetails.value = null;
+    showMoreOptions.value = false;
   } else if (props.mode === 'edit' && props.category) {
     const cat = props.category;
     formPayload.value = {
@@ -88,9 +83,6 @@ const populateForm = () => {
       short_description: cat.short_description || '',
       description: cat.description || '',
       parentCategoryId: cat.parentCategoryId || '',
-      icon: cat.icon || '📁',
-      image: cat.image || '',
-      order: cat.order ?? 0,
       show_in_menu: cat.show_in_menu ?? true
     };
     originalCategoryDetails.value = {
@@ -100,11 +92,9 @@ const populateForm = () => {
       short_description: cat.short_description || '',
       description: cat.description || '',
       parentCategoryId: cat.parentCategoryId || '',
-      icon: cat.icon || '📁',
-      image: cat.image || '',
-      order: cat.order ?? 0,
       show_in_menu: cat.show_in_menu ?? true
     };
+    showMoreOptions.value = true;
     if (!cat.parentCategoryId) loadCurrentParent(String(cat.id));
   }
 };
@@ -169,9 +159,7 @@ const submitCreateCategory = async () => {
       short_description: formPayload.value.short_description?.trim() || '',
       description: formPayload.value.description,
       parentCategoryId: formPayload.value.parentCategoryId ? String(formPayload.value.parentCategoryId) : undefined,
-      icon: formPayload.value.icon || undefined,
-      image: formPayload.value.image || undefined,
-      order: Number(formPayload.value.order) || 0
+      show_in_menu: props.canSetMenu ? Boolean(formPayload.value.show_in_menu) : undefined
     });
 
     toastSuccess(
@@ -240,24 +228,6 @@ const submitUpdateCategory = async () => {
       payload.parentCategoryId = currentParent || '';
     }
 
-    const currentIcon = formPayload.value.icon || '';
-    const origIcon = orig.icon || '';
-    if (currentIcon !== origIcon) {
-      payload.icon = currentIcon || '';
-    }
-
-    const currentImage = formPayload.value.image || '';
-    const origImage = orig.image || '';
-    if (currentImage !== origImage) {
-      payload.image = currentImage || '';
-    }
-
-    const currentOrder = Number(formPayload.value.order) || 0;
-    const origOrder = Number(orig.order) || 0;
-    if (currentOrder !== origOrder) {
-      payload.order = currentOrder;
-    }
-
     const currentShow = formPayload.value.show_in_menu !== undefined ? Boolean(formPayload.value.show_in_menu) : true;
     const origShow = orig.show_in_menu !== undefined ? Boolean(orig.show_in_menu) : true;
     if (currentShow !== origShow) {
@@ -270,9 +240,6 @@ const submitUpdateCategory = async () => {
     payload.short_description = (formPayload.value.short_description || '').trim();
     payload.description = formPayload.value.description;
     payload.parentCategoryId = formPayload.value.parentCategoryId ? String(formPayload.value.parentCategoryId) : undefined;
-    payload.icon = formPayload.value.icon || undefined;
-    payload.image = formPayload.value.image || undefined;
-    payload.order = Number(formPayload.value.order) || 0;
     payload.show_in_menu = formPayload.value.show_in_menu;
   }
 
@@ -341,120 +308,113 @@ const handleFormSubmit = () => {
 
         <div class="space-y-4">
           <div class="space-y-2">
-            <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Category name</label>
-            <input 
+            <label for="category-name-input" class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Category name</label>
+            <input
+              id="category-name-input"
               ref="categoryNameInput"
-              v-model="formPayload.name" 
+              v-model="formPayload.name"
               @input="generateCustomSlug"
-              type="text" 
-              placeholder="e.g. Gaming Laptops" 
+              type="text"
+              placeholder="e.g. Gaming Laptops"
               class="w-full h-14 px-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-bold text-slate-950 dark:text-slate-50"
             />
           </div>
 
           <div class="space-y-2">
-            <label for="category-slug-input" class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Web address name (slug)</label>
-            <input 
-              v-if="mode === 'create'"
-              id="category-slug-input"
-              :value="formPayload.slug"
-              type="text"
-              readonly
-              tabindex="-1"
-              aria-describedby="category-slug-help"
-              placeholder="Generated from the name"
-              class="w-full h-14 px-5 bg-slate-100 dark:bg-slate-900/60 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl outline-none text-sm font-semibold text-slate-500 dark:text-slate-400 font-mono cursor-not-allowed select-all"
-            />
-            <input 
-              v-else
-              id="category-slug-input"
-              v-model="formPayload.slug" 
-              type="text" 
-              placeholder="e.g. gaming-laptops" 
-              class="w-full h-14 px-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-semibold text-slate-950 dark:text-slate-50 font-mono"
-            />
-            <p v-if="mode === 'create'" id="category-slug-help" class="text-[10px] text-slate-400 ml-1">Made from the name and used in the page address. If it is already taken, a number is added when you save (for example hp-1).</p>
-            <p v-else class="text-[10px] text-slate-400 ml-1 font-medium">Careful: changing this changes the category's page address, so old links to it will stop working.</p>
-          </div>
-
-          <div class="space-y-2">
-            <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">
-              Parent category
-            </label>
+            <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Parent category</label>
             <CategoryParentPicker
               v-model="formPayload.parentCategoryId"
               :exclude-id="mode === 'edit' ? formPayload.id : null"
               :loading="mode === 'edit' && isParentLoading"
             />
+            <p class="text-[10px] text-slate-400 ml-1">Leave as "None" to make a main category. Pick a parent to make this a subcategory.</p>
           </div>
 
-          <div class="space-y-2">
-            <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Display order</label>
-            <input 
-              v-model="formPayload.order" 
-              type="number" 
-              placeholder="e.g. 10" 
-              class="w-full h-14 px-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-bold text-slate-950 dark:text-slate-50"
+          <label v-if="mode === 'create' && canSetMenu" class="flex items-start gap-3 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 cursor-pointer">
+            <input
+              v-model="formPayload.show_in_menu"
+              type="checkbox"
+              class="mt-0.5 w-4 h-4 rounded border-border accent-primary cursor-pointer"
             />
-            <p class="text-[10px] text-slate-400 ml-1">Smaller numbers show first. You can also drag categories into order on the list.</p>
-          </div>
+            <span>
+              <span class="block text-sm font-bold text-slate-950 dark:text-slate-50">Show in the website menu</span>
+              <span class="block text-[11px] text-slate-400 mt-0.5">Customers will see this category in the main menu. You can change this later from the category list.</span>
+            </span>
+          </label>
 
-          <div class="grid grid-cols-2 gap-4">
+          <button
+            type="button"
+            class="w-full flex items-center justify-between gap-2 px-1 py-1 text-xs font-bold text-slate-500 hover:text-slate-950 dark:hover:text-slate-100 transition-colors cursor-pointer"
+            :aria-expanded="showMoreOptions"
+            aria-controls="category-more-options"
+            @click="showMoreOptions = !showMoreOptions"
+          >
+            <span>More options (optional)</span>
+            <ChevronDown :class="['w-4 h-4 transition-transform', showMoreOptions && 'rotate-180']" aria-hidden="true" />
+          </button>
+
+          <div v-show="showMoreOptions" id="category-more-options" class="space-y-4">
             <div class="space-y-2">
-              <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Icon (emoji)</label>
-              <input 
-                v-model="formPayload.icon" 
-                type="text" 
-                placeholder="e.g. 📁, 💻, 🧠" 
-                class="w-full h-14 px-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-bold text-slate-950 dark:text-slate-50 text-center"
+              <label for="category-slug-input" class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Web address name (slug)</label>
+              <input
+                v-if="mode === 'create'"
+                id="category-slug-input"
+                :value="formPayload.slug"
+                type="text"
+                readonly
+                tabindex="-1"
+                aria-describedby="category-slug-help"
+                placeholder="Made from the name"
+                class="w-full h-14 px-5 bg-slate-100 dark:bg-slate-900/60 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl outline-none text-sm font-semibold text-slate-500 dark:text-slate-400 font-mono cursor-not-allowed select-all"
+              />
+              <input
+                v-else
+                id="category-slug-input"
+                v-model="formPayload.slug"
+                type="text"
+                placeholder="e.g. gaming-laptops"
+                class="w-full h-14 px-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-semibold text-slate-950 dark:text-slate-50 font-mono"
+              />
+              <p v-if="mode === 'create'" id="category-slug-help" class="text-[10px] text-slate-400 ml-1">Made from the name and used in the page address. If it is already taken, a number is added when you save (for example hp-1).</p>
+              <p v-else class="text-[10px] text-slate-400 ml-1 font-medium">Careful: changing this changes the category's page address, so old links to it will stop working.</p>
+            </div>
+
+            <div class="space-y-2">
+              <label for="category-short-title-input" class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Short description title</label>
+              <input
+                id="category-short-title-input"
+                v-model="formPayload.short_description_title"
+                type="text"
+                placeholder="e.g. Powerful laptops for play"
+                class="w-full h-14 px-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-bold text-slate-950 dark:text-slate-50"
+                :disabled="isSubmitPending"
+              />
+              <p class="text-[10px] text-slate-400 ml-1">Optional. Shown above the short description at the top of the category page.</p>
+            </div>
+
+            <div class="space-y-2">
+              <label for="category-short-description-input" class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Short description</label>
+              <textarea
+                id="category-short-description-input"
+                v-model="formPayload.short_description"
+                rows="3"
+                placeholder="A short summary of this category..."
+                class="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-medium text-slate-950 dark:text-slate-50 placeholder:text-slate-400 resize-y"
+                :disabled="isSubmitPending"
+              ></textarea>
+              <p class="text-[10px] text-slate-400 ml-1">Optional. A short summary shown at the top of the category page and in category lists.</p>
+            </div>
+
+            <div class="space-y-2">
+              <UiRichTextEditor
+                v-model="formPayload.description"
+                label="Full description"
+                placeholder="Tell customers what is in this category..."
+                min-height="min-h-[140px]"
+                :disabled="isSubmitPending"
+                helper-text="Optional. Longer text for the category page. You can use headings and bullet points."
               />
             </div>
-            <div class="space-y-2">
-              <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1 font-sans">
-                Image link (URL)
-              </label>
-              <input 
-                v-model="formPayload.image" 
-                type="text" 
-                placeholder="https://..." 
-                class="w-full h-14 px-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-medium"
-              />
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Short Description Title</label>
-            <input 
-              v-model="formPayload.short_description_title" 
-              type="text" 
-              placeholder="e.g. Powerful laptops for play" 
-              class="w-full h-14 px-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-bold text-slate-950 dark:text-slate-50 animate-none"
-              :disabled="isSubmitPending"
-            />
-            <p class="text-[10px] text-slate-400 ml-1">Optional. Shown above the short description at the top of the category page.</p>
-          </div>
-
-          <div class="space-y-2">
-            <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Short Description</label>
-            <textarea 
-              v-model="formPayload.short_description" 
-              rows="3"
-              placeholder="A short summary of this category..."
-              class="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-medium text-slate-950 dark:text-slate-50 placeholder:text-slate-400 resize-y"
-              :disabled="isSubmitPending"
-            ></textarea>
-            <p class="text-[10px] text-slate-400 ml-1">Optional. A short summary shown at the top of the category page and in category lists.</p>
-          </div>
-
-          <div class="space-y-2">
-            <UiRichTextEditor
-              v-model="formPayload.description"
-              label="Full description"
-              placeholder="Tell customers what is in this category..."
-              min-height="min-h-[140px]"
-              :disabled="isSubmitPending"
-              helper-text="Optional. Longer text for the category page. You can use headings and bullet points."
-            />
           </div>
         </div>
       </div>
