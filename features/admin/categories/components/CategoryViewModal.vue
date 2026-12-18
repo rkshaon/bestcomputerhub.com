@@ -1,6 +1,8 @@
 <!-- File: /features/admin/categories/components/CategoryViewModal.vue -->
 <script setup lang="ts">
-import { Loader2, X } from 'lucide-vue-next';
+import { ref, watch } from 'vue';
+import { Loader2, X, ChevronRight, AlertCircle } from 'lucide-vue-next';
+import { useCategoryService } from '@/composables/useCategoryService';
 import type { Category } from '@/types';
 
 interface Props {
@@ -18,10 +20,49 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (e: 'close'): void;
+  /** Open another category's details (a subcategory). */
+  (e: 'view-category', category: Category): void;
 }>();
 
+const categoryService = useCategoryService();
+
+// Direct subcategories, loaded each time the modal opens so a category added
+// a moment ago is included.
+const subcategories = ref<Category[]>([]);
+const isLoadingSubcategories = ref(false);
+const subcategoriesError = ref(false);
+let subcategoriesRequest = 0;
+
+const loadSubcategories = async () => {
+  const request = ++subcategoriesRequest;
+  const id = props.category?.id;
+  subcategories.value = [];
+  subcategoriesError.value = false;
+  if (!props.isOpen || id === undefined || id === null || id === '') {
+    isLoadingSubcategories.value = false;
+    return;
+  }
+  isLoadingSubcategories.value = true;
+  try {
+    const children = await categoryService.getCategoryChildrenBatch([id], { force: true });
+    if (request !== subcategoriesRequest) return;
+    subcategories.value = children.filter(c => String(c.parentCategoryId) === String(id));
+  } catch {
+    if (request !== subcategoriesRequest) return;
+    subcategoriesError.value = true;
+  } finally {
+    if (request === subcategoriesRequest) isLoadingSubcategories.value = false;
+  }
+};
+
+watch(
+  () => [props.isOpen, props.category?.id] as const,
+  loadSubcategories,
+  { immediate: true }
+);
+
 const getParentName = (parentId?: string): string => {
-  if (!parentId) return 'None (Primary Group)';
+  if (!parentId) return 'None (main category)';
   const matched = props.categories?.find(c => String(c.id) === String(parentId));
   return matched ? matched.name : parentId;
 };
@@ -99,6 +140,41 @@ const getParentName = (parentId?: string): string => {
             </div>
           </div>
 
+          <div class="space-y-2" aria-live="polite">
+            <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400">
+              Subcategories<span v-if="!isLoadingSubcategories && !subcategoriesError"> ({{ subcategories.length }})</span>
+            </p>
+            <div v-if="isLoadingSubcategories" class="flex items-center gap-2 p-4 text-xs text-slate-400" role="status">
+              <Loader2 class="w-3.5 h-3.5 animate-spin text-primary" aria-hidden="true" /> Loading subcategories...
+            </div>
+            <div v-else-if="subcategoriesError" class="flex items-center justify-between gap-3 p-4 rounded-2xl border border-rose-100 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/20 text-xs text-rose-600 dark:text-rose-400">
+              <span class="flex items-center gap-2"><AlertCircle class="w-4 h-4 shrink-0" aria-hidden="true" /> Subcategories could not be loaded.</span>
+              <button type="button" class="font-bold underline cursor-pointer" @click="loadSubcategories">Try again</button>
+            </div>
+            <p v-else-if="subcategories.length === 0" class="p-4 rounded-2xl border border-slate-100 dark:border-slate-900 bg-slate-50/50 dark:bg-slate-900/50 text-xs italic text-slate-400">
+              This category has no subcategories yet.
+            </p>
+            <ul v-else class="max-h-56 overflow-y-auto rounded-2xl border border-slate-100 dark:border-slate-900 divide-y divide-slate-100 dark:divide-slate-900">
+              <li v-for="child in subcategories" :key="child.id">
+                <button
+                  type="button"
+                  class="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors cursor-pointer"
+                  :aria-label="`View details of ${child.name}`"
+                  @click="emit('view-category', child)"
+                >
+                  <span class="min-w-0">
+                    <span class="block text-xs font-bold text-slate-900 dark:text-slate-100 truncate">{{ child.name }}</span>
+                    <span class="block text-[10px] font-mono text-slate-400 truncate">{{ child.slug }}</span>
+                  </span>
+                  <span class="flex items-center gap-2 shrink-0 text-[10px] font-bold text-slate-400">
+                    <span v-if="child.has_children">Has subcategories</span>
+                    <ChevronRight class="w-4 h-4" aria-hidden="true" />
+                  </span>
+                </button>
+              </li>
+            </ul>
+          </div>
+
           <div class="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-900">
             <div class="flex items-center justify-between">
               <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Category ID</span>
@@ -107,14 +183,6 @@ const getParentName = (parentId?: string): string => {
             <div class="flex items-center justify-between">
               <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Display order</span>
               <span class="text-xs font-mono font-extrabold text-slate-900 dark:text-white">{{ category.order !== undefined ? category.order : 0 }}</span>
-            </div>
-            <div class="flex items-center justify-between">
-              <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Number of subcategories</span>
-              <span class="text-xs font-mono font-extrabold text-slate-900 dark:text-white">{{ category.subCategories?.length || 0 }} nested nodes</span>
-            </div>
-            <div class="flex items-center justify-between" v-if="category.subCategories?.length">
-              <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Subcategory IDs</span>
-              <span class="text-xs text-slate-600 dark:text-slate-400 font-mono">{{ category.subCategories.join(', ') }}</span>
             </div>
           </div>
         </div>
@@ -126,7 +194,7 @@ const getParentName = (parentId?: string): string => {
           @click="emit('close')" 
           class="bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 px-6 py-3 rounded-xl text-xs font-extrabold transition-all cursor-pointer"
         >
-          Acknowledge & Close
+          Close
         </button>
       </div>
     </div>
