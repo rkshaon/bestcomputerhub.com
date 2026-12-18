@@ -39,14 +39,14 @@ const getParentName = (parentId?: string): string => {
       <div v-if="isResolving" class="absolute inset-0 bg-white/80 dark:bg-slate-950/80 backdrop-blur-sm z-40 flex items-center justify-center">
         <div class="flex flex-col items-center justify-center gap-3">
           <Loader2 class="w-8 h-8 animate-spin text-primary" />
-          <p class="text-xs font-bold text-muted-foreground uppercase tracking-widest animate-pulse">Loading classification details...</p>
+          <p class="text-xs font-bold text-muted-foreground uppercase tracking-widest animate-pulse">Loading category details...</p>
         </div>
       </div>
 
       <div class="p-8 border-b border-slate-100 dark:border-slate-900 flex items-center justify-between">
         <div>
-          <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-slate-400">Taxonomy Inspector Viewer</span>
-          <h3 class="text-2xl font-display font-black tracking-tight mt-0.5">Classification Audit Node</h3>
+          <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-slate-400">Category details</span>
+          <h3 class="text-2xl font-display font-black tracking-tight mt-0.5">Category</h3>
         </div>
         <button 
           type="button"
@@ -90,30 +90,30 @@ const getParentName = (parentId?: string): string => {
           </div>
 
           <div class="space-y-2">
-            <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400">Taxonomy Registry Overview (Full Description)</p>
+            <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400">Full description</p>
             <div 
               class="prose prose-sm prose-slate dark:prose-invert max-w-none text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium bg-slate-50/50 dark:bg-slate-900/50 p-5 rounded-2xl border border-slate-100 dark:border-slate-900 overflow-x-auto"
             >
               <div v-if="category.description" v-html="category.description" class="space-y-2"></div>
-              <p v-else class="italic font-medium text-xs text-slate-400">"No database memo recorded for this hardware classification node."</p>
+              <p v-else class="italic font-medium text-xs text-slate-400">"No description yet."</p>
             </div>
           </div>
 
           <div class="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-900">
             <div class="flex items-center justify-between">
-              <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Class Identifier UUID</span>
+              <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Category ID</span>
               <span class="text-xs font-mono font-bold text-slate-600 dark:text-slate-300">{{ category.id }}</span>
             </div>
             <div class="flex items-center justify-between">
-              <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Display Order Priority</span>
+              <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Display order</span>
               <span class="text-xs font-mono font-extrabold text-slate-900 dark:text-white">{{ category.order !== undefined ? category.order : 0 }}</span>
             </div>
             <div class="flex items-center justify-between">
-              <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Sub-Categories Count</span>
+              <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Number of subcategories</span>
               <span class="text-xs font-mono font-extrabold text-slate-900 dark:text-white">{{ category.subCategories?.length || 0 }} nested nodes</span>
             </div>
             <div class="flex items-center justify-between" v-if="category.subCategories?.length">
-              <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Nested Identifiers</span>
+              <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Subcategory IDs</span>
               <span class="text-xs text-slate-600 dark:text-slate-400 font-mono">{{ category.subCategories.join(', ') }}</span>
             </div>
           </div>

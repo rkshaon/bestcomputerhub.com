@@ -85,7 +85,7 @@ const iconDotClass = computed(() => isCard.value
             ? 'text-muted-foreground hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/30'
             : 'text-muted-foreground/40'
       ]"
-      :title="category.is_featured ? 'Remove from Featured Categories' : (category.featured_icon ? 'Mark as Featured Category' : 'Featured icon required before category can be featured')"
+      :title="category.is_featured ? 'Remove from Featured Categories' : (category.featured_icon ? 'Mark as Featured Category' : 'Upload a featured icon first (the picture button), then you can feature this category')"
       :aria-label="category.is_featured ? 'Remove from Featured' : 'Mark as Featured'"
     >
       <Loader2 v-if="processingFeaturedCategoryId === category.id" :class="[iconClass, 'animate-spin text-primary']" />
@@ -95,8 +95,8 @@ const iconDotClass = computed(() => isCard.value
       v-if="canView"
       @click="emit('view', category)"
       :class="[padClass, roundClass, 'text-muted-foreground hover:text-primary hover:bg-muted transition-all cursor-pointer']"
-      title="Inspect Node Properties"
-      aria-label="Inspect category properties"
+      title="View details"
+      aria-label="View category details"
     >
       <Info :class="iconClass" />
     </button>
@@ -114,8 +114,8 @@ const iconDotClass = computed(() => isCard.value
       v-if="canEdit"
       @click="emit('edit', category)"
       :class="[padClass, roundClass, 'text-muted-foreground hover:text-yellow-500 hover:bg-muted transition-all cursor-pointer']"
-      title="Modify Class Configurations"
-      aria-label="Modify category configurations"
+      title="Edit category"
+      aria-label="Edit category"
     >
       <Edit2 :class="iconClass" />
     </button>
@@ -123,8 +123,8 @@ const iconDotClass = computed(() => isCard.value
       v-if="canDelete"
       @click="emit('delete', category)"
       :class="[padClass, roundClass, 'text-muted-foreground hover:text-destructive hover:bg-muted transition-all cursor-pointer']"
-      title="Deregister Node"
-      aria-label="Delete category node"
+      title="Delete category"
+      aria-label="Delete category"
     >
       <Trash2 :class="iconClass" />
     </button>

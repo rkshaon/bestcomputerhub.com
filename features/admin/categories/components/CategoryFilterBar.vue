@@ -181,7 +181,7 @@ defineExpose({ parentItems: computed(() => parentPagination.items.value) });
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
         <UiSearchInput 
           v-model="searchQuery" 
-          placeholder="Search taxonomies by name, slug or description..." 
+          placeholder="Search categories by name, web address or description..." 
           class="w-full sm:w-72"
         />
 
@@ -411,12 +411,12 @@ defineExpose({ parentItems: computed(() => parentPagination.items.value) });
           <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Order:</span>
           <AdminFilterSelect 
             v-model="ordering">
-            <option value="order">Priority (Asc)</option>
-            <option value="-order">Priority (Desc)</option>
+            <option value="order">Display order (first to last)</option>
+            <option value="-order">Display order (last to first)</option>
             <option value="name">Name (A-Z)</option>
             <option value="-name">Name (Z-A)</option>
-            <option value="slug">Slug (A-Z)</option>
-            <option value="-slug">Slug (Z-A)</option>
+            <option value="slug">Web address (A-Z)</option>
+            <option value="-slug">Web address (Z-A)</option>
           </AdminFilterSelect>
         </div>
 
@@ -437,7 +437,7 @@ defineExpose({ parentItems: computed(() => parentPagination.items.value) });
         <button 
           @click="emit('refresh')" 
           class="h-9 w-9 flex items-center justify-center bg-background hover:bg-muted border border-input rounded-lg text-muted-foreground hover:text-primary transition-colors cursor-pointer shrink-0"
-          title="Force Sync Protocols"
+          title="Refresh the list"
           aria-label="Refresh categories"
         >
           <RotateCcw class="w-3.5 h-3.5" />

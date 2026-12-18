@@ -329,8 +329,8 @@ const onNodeDrop = (e: DragEvent) => {
           type="button"
           @click.stop="$emit('view', node)"
           class="p-1.5 text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-all cursor-pointer"
-          title="Inspect Node Properties"
-          aria-label="Inspect category properties"
+          title="View details"
+          aria-label="View category details"
         >
           <Info class="w-3.5 h-3.5" />
         </button>
@@ -354,8 +354,8 @@ const onNodeDrop = (e: DragEvent) => {
           type="button"
           @click.stop="$emit('edit', node)"
           class="p-1.5 text-muted-foreground hover:text-yellow-500 hover:bg-muted rounded-lg transition-all cursor-pointer"
-          title="Modify Class Configurations"
-          aria-label="Modify category configurations"
+          title="Edit category"
+          aria-label="Edit category"
         >
           <Edit2 class="w-3.5 h-3.5" />
         </button>
@@ -366,8 +366,8 @@ const onNodeDrop = (e: DragEvent) => {
           type="button"
           @click.stop="$emit('delete', node)"
           class="p-1.5 text-muted-foreground hover:text-destructive hover:bg-muted rounded-lg transition-all cursor-pointer"
-          title="Deregister Node"
-          aria-label="Delete category node"
+          title="Delete category"
+          aria-label="Delete category"
         >
           <Trash2 class="w-3.5 h-3.5" />
         </button>

@@ -9,7 +9,7 @@ const props = defineProps<{
 }>();
 
 const cards = computed(() => [
-  { label: 'Total Classes', value: props.summary.total_categories, icon: Layers, tone: 'bg-indigo-100 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400' },
+  { label: 'All categories', value: props.summary.total_categories, icon: Layers, tone: 'bg-indigo-100 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400' },
   { label: 'Main Categories', value: props.summary.root_categories, icon: FolderOpen, tone: 'bg-emerald-100 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400' },
   { label: 'Sub-Categories', value: props.summary.sub_categories, icon: ChevronDown, tone: 'bg-amber-100 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400' },
   { label: 'Menu Categories', value: props.summary.menu_categories ?? 0, icon: Menu, tone: 'bg-blue-100 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400' },
