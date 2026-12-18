@@ -83,7 +83,7 @@ const emit = defineEmits<{
 
       <!-- Description -->
       <p class="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-        {{ category.description || 'No database memo recorded for this classification node.' }}
+        {{ category.description || 'No description yet.' }}
       </p>
 
       <!-- Order & Hierarchy Metadata -->

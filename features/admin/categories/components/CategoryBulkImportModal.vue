@@ -125,7 +125,7 @@ const submitImport = async () => {
 
       if (response.errors && response.errors.length > 0) {
         importErrors.value = response.errors;
-        toastInfo(`Import executed with ${response.errors.length} operational warnings.`);
+        toastInfo(`Import finished with ${response.errors.length} problem(s). Check the list for details.`);
       } else {
         closeTimer = setTimeout(() => {
           emit('close');
@@ -138,7 +138,7 @@ const submitImport = async () => {
   } catch (err: any) {
     const errorMsgText = err.data?.message || err.message || 'Validation failed on category bulk import.';
     importErrors.value = [errorMsgText];
-    toastError('Category taxonomy import failed.');
+    toastError('The import failed. Please check the file and try again.');
   } finally {
     importIsLoading.value = false;
   }
@@ -151,8 +151,8 @@ const submitImport = async () => {
       
       <div class="p-8 border-b border-slate-100 dark:border-slate-900 flex items-center justify-between">
         <div>
-          <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-slate-400">Bulk Load & Sync Engine</span>
-          <h3 class="text-2xl font-display font-black tracking-tight mt-0.5">Category Bulk Import</h3>
+          <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-slate-400">Import from a file</span>
+          <h3 class="text-2xl font-display font-black tracking-tight mt-0.5">Import categories</h3>
         </div>
         <button type="button" @click="emit('close')" aria-label="Close modal" class="w-10 h-10 border border-slate-100 dark:border-slate-800 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-950 dark:hover:text-slate-100 transition-colors">
           <X class="w-5 h-5" />
@@ -164,7 +164,7 @@ const submitImport = async () => {
           
           <!-- Format Selector -->
           <div class="space-y-2">
-            <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Structured File Type Protocol</label>
+            <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">File type</label>
             <select 
               ref="formatSelectElement"
               v-model="importFormat"
@@ -179,7 +179,7 @@ const submitImport = async () => {
 
           <!-- Drag & Drop Area / Click File Select -->
           <div class="space-y-2">
-            <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">File Payload Selection</label>
+            <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">File</label>
             <div 
               @dragover="onDragOver"
               @dragleave="onDragLeave"
@@ -216,7 +216,7 @@ const submitImport = async () => {
                   {{ selectedFile.name }}
                 </p>
                 <p class="text-[10px] text-slate-400 font-bold">
-                  Size: {{ (selectedFile.size / 1024).toFixed(2) }} KB — Click to dispatch another file.
+                  Size: {{ (selectedFile.size / 1024).toFixed(2) }} KB — Click to choose a different file.
                 </p>
               </div>
             </div>
@@ -225,7 +225,7 @@ const submitImport = async () => {
           <!-- Loading overlay state in modal -->
           <div v-if="importIsLoading" class="p-6 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl flex items-center justify-center gap-3">
             <span class="animate-spin border-3 border-primary/20 border-t-primary rounded-full w-5 h-5"></span>
-            <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest animate-pulse">Running parsing algorithms & database updates...</p>
+            <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest animate-pulse">Importing categories. Please wait...</p>
           </div>
 
           <!-- Success Count Output -->
@@ -234,9 +234,9 @@ const submitImport = async () => {
               <Box class="w-5 h-5" />
             </div>
             <div class="space-y-1">
-              <h4 class="text-sm font-bold text-emerald-900 dark:text-emerald-400 leading-none">Database Injection Succeeded</h4>
+              <h4 class="text-sm font-bold text-emerald-900 dark:text-emerald-400 leading-none">Import finished</h4>
               <p class="text-xs text-emerald-700 dark:text-emerald-500 font-medium">
-                We successfully parsed the uploaded node file, registering <strong class="font-extrabold text-slate-950 dark:text-slate-50">{{ importSuccessCount }}</strong> new taxonomy category records.
+                <strong class="font-extrabold text-slate-950 dark:text-slate-50">{{ importSuccessCount }}</strong> new {{ importSuccessCount === 1 ? 'category was' : 'categories were' }} added from your file.
               </p>
             </div>
           </div>
@@ -248,9 +248,9 @@ const submitImport = async () => {
                 <AlertCircle class="w-5 h-5" />
               </div>
               <div>
-                <h4 class="text-sm font-bold text-rose-950 dark:text-rose-400 leading-none">Operational Import Failures</h4>
+                <h4 class="text-sm font-bold text-rose-950 dark:text-rose-400 leading-none">Some rows could not be imported</h4>
                 <p class="text-xs text-rose-600 dark:text-rose-500 font-medium mt-1">
-                  The taxonomy engine raised warnings while loading the records. See logs below:
+                  These rows were skipped or had problems:
                 </p>
               </div>
             </div>

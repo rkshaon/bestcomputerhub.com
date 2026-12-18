@@ -36,13 +36,13 @@ const isWaiting = computed(() => props.isResolving && !props.category);
       </div>
 
       <div>
-        <h3 class="text-lg font-bold text-foreground">Confirm Category Deletion</h3>
+        <h3 class="text-lg font-bold text-foreground">Delete this category?</h3>
         <p v-if="isWaiting" class="text-xs text-muted-foreground mt-1.5 flex items-center gap-2">
           <Loader2 class="w-3.5 h-3.5 animate-spin text-primary" />
-          <span>Resolving category details...</span>
+          <span>Loading category details...</span>
         </p>
         <p v-else class="text-xs text-muted-foreground mt-1.5 leading-relaxed">
-          Are you sure you want to delete Category <span class="font-bold text-foreground">"{{ category?.name }}"</span>? Unlinking from nested classes might occur automatically.
+          Delete <span class="font-bold text-foreground">"{{ category?.name }}"</span>? A category that is featured, or still has products, blog posts, subcategories, suppliers or a System Builder step, cannot be deleted. Move or remove those first.
         </p>
       </div>
 

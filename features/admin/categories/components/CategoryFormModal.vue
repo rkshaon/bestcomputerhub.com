@@ -157,7 +157,7 @@ const generateCustomSlug = () => {
 const submitCreateCategory = async () => {
   formError.value = null;
   if (!formPayload.value.name.trim()) {
-    formError.value = 'Category Name is a required designation.';
+    formError.value = 'Please enter a category name.';
     return;
   }
 
@@ -182,7 +182,7 @@ const submitCreateCategory = async () => {
     emit('saved');
     emit('close');
   } catch (err: any) {
-    const msg = extractErrorMessage(err, 'Operation failed on category create.');
+    const msg = extractErrorMessage(err, 'Could not add the category. Please try again.');
     formError.value = msg;
     toastError(msg);
   } finally {
@@ -193,11 +193,11 @@ const submitCreateCategory = async () => {
 const submitUpdateCategory = async () => {
   formError.value = null;
   if (!formPayload.value.name.trim()) {
-    formError.value = 'Category Name is a required designation.';
+    formError.value = 'Please enter a category name.';
     return;
   }
   if (!formPayload.value.slug.trim()) {
-    formError.value = 'Category Identifier Code (Slug) is required.';
+    formError.value = 'Please enter the web address name (slug).';
     return;
   }
 
@@ -291,7 +291,7 @@ const submitUpdateCategory = async () => {
     emit('saved');
     emit('close');
   } catch (err: any) {
-    const msg = extractErrorMessage(err, 'Operation failed on category edit.');
+    const msg = extractErrorMessage(err, 'Could not save the category. Please try again.');
     formError.value = msg;
     toastError(msg);
   } finally {
@@ -316,16 +316,16 @@ const handleFormSubmit = () => {
       <div v-if="mode === 'edit' && isResolving" class="absolute inset-0 bg-white/80 dark:bg-slate-950/80 backdrop-blur-sm z-40 flex items-center justify-center">
         <div class="flex flex-col items-center justify-center gap-3">
           <Loader2 class="w-8 h-8 animate-spin text-primary" />
-          <p class="text-xs font-bold text-muted-foreground uppercase tracking-widest animate-pulse">Loading classification specs...</p>
+          <p class="text-xs font-bold text-muted-foreground uppercase tracking-widest animate-pulse">Loading category details...</p>
         </div>
       </div>
 
       <div class="p-8 border-b border-slate-100 dark:border-slate-900 flex items-center justify-between">
         <div>
-          <span v-if="mode === 'create'" class="text-[10px] uppercase font-bold tracking-[0.2em] text-primary">Administration Node Generator</span>
-          <span v-else class="text-[10px] uppercase font-bold tracking-[0.2em] text-amber-500">Authorized Admin Override</span>
+          <span v-if="mode === 'create'" class="text-[10px] uppercase font-bold tracking-[0.2em] text-primary">New category</span>
+          <span v-else class="text-[10px] uppercase font-bold tracking-[0.2em] text-amber-500">Edit category</span>
           <h3 class="text-2xl font-display font-black tracking-tight mt-0.5">
-            {{ mode === 'create' ? 'Define New Category' : 'Modify Class Properties' }}
+            {{ mode === 'create' ? 'Add category' : 'Edit category' }}
           </h3>
         </div>
         <button type="button" @click="emit('close')" aria-label="Close modal" class="w-10 h-10 border border-slate-100 dark:border-slate-800 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-950 dark:hover:text-slate-100 transition-colors">
@@ -341,19 +341,19 @@ const handleFormSubmit = () => {
 
         <div class="space-y-4">
           <div class="space-y-2">
-            <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Classification Name</label>
+            <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Category name</label>
             <input 
               ref="categoryNameInput"
               v-model="formPayload.name" 
               @input="generateCustomSlug"
               type="text" 
-              placeholder="e.g. Deep Learning Nodes" 
+              placeholder="e.g. Gaming Laptops" 
               class="w-full h-14 px-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-bold text-slate-950 dark:text-slate-50"
             />
           </div>
 
           <div class="space-y-2">
-            <label for="category-slug-input" class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Identity Code label (Slug)</label>
+            <label for="category-slug-input" class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Web address name (slug)</label>
             <input 
               v-if="mode === 'create'"
               id="category-slug-input"
@@ -370,16 +370,16 @@ const handleFormSubmit = () => {
               id="category-slug-input"
               v-model="formPayload.slug" 
               type="text" 
-              placeholder="e.g. deep-learning-nodes" 
+              placeholder="e.g. gaming-laptops" 
               class="w-full h-14 px-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-semibold text-slate-950 dark:text-slate-50 font-mono"
             />
-            <p v-if="mode === 'create'" id="category-slug-help" class="text-[10px] text-slate-400 ml-1">Generated from the name. If it is already taken, a number is added when saved (e.g. hp-1).</p>
-            <p v-else class="text-[10px] text-slate-400 ml-1 font-medium">Caution: Modifying identity paths can override mapped products categorization.</p>
+            <p v-if="mode === 'create'" id="category-slug-help" class="text-[10px] text-slate-400 ml-1">Made from the name and used in the page address. If it is already taken, a number is added when you save (for example hp-1).</p>
+            <p v-else class="text-[10px] text-slate-400 ml-1 font-medium">Careful: changing this changes the category's page address, so old links to it will stop working.</p>
           </div>
 
           <div class="space-y-2">
             <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">
-              {{ mode === 'create' ? 'Parent Category' : 'Parent Category Mapping' }}
+              Parent category
             </label>
             <CategoryParentPicker
               v-model="formPayload.parentCategoryId"
@@ -389,19 +389,19 @@ const handleFormSubmit = () => {
           </div>
 
           <div class="space-y-2">
-            <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Display Order Priority (Order)</label>
+            <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Display order</label>
             <input 
               v-model="formPayload.order" 
               type="number" 
               placeholder="e.g. 10" 
               class="w-full h-14 px-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-bold text-slate-950 dark:text-slate-50"
             />
-            <p class="text-[10px] text-slate-400 ml-1">Sort order priority index (lower values sort higher/first).</p>
+            <p class="text-[10px] text-slate-400 ml-1">Smaller numbers show first. You can also drag categories into order on the list.</p>
           </div>
 
           <div class="grid grid-cols-2 gap-4">
             <div class="space-y-2">
-              <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Visual Symbol (Icon Emoji)</label>
+              <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Icon (emoji)</label>
               <input 
                 v-model="formPayload.icon" 
                 type="text" 
@@ -411,12 +411,12 @@ const handleFormSubmit = () => {
             </div>
             <div class="space-y-2">
               <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1 font-sans">
-                {{ mode === 'create' ? 'Image representation URL' : 'Image Representation URL' }}
+                Image link (URL)
               </label>
               <input 
                 v-model="formPayload.image" 
                 type="text" 
-                placeholder="https://images.unsplash.com/..." 
+                placeholder="https://..." 
                 class="w-full h-14 px-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-medium"
               />
             </div>
@@ -427,11 +427,11 @@ const handleFormSubmit = () => {
             <input 
               v-model="formPayload.short_description_title" 
               type="text" 
-              placeholder="e.g. Featured Nodes" 
+              placeholder="e.g. Powerful laptops for play" 
               class="w-full h-14 px-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-bold text-slate-950 dark:text-slate-50 animate-none"
               :disabled="isSubmitPending"
             />
-            <p class="text-[10px] text-slate-400 ml-1">Optional title displayed above the short description on storefront listing banners.</p>
+            <p class="text-[10px] text-slate-400 ml-1">Optional. Shown above the short description at the top of the category page.</p>
           </div>
 
           <div class="space-y-2">
@@ -439,21 +439,21 @@ const handleFormSubmit = () => {
             <textarea 
               v-model="formPayload.short_description" 
               rows="3"
-              placeholder="Brief introductory summary or excerpt for category listings and headers..."
+              placeholder="A short summary of this category..."
               class="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary/25 transition-all text-sm font-medium text-slate-950 dark:text-slate-50 placeholder:text-slate-400 resize-y"
               :disabled="isSubmitPending"
             ></textarea>
-            <p class="text-[10px] text-slate-400 ml-1">Optional concise summary displayed on storefront header banners and category listings.</p>
+            <p class="text-[10px] text-slate-400 ml-1">Optional. A short summary shown at the top of the category page and in category lists.</p>
           </div>
 
           <div class="space-y-2">
             <UiRichTextEditor
               v-model="formPayload.description"
-              label="Operational Description / Memo"
-              placeholder="Enterprise utility scope and catalog organization guidelines..."
+              label="Full description"
+              placeholder="Tell customers what is in this category..."
               min-height="min-h-[140px]"
               :disabled="isSubmitPending"
-              helper-text="Full category details with headings, bullet points, formatting, and paragraphs."
+              helper-text="Optional. Longer text for the category page. You can use headings and bullet points."
             />
           </div>
         </div>
@@ -474,10 +474,10 @@ const handleFormSubmit = () => {
         >
           <span v-if="isSubmitPending" class="animate-spin border-2 border-white/35 border-t-white rounded-full w-4 h-4 mr-1"></span>
           <template v-if="mode === 'create'">
-            {{ isSubmitPending ? 'Compiling Record...' : 'Publish Taxonomy Node' }}
+            {{ isSubmitPending ? 'Saving...' : 'Add category' }}
           </template>
           <template v-else>
-            {{ isSubmitPending ? 'Applying Overrides...' : 'Apply Taxonomy Correction' }}
+            {{ isSubmitPending ? 'Saving...' : 'Save changes' }}
           </template>
         </button>
       </div>

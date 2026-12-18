@@ -51,7 +51,7 @@ definePageMeta({
 const tableColumns: UiTableColumn<Category>[] = [
   { key: 'reorder', label: '', width: '36px', headerClass: 'w-9 px-2 py-3 text-center', cellClass: 'w-9 px-2 py-2.5 text-center' },
   { key: 'select', label: '', width: '48px', headerClass: 'w-12 px-4 py-3 text-center', cellClass: 'w-12 px-4 py-2.5 text-center' },
-  { key: 'name', label: 'Classification', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
+  { key: 'name', label: 'Category', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
   { key: 'show_in_menu', label: 'Menu', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
   { key: 'actions', label: 'Actions', align: 'right', headerClass: 'px-4 py-3', cellClass: 'px-4 py-2.5' },
 ];
@@ -734,7 +734,7 @@ const executeDeleteCategory = async () => {
       currentPage.value = Math.max(1, totalPages.value);
     }
   } catch (err: any) {
-    handleApiError(err, 'Deregister action aborted.');
+    handleApiError(err, 'Could not delete the category. Please try again.');
   } finally {
     isDeleting.value = false;
   }
@@ -904,7 +904,7 @@ watch(viewMode, () => {
     <template #header-actions>
       <AdminHeaderActions>
         <AdminHeaderButton variant="warning-outline" :icon="Sparkles" to="/admin/categories/featured/">Featured Categories</AdminHeaderButton>
-        <AdminHeaderButton :icon="Upload" @click="triggerImportModal">Import Taxonomies</AdminHeaderButton>
+        <AdminHeaderButton :icon="Upload" @click="triggerImportModal">Import categories</AdminHeaderButton>
         <AdminRefreshButton :loading="isLoading" @click="loadCategoriesGrid" />
         <AdminHeaderButton v-if="canCreateCategory" variant="primary" :icon="Plus" @click="triggerCreateModal">Add Category</AdminHeaderButton>
       </AdminHeaderActions>
@@ -938,7 +938,7 @@ watch(viewMode, () => {
     <!-- Core Page States (Loading, Empty, Content) -->
     <div v-if="categoryService.isLoading.value" class="h-64 flex flex-col items-center justify-center gap-3 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[2.5rem]">
       <span class="animate-spin border-4 border-primary/20 border-t-primary rounded-full w-10 h-10"></span>
-      <p class="text-xs font-bold text-slate-400 uppercase tracking-widest animate-pulse">Querying Taxonomy Database...</p>
+      <p class="text-xs font-bold text-slate-400 uppercase tracking-widest animate-pulse">Loading categories...</p>
     </div>
 
     <div v-else-if="categoryService.errorMsg.value" class="h-64 flex flex-col items-center justify-center gap-4 p-6 text-center bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[2.5rem]">
@@ -946,11 +946,11 @@ watch(viewMode, () => {
         <AlertCircle class="w-6 h-6" />
       </div>
       <div>
-        <p class="text-lg font-bold">Taxonomy Engine Down</p>
+        <p class="text-lg font-bold">Categories could not be loaded</p>
         <p class="text-xs text-slate-400 max-w-md mx-auto mt-1">{{ categoryService.errorMsg.value }}</p>
       </div>
       <button @click="loadCategoriesGrid" class="bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 text-xs px-4 py-2 rounded-xl font-bold hover:opacity-90">
-        Re-authenticate Sync
+        Try again
       </button>
     </div>
 
@@ -1010,8 +1010,8 @@ watch(viewMode, () => {
               <Layers class="w-7 h-7 text-muted-foreground" />
             </div>
             <div>
-              <p class="font-display font-medium text-lg text-foreground">Zero Categories Found</p>
-              <p class="text-xs max-w-sm mx-auto mt-1">No classification domains matched search filters [{{ searchQuery || 'None' }}]. Extend the architecture index.</p>
+              <p class="font-display font-medium text-lg text-foreground">No categories found</p>
+              <p class="text-xs max-w-sm mx-auto mt-1">{{ searchQuery ? `Nothing matches "${searchQuery}". Try a different search or clear the filters.` : 'There are no categories to show. Use Add Category to create the first one.' }}</p>
             </div>
           </div>
         </div>
@@ -1142,8 +1142,8 @@ watch(viewMode, () => {
             <Layers class="w-7 h-7 text-slate-300" />
           </div>
           <div>
-            <p class="font-display font-medium text-lg text-slate-900 dark:text-slate-100">Zero Categories Found</p>
-            <p class="text-xs max-w-sm mx-auto mt-1">No classification domains matched search filters [{{ searchQuery || 'None' }}]. Extend the architecture index.</p>
+            <p class="font-display font-medium text-lg text-slate-900 dark:text-slate-100">No categories found</p>
+            <p class="text-xs max-w-sm mx-auto mt-1">{{ searchQuery ? `Nothing matches "${searchQuery}". Try a different search or clear the filters.` : 'There are no categories to show. Use Add Category to create the first one.' }}</p>
           </div>
         </div>
       </template>

@@ -173,8 +173,8 @@ const displayRoots = computed(() => {
           <FolderTree class="w-4 h-4" />
         </div>
         <div>
-          <h3 class="text-sm font-bold text-foreground leading-tight">Taxonomy Hierarchy Explorer</h3>
-          <p class="text-[11px] text-muted-foreground">Interactive nested node structure & menu placement</p>
+          <h3 class="text-sm font-bold text-foreground leading-tight">Category tree</h3>
+          <p class="text-[11px] text-muted-foreground">Categories and their subcategories. Drag to reorder.</p>
         </div>
       </div>
 
@@ -190,7 +190,7 @@ const displayRoots = computed(() => {
                 ? 'bg-background text-primary shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
             ]"
-            title="Display full category taxonomy hierarchy"
+            title="Show all categories"
           >
             <Layers class="w-3.5 h-3.5" />
             <span>Category Tree</span>
@@ -205,7 +205,7 @@ const displayRoots = computed(() => {
                 ? 'bg-background text-emerald-600 dark:text-emerald-400 shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
             ]"
-            title="Display active menu taxonomy hierarchy"
+            title="Show only categories in the menu"
           >
             <Menu class="w-3.5 h-3.5" />
             <span>Menu Tree</span>
