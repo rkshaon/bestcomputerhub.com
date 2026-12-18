@@ -27,6 +27,7 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { cn, decodeHtmlEntities } from '@/utils';
+import { toSeoDescription } from '@/utils/seoDescription';
 import type { Product, Brand, Category } from '@/types';
 import CommerceProductCard from '@/components/commerce/ProductCard.vue';
 import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
@@ -232,10 +233,8 @@ const cleanShortDescription = computed(() => {
 
 const pageTitle = computed(() => `${brandTitle.value} Products`);
 const pageDescription = computed(() => {
-  if (brandDetail.value?.description && brandDetail.value.description.trim()) {
-    return brandDetail.value.description.trim();
-  }
-  return `Explore authentic ${brandTitle.value} products at Best Computer Hub. Official warranty, verified specifications, and competitive prices.`;
+  return toSeoDescription(brandDetail.value?.description)
+    || `Explore authentic ${brandTitle.value} products at Best Computer Hub. Official warranty, verified specifications, and competitive prices.`;
 });
 
 useSeoMeta({
