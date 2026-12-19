@@ -4,6 +4,7 @@ import { ref } from 'vue';
 import { decodeHtmlEntities } from '@/utils';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-vue-next';
 import { formatCurrency } from '@/utils';
+import { UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
 import { useUIStore } from '@/stores/ui';
 import { useCartStore } from '@/stores/cart';
 
@@ -118,7 +119,7 @@ const handleCheckout = () => {
                   <Plus class="w-3 h-3" />
                 </button>
               </div>
-              <span class="font-bold text-xs sm:text-sm truncate">{{ formatCurrency((item.product?.price || 0) * item.quantity) }}</span>
+              <span class="font-bold text-xs sm:text-sm truncate">{{ item.product?.is_upcoming ? UPCOMING_PRICE_LABEL : formatCurrency((item.product?.price || 0) * item.quantity) }}</span>
             </div>
           </div>
         </div>

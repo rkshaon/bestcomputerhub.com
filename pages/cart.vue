@@ -4,6 +4,7 @@ import { ShoppingBag, ArrowRight, Trash2, Plus, Minus, ArrowLeft, ShieldCheck, T
 import { useCartStore } from '@/stores/cart';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
+import { UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
 
 useSeoMeta({
   title: 'Shopping Cart',
@@ -80,8 +81,8 @@ const updateQty = (id: string, delta: number) => {
                 {{ decodeHtmlEntities(item.product?.name || 'Product') }}
               </NuxtLink>
               <p class="text-xs text-muted-foreground mt-1 uppercase tracking-wider font-semibold">SKU: {{ item.product?.sku || 'N/A' }}</p>
-              <div class="text-primary font-black text-base sm:text-lg mt-2">
-                {{ formatCurrency(item.product?.price || 0) }}
+              <div class="font-black text-base sm:text-lg mt-2" :class="item.product?.is_upcoming ? 'text-muted-foreground' : 'text-primary'">
+                {{ item.product?.is_upcoming ? UPCOMING_PRICE_LABEL : formatCurrency(item.product?.price || 0) }}
               </div>
             </div>
 

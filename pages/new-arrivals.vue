@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { Sparkles, ArrowRight, Zap, ShoppingCart, Filter } from 'lucide-vue-next';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
+import { getProductAvailability, UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
 import { useProductService } from '@/composables/useProductService';
 import { useCartStore } from '@/stores/cart';
 
@@ -18,7 +19,7 @@ const cartStore = useCartStore();
 const newArrivals = productService.getNewArrivals();
 
 const addToCart = (product: any) => {
-  if (product.is_out_of_stock) return;
+  if (getProductAvailability(product).buyDisabled) return;
   cartStore.addToCart(product);
 };
 </script>
@@ -90,7 +91,7 @@ const addToCart = (product: any) => {
             <div class="space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-[10px] font-bold uppercase tracking-widest text-primary">{{ decodeHtmlEntities(product.brand) }}</span>
-                <span v-if="product.is_out_of_stock" class="text-[9px] font-bold text-red-500 uppercase tracking-widest">Out of Stock</span>
+                <span v-if="getProductAvailability(product).badge" class="text-[9px] font-bold uppercase tracking-widest" :class="product.is_out_of_stock ? 'text-red-500' : 'text-primary'">{{ getProductAvailability(product).badge }}</span>
               </div>
               <NuxtLink :to="`/product/${product.slug}/`" class="block">
                 <h3 class="font-display font-bold text-2xl leading-[1.1] group-hover:text-primary transition-colors line-clamp-2">
@@ -102,16 +103,17 @@ const addToCart = (product: any) => {
             <div class="mt-auto pt-6 border-t flex items-center justify-between gap-4">
               <div class="flex flex-col">
                 <span class="text-xs text-muted-foreground font-bold uppercase tracking-tighter">Investment</span>
-                <span class="text-xl font-bold text-foreground">{{ formatCurrency(product.price) }}</span>
+                <span v-if="getProductAvailability(product).priceVisible" class="text-xl font-bold text-foreground">{{ formatCurrency(product.price) }}</span>
+                <span v-else class="text-base font-bold text-muted-foreground">{{ UPCOMING_PRICE_LABEL }}</span>
               </div>
               
               <div class="flex items-center gap-2">
                 <UiButton
                   size="sm"
-                  :disabled="product.is_out_of_stock"
+                  :disabled="getProductAvailability(product).buyDisabled"
                   class="rounded-full h-10 w-10 p-0 disabled:opacity-50 disabled:cursor-not-allowed"
-                  :title="product.is_out_of_stock ? 'Out of Stock' : 'Buy Now'"
-                  :aria-label="product.is_out_of_stock ? 'Out of Stock' : 'Buy Now'"
+                  :title="getProductAvailability(product).buyLabel"
+                  :aria-label="getProductAvailability(product).buyLabel"
                   @click="addToCart(product)"
                 >
                   <ShoppingCart class="w-4 h-4" />
