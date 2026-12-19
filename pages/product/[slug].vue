@@ -30,7 +30,11 @@ import {
   Images
 } from 'lucide-vue-next';
 import { formatCurrency, cn, decodeHtmlEntities } from '@/utils';
-import { getProductAvailability, UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
+import {
+  getProductAvailability,
+  UPCOMING_PRICE_LABEL,
+  OUT_OF_STOCK_PRICE_LABEL
+} from '@/utils/productAvailability';
 import { useCartStore } from '@/stores/cart';
 import { useUIStore } from '@/stores/ui';
 import { useProductService } from '@/composables/useProductService';
@@ -575,6 +579,18 @@ const availability = computed(() =>
     : null
 );
 
+// Price display rule for this page (issue #536): an upcoming product's
+// price is never shown ("Price to be announced"), and an out-of-stock
+// product's price is not shown on this page either ("Price unavailable")
+// — hiding out-of-stock prices is a product-page rule only; other
+// surfaces still render them. Null when the price shows normally.
+const pricePlaceholderLabel = computed(() => {
+  if (!product.value) return null;
+  if (product.value.is_upcoming) return UPCOMING_PRICE_LABEL;
+  if (product.value.is_out_of_stock) return OUT_OF_STOCK_PRICE_LABEL;
+  return null;
+});
+
 // Storefront Product Editing state & permission-checks
 const authStore = useAuthStore();
 const { hasPermission, canEditInModule } = useAdminPermissions();
@@ -906,7 +922,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                   <!-- Badges -->
                   <div class="absolute top-3 left-3 sm:top-6 sm:left-6 flex flex-col gap-2 sm:gap-3">
                     <span v-if="product.isNew" class="bg-primary text-primary-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">New Arrival</span>
-                    <span v-if="!product.is_upcoming && (product.onSale || (product.originalPrice && product.originalPrice > product.price))" class="bg-destructive text-destructive-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">Promotional Pricing</span>
+                    <span v-if="!pricePlaceholderLabel && (product.onSale || (product.originalPrice && product.originalPrice > product.price))" class="bg-destructive text-destructive-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">Promotional Pricing</span>
                     <span v-if="isItemInCart || product.in_cart" class="bg-emerald-600 text-white px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl flex items-center gap-1">
                       <Check class="w-3 h-3" /> In Cart
                     </span>
@@ -1072,8 +1088,8 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
 
               <!-- Pricing & Actions -->
               <div class="p-3 sm:p-4 lg:p-5 rounded-2xl sm:rounded-3xl bg-muted/30 border border-muted space-y-3 sm:space-y-4">
-                <div v-if="product.is_upcoming" class="flex flex-wrap items-baseline gap-2 sm:gap-4">
-                  <span class="text-xl sm:text-2xl font-display font-black text-muted-foreground">{{ UPCOMING_PRICE_LABEL }}</span>
+                <div v-if="pricePlaceholderLabel" class="flex flex-wrap items-baseline gap-2 sm:gap-4">
+                  <span class="text-xl sm:text-2xl font-display font-black text-muted-foreground">{{ pricePlaceholderLabel }}</span>
                 </div>
                 <div v-else class="relative group/edit flex flex-wrap items-baseline gap-2 sm:gap-4">
                   <template v-if="editingField === 'price'">
@@ -1120,7 +1136,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                 </div>
 
                 <!-- Price History Timeline (Public Safe: price & changed_at only) -->
-                <div v-if="!product.is_upcoming && product.price_histories && product.price_histories.length > 0" class="space-y-2 text-xs text-muted-foreground bg-background/60 p-2.5 rounded-xl border border-border/40">
+                <div v-if="!pricePlaceholderLabel && product.price_histories && product.price_histories.length > 0" class="space-y-2 text-xs text-muted-foreground bg-background/60 p-2.5 rounded-xl border border-border/40">
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2 font-medium text-foreground">
                       <Clock class="w-3.5 h-3.5 text-primary shrink-0" />
@@ -1441,6 +1457,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
       :in-cart="isItemInCart"
       :out-of-stock="product.is_out_of_stock"
       :upcoming="product.is_upcoming"
+      :price-placeholder="pricePlaceholderLabel"
       @buy="addToCart"
     />
   </div>

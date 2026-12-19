@@ -3,15 +3,16 @@
 import { computed } from 'vue';
 import { ShoppingCart } from 'lucide-vue-next';
 import { formatCurrency } from '@/utils';
-import { getProductAvailability, UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
+import { getProductAvailability } from '@/utils/productAvailability';
 import UiButton from '@/components/ui/Button.vue';
 
 /**
  * Mobile-only bar pinned above the bottom navigation on the product page:
  * the price and the buy button, so a shopper reading the description does
  * not have to scroll back up. The page shows it only while its own buy
- * button is out of view. An upcoming product shows "Price to be
- * announced" instead of a price and its button is disabled.
+ * button is out of view. The page passes `pricePlaceholder` (e.g. the
+ * upcoming or out-of-stock placeholder) instead of a price whenever the
+ * product's price must not be displayed.
  */
 const props = defineProps<{
   price: number;
@@ -19,8 +20,10 @@ const props = defineProps<{
   inCart?: boolean;
   visible?: boolean;
   outOfStock?: boolean;
-  /** Upcoming product: the price must not be displayed. */
+  /** Upcoming product: the buy control is disabled with a "Coming Soon" label. */
   upcoming?: boolean;
+  /** When set, shown instead of the price (the price must not be displayed). */
+  pricePlaceholder?: string | null;
 }>();
 
 defineEmits<{ (e: 'buy'): void }>();
@@ -48,8 +51,8 @@ const availability = computed(() =>
     >
       <div class="min-w-0">
         <p class="text-[10px] uppercase tracking-wider font-bold text-muted-foreground leading-none">Price</p>
-        <p v-if="availability.priceVisible" class="text-base font-black text-primary leading-tight truncate">{{ formatCurrency(price) }}</p>
-        <p v-else class="text-xs font-bold text-muted-foreground leading-tight truncate">{{ UPCOMING_PRICE_LABEL }}</p>
+        <p v-if="!pricePlaceholder" class="text-base font-black text-primary leading-tight truncate">{{ formatCurrency(price) }}</p>
+        <p v-else class="text-xs font-bold text-muted-foreground leading-tight truncate">{{ pricePlaceholder }}</p>
       </div>
       <UiButton
         class="ml-auto h-11 px-5 gap-2 rounded-xl text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed"
