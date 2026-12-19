@@ -93,8 +93,10 @@ const searchQuery = ref(route.query.search ? String(route.query.search) : '');
 const debouncedSearchQuery = refDebounced(searchQuery, 300);
 const selectedCategoryIds = ref<string[]>(parseCategoryIdsFromQuery(route.query.categories || route.query.category));
 const isZeroFilter = ref<boolean>(route.query.is_zero === 'true');
+const isUpcomingFilter = ref<boolean>(route.query.is_upcoming === 'true');
 
 const isZeroParam = computed<boolean | undefined>(() => (isZeroFilter.value ? true : undefined));
+const isUpcomingParam = computed<boolean | undefined>(() => (isUpcomingFilter.value ? true : undefined));
 
 const currentPage = ref(route.query.page ? parseInt(String(route.query.page)) || 1 : 1);
 const itemsPerPage = ref(route.query.pageSize ? parseInt(String(route.query.pageSize)) || 10 : 10);
@@ -127,7 +129,8 @@ const {
       page_size: 12,
       search: (params.search !== undefined ? params.search : debouncedSearchQuery.value).trim() || undefined,
       categories: categoriesParam,
-      is_zero: isZeroParam.value
+      is_zero: isZeroParam.value,
+      is_upcoming: isUpcomingParam.value
     });
 
     if (response.results && response.results.length > 0) {
@@ -139,7 +142,8 @@ const {
   search: searchQuery,
   extraParams: computed(() => ({
     categories: selectedCategoryIds.value.join(','),
-    is_zero: isZeroParam.value
+    is_zero: isZeroParam.value,
+    is_upcoming: isUpcomingParam.value
   })),
   pageSize: 12,
   dedupeKey: (p) => String(p.id),
@@ -225,9 +229,10 @@ const clearAllFilters = () => {
   searchQuery.value = '';
   selectedCategoryIds.value = [];
   isZeroFilter.value = false;
+  isUpcomingFilter.value = false;
 };
 
-const hasActiveFilters = computed(() => !!searchQuery.value || selectedCategoryIds.value.length > 0 || isZeroFilter.value);
+const hasActiveFilters = computed(() => !!searchQuery.value || selectedCategoryIds.value.length > 0 || isZeroFilter.value || isUpcomingFilter.value);
 
 const knownCategoryNames = ref<Record<string, string>>({});
 
@@ -343,7 +348,8 @@ const fetchProductsPage = async () => {
       page_size: itemsPerPage.value,
       search: debouncedSearchQuery.value.trim() || undefined,
       categories: categoriesParam,
-      is_zero: isZeroParam.value
+      is_zero: isZeroParam.value,
+      is_upcoming: isUpcomingParam.value
     });
 
     const rawResults = response.results || [];
@@ -379,7 +385,8 @@ const updateRouteAndFetch = () => {
       search: debouncedSearchQuery.value.trim() || undefined,
       categories: categoriesParam,
       category: undefined,
-      is_zero: isZeroFilter.value ? 'true' : undefined
+      is_zero: isZeroFilter.value ? 'true' : undefined,
+      is_upcoming: isUpcomingFilter.value ? 'true' : undefined
     }
   });
   if (viewMode.value === 'list') {
@@ -411,7 +418,7 @@ watch(viewMode, async (newMode) => {
 });
 
 // Reset pagination to page 1 whenever filters change in list mode and keep URL query synced
-watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), isZeroFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), isZeroFilter, isUpcomingFilter, itemsPerPage], () => {
   if (viewMode.value === 'list') {
     if (currentPage.value !== 1) {
       currentPage.value = 1;
@@ -528,6 +535,7 @@ onMounted(async () => {
         v-model:search="searchQuery"
         v-model:view-mode="viewMode"
         v-model:is-zero="isZeroFilter"
+        v-model:is-upcoming="isUpcomingFilter"
         v-model:items-per-page="itemsPerPage"
         :has-active-filters="hasActiveFilters"
         @clear="clearAllFilters"
