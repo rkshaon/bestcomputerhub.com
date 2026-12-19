@@ -3173,3 +3173,24 @@ Components are classified using four standard metadata properties:
 
 1. **Inferred Classifications**: All components documented above have been verified directly against source code files in `/components/`, `/layouts/`, and `/features/`. No speculative or unverified components are included.
 2. **Source Code Authority**: If a component is refactored, renamed, or updated, the source code remains authoritative. AI coding agents must update this inventory file to reflect structural changes.
+
+---
+
+### `<CompetitorLinkModal>`, `<CompetitorFormModal>` & `<PriceWatchDeleteModal>`
+- **Exact File Location**: `/features/admin/price-watch/components/CompetitorLinkModal.vue`, `CompetitorFormModal.vue`, `PriceWatchDeleteModal.vue`
+- **Component Type**: Admin dialogs (URL-driven CRUD modals)
+- **Scope**: Admin (competitor price insights, issue #542)
+- **Purpose**: The three dialogs of competitor price tracking — link a competitor product page to our product (`CompetitorLinkModal`: competitor select + URL; saves the URL **only**, never fetches — the copy says the price arrives via background refresh), manage competitor records (`CompetitorFormModal`: name, website, fetcher, optional price selector; competitors are **data**, never hardcoded), and the shared remove confirmation (`PriceWatchDeleteModal`: heading + label props; collected history is kept).
+- **Routes/Pages Used**: `/admin/price-insights/` (link modal + delete), `/admin/competitors/` (form modal + delete), through `useAdminModalState` (URL-driven) on each page. Permissions gate rendering and actions (`price_watch_api.*` via `useAdminPermissions`).
+- **What It Explicitly Does Not Own**: The comparison table and history panel (the page owns them); any fetching (background tasks only).
+- **State Owned**: Form fields, validation message, submission loading; competitor options load demand-driven when the link dialog opens.
+- **Calls API**: Yes, through `usePriceWatchService`.
+- **Known Architectural Risks**: None.
+
+### `Price Insights` and `Competitors` admin pages
+- **Exact File Location**: `/pages/admin/price-insights/index.vue`, `/pages/admin/competitors/index.vue`
+- **Component Type**: Admin pages
+- **Scope**: Admin (issue #542)
+- **Purpose**: `Price Insights` — search a product and see our price next to every linked competitor's latest known price: backend-computed difference/percent (undercut highlighted), fetch status chips (`Fetched`/`No price published`/`Blocked`/`Stale`/`Paused`/…), "last fetched" age, a **Refresh** button that only *queues* a background fetch ("the price appears after the background fetch runs"), a per-link price history panel (every attempt, failures included as honest gaps), and link create/edit/remove. `Competitors` — CRUD for the watched shops. Missing prices render as `—` (see `utils/priceWatchDisplay.ts`), never as an invented amount.
+- **Routes/Pages Used**: Admin routes `/admin/price-insights/` (nav: Catalog → Price Insights) and `/admin/competitors/` (linked from the Price Insights header). Registered in `ADMIN_MODULES` with `price_watch_api` model permissions.
+- **What It Explicitly Does Not Own**: Fetching (the backend's background tasks do), and any client-side recomputation of deltas (values come computed).

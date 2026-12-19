@@ -1000,3 +1000,13 @@ When selecting or implementing helper functions, agents must respect these struc
 2. **Reuse & Extend Existing Utilities**: Prefer extending existing helpers (e.g. `extractErrorMessage`, `useInfinitePagination`, `useAdminModalState`) over creating duplicate or overlapping implementations.
 3. **Updating the Inventory**: When a new reusable utility function or composable is created, modified, or renamed, update `/docs/agent-context/utility-inventory.md` accordingly.
 4. **Authoritative Code Principle**: If code and documentation diverge, the application source code is the authoritative source of truth.
+
+### `fetchStatusMeta`, `formatWatchPrice`, `formatDelta`, `deltaClass` & `formatFetchedAt`
+- **File Location**: `/utils/priceWatchDisplay.ts`
+- **Category**: Domain presentation helper (pure)
+- **Scope**: Admin (competitor price insights)
+- **Purpose**: Presentation for competitor price data (issue #542). `fetchStatusMeta(status)` → chip label/class for every fetch outcome (`OK`/`NO_PRICE`/`BLOCKED`/`NOT_FOUND`/`PARSE_ERROR`/`NETWORK_ERROR`, `null` → "Not fetched yet"). `formatWatchPrice(value)` renders a backend decimal **or `—` when missing** — a blocked/stale/never-fetched competitor has no price and must never read as `Tk 0` or any invented amount. `formatDelta(row)` / `deltaClass(row)` format the backend-computed `delta`/`delta_percent` (negative = competitor undercut us) — values are displayed, never recalculated. `formatFetchedAt` renders the fetch age.
+- **Files or Features Currently Using It**: `/admin/price-insights/` page (comparison table + history).
+- **Side Effects**: None (Pure functions). **Related Utilities**: `formatDecimalCurrency` (with `fallback: '—'`), `formatRelativeTime`.
+- **What It Explicitly Does Not Do**: No arithmetic on prices beyond formatting; no fetching.
+- **Reusability Level**: High for price-watch surfaces.
