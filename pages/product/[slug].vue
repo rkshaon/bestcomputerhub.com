@@ -76,7 +76,14 @@ const { data: product, pending: isLoading, error, refresh } = await useAsyncData
     return await productService.getProductDetails(slug.value);
   },
   {
-    watch: [slug]
+    watch: [slug],
+    // Deep ref, not Nuxt's default shallowRef (issue #540): the page
+    // mutates `product.value` in place for inline edits (availability
+    // flags, name, price, …) and the dependent computed caches — the
+    // price placeholder rule, the buy-button state, the sticky bar and
+    // the JSON-LD — must invalidate on those property writes. With the
+    // shallow default the value changed but none of it reflected.
+    deep: true
   }
 );
 

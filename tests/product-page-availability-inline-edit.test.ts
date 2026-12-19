@@ -41,3 +41,22 @@ test('product page availability handler follows the inline-editing contract', ()
   assert.match(source, /handleApiError\(err, 'Failed to update product\.'\);/);
   assert.match(source, /toastSuccess\('Product updated successfully\.'\);/);
 });
+
+test('product page holds its product in a deep ref so inline edits reflect live', () => {
+  const source = readFileSync(resolve('pages/product/[slug].vue'), 'utf8');
+
+  // Nuxt's useAsyncData returns a shallowRef unless `deep: true`. The page
+  // mutates `product.value` in place for inline edits, and the dependent
+  // computed caches (price placeholder, buy-button state, sticky bar,
+  // JSON-LD) only invalidate on a deep ref — with the shallow default the
+  // value changed but the rest of the UI never reflected.
+  const productFetch = source.match(
+    /useAsyncData\(\s*`product-detail-\$\{slug\.value\}`[\s\S]*?\n\);/
+  );
+  assert.ok(productFetch, 'the product useAsyncData call should exist');
+  assert.match(
+    productFetch[0],
+    /deep: true/,
+    'the product useAsyncData must opt into deep reactivity'
+  );
+});
