@@ -3,6 +3,7 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { Tag, Clock, ArrowRight, Zap, Percent, ShoppingCart } from 'lucide-vue-next';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
+import { getProductAvailability, UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
 import { useProductService } from '@/composables/useProductService';
 import { useCartStore } from '@/stores/cart';
 
@@ -19,7 +20,7 @@ const cartStore = useCartStore();
 const offers = productService.getOnSaleProducts();
 
 const addToCart = (product: any) => {
-  if (product.is_out_of_stock) return;
+  if (getProductAvailability(product).buyDisabled) return;
   cartStore.addToCart(product);
 };
 
@@ -116,11 +117,11 @@ onMounted(() => {
             />
             
             <div class="absolute top-6 left-6 flex flex-col gap-2">
-              <div class="bg-primary text-black text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-tighter shadow-lg">
+              <div v-if="getProductAvailability(product).priceVisible" class="bg-primary text-black text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-tighter shadow-lg">
                 SAVE {{ Math.round(((product.originalPrice! - product.price) / product.originalPrice!) * 100) }}%
               </div>
-              <div v-if="product.is_out_of_stock" class="bg-muted text-muted-foreground text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-tighter shadow-lg border border-border">
-                Out of Stock
+              <div v-if="getProductAvailability(product).badge" class="bg-muted text-muted-foreground text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-tighter shadow-lg border border-border">
+                {{ getProductAvailability(product).badge }}
               </div>
             </div>
 
@@ -142,8 +143,11 @@ onMounted(() => {
             </div>
 
             <div class="flex items-baseline gap-3">
-              <span class="text-2xl font-bold text-foreground">{{ formatCurrency(product.price) }}</span>
-              <span class="text-sm text-muted-foreground line-through decoration-primary/30">{{ formatCurrency(product.originalPrice!) }}</span>
+              <template v-if="getProductAvailability(product).priceVisible">
+                <span class="text-2xl font-bold text-foreground">{{ formatCurrency(product.price) }}</span>
+                <span class="text-sm text-muted-foreground line-through decoration-primary/30">{{ formatCurrency(product.originalPrice!) }}</span>
+              </template>
+              <span v-else class="text-lg font-bold text-muted-foreground">{{ UPCOMING_PRICE_LABEL }}</span>
             </div>
 
             <div class="flex-grow">
@@ -155,11 +159,11 @@ onMounted(() => {
             <div class="pt-6 border-t mt-auto flex items-center justify-between gap-4">
                <UiButton
                 variant="outline"
-                :disabled="product.is_out_of_stock"
+                :disabled="getProductAvailability(product).buyDisabled"
                 class="rounded-full flex-1 h-12 font-bold disabled:opacity-50 disabled:cursor-not-allowed"
                 @click="addToCart(product)"
               >
-                {{ product.is_out_of_stock ? 'Out of Stock' : 'Buy Now' }}
+                {{ getProductAvailability(product).buyLabel }}
               </UiButton>
               <NuxtLink 
                 :to="`/product/${product.slug}/`"

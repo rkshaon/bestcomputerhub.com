@@ -12,8 +12,10 @@ export interface ProductJsonLdOptions {
 /**
  * schema.org `Product` for search engines (rich results). Only fields with a
  * real value are included: an `Offer` needs a positive price, and
- * `aggregateRating` only appears when the product has reviews. Availability
- * mirrors `is_out_of_stock`: `OutOfStock` when flagged, `InStock` otherwise.
+ * `aggregateRating` only appears when the product has reviews. An upcoming
+ * product advertises no price, so it gets no `Offer` at all; otherwise
+ * availability mirrors `is_out_of_stock`: `OutOfStock` when flagged,
+ * `InStock` otherwise.
  */
 export const buildProductJsonLd = (product: Product, options: ProductJsonLdOptions): Record<string, unknown> => {
   const brandName = typeof product.brand === 'string' ? product.brand : product.brand?.name;
@@ -32,7 +34,7 @@ export const buildProductJsonLd = (product: Product, options: ProductJsonLdOptio
   if (options.images.length) data.image = options.images;
   if (product.sku) data.sku = product.sku;
   if (brandName) data.brand = { '@type': 'Brand', name: decodeHtmlEntities(brandName) };
-  if (Number.isFinite(price) && price > 0) {
+  if (!product.is_upcoming && Number.isFinite(price) && price > 0) {
     data.offers = {
       '@type': 'Offer',
       url: options.url,

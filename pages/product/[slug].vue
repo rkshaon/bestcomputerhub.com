@@ -30,6 +30,7 @@ import {
   Images
 } from 'lucide-vue-next';
 import { formatCurrency, cn, decodeHtmlEntities } from '@/utils';
+import { getProductAvailability, UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
 import { useCartStore } from '@/stores/cart';
 import { useUIStore } from '@/stores/ui';
 import { useProductService } from '@/composables/useProductService';
@@ -539,7 +540,7 @@ watch(
 
 // Actions
 const addToCart = () => {
-  if (!product.value || product.value.is_out_of_stock) return;
+  if (!product.value || availability.value?.buyDisabled) return;
   cartStore.addToCart(product.value, quantity.value);
   toastSuccess(`Added ${quantity.value} × "${product.value.name}" to cart.`);
   uiStore.isCartOpen = true;
@@ -566,6 +567,13 @@ const isItemInCart = computed(() => {
   if (!product.value) return false;
   return cartStore.items.some(item => String(item.productId) === String(product.value?.id));
 });
+
+// Badge / buy-button / price visibility (upcoming, out of stock, or buyable).
+const availability = computed(() =>
+  product.value
+    ? getProductAvailability(product.value, isItemInCart.value ? 'Add More to Cart' : 'Buy Now')
+    : null
+);
 
 // Storefront Product Editing state & permission-checks
 const authStore = useAuthStore();
@@ -898,7 +906,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                   <!-- Badges -->
                   <div class="absolute top-3 left-3 sm:top-6 sm:left-6 flex flex-col gap-2 sm:gap-3">
                     <span v-if="product.isNew" class="bg-primary text-primary-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">New Arrival</span>
-                    <span v-if="product.onSale || (product.originalPrice && product.originalPrice > product.price)" class="bg-destructive text-destructive-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">Promotional Pricing</span>
+                    <span v-if="!product.is_upcoming && (product.onSale || (product.originalPrice && product.originalPrice > product.price))" class="bg-destructive text-destructive-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">Promotional Pricing</span>
                     <span v-if="isItemInCart || product.in_cart" class="bg-emerald-600 text-white px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl flex items-center gap-1">
                       <Check class="w-3 h-3" /> In Cart
                     </span>
@@ -976,8 +984,8 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                     <span class="text-muted-foreground font-medium">Availability:</span>
                     -->
                     <span class="font-semibold text-foreground flex items-center gap-1.5">
-                      <span :class="cn('w-1.5 h-1.5 rounded-full shrink-0', product.is_out_of_stock ? 'bg-destructive' : 'bg-emerald-500')"></span>
-                      {{ product.is_out_of_stock ? 'Out of Stock' : 'In Stock' }}
+                      <span :class="cn('w-1.5 h-1.5 rounded-full shrink-0', product.is_out_of_stock ? 'bg-destructive' : product.is_upcoming ? 'bg-amber-500' : 'bg-emerald-500')"></span>
+                      {{ product.is_out_of_stock ? 'Out of Stock' : product.is_upcoming ? 'Coming Soon' : 'In Stock' }}
                     </span>
                   </div>
 
@@ -1064,7 +1072,10 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
 
               <!-- Pricing & Actions -->
               <div class="p-3 sm:p-4 lg:p-5 rounded-2xl sm:rounded-3xl bg-muted/30 border border-muted space-y-3 sm:space-y-4">
-                <div class="relative group/edit flex flex-wrap items-baseline gap-2 sm:gap-4">
+                <div v-if="product.is_upcoming" class="flex flex-wrap items-baseline gap-2 sm:gap-4">
+                  <span class="text-xl sm:text-2xl font-display font-black text-muted-foreground">{{ UPCOMING_PRICE_LABEL }}</span>
+                </div>
+                <div v-else class="relative group/edit flex flex-wrap items-baseline gap-2 sm:gap-4">
                   <template v-if="editingField === 'price'">
                     <div class="flex items-center gap-2 w-full sm:w-auto">
                       <div class="relative">
@@ -1109,7 +1120,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                 </div>
 
                 <!-- Price History Timeline (Public Safe: price & changed_at only) -->
-                <div v-if="product.price_histories && product.price_histories.length > 0" class="space-y-2 text-xs text-muted-foreground bg-background/60 p-2.5 rounded-xl border border-border/40">
+                <div v-if="!product.is_upcoming && product.price_histories && product.price_histories.length > 0" class="space-y-2 text-xs text-muted-foreground bg-background/60 p-2.5 rounded-xl border border-border/40">
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2 font-medium text-foreground">
                       <Clock class="w-3.5 h-3.5 text-primary shrink-0" />
@@ -1152,11 +1163,11 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
               
                   <UiButton
                     @click="addToCart"
-                    :disabled="product.is_out_of_stock"
+                    :disabled="availability?.buyDisabled ?? true"
                     class="h-10 sm:h-11 w-full sm:w-auto sm:flex-grow px-4 sm:px-6 gap-2 rounded-xl text-sm sm:text-base font-bold disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <ShoppingCart class="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-                    {{ product.is_out_of_stock ? 'Out of Stock' : (isItemInCart ? 'Add More to Cart' : 'Buy Now') }}
+                    {{ availability?.buyLabel ?? 'Buy Now' }}
                   </UiButton>
                 </div>
 
@@ -1429,6 +1440,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
       :price="Number(product.current_selling_price || product.price)"
       :in-cart="isItemInCart"
       :out-of-stock="product.is_out_of_stock"
+      :upcoming="product.is_upcoming"
       @buy="addToCart"
     />
   </div>

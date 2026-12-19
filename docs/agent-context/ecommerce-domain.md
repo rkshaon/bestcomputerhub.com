@@ -514,6 +514,14 @@ The frontend must not invent missing prices or discounts.
 
 A missing backend price must not silently become a fake fallback price.
 
+For `is_upcoming` products (section 10) the backend deliberately sends
+`current_selling_price: null` to storefront consumers: the price must not
+be displayed at all, so storefront surfaces render the "Price to be
+announced" placeholder (`UPCOMING_PRICE_LABEL`) instead of any number —
+including `0`, `formatCurrency`'s `NaN` fallback and strikethrough
+"original price" lines. Admin surfaces, which the backend serves to
+product editors, keep showing the real price.
+
 Price formatting belongs to frontend presentation utilities.
 
 Price calculation and eligibility belong to backend business logic.
@@ -535,6 +543,20 @@ unconditionally by default). It is enforced server-side, not merely displayed:
 The frontend must display `is_out_of_stock` and disable Add to Cart / Buy Now accordingly, but the
 backend remains the enforcement boundary; the frontend's own `cartStore.addToCart` guard is defense
 in depth only. There is no separate numeric `stock` field on `Product` — do not reintroduce one.
+
+`Product.is_upcoming` (boolean) is the backend-authoritative "announced but not for sale yet"
+flag. An upcoming product is listed and viewable like any other product, but its price must never
+be displayed on the storefront (the backend suppresses it from the API for non-editors) and it
+cannot be purchased: cart-add and checkout are rejected server-side with "…is not available for
+purchase yet." Storefront surfaces show a "Coming Soon" badge and the `UPCOMING_PRICE_LABEL`
+placeholder instead of a price, with the buy control disabled; structured data gets no `Offer`.
+System Builder step listings never contain upcoming products (the backend excludes them), so the
+builder surfaces only carry defensive guards. When both flags are set, `is_out_of_stock` wins the
+badge and error message (matching backend precedence) while the price stays hidden.
+
+Both flags are shaped for presentation by `utils/productAvailability.ts`
+(`getProductAvailability`); use it instead of ad-hoc flag checks so badge, buy label and
+price-visibility rules stay identical across surfaces.
 
 ---
 

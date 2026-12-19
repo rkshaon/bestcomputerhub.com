@@ -5,6 +5,7 @@ import { Star, ShoppingCart, Package } from 'lucide-vue-next';
 import type { Product } from '@/types';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
 import { productImageAttrs } from '@/utils/productImageSrcset';
+import { getProductAvailability, UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
 import { useCartStore } from '@/stores/cart';
 import { useAnalytics } from '@/composables/useAnalytics';
 
@@ -27,6 +28,8 @@ const props = withDefaults(
 
 const cartStore = useCartStore();
 const { trackSelectItem } = useAnalytics();
+
+const availability = computed(() => getProductAvailability(props.product));
 
 // Product grids are 2 columns on phones, 3-5 on wide screens.
 const cardImage = computed(() =>
@@ -67,7 +70,7 @@ const handleSelect = () => {
       <div class="absolute top-3 left-3 flex flex-col gap-2">
         <span v-if="product.isNew" class="bg-primary text-primary-foreground px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider">New</span>
         <span v-if="product.onSale" class="bg-destructive text-destructive-foreground px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider">Sale</span>
-        <span v-if="product.is_out_of_stock" class="bg-muted text-muted-foreground px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border border-border">Out of Stock</span>
+        <span v-if="availability.badge" class="bg-muted text-muted-foreground px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border border-border">{{ availability.badge }}</span>
       </div>
     </NuxtLink>
 
@@ -99,22 +102,25 @@ const handleSelect = () => {
           class="flex flex-col min-w-0 group/price focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
           @click="handleSelect"
         >
-          <span v-if="product.originalPrice" class="text-[10px] sm:text-xs text-muted-foreground line-through decoration-destructive/30 truncate">
+          <span v-if="availability.priceVisible && product.originalPrice" class="text-[10px] sm:text-xs text-muted-foreground line-through decoration-destructive/30 truncate">
             {{ formatCurrency(product.originalPrice) }}
           </span>
-          <span class="font-display font-bold text-sm sm:text-base text-primary group-hover/price:text-primary-hover transition-colors truncate">
+          <span v-if="availability.priceVisible" class="font-display font-bold text-sm sm:text-base text-primary group-hover/price:text-primary-hover transition-colors truncate">
             {{ formatCurrency(product.price) }}
+          </span>
+          <span v-else class="font-display font-bold text-xs sm:text-sm text-muted-foreground truncate">
+            {{ UPCOMING_PRICE_LABEL }}
           </span>
         </NuxtLink>
         
         <UiButton
           size="icon"
           variant="primary"
-          :disabled="product.is_out_of_stock"
+          :disabled="availability.buyDisabled"
           @click="cartStore.addToCart(product)"
           class="rounded-xl h-8 w-8 sm:h-9 sm:w-9 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
-          :title="product.is_out_of_stock ? 'Out of Stock' : 'Buy Now'"
-          :aria-label="product.is_out_of_stock ? 'Out of Stock' : 'Buy Now'"
+          :title="availability.buyLabel"
+          :aria-label="availability.buyLabel"
         >
           <ShoppingCart class="w-4 h-4" />
         </UiButton>

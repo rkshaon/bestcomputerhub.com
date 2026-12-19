@@ -1,8 +1,10 @@
 <!-- File: /components/commerce/builder/SystemBuilderStepProductCard.vue -->
 <script setup lang="ts">
+import { computed } from 'vue';
 import { Star, Package, Check, ExternalLink } from 'lucide-vue-next';
 import type { Product } from '@/types';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
+import { getProductAvailability, UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
 
 const props = defineProps<{
   product: Product;
@@ -12,6 +14,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'select', product: Product): void;
 }>();
+
+const availability = computed(() => getProductAvailability(props.product));
 </script>
 
 <template>
@@ -31,10 +35,10 @@ const emit = defineEmits<{
       <Check class="w-3.5 h-3.5" />
     </span>
     <span
-      v-if="product.is_out_of_stock"
+      v-if="availability.badge"
       class="absolute top-3 left-3 z-10 bg-muted text-muted-foreground px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border border-border"
     >
-      Out of Stock
+      {{ availability.badge }}
     </span>
 
     <div class="aspect-square shrink-0 w-full overflow-hidden bg-muted/30 relative flex items-center justify-center">
@@ -62,13 +66,13 @@ const emit = defineEmits<{
       </div>
 
       <p class="text-base font-bold text-foreground mt-auto">
-        {{ formatCurrency(product.current_selling_price ?? product.price) }}
+        {{ availability.priceVisible ? formatCurrency(product.current_selling_price ?? product.price) : UPCOMING_PRICE_LABEL }}
       </p>
 
       <div class="flex items-center gap-2 mt-1">
         <button
           type="button"
-          :disabled="product.is_out_of_stock"
+          :disabled="availability.buyDisabled"
           :class="[
             'flex-1 inline-flex items-center justify-center h-9 px-3 rounded-lg text-xs font-bold uppercase tracking-wide transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
             selected
@@ -77,7 +81,7 @@ const emit = defineEmits<{
           ]"
           @click="emit('select', product)"
         >
-          {{ product.is_out_of_stock ? 'Out of Stock' : (selected ? 'Selected' : 'Select') }}
+          {{ availability.buyDisabled ? availability.buyLabel : (selected ? 'Selected' : 'Select') }}
         </button>
         <NuxtLink
           :to="`/product/${product.slug}/`"

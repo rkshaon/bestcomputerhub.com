@@ -95,6 +95,26 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `getProductAvailability` & `UPCOMING_PRICE_LABEL`
+- **File Location**: `/utils/productAvailability.ts`
+- **Category**: Domain presentation helper (pure)
+- **Scope**: Shared (Storefront, Builder & Admin-facing components)
+- **Purpose**: Single source of truth for a product's availability/price presentation across every surface — badge label, buy-control label and disabled state, and whether a price may be rendered at all. Wraps the backend-authoritative `is_upcoming` (price must never be displayed, not purchasable — "Coming Soon") and `is_out_of_stock` (manual stop-selling override — "Out of Stock") flags. When both are set, out-of-stock wins the badge/label (matching the backend's error precedence) while the price stays hidden.
+- **Parameters & Return Value**:
+  - `product: Pick<Product, 'is_upcoming' | 'is_out_of_stock'>`, optional `buyLabel` (default `'Buy Now'`).
+  - Returns `{ badge: string | null, buyLabel: string, buyDisabled: boolean, priceVisible: boolean }`.
+  - `UPCOMING_PRICE_LABEL` (`'Price to be announced'`) is the placeholder rendered instead of a hidden price.
+- **Files or Features Currently Using It**: `<ProductCard>`, `<RelatedProductCard>`, `<RelatedProductRow>`, `<ProductStickyBuyBar>`, `<HeaderSearchOverlay>`, `pages/offers.vue`, `pages/new-arrivals.vue`, `pages/product/[slug].vue`, `pages/cart.vue`, `<CartDrawer>`, `stores/cart.ts` (`addToCart` defense-in-depth guard), the System Builder step card/panel/wizard.
+- **Side Effects**: None (Pure function).
+- **Accesses Browser State**: No.
+- **Performs Network Work**: No.
+- **Related Utilities**: `formatCurrency` (numeric display only, never for upcoming products); the admin's `getAvailabilityStatus` in `features/admin/products/utils/productDisplay.ts` returns the three-state badge (Coming Soon / Out of Stock / In Stock) with badge CSS classes.
+- **What It Explicitly Does Not Do**: No enforcement (the backend refuses cart-add/checkout), no price formatting, no cart state.
+- **Reusability Level**: High — use it instead of ad-hoc `is_upcoming`/`is_out_of_stock` checks in product surfaces.
+- **Edge Cases & Behavior**: `undefined` flags are treated as `false` (safe for partial fixtures); `priceVisible` is derived from `is_upcoming` alone, so a product that is both upcoming and out of stock still never shows a price.
+
+---
+
 ### `decodeHtmlEntities`
 - **File Location**: `/utils/index.ts`
 - **Category**: Normalizer / HTML utility

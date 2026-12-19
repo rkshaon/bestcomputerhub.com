@@ -2095,7 +2095,7 @@ Components are classified using four standard metadata properties:
 - **Scope**: Storefront
 - **Purpose**: Mobile-only bar (below `md`) pinned above `<BottomNav>` with the price and the buy button, so a shopper reading the description or specs does not scroll back up.
 - **Routes/Pages Used**: `/product/{slug}/`.
-- **Main Responsibilities**: Props `price`, `inCart` (label "Add More to Cart" instead of "Buy Now") and `visible`; emits `buy`.
+- **Main Responsibilities**: Props `price`, `inCart` (label "Add More to Cart" instead of "Buy Now"), `outOfStock`, `upcoming` and `visible`; emits `buy`. Out of stock and upcoming disable the button (labels "Out of Stock" / "Coming Soon", via `getProductAvailability`); `upcoming` renders `UPCOMING_PRICE_LABEL` instead of the price.
 - **What It Explicitly Does Not Own**: Cart logic and when to show: the page calls its own `addToCart` on `buy` and passes `visible` only while the in-page buy row is out of view (an `IntersectionObserver` on that row).
 - **State Owned**: None (props only).
 - **Calls API**: No
@@ -2209,9 +2209,9 @@ Components are classified using four standard metadata properties:
 - **Purpose**: Modal dialog form for creating and editing catalog product records.
 - **Routes/Pages Used**: Admin Products Page (`/admin/products/`).
 - **Main Responsibilities**:
-  - Encapsulate Product Create and Edit form UI, inputs, categories picker, an Out of Stock toggle, and RichText editors (Short Description, Full Description, Specifications).
+  - Encapsulate Product Create and Edit form UI, inputs, categories picker, Out of Stock and Upcoming toggles, and RichText editors (Short Description, Full Description, Specifications).
   - Manage form state initialization, pre-population, and field validation.
-  - Formulate minimal PATCH update payloads by comparing modified fields against original values (`isHtmlEquivalent`), including `is_out_of_stock`.
+  - Formulate minimal PATCH update payloads by comparing modified fields against original values (`isHtmlEquivalent`), including `is_out_of_stock` and `is_upcoming`.
   - Hold structured attributes through `<ProductAttributesEditor>` and send `attribute_value_ids` (the full replacement set) on create when non-empty, and on edit only when the sorted id set changed.
   - Dispatch create (`productService.createProduct`) and update (`productService.updateProduct`) API mutations.
 - **What It Explicitly Does Not Own**: URL query parameter resolution or active product resolution (handled by parent page's `useAdminModalState`).
@@ -2247,8 +2247,8 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/products/components/ProductFilterBar.vue`, `/features/admin/products/components/ProductCategoryFilter.vue`
 - **Component Type**: Admin filter components (presentational)
 - **Scope**: Admin
-- **Purpose**: The products filter row (search, grid/list toggle, ZERO price toggle, clear, items per page) with a `category-filter` slot, and the category multi-select popover (search, infinite list, outside-click and Escape dismissal, focus handling) that fills it.
-- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). `<ProductFilterBar>` takes `v-model:search`, `v-model:view-mode`, `v-model:is-zero`, `v-model:items-per-page` and `hasActiveFilters`, and emits `clear`. `<ProductCategoryFilter>` takes `v-model:search`, `selectedCategoryIds`, `buttonLabel`, `categories`, `isLoading`, `hasMore`, `isFetchingNext`, `error`, emits `open`, `toggle`, `clear`, `load-more`, and exposes `close(restoreFocus?)`.
+- **Purpose**: The products filter row (search, grid/list toggle, ZERO price and Upcoming toggles, clear, items per page) with a `category-filter` slot, and the category multi-select popover (search, infinite list, outside-click and Escape dismissal, focus handling) that fills it.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). `<ProductFilterBar>` takes `v-model:search`, `v-model:view-mode`, `v-model:is-zero`, `v-model:is-upcoming`, `v-model:items-per-page` and `hasActiveFilters`, and emits `clear`. `<ProductCategoryFilter>` takes `v-model:search`, `selectedCategoryIds`, `buttonLabel`, `categories`, `isLoading`, `hasMore`, `isFetchingNext`, `error`, emits `open`, `toggle`, `clear`, `load-more`, and exposes `close(restoreFocus?)`.
 - **What It Explicitly Does Not Own**: Fetching categories, the button label and URL sync (the page owns them).
 - **Known Architectural Risks**: None.
 
@@ -2258,7 +2258,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/products/components/ProductGridCard.vue`, `ProductRowActions.vue`, `ProductNameCell.vue`, `ProductCategoryCell.vue`, `ProductPriceCell.vue`, `ProductStockCell.vue` (same folder)
 - **Component Type**: Admin grid card, row actions and table cells (presentational)
 - **Scope**: Admin
-- **Purpose**: The grid-view product card, the storefront/view/edit/delete buttons shared by the card (`variant="card"`) and the list row (`variant="row"`), and the Product, Category, Price and Availability cells of the list table. `<ProductStockCell>` renders the In Stock / Out of Stock badge (`getAvailabilityStatus`), not a stock quantity — there is no numeric stock field.
+- **Purpose**: The grid-view product card, the storefront/view/edit/delete buttons shared by the card (`variant="card"`) and the list row (`variant="row"`), and the Product, Category, Price and Availability cells of the list table. `<ProductStockCell>` renders the three-state availability badge (`getAvailabilityStatus`: Coming Soon / Out of Stock / In Stock), not a stock quantity — there is no numeric stock field.
 - **Routes/Pages Used**: Admin Products Page (`/admin/products/`), and `<ProductStockCell>` is reused directly on `/admin/inventory/` (Out of Stock management list). Card and name cell take `product`, `imageUrl`, `canView` (card also `canEdit`, `canDelete`) and emit `image-error`, `view` (card also `edit`, `delete`); actions take `variant`, `storefrontUrl`, `canView`, `canEdit`, `canDelete`; the category cell takes `selectedCategoryIds` and emits `filter` with the category; the price and stock cells take `product`.
 - **What It Explicitly Does Not Own**: Permission checks and the actions themselves (the page passes the `can*` flags and handles the emits).
 - **Known Architectural Risks**: None.
@@ -2280,7 +2280,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/products/utils/productDisplay.ts`
 - **Component Type**: Utility module
 - **Scope**: Admin
-- **Purpose**: Pure display helpers for admin product rows and cards: `getProductImageUrl` (with fallback), `getProductImageAlt`, `getCategoryName`, `getClickableCategories`, `isUncategorizedProduct`, `getProductPrice`, `getProductRating`, `getProductReviews`, `getAvailabilityStatus` (label/class for `is_out_of_stock`, no numeric stock) and `getStorefrontProductUrl`.
+- **Purpose**: Pure display helpers for admin product rows and cards: `getProductImageUrl` (with fallback), `getProductImageAlt`, `getCategoryName`, `getClickableCategories`, `isUncategorizedProduct`, `getProductPrice`, `getProductRating`, `getProductReviews`, `getAvailabilityStatus` (three-state label/class for `is_out_of_stock`/`is_upcoming`: Coming Soon / Out of Stock / In Stock, no numeric stock) and `getStorefrontProductUrl`.
 - **Routes/Pages Used**: Admin Products Page (`/admin/products/`), Admin Inventory Page (`/admin/inventory/`). Used by the product grid card, table cells, and the admin Out of Stock details.
 - **What It Explicitly Does Not Own**: State; the broken-image map stays in the page.
 - **Known Architectural Risks**: None.

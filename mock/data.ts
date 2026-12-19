@@ -152,6 +152,7 @@ export const products: Product[] = [
       'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=800&h=600&fit=crop&q=80'
     ],
     is_out_of_stock: false,
+    is_upcoming: false,
     rating: 4.9,
     reviewCount: 38,
     specifications: {
@@ -184,6 +185,7 @@ export const products: Product[] = [
       'https://images.unsplash.com/photo-1591488320449-011701bb6704?w=800&h=600&fit=crop&q=80'
     ],
     is_out_of_stock: false,
+    is_upcoming: false,
     rating: 5.0,
     reviewCount: 14,
     specifications: {
@@ -215,6 +217,7 @@ export const products: Product[] = [
       'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&h=600&fit=crop&q=80'
     ],
     is_out_of_stock: false,
+    is_upcoming: false,
     rating: 4.8,
     reviewCount: 7,
     specifications: {
@@ -247,6 +250,7 @@ export const products: Product[] = [
       'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&h=600&fit=crop&q=80'
     ],
     is_out_of_stock: false,
+    is_upcoming: false,
     rating: 4.7,
     reviewCount: 9,
     specifications: {
@@ -277,6 +281,7 @@ export const products: Product[] = [
       'https://images.unsplash.com/photo-1591488320449-011701bb6704?w=800&h=600&fit=crop&q=80'
     ],
     is_out_of_stock: true,
+    is_upcoming: false,
     rating: 4.6,
     reviewCount: 154,
     specifications: {
@@ -292,6 +297,30 @@ export const products: Product[] = [
       'Unlocked for performance customization'
     ],
     sku: 'INT-i9-14900K'
+  },
+  {
+    id: 'prod_6',
+    name: 'NVIDIA RTX 6090 Extreme Edition',
+    slug: 'rtx-6090-extreme',
+    description: 'Next-generation flagship GPU. Announced but not yet released: the price cannot be displayed until launch.',
+    price: 2499.99,
+    category: 'cat_gpu',
+    subCategory: 'nvidia-rtx',
+    brand: 'NVIDIA',
+    images: [
+      'https://images.unsplash.com/photo-1591488320449-011701bb6704?w=800&h=600&fit=crop&q=80'
+    ],
+    is_out_of_stock: false,
+    is_upcoming: true,
+    rating: 0,
+    reviewCount: 0,
+    specifications: {
+      'Memory': '32GB GDDR7'
+    },
+    features: [
+      'Announced product — coming soon'
+    ],
+    sku: 'NV-RTX-6090'
   }
 ];
 

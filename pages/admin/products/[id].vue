@@ -197,6 +197,26 @@ const removeImage = (index: number) => {
                     )"></span>
                   </button>
                </div>
+               <div class="mt-4 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest">
+                  <span class="text-slate-400">Upcoming (price hidden)</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    :aria-checked="product.is_upcoming"
+                    title="Toggle upcoming product"
+                    aria-label="Toggle upcoming product"
+                    @click="product.is_upcoming = !product.is_upcoming"
+                    :class="cn(
+                      'w-10 h-6 rounded-full transition-colors relative',
+                      product.is_upcoming ? 'bg-primary' : 'bg-slate-200 dark:bg-slate-800'
+                    )"
+                  >
+                    <span :class="cn(
+                      'absolute top-0.5 w-5 h-5 rounded-full bg-white transition-transform',
+                      product.is_upcoming ? 'translate-x-[18px]' : 'translate-x-0.5'
+                    )"></span>
+                  </button>
+               </div>
              </div>
            </div>
         </div>

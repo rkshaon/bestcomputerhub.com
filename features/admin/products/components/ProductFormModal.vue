@@ -58,6 +58,7 @@ const modalDescription = ref('');
 const modalSpecifications = ref('');
 const modalAttributes = ref<ProductAttribute[]>([]);
 const modalIsOutOfStock = ref(false);
+const modalIsUpcoming = ref(false);
 
 /** Sorted value ids of the attribute editor; attributes without values are dropped. */
 const collectAttributeValueIds = (attributes: ProductAttribute[]): number[] =>
@@ -159,6 +160,7 @@ const originalFormValues = ref<{
   specifications: string;
   attribute_value_ids: number[];
   is_out_of_stock: boolean;
+  is_upcoming: boolean;
 } | null>(null);
 
 const cleanHtmlForComparison = (html: string): string => {
@@ -282,6 +284,7 @@ const initForm = () => {
     modalSpecifications.value = '';
     modalAttributes.value = [];
     modalIsOutOfStock.value = false;
+    modalIsUpcoming.value = false;
     modalFormError.value = null;
     modalFieldErrors.value = {};
     modalCategorySearchQuery.value = '';
@@ -339,6 +342,7 @@ const initForm = () => {
       ? entity.attributes.map((attribute) => ({ ...attribute, values: [...attribute.values] }))
       : [];
     modalIsOutOfStock.value = Boolean(entity.is_out_of_stock);
+    modalIsUpcoming.value = Boolean(entity.is_upcoming);
 
     modalFormError.value = null;
     modalFieldErrors.value = {};
@@ -356,7 +360,8 @@ const initForm = () => {
       description: modalDescription.value,
       specifications: modalSpecifications.value,
       attribute_value_ids: collectAttributeValueIds(modalAttributes.value),
-      is_out_of_stock: modalIsOutOfStock.value
+      is_out_of_stock: modalIsOutOfStock.value,
+      is_upcoming: modalIsUpcoming.value
     };
 
     nextTick(() => {
@@ -411,7 +416,8 @@ const handleModalProductSubmit = async () => {
       name: modalProductName.value.trim(),
       categories: modalSelectedCategoryIds.value.map(id => Number(id)),
       current_selling_price: Number(modalCurrentSellingPrice.value),
-      is_out_of_stock: modalIsOutOfStock.value
+      is_out_of_stock: modalIsOutOfStock.value,
+      is_upcoming: modalIsUpcoming.value
     };
     const attributeValueIds = collectAttributeValueIds(modalAttributes.value);
     if (attributeValueIds.length > 0) payload.attribute_value_ids = attributeValueIds;
@@ -498,6 +504,11 @@ const handleModalProductSubmit = async () => {
       if (modalIsOutOfStock.value !== orig.is_out_of_stock) {
         payload.is_out_of_stock = modalIsOutOfStock.value;
       }
+
+      // 9. is_upcoming
+      if (modalIsUpcoming.value !== orig.is_upcoming) {
+        payload.is_upcoming = modalIsUpcoming.value;
+      }
     } else {
       // Fallback
       payload.name = modalProductName.value.trim();
@@ -508,6 +519,7 @@ const handleModalProductSubmit = async () => {
       payload.specifications = modalSpecifications.value;
       payload.attribute_value_ids = collectAttributeValueIds(modalAttributes.value);
       payload.is_out_of_stock = modalIsOutOfStock.value;
+      payload.is_upcoming = modalIsUpcoming.value;
     }
 
     if (Object.keys(payload).length === 0) {
@@ -705,6 +717,30 @@ onUnmounted(() => {
               <span :class="cn(
                 'absolute top-0.5 w-5 h-5 rounded-full bg-background transition-transform',
                 modalIsOutOfStock ? 'translate-x-[18px]' : 'translate-x-0.5'
+              )"></span>
+            </button>
+          </div>
+          <div class="p-3.5 bg-muted/20 border border-border rounded-xl flex items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">Upcoming</span>
+              <span class="text-xs text-muted-foreground">Hides the price and blocks purchase until launch.</span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              :aria-checked="modalIsUpcoming"
+              title="Toggle upcoming product"
+              aria-label="Toggle upcoming product"
+              :disabled="isModalSubmitting"
+              @click="modalIsUpcoming = !modalIsUpcoming"
+              :class="cn(
+                'w-10 h-6 rounded-full transition-colors relative shrink-0',
+                modalIsUpcoming ? 'bg-primary' : 'bg-muted-foreground/30'
+              )"
+            >
+              <span :class="cn(
+                'absolute top-0.5 w-5 h-5 rounded-full bg-background transition-transform',
+                modalIsUpcoming ? 'translate-x-[18px]' : 'translate-x-0.5'
               )"></span>
             </button>
           </div>

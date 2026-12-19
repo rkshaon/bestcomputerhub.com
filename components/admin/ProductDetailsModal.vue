@@ -313,9 +313,9 @@ const formatDate = (dateStr?: string | null): string => {
               <p>
                 <span :class="cn(
                   'px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border inline-block',
-                  getAvailabilityStatus(product.is_out_of_stock).class
+                  getAvailabilityStatus(product).class
                 )">
-                  {{ getAvailabilityStatus(product.is_out_of_stock).label }}
+                  {{ getAvailabilityStatus(product).label }}
                 </span>
               </p>
             </div>
