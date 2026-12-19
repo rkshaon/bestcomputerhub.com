@@ -524,21 +524,17 @@ Price calculation and eligibility belong to backend business logic.
 
 Inventory determines whether and how a product can be purchased.
 
-Possible states may include:
+`Product.is_out_of_stock` (boolean) is the backend-authoritative availability flag: a manual staff
+override, independent of and taking precedence over the backend's own real per-variant
+inventory-tracking system (a variant with no recorded stock movement is "untracked" and sold
+unconditionally by default). It is enforced server-side, not merely displayed:
 
-```text
-In Stock
-Out of Stock
-Pre-order
-Upcoming
-Discontinued
-```
+* `POST /api/v1/cart/items/` rejects adding an out-of-stock product with a readable error.
+* Checkout validation and order confirmation reject a cart containing one.
 
-The exact supported states must follow the backend contract.
-
-The frontend should display backend-derived availability rather than independently determining inventory truth.
-
-Do not assume that `stock > 0` is always the complete business rule for purchasability.
+The frontend must display `is_out_of_stock` and disable Add to Cart / Buy Now accordingly, but the
+backend remains the enforcement boundary; the frontend's own `cartStore.addToCart` guard is defense
+in depth only. There is no separate numeric `stock` field on `Product` — do not reintroduce one.
 
 ---
 
