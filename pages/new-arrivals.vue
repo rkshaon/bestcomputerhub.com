@@ -18,6 +18,7 @@ const cartStore = useCartStore();
 const newArrivals = productService.getNewArrivals();
 
 const addToCart = (product: any) => {
+  if (product.is_out_of_stock) return;
   cartStore.addToCart(product);
 };
 </script>
@@ -89,7 +90,7 @@ const addToCart = (product: any) => {
             <div class="space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-[10px] font-bold uppercase tracking-widest text-primary">{{ decodeHtmlEntities(product.brand) }}</span>
-                <span v-if="product.stock < 10" class="text-[9px] font-bold text-red-500 uppercase tracking-widest">Low Stock</span>
+                <span v-if="product.is_out_of_stock" class="text-[9px] font-bold text-red-500 uppercase tracking-widest">Out of Stock</span>
               </div>
               <NuxtLink :to="`/product/${product.slug}/`" class="block">
                 <h3 class="font-display font-bold text-2xl leading-[1.1] group-hover:text-primary transition-colors line-clamp-2">
@@ -105,11 +106,12 @@ const addToCart = (product: any) => {
               </div>
               
               <div class="flex items-center gap-2">
-                <UiButton 
+                <UiButton
                   size="sm"
-                  class="rounded-full h-10 w-10 p-0"
-                  title="Buy Now"
-                  aria-label="Buy Now"
+                  :disabled="product.is_out_of_stock"
+                  class="rounded-full h-10 w-10 p-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                  :title="product.is_out_of_stock ? 'Out of Stock' : 'Buy Now'"
+                  :aria-label="product.is_out_of_stock ? 'Out of Stock' : 'Buy Now'"
                   @click="addToCart(product)"
                 >
                   <ShoppingCart class="w-4 h-4" />

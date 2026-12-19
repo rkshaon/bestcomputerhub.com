@@ -15,6 +15,7 @@ defineProps<{
   /** The product is already in the cart: the button says "Add More to Cart". */
   inCart?: boolean;
   visible?: boolean;
+  outOfStock?: boolean;
 }>();
 
 defineEmits<{ (e: 'buy'): void }>();
@@ -37,9 +38,13 @@ defineEmits<{ (e: 'buy'): void }>();
         <p class="text-[10px] uppercase tracking-wider font-bold text-muted-foreground leading-none">Price</p>
         <p class="text-base font-black text-primary leading-tight truncate">{{ formatCurrency(price) }}</p>
       </div>
-      <UiButton class="ml-auto h-11 px-5 gap-2 rounded-xl text-sm font-bold" @click="$emit('buy')">
+      <UiButton
+        class="ml-auto h-11 px-5 gap-2 rounded-xl text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+        :disabled="outOfStock"
+        @click="$emit('buy')"
+      >
         <ShoppingCart class="w-4 h-4" />
-        {{ inCart ? 'Add More to Cart' : 'Buy Now' }}
+        {{ outOfStock ? 'Out of Stock' : (inCart ? 'Add More to Cart' : 'Buy Now') }}
       </UiButton>
     </div>
   </Transition>

@@ -539,7 +539,7 @@ watch(
 
 // Actions
 const addToCart = () => {
-  if (!product.value) return;
+  if (!product.value || product.value.is_out_of_stock) return;
   cartStore.addToCart(product.value, quantity.value);
   toastSuccess(`Added ${quantity.value} × "${product.value.name}" to cart.`);
   uiStore.isCartOpen = true;
@@ -976,8 +976,8 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                     <span class="text-muted-foreground font-medium">Availability:</span>
                     -->
                     <span class="font-semibold text-foreground flex items-center gap-1.5">
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
-                      {{ product.stock > 0 ? `${product.stock} Units In Stock` : 'Available' }}
+                      <span :class="cn('w-1.5 h-1.5 rounded-full shrink-0', product.is_out_of_stock ? 'bg-destructive' : 'bg-emerald-500')"></span>
+                      {{ product.is_out_of_stock ? 'Out of Stock' : 'In Stock' }}
                     </span>
                   </div>
 
@@ -1150,12 +1150,13 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                     </button>
                   </div>
               
-                  <UiButton 
-                    @click="addToCart" 
-                    class="h-10 sm:h-11 w-full sm:w-auto sm:flex-grow px-4 sm:px-6 gap-2 rounded-xl text-sm sm:text-base font-bold"
+                  <UiButton
+                    @click="addToCart"
+                    :disabled="product.is_out_of_stock"
+                    class="h-10 sm:h-11 w-full sm:w-auto sm:flex-grow px-4 sm:px-6 gap-2 rounded-xl text-sm sm:text-base font-bold disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <ShoppingCart class="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-                    {{ isItemInCart ? 'Add More to Cart' : 'Buy Now' }}
+                    {{ product.is_out_of_stock ? 'Out of Stock' : (isItemInCart ? 'Add More to Cart' : 'Buy Now') }}
                   </UiButton>
                 </div>
 
@@ -1427,6 +1428,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
       :visible="!isBuyRowVisible"
       :price="Number(product.current_selling_price || product.price)"
       :in-cart="isItemInCart"
+      :out-of-stock="product.is_out_of_stock"
       @buy="addToCart"
     />
   </div>

@@ -67,6 +67,7 @@ const handleSelect = () => {
       <div class="absolute top-3 left-3 flex flex-col gap-2">
         <span v-if="product.isNew" class="bg-primary text-primary-foreground px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider">New</span>
         <span v-if="product.onSale" class="bg-destructive text-destructive-foreground px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider">Sale</span>
+        <span v-if="product.is_out_of_stock" class="bg-muted text-muted-foreground px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border border-border">Out of Stock</span>
       </div>
     </NuxtLink>
 
@@ -106,7 +107,15 @@ const handleSelect = () => {
           </span>
         </NuxtLink>
         
-        <UiButton size="icon" variant="primary" @click="cartStore.addToCart(product)" class="rounded-xl h-8 w-8 sm:h-9 sm:w-9 shrink-0" title="Buy Now" aria-label="Buy Now">
+        <UiButton
+          size="icon"
+          variant="primary"
+          :disabled="product.is_out_of_stock"
+          @click="cartStore.addToCart(product)"
+          class="rounded-xl h-8 w-8 sm:h-9 sm:w-9 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+          :title="product.is_out_of_stock ? 'Out of Stock' : 'Buy Now'"
+          :aria-label="product.is_out_of_stock ? 'Out of Stock' : 'Buy Now'"
+        >
           <ShoppingCart class="w-4 h-4" />
         </UiButton>
       </div>

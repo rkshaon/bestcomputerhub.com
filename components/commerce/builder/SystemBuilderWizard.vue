@@ -96,7 +96,10 @@ const requiredSteps = computed(() => orderedSteps.value.filter((s) => s.is_requi
 const missingRequiredSteps = computed(() =>
   requiredSteps.value.filter((s) => !selections.value[s.id])
 );
-const canAddToCart = computed(() => missingRequiredSteps.value.length === 0);
+const hasOutOfStockSelection = computed(() =>
+  Object.values(selections.value).some((selection) => selection?.product.is_out_of_stock)
+);
+const canAddToCart = computed(() => missingRequiredSteps.value.length === 0 && !hasOutOfStockSelection.value);
 
 const chosenItems = computed(() =>
   orderedSteps.value
@@ -239,6 +242,7 @@ const addBuildToCart = async () => {
                     <span v-if="selections[step.id]!.quantity > 1" class="text-muted-foreground">&times;{{ selections[step.id]!.quantity }}</span>
                   </p>
                   <p class="text-sm font-bold text-foreground">{{ formatCurrency(getSelectionTotal(selections[step.id]!)) }}</p>
+                  <UiBadge v-if="selections[step.id]!.product.is_out_of_stock" variant="error" class="mt-1">Out of Stock</UiBadge>
                 </template>
                 <p v-else-if="step.description" class="text-xs text-muted-foreground line-clamp-1 mt-0.5">
                   {{ decodeHtmlEntities(step.description) }}
@@ -322,7 +326,7 @@ const addBuildToCart = async () => {
         Add Build to Cart
       </button>
 
-      <p v-if="!canAddToCart" class="text-xs text-muted-foreground">
+      <p v-if="missingRequiredSteps.length > 0" class="text-xs text-muted-foreground">
         Choose a product for:
         <UiBadge
           v-for="step in missingRequiredSteps"
@@ -332,6 +336,9 @@ const addBuildToCart = async () => {
         >
           {{ step.name }}
         </UiBadge>
+      </p>
+      <p v-else-if="hasOutOfStockSelection" class="text-xs text-destructive">
+        One of your chosen components is currently out of stock. Replace it to continue.
       </p>
 
       <div class="border-t pt-3 flex flex-col gap-2">
