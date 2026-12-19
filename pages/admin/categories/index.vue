@@ -1210,6 +1210,7 @@ watch(viewMode, () => {
       :is-resolving="isDetailsLoading || categoryModalState.isResolving.value"
       :categories="allCategoriesList"
       @close="closeViewModal"
+      @view-category="triggerViewModal"
     />
 
     <!-- MODAL 4: Bulk Category File Import Modal -->
