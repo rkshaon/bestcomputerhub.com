@@ -112,10 +112,10 @@ export const getProductReviews = (product: Product): number => {
   return Number(product.reviewCount ?? 0);
 };
 
-export const getStockStatus = (stock?: number) => {
-  const qty = Number(stock ?? 0);
-  if (qty <= 0) return { label: 'Out of Stock', class: 'bg-destructive/10 text-destructive border-destructive/20' };
-  if (qty < 10) return { label: 'Low Stock', class: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' };
+export const getAvailabilityStatus = (isOutOfStock?: boolean) => {
+  if (isOutOfStock) {
+    return { label: 'Out of Stock', class: 'bg-destructive/10 text-destructive border-destructive/20' };
+  }
   return { label: 'In Stock', class: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' };
 };
 

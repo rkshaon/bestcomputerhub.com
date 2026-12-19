@@ -2209,9 +2209,9 @@ Components are classified using four standard metadata properties:
 - **Purpose**: Modal dialog form for creating and editing catalog product records.
 - **Routes/Pages Used**: Admin Products Page (`/admin/products/`).
 - **Main Responsibilities**:
-  - Encapsulate Product Create and Edit form UI, inputs, categories picker, and RichText editors (Short Description, Full Description, Specifications).
+  - Encapsulate Product Create and Edit form UI, inputs, categories picker, an Out of Stock toggle, and RichText editors (Short Description, Full Description, Specifications).
   - Manage form state initialization, pre-population, and field validation.
-  - Formulate minimal PATCH update payloads by comparing modified fields against original values (`isHtmlEquivalent`).
+  - Formulate minimal PATCH update payloads by comparing modified fields against original values (`isHtmlEquivalent`), including `is_out_of_stock`.
   - Hold structured attributes through `<ProductAttributesEditor>` and send `attribute_value_ids` (the full replacement set) on create when non-empty, and on edit only when the sorted id set changed.
   - Dispatch create (`productService.createProduct`) and update (`productService.updateProduct`) API mutations.
 - **What It Explicitly Does Not Own**: URL query parameter resolution or active product resolution (handled by parent page's `useAdminModalState`).
@@ -2258,8 +2258,8 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/products/components/ProductGridCard.vue`, `ProductRowActions.vue`, `ProductNameCell.vue`, `ProductCategoryCell.vue`, `ProductPriceCell.vue`, `ProductStockCell.vue` (same folder)
 - **Component Type**: Admin grid card, row actions and table cells (presentational)
 - **Scope**: Admin
-- **Purpose**: The grid-view product card, the storefront/view/edit/delete buttons shared by the card (`variant="card"`) and the list row (`variant="row"`), and the Product, Category, Price and Inventory cells of the list table.
-- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). Card and name cell take `product`, `imageUrl`, `canView` (card also `canEdit`, `canDelete`) and emit `image-error`, `view` (card also `edit`, `delete`); actions take `variant`, `storefrontUrl`, `canView`, `canEdit`, `canDelete`; the category cell takes `selectedCategoryIds` and emits `filter` with the category; the price and stock cells take `product`.
+- **Purpose**: The grid-view product card, the storefront/view/edit/delete buttons shared by the card (`variant="card"`) and the list row (`variant="row"`), and the Product, Category, Price and Availability cells of the list table. `<ProductStockCell>` renders the In Stock / Out of Stock badge (`getAvailabilityStatus`), not a stock quantity — there is no numeric stock field.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`), and `<ProductStockCell>` is reused directly on `/admin/inventory/` (Out of Stock management list). Card and name cell take `product`, `imageUrl`, `canView` (card also `canEdit`, `canDelete`) and emit `image-error`, `view` (card also `edit`, `delete`); actions take `variant`, `storefrontUrl`, `canView`, `canEdit`, `canDelete`; the category cell takes `selectedCategoryIds` and emits `filter` with the category; the price and stock cells take `product`.
 - **What It Explicitly Does Not Own**: Permission checks and the actions themselves (the page passes the `can*` flags and handles the emits).
 - **Known Architectural Risks**: None.
 
@@ -2280,8 +2280,8 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/products/utils/productDisplay.ts`
 - **Component Type**: Utility module
 - **Scope**: Admin
-- **Purpose**: Pure display helpers for admin product rows and cards: `getProductImageUrl` (with fallback), `getProductImageAlt`, `getCategoryName`, `getClickableCategories`, `isUncategorizedProduct`, `getProductPrice`, `getProductRating`, `getProductReviews`, `getStockStatus` and `getStorefrontProductUrl`.
-- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). Used by the product grid card and table cells.
+- **Purpose**: Pure display helpers for admin product rows and cards: `getProductImageUrl` (with fallback), `getProductImageAlt`, `getCategoryName`, `getClickableCategories`, `isUncategorizedProduct`, `getProductPrice`, `getProductRating`, `getProductReviews`, `getAvailabilityStatus` (label/class for `is_out_of_stock`, no numeric stock) and `getStorefrontProductUrl`.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`), Admin Inventory Page (`/admin/inventory/`). Used by the product grid card, table cells, and the admin Out of Stock details.
 - **What It Explicitly Does Not Own**: State; the broken-image map stays in the page.
 - **Known Architectural Risks**: None.
 - **Known Architectural Risks**: None.

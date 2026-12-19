@@ -128,6 +128,10 @@ export const useCartStore = defineStore('cart', {
     },
 
     async addToCart(product: Product, quantity = 1) {
+      if (product.is_out_of_stock) {
+        useToast().toastError('This product is currently out of stock.');
+        return;
+      }
       const qty = Math.max(1, Math.floor(Number(quantity) || 1));
       if (this._isLoggedIn()) {
         const cartService = useCartService();

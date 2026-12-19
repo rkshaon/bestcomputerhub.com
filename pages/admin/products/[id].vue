@@ -176,11 +176,26 @@ const removeImage = (index: number) => {
                 </div>
              </div>
              <div class="pt-6 border-t border-slate-100 dark:border-slate-900">
-               <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">On-Hand Inventory</label>
-               <input v-model.number="product.stock" type="number" class="w-full h-12 px-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 transition-all font-bold text-sm" />
+               <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 ml-1">Availability</label>
                <div class="mt-4 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest">
-                  <span class="text-slate-400">System Integrity</span>
-                  <span :class="product.stock > 0 ? 'text-emerald-500' : 'text-rose-500'">{{ product.stock > 0 ? 'Operational' : 'Depleted' }}</span>
+                  <span class="text-slate-400">Out of Stock</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    :aria-checked="product.is_out_of_stock"
+                    title="Toggle out-of-stock override"
+                    aria-label="Toggle out-of-stock override"
+                    @click="product.is_out_of_stock = !product.is_out_of_stock"
+                    :class="cn(
+                      'w-10 h-6 rounded-full transition-colors relative',
+                      product.is_out_of_stock ? 'bg-rose-500' : 'bg-slate-200 dark:bg-slate-800'
+                    )"
+                  >
+                    <span :class="cn(
+                      'absolute top-0.5 w-5 h-5 rounded-full bg-white transition-transform',
+                      product.is_out_of_stock ? 'translate-x-[18px]' : 'translate-x-0.5'
+                    )"></span>
+                  </button>
                </div>
              </div>
            </div>

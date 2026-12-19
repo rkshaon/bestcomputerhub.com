@@ -30,6 +30,12 @@ const emit = defineEmits<{
     >
       <Check class="w-3.5 h-3.5" />
     </span>
+    <span
+      v-if="product.is_out_of_stock"
+      class="absolute top-3 left-3 z-10 bg-muted text-muted-foreground px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border border-border"
+    >
+      Out of Stock
+    </span>
 
     <div class="aspect-square shrink-0 w-full overflow-hidden bg-muted/30 relative flex items-center justify-center">
       <img
@@ -62,15 +68,16 @@ const emit = defineEmits<{
       <div class="flex items-center gap-2 mt-1">
         <button
           type="button"
+          :disabled="product.is_out_of_stock"
           :class="[
-            'flex-1 inline-flex items-center justify-center h-9 px-3 rounded-lg text-xs font-bold uppercase tracking-wide transition-colors',
+            'flex-1 inline-flex items-center justify-center h-9 px-3 rounded-lg text-xs font-bold uppercase tracking-wide transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
             selected
               ? 'bg-primary/10 text-primary border border-primary/40'
               : 'bg-primary text-primary-foreground hover:bg-primary-hover'
           ]"
           @click="emit('select', product)"
         >
-          {{ selected ? 'Selected' : 'Select' }}
+          {{ product.is_out_of_stock ? 'Out of Stock' : (selected ? 'Selected' : 'Select') }}
         </button>
         <NuxtLink
           :to="`/product/${product.slug}/`"
