@@ -151,7 +151,7 @@ export const products: Product[] = [
       'https://images.unsplash.com/photo-1591488320449-011701bb6704?w=800&h=600&fit=crop&q=80',
       'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=800&h=600&fit=crop&q=80'
     ],
-    stock: 3,
+    is_out_of_stock: false,
     rating: 4.9,
     reviewCount: 38,
     specifications: {
@@ -183,7 +183,7 @@ export const products: Product[] = [
     images: [
       'https://images.unsplash.com/photo-1591488320449-011701bb6704?w=800&h=600&fit=crop&q=80'
     ],
-    stock: 8,
+    is_out_of_stock: false,
     rating: 5.0,
     reviewCount: 14,
     specifications: {
@@ -214,7 +214,7 @@ export const products: Product[] = [
     images: [
       'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&h=600&fit=crop&q=80'
     ],
-    stock: 12,
+    is_out_of_stock: false,
     rating: 4.8,
     reviewCount: 7,
     specifications: {
@@ -246,7 +246,7 @@ export const products: Product[] = [
     images: [
       'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&h=600&fit=crop&q=80'
     ],
-    stock: 15,
+    is_out_of_stock: false,
     rating: 4.7,
     reviewCount: 9,
     specifications: {
@@ -276,7 +276,7 @@ export const products: Product[] = [
     images: [
       'https://images.unsplash.com/photo-1591488320449-011701bb6704?w=800&h=600&fit=crop&q=80'
     ],
-    stock: 0,
+    is_out_of_stock: true,
     rating: 4.6,
     reviewCount: 154,
     specifications: {

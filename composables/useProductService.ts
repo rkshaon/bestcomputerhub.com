@@ -205,7 +205,7 @@ export const mapProductResponse = (p: any): Product => {
     reviewCount: totReviews,
     in_cart: Boolean(p.in_cart),
     is_active: p.is_active !== undefined ? Boolean(p.is_active) : true,
-    stock: p.stock !== undefined && p.stock !== null ? Number(p.stock) : 0,
+    is_out_of_stock: Boolean(p.is_out_of_stock),
     specifications: p.specifications ?? {},
     attributes: Array.isArray(p.attributes) ? p.attributes : undefined,
     features: Array.isArray(p.features) ? p.features : [],
@@ -363,6 +363,10 @@ export const useProductService = () => {
         filtered = filtered.filter(p => (Number(p.current_selling_price ?? p.price ?? 0) === 0) === params.is_zero);
       }
 
+      if (typeof params.is_out_of_stock === 'boolean') {
+        filtered = filtered.filter(p => Boolean(p.is_out_of_stock) === params.is_out_of_stock);
+      }
+
       // Ordering Sort logic
       const sortKey = ordering || sort;
       if (sortKey === 'price_low' || sortKey === 'price-low-high' || sortKey === 'price') {
@@ -450,6 +454,11 @@ export const useProductService = () => {
       // Forward boolean is_zero filter strictly (preserve false; omit when undefined)
       if (typeof params.is_zero === 'boolean') {
         qParams.append('is_zero', String(params.is_zero));
+      }
+
+      // Forward boolean is_out_of_stock filter strictly (preserve false; omit when undefined)
+      if (typeof params.is_out_of_stock === 'boolean') {
+        qParams.append('is_out_of_stock', String(params.is_out_of_stock));
       }
 
       // Forward attribute filters as attr_<attribute-slug>=<value-slug>,...
@@ -1327,7 +1336,7 @@ export const useProductService = () => {
         subCategory: (payload as any).subCategory ?? '',
         brand: (payload as any).brand ?? 'TechCore',
         images: (payload as any).images && (payload as any).images.length ? (payload as any).images : ['https://images.unsplash.com/photo-1591488320449-011701bb6704?w=800&h=600&fit=crop&q=80'],
-        stock: Number((payload as any).stock ?? 10),
+        is_out_of_stock: Boolean((payload as any).is_out_of_stock),
         rating: 5.0,
         reviewCount: 0,
         specifications: (payload as any).specifications ?? {},
@@ -1383,7 +1392,8 @@ export const useProductService = () => {
         categories: (payload as any).categories !== undefined ? (payload as any).categories : existing.categories,
         description: (payload as any).description !== undefined ? (payload as any).description : existing.description,
         short_description: (payload as any).short_description !== undefined ? (payload as any).short_description : existing.short_description,
-        specifications: (payload as any).specifications !== undefined ? (payload as any).specifications : existing.specifications
+        specifications: (payload as any).specifications !== undefined ? (payload as any).specifications : existing.specifications,
+        is_out_of_stock: (payload as any).is_out_of_stock !== undefined ? Boolean((payload as any).is_out_of_stock) : existing.is_out_of_stock
       };
 
       list[idx] = updated;
