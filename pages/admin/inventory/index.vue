@@ -13,12 +13,13 @@ import {
 import { useProductService } from '@/composables/useProductService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { toastSuccess, handleApiError, extractErrorMessage } from '@/composables/useToast';
-import { cn } from '@/utils';
+import { cn, decodeHtmlEntities } from '@/utils';
 import type { Product, PaginatedResponse } from '@/types';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
 import ProductStockCell from '@/features/admin/products/components/ProductStockCell.vue';
 import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
+import { getProductImageUrl, getProductImageAlt, getCategoryName } from '@/features/admin/products/utils/productDisplay';
 
 definePageMeta({
   layout: 'admin'
@@ -85,8 +86,11 @@ const fetchProducts = async () => {
 };
 
 watch([debouncedSearchQuery, outOfStockOnly, itemsPerPage], () => {
-  currentPage.value = 1;
-  fetchProducts();
+  if (currentPage.value !== 1) {
+    currentPage.value = 1;
+  } else {
+    fetchProducts();
+  }
 });
 
 watch(currentPage, () => {
@@ -134,7 +138,7 @@ onMounted(() => {
     <!-- Header Section -->
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
       <div>
-        <h1 class="text-3xl font-display font-extrabold tracking-tight">Out of Stock Management</h1>
+        <h1 class="text-[26px] font-display font-extrabold tracking-tight">Out of Stock Management</h1>
         <p class="text-slate-500 dark:text-slate-400 mt-1">Mark products unavailable when your supplier can't fulfil them — this stops them being added to cart and checked out.</p>
       </div>
       <div class="flex items-center gap-3 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-6 py-4 shadow-sm">
@@ -221,11 +225,11 @@ onMounted(() => {
         <template #cell-name="{ item: product }">
           <div class="flex items-center gap-4">
             <div class="w-14 h-14 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1 shrink-0 overflow-hidden">
-              <img :src="product.images[0]" class="w-full h-full object-cover rounded-xl" />
+              <img :src="getProductImageUrl(product)" :alt="getProductImageAlt(product)" class="w-full h-full object-cover rounded-xl" />
             </div>
             <div>
               <p class="text-sm font-bold tracking-tight">{{ product.name }}</p>
-              <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">{{ product.category }} • {{ product.brand }}</p>
+              <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">{{ getCategoryName(product) }} • {{ decodeHtmlEntities(product.brand) }}</p>
             </div>
           </div>
         </template>
