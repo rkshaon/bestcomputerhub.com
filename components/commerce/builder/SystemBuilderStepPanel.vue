@@ -97,7 +97,7 @@ const maxQuantity = computed(() => Math.max(minQuantity.value, props.step.maximu
 const isSelected = (product: Product) => props.modelValue?.product.id === product.id;
 
 const selectProduct = (product: Product) => {
-  if (isSelected(product)) return;
+  if (isSelected(product) || product.is_out_of_stock) return;
   emit('update:modelValue', { product, quantity: minQuantity.value });
 };
 

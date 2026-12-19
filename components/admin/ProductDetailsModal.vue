@@ -13,6 +13,7 @@ import {
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import ProductImageGallery from '@/components/admin/ProductImageGallery.vue';
 import { formatCurrency, cn, decodeHtmlEntities } from '@/utils';
+import { getAvailabilityStatus } from '@/features/admin/products/utils/productDisplay';
 import type { Product, ProductImage, ProductCategoryRef } from '@/types';
 
 const props = defineProps<{
@@ -308,9 +309,14 @@ const formatDate = (dateStr?: string | null): string => {
               </p>
             </div>
             <div class="p-3.5 bg-muted/20 border border-border rounded-xl space-y-1">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Inventory Stock</span>
-              <p class="text-base font-bold text-foreground font-mono">
-                {{ product.stock ?? 0 }} units
+              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Availability</span>
+              <p>
+                <span :class="cn(
+                  'px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border inline-block',
+                  getAvailabilityStatus(product.is_out_of_stock).class
+                )">
+                  {{ getAvailabilityStatus(product.is_out_of_stock).label }}
+                </span>
               </p>
             </div>
           </div>

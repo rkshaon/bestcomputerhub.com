@@ -57,6 +57,7 @@ const modalShortDescription = ref('');
 const modalDescription = ref('');
 const modalSpecifications = ref('');
 const modalAttributes = ref<ProductAttribute[]>([]);
+const modalIsOutOfStock = ref(false);
 
 /** Sorted value ids of the attribute editor; attributes without values are dropped. */
 const collectAttributeValueIds = (attributes: ProductAttribute[]): number[] =>
@@ -157,6 +158,7 @@ const originalFormValues = ref<{
   description: string;
   specifications: string;
   attribute_value_ids: number[];
+  is_out_of_stock: boolean;
 } | null>(null);
 
 const cleanHtmlForComparison = (html: string): string => {
@@ -279,6 +281,7 @@ const initForm = () => {
     modalDescription.value = '';
     modalSpecifications.value = '';
     modalAttributes.value = [];
+    modalIsOutOfStock.value = false;
     modalFormError.value = null;
     modalFieldErrors.value = {};
     modalCategorySearchQuery.value = '';
@@ -335,6 +338,7 @@ const initForm = () => {
     modalAttributes.value = Array.isArray(entity.attributes)
       ? entity.attributes.map((attribute) => ({ ...attribute, values: [...attribute.values] }))
       : [];
+    modalIsOutOfStock.value = Boolean(entity.is_out_of_stock);
 
     modalFormError.value = null;
     modalFieldErrors.value = {};
@@ -351,7 +355,8 @@ const initForm = () => {
       short_description: modalShortDescription.value,
       description: modalDescription.value,
       specifications: modalSpecifications.value,
-      attribute_value_ids: collectAttributeValueIds(modalAttributes.value)
+      attribute_value_ids: collectAttributeValueIds(modalAttributes.value),
+      is_out_of_stock: modalIsOutOfStock.value
     };
 
     nextTick(() => {
@@ -405,7 +410,8 @@ const handleModalProductSubmit = async () => {
     const payload: CreateProductPayload = {
       name: modalProductName.value.trim(),
       categories: modalSelectedCategoryIds.value.map(id => Number(id)),
-      current_selling_price: Number(modalCurrentSellingPrice.value)
+      current_selling_price: Number(modalCurrentSellingPrice.value),
+      is_out_of_stock: modalIsOutOfStock.value
     };
     const attributeValueIds = collectAttributeValueIds(modalAttributes.value);
     if (attributeValueIds.length > 0) payload.attribute_value_ids = attributeValueIds;
@@ -487,6 +493,11 @@ const handleModalProductSubmit = async () => {
       if (currentValueIds.length !== originalValueIds.length || currentValueIds.some((id, idx) => id !== originalValueIds[idx])) {
         payload.attribute_value_ids = currentValueIds;
       }
+
+      // 8. is_out_of_stock
+      if (modalIsOutOfStock.value !== orig.is_out_of_stock) {
+        payload.is_out_of_stock = modalIsOutOfStock.value;
+      }
     } else {
       // Fallback
       payload.name = modalProductName.value.trim();
@@ -496,6 +507,7 @@ const handleModalProductSubmit = async () => {
       payload.description = modalDescription.value;
       payload.specifications = modalSpecifications.value;
       payload.attribute_value_ids = collectAttributeValueIds(modalAttributes.value);
+      payload.is_out_of_stock = modalIsOutOfStock.value;
     }
 
     if (Object.keys(payload).length === 0) {
@@ -672,11 +684,29 @@ onUnmounted(() => {
               {{ product.legacy_id !== null && product.legacy_id !== undefined ? `#${product.legacy_id}` : 'N/A' }}
             </p>
           </div>
-          <div v-if="mode === 'edit' && product" class="p-3.5 bg-muted/20 border border-border rounded-xl space-y-1">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Inventory Stock</span>
-            <p class="text-base font-bold text-foreground font-mono">
-              {{ product.stock ?? 0 }} units
-            </p>
+          <div class="p-3.5 bg-muted/20 border border-border rounded-xl flex items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">Out of Stock</span>
+              <span class="text-xs text-muted-foreground">Blocks Add to Cart and checkout when on.</span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              :aria-checked="modalIsOutOfStock"
+              title="Toggle out-of-stock override"
+              aria-label="Toggle out-of-stock override"
+              :disabled="isModalSubmitting"
+              @click="modalIsOutOfStock = !modalIsOutOfStock"
+              :class="cn(
+                'w-10 h-6 rounded-full transition-colors relative shrink-0',
+                modalIsOutOfStock ? 'bg-destructive' : 'bg-muted-foreground/30'
+              )"
+            >
+              <span :class="cn(
+                'absolute top-0.5 w-5 h-5 rounded-full bg-background transition-transform',
+                modalIsOutOfStock ? 'translate-x-[18px]' : 'translate-x-0.5'
+              )"></span>
+            </button>
           </div>
         </div>
 

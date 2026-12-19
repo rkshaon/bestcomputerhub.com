@@ -14,7 +14,7 @@ import { useInfinitePagination } from '@/composables/useInfinitePagination';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import { toastSuccess, toastError, handleApiError, extractErrorMessage } from '@/composables/useToast';
-import { cn, decodeHtmlEntities } from '@/utils';
+import { decodeHtmlEntities } from '@/utils';
 import type { Product, Category, ProductCategoryRef, PaginatedResponse } from '@/types';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
@@ -35,7 +35,6 @@ import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
 import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 import {
   getProductImageUrl as resolveProductImageUrl,
-  getStockStatus,
   getStorefrontProductUrl
 } from '@/features/admin/products/utils/productDisplay';
 
@@ -48,8 +47,7 @@ const tableColumns: UiTableColumn<Product>[] = [
   { key: 'sku', label: 'SKU', headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 whitespace-nowrap' },
   { key: 'category', label: 'Category', wrap: true, headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 min-w-[180px] max-w-[300px] whitespace-normal' },
   { key: 'price', label: 'Price', align: 'right', headerClass: 'px-6 py-4 text-right whitespace-nowrap', cellClass: 'px-6 py-4 text-right whitespace-nowrap' },
-  { key: 'stock', label: 'Inventory', headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 whitespace-nowrap' },
-  { key: 'status', label: 'Status', headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 whitespace-nowrap' },
+  { key: 'stock', label: 'Availability', headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 whitespace-nowrap' },
   { key: 'actions', label: 'Actions', align: 'right', headerClass: 'px-6 py-4 text-right whitespace-nowrap', cellClass: 'px-6 py-4 text-right whitespace-nowrap' }
 ];
 
@@ -665,19 +663,9 @@ onMounted(async () => {
         <ProductPriceCell :product="product" />
       </template>
 
-      <!-- Inventory Column -->
+      <!-- Availability Column -->
       <template #cell-stock="{ item: product }">
         <ProductStockCell :product="product" />
-      </template>
-
-      <!-- Status Column -->
-      <template #cell-status="{ item: product }">
-        <span :class="cn(
-          'px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border inline-block',
-          getStockStatus(product.stock).class
-        )">
-          {{ getStockStatus(product.stock).label }}
-        </span>
       </template>
 
       <!-- Actions Column -->

@@ -4,7 +4,7 @@ import { useApiClient } from './useApiClient';
 import { useProductService } from './useProductService';
 import { extractErrorMessage } from './useToast';
 import { previewCategorySlug } from '@/utils/categorySlug';
-import type { Category, PaginatedResponse, CategoryFilters, PaginatedCategoriesResponse, CategoryImportResponse, CategorySummaryResponse, BulkMenuUpdateResponse, CategoryPathItem, CategoryPathResponse, CategoryPriceRange, FeaturedCategory, FeaturedCategoriesReorderRequest, FeaturedCategoriesReorderResponse } from '@/types';
+import type { Category, PaginatedResponse, CategoryFilters, PaginatedCategoriesResponse, CategoryImportResponse, CategorySummaryResponse, BulkMenuUpdateResponse, CategoryPathItem, CategoryPathResponse, CategoryPriceRange, CategoryCounts, FeaturedCategory, FeaturedCategoriesReorderRequest, FeaturedCategoriesReorderResponse } from '@/types';
 
 const CATEGORIES_STORAGE_KEY = 'techcore_mock_categories_registry';
 
@@ -1589,6 +1589,50 @@ export const useCategoryService = () => {
     }
   };
 
+  // Deliberately narrow: only the admin categories drill-down calls this,
+  // and only for the categories it currently has on screen, so this never
+  // grows into a general-purpose category payload (see GET /categories/,
+  // /roots/, /children/, which stay lean and carry no counts).
+  const getCategoryCounts = async (
+    ids: (string | number)[]
+  ): Promise<Record<string, CategoryCounts>> => {
+    const idStrings = [...new Set(ids.map(String))].filter(Boolean);
+    if (idStrings.length === 0) return {};
+
+    if (checkMockMode()) {
+      await new Promise(resolve => setTimeout(resolve, 150));
+      const allMock = getMockCategories();
+      const result: Record<string, CategoryCounts> = {};
+      idStrings.forEach(id => {
+        const productCount = productService.getProducts({ category: id }).length;
+        const subcategoryCount = allMock.filter(c => String(c.parentCategoryId) === id).length;
+        result[id] = { id, product_count: productCount, subcategory_count: subcategoryCount };
+      });
+      return result;
+    }
+
+    try {
+      const endpoint = `/api/v1/categories/counts/?ids=${idStrings.join(',')}`;
+      const data = await apiClient.request<Array<{ id: number | string; product_count: number; subcategory_count: number }>>(endpoint, {
+        method: 'GET'
+      });
+
+      const result: Record<string, CategoryCounts> = {};
+      (Array.isArray(data) ? data : []).forEach(row => {
+        const id = String(row.id);
+        result[id] = {
+          id,
+          product_count: Number(row.product_count) || 0,
+          subcategory_count: Number(row.subcategory_count) || 0
+        };
+      });
+      return result;
+    } catch (err: any) {
+      console.warn('Failed to load category counts:', err.message || err);
+      return {};
+    }
+  };
+
   const getFeaturedCategories = async (): Promise<FeaturedCategory[]> => {
     isLoading.value = true;
     errorMsg.value = null;
@@ -1798,6 +1842,7 @@ export const useCategoryService = () => {
     reorderCategory,
     getCategoryPath,
     getCategoryPriceRange,
+    getCategoryCounts,
     getChildrenForParent,
     hasChildrenLoaded,
     isChildrenLoading,

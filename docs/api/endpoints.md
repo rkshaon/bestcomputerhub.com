@@ -129,6 +129,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/categories/import-xlsx/` | POST | Categories | `useCategoryService` |
 | `/api/v1/categories/roots/` | GET | Categories | `useCategoryService` |
 | `/api/v1/categories/path/?id=` | GET | Categories | `useCategoryService` (also the admin category form's current parent) |
+| `/api/v1/categories/counts/?ids=` | GET | Categories | `useCategoryService` (admin categories drill-down product/subcategory count badges) |
 | `/api/v1/cart/items/` | GET | Cart | `useCartService` |
 | `/api/v1/cart/items/` | POST | Cart | `useCartService` |
 | `/api/v1/cart/items/{id}/` | PATCH | Cart | `useCartService` |
@@ -366,8 +367,8 @@ This document serves as the authoritative inventory of all API operations for th
 #### List Products
 - **Endpoint**: `/api/v1/products/`
 - **Method**: `GET`
-- **Query Parameters**: `page` (integer), `page_size` (integer), `search` (string), `categories` (comma-separated integer IDs), `brands` (comma-separated integer IDs), `is_zero` (boolean; omitted when unfiltered, `true` or `false` when filtered), `attr_<attribute-slug>` (comma-separated value slugs; OR within one attribute, AND across attributes)
-- **Response Structure**: `PaginatedResponse<Product>`
+- **Query Parameters**: `page` (integer), `page_size` (integer), `search` (string), `categories` (comma-separated integer IDs), `brands` (comma-separated integer IDs), `is_zero` (boolean; omitted when unfiltered, `true` or `false` when filtered), `is_out_of_stock` (boolean; omitted when unfiltered, `true` or `false` when filtered), `attr_<attribute-slug>` (comma-separated value slugs; OR within one attribute, AND across attributes)
+- **Response Structure**: `PaginatedResponse<Product>` (each `Product` includes `is_out_of_stock: boolean`)
 
 #### Bulk Product Categories Lookup
 - **Endpoint**: `/api/v1/products/categories/`

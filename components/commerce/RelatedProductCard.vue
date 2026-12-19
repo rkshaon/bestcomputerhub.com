@@ -41,6 +41,7 @@ const cartStore = useCartStore();
       <div class="absolute top-2 left-2 flex flex-col gap-1">
         <span v-if="product.isNew" class="bg-primary text-primary-foreground px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">New</span>
         <span v-if="product.onSale" class="bg-destructive text-destructive-foreground px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">Sale</span>
+        <span v-if="product.is_out_of_stock" class="bg-muted text-muted-foreground px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border border-border">Out of Stock</span>
       </div>
     </div>
 
@@ -74,13 +75,14 @@ const cartStore = useCartStore();
           </span>
         </div>
         
-        <UiButton 
-          size="icon" 
-          variant="primary" 
-          @click="cartStore.addToCart(product)" 
-          class="rounded-lg shrink-0 h-7 w-7 sm:h-8 sm:w-8" 
-          title="Buy Now" 
-          aria-label="Buy Now"
+        <UiButton
+          size="icon"
+          variant="primary"
+          :disabled="product.is_out_of_stock"
+          @click="cartStore.addToCart(product)"
+          class="rounded-lg shrink-0 h-7 w-7 sm:h-8 sm:w-8 disabled:opacity-50 disabled:cursor-not-allowed"
+          :title="product.is_out_of_stock ? 'Out of Stock' : 'Buy Now'"
+          :aria-label="product.is_out_of_stock ? 'Out of Stock' : 'Buy Now'"
         >
           <ShoppingCart class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         </UiButton>
