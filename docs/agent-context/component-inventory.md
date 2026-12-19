@@ -2258,9 +2258,22 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/products/components/ProductGridCard.vue`, `ProductRowActions.vue`, `ProductNameCell.vue`, `ProductCategoryCell.vue`, `ProductPriceCell.vue`, `ProductStockCell.vue` (same folder)
 - **Component Type**: Admin grid card, row actions and table cells (presentational)
 - **Scope**: Admin
-- **Purpose**: The grid-view product card, the storefront/view/edit/delete buttons shared by the card (`variant="card"`) and the list row (`variant="row"`), and the Product, Category, Price and Availability cells of the list table. `<ProductStockCell>` renders the three-state availability badge (`getAvailabilityStatus`: Coming Soon / Out of Stock / In Stock), not a stock quantity — there is no numeric stock field.
+- **Purpose**: The grid-view product card, the storefront/view/edit/delete buttons shared by the card (`variant="card"`) and the list row (`variant="row"`), and the Product, Category, Price and Availability cells of the list table. `<ProductStockCell>` renders the three-state availability badge (`getAvailabilityStatus`: Coming Soon / Out of Stock / In Stock), not a stock quantity — there is no numeric stock field. On the products list table it is the read-only fallback: product editors get `<ProductAvailabilityMenu>` in that cell instead.
 - **Routes/Pages Used**: Admin Products Page (`/admin/products/`), and `<ProductStockCell>` is reused directly on `/admin/inventory/` (Out of Stock management list). Card and name cell take `product`, `imageUrl`, `canView` (card also `canEdit`, `canDelete`) and emit `image-error`, `view` (card also `edit`, `delete`); actions take `variant`, `storefrontUrl`, `canView`, `canEdit`, `canDelete`; the category cell takes `selectedCategoryIds` and emits `filter` with the category; the price and stock cells take `product`.
 - **What It Explicitly Does Not Own**: Permission checks and the actions themselves (the page passes the `can*` flags and handles the emits).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductAvailabilityMenu>`
+- **Exact File Location**: `/features/admin/products/components/ProductAvailabilityMenu.vue`
+- **Component Type**: Admin cell component (interactive status menu)
+- **Scope**: Admin
+- **Purpose**: The interactive Availability cell of the products list table (`/admin/products/`, list view): the three-state availability badge doubles as a menu trigger (badge + chevron) opening the three statuses — In Stock (`is_out_of_stock: false, is_upcoming: false`), Out of Stock (`is_out_of_stock: true, is_upcoming: false`), Coming Soon (`is_upcoming: true, is_out_of_stock: false`). A status **setter**: exactly one state at a time (the both-flags combo stays reachable through the product form's independent toggles). Emits `change(flags)` with the exact pair to PATCH; a no-op selection emits nothing.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`) `#cell-stock`, **only for product editors** (`v-if="canEditProduct"`, i.e. `product_api.change_product`); everyone else gets the read-only `<ProductStockCell>`. The page's `changeAvailability` handler also refuses without the permission, and the backend `PATCH` is the enforcement boundary. Props `product`, `toggling` (per-row busy state); emits `change`.
+- **What It Explicitly Does Not Own**: The PATCH itself, optimistic row updates and toasts (the page's `changeAvailability` owns them, mirroring `/admin/inventory/`'s toggle); permissions (the page gates rendering).
+- **State Owned**: Popover open state (closes on outside click, Escape and selection).
+- **Calls API**: No
 - **Known Architectural Risks**: None.
 
 ---
