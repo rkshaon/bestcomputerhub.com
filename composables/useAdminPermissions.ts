@@ -31,6 +31,26 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     editPermission: ['store.change_product', 'change_product', 'products.change_product', 'product_api.change_product'],
     deletePermission: ['store.delete_product', 'delete_product', 'products.delete_product', 'product_api.delete_product']
   },
+  priceInsights: {
+    key: 'priceInsights',
+    route: '/admin/price-insights',
+    name: 'Price Insights',
+    iconKey: 'Coins',
+    viewPermission: ['price_watch_api.view_competitorproductlink', 'view_competitorproductlink'],
+    createPermission: ['price_watch_api.add_competitorproductlink', 'add_competitorproductlink'],
+    editPermission: ['price_watch_api.change_competitorproductlink', 'change_competitorproductlink'],
+    deletePermission: ['price_watch_api.delete_competitorproductlink', 'delete_competitorproductlink']
+  },
+  competitors: {
+    key: 'competitors',
+    route: '/admin/competitors',
+    name: 'Competitors',
+    iconKey: 'Tag',
+    viewPermission: ['price_watch_api.view_competitor', 'view_competitor'],
+    createPermission: ['price_watch_api.add_competitor', 'add_competitor'],
+    editPermission: ['price_watch_api.change_competitor', 'change_competitor'],
+    deletePermission: ['price_watch_api.delete_competitor', 'delete_competitor']
+  },
   productImages: {
     key: 'productImages',
     route: '/admin/product-images',

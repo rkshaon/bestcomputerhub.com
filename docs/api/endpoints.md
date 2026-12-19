@@ -362,6 +362,19 @@ This document serves as the authoritative inventory of all API operations for th
 - **Query Parameters**: None
 - **Response Structure**: `{ success: boolean, data: RecentOrder[] }` where each `RecentOrder` contains `{ invoice_number: string, customer_name: string, items: Array<{ id: number | string, slug?: string | null, name: string }>, status: string, total: number | string }`
 
+### Domain: Competitor Price Watch (`usePriceWatchService`, admin only)
+
+#### Competitors / Product Links
+- **Endpoints**: `/api/v1/price-watch/competitors/`, `/api/v1/price-watch/product-links/` (standard CRUD; list/detail embed the latest snapshot)
+- **Permissions**: Django model permissions (`price_watch_api.view/add/change/delete_*`). Creating or editing a link **never fetches** a price — it records the URL only.
+
+#### Product Price Comparison
+- **Endpoint**: `/api/v1/price-watch/products/{product_id}/prices/` (`GET`)
+- **Response**: `{ product_id, product_name, product_slug, our_price, competitors: [{ competitor, url, status, price, regular_price, http_status, fetched_at, is_stale, is_paused, delta, delta_percent, … }] }` — deltas/percentages are backend-computed; a missing `price` means blocked, stale or never fetched (shown as `—`, never as zero).
+
+#### Link Actions
+- **Endpoints**: `/api/v1/price-watch/product-links/{id}/refresh/` (`POST`, 202 — **queues** a background fetch, behind `price_watch_api.refresh_competitor_prices`), `/api/v1/price-watch/product-links/{id}/snapshots/` (`GET`, paginated fetch history, newest first, failures included)
+
 ### Domain: Products (`useProductService`)
 
 #### List Products
