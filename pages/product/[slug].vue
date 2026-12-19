@@ -52,6 +52,9 @@ import { buildProductJsonLd } from '@/utils/productJsonLd';
 import { metaDescription } from '@/utils/seoText';
 import { imageAttrs, thumbnailSrc } from '@/utils/productImageSrcset';
 import ProductImageGallery from '@/components/admin/ProductImageGallery.vue';
+import ProductAvailabilityMenu, {
+  type ProductAvailabilityFlags
+} from '@/features/admin/products/components/ProductAvailabilityMenu.vue';
 import UiButton from '@/components/ui/Button.vue';
 import ProductStickyBuyBar from '@/components/product/ProductStickyBuyBar.vue';
 import { useAnalytics } from '@/composables/useAnalytics';
@@ -73,7 +76,14 @@ const { data: product, pending: isLoading, error, refresh } = await useAsyncData
     return await productService.getProductDetails(slug.value);
   },
   {
-    watch: [slug]
+    watch: [slug],
+    // Deep ref, not Nuxt's default shallowRef (issue #540): the page
+    // mutates `product.value` in place for inline edits (availability
+    // flags, name, price, …) and the dependent computed caches — the
+    // price placeholder rule, the buy-button state, the sticky bar and
+    // the JSON-LD — must invalidate on those property writes. With the
+    // shallow default the value changed but none of it reflected.
+    deep: true
   }
 );
 
@@ -807,6 +817,55 @@ const saveField = async (field: 'name' | 'short_description' | 'description' | '
   }
 };
 
+// Inline availability edit (issue #540): authorized editors flip the
+// product's availability (In Stock / Out of Stock / Coming Soon) from the
+// availability chip, the same status menu the admin products table uses.
+// Triple-gated like every other inline edit on this page, and refused in
+// the handler as well — the backend PATCH is the enforcement boundary.
+const isAvailabilitySaving = ref(false);
+
+const changeAvailability = async (flags: ProductAvailabilityFlags) => {
+  if (!canEditProductFromStorefront.value || isAvailabilitySaving.value) return;
+
+  const targetProduct = product.value;
+  if (!targetProduct) return;
+  if (
+    targetProduct.is_out_of_stock === flags.is_out_of_stock
+    && targetProduct.is_upcoming === flags.is_upcoming
+  ) {
+    return;
+  }
+
+  const targetIdentifier = targetProduct.id ?? targetProduct.slug ?? slug.value;
+  if (!targetIdentifier) return;
+
+  isAvailabilitySaving.value = true;
+  try {
+    // Strict minimal PATCH: only the availability flags (both, since the
+    // menu sets exactly one state — e.g. Coming Soon clears Out of Stock).
+    const updated = await productService.updateProduct(String(targetIdentifier), flags);
+    toastSuccess('Product updated successfully.');
+
+    if (product.value) {
+      if (updated.is_out_of_stock !== undefined) {
+        product.value.is_out_of_stock = updated.is_out_of_stock;
+      }
+      if (updated.is_upcoming !== undefined) {
+        product.value.is_upcoming = updated.is_upcoming;
+      }
+      // A flag change can hide the price block (and its inline price
+      // edit) through the page's price-placeholder rule.
+      if (editingField.value === 'price') {
+        editingField.value = null;
+      }
+    }
+  } catch (err: any) {
+    handleApiError(err, 'Failed to update product.');
+  } finally {
+    isAvailabilitySaving.value = false;
+  }
+};
+
 const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'description' | 'specifications') => {
   const container = event.currentTarget as HTMLElement | null;
   const relatedTarget = event.relatedTarget as HTMLElement | null;
@@ -994,8 +1053,14 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
 
                 <!-- Metadata & Attributes as Compact Chips -->
                 <div class="flex flex-wrap items-center gap-1.5 pt-2 pb-0 border-t mt-1">
-                  <!-- Availability Chip -->
-                  <div class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-card rounded-md border border-border text-xs">
+                  <!-- Availability Chip (status menu for authorized editors) -->
+                  <ProductAvailabilityMenu
+                    v-if="canEditProductFromStorefront"
+                    :product="product"
+                    :toggling="isAvailabilitySaving"
+                    @change="changeAvailability"
+                  />
+                  <div v-else class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-card rounded-md border border-border text-xs">
                     <!--
                     <span class="text-muted-foreground font-medium">Availability:</span>
                     -->
