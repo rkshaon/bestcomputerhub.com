@@ -28,6 +28,9 @@ import ProductNameCell from '@/features/admin/products/components/ProductNameCel
 import ProductCategoryCell from '@/features/admin/products/components/ProductCategoryCell.vue';
 import ProductPriceCell from '@/features/admin/products/components/ProductPriceCell.vue';
 import ProductStockCell from '@/features/admin/products/components/ProductStockCell.vue';
+import ProductAvailabilityMenu, {
+  type ProductAvailabilityFlags
+} from '@/features/admin/products/components/ProductAvailabilityMenu.vue';
 import ProductRowActions from '@/features/admin/products/components/ProductRowActions.vue';
 import ProductDeleteModal from '@/features/admin/products/components/ProductDeleteModal.vue';
 import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
@@ -446,6 +449,53 @@ const handleImageError = (productId: string) => {
 const getProductImageUrl = (product: Product): string =>
   resolveProductImageUrl(product, !!imageErrorMap.value[product.id]);
 
+// Inline availability change (issue #538): the Availability cell is a
+// status menu for product editors and a read-only badge for everyone
+// else. Permission-gated here as well as in the template — the backend
+// PATCH is the enforcement boundary.
+const togglingAvailabilityId = ref<string | null>(null);
+
+const changeAvailability = async (
+  product: Product,
+  flags: ProductAvailabilityFlags
+) => {
+  if (!canEditProduct.value) return;
+  if (
+    product.is_out_of_stock === flags.is_out_of_stock
+    && product.is_upcoming === flags.is_upcoming
+  ) {
+    return;
+  }
+
+  togglingAvailabilityId.value = product.id;
+  const previous = {
+    is_out_of_stock: product.is_out_of_stock,
+    is_upcoming: product.is_upcoming
+  };
+  // Optimistic update with rollback on failure, mirroring the
+  // Inventory page's toggle.
+  product.is_out_of_stock = flags.is_out_of_stock;
+  product.is_upcoming = flags.is_upcoming;
+
+  try {
+    await productService.updateProduct(product.id, flags);
+    const statusLabel = flags.is_upcoming
+      ? 'coming soon'
+      : flags.is_out_of_stock ? 'out of stock' : 'in stock';
+    toastSuccess(`"${decodeHtmlEntities(product.name)}" marked ${statusLabel}.`);
+    // A row that no longer matches the Upcoming filter must leave the list.
+    if (isUpcomingFilter.value && !flags.is_upcoming) {
+      await fetchProductsPage();
+    }
+  } catch (err: any) {
+    product.is_out_of_stock = previous.is_out_of_stock;
+    product.is_upcoming = previous.is_upcoming;
+    handleApiError(err, 'Failed to update product availability.');
+  } finally {
+    togglingAvailabilityId.value = null;
+  }
+};
+
 const applyCategoryFilterFromTable = (category: ProductCategoryRef) => {
   const idStr = String(category.id ?? '').trim();
   if (!idStr || idStr === '0') return;
@@ -673,7 +723,13 @@ onMounted(async () => {
 
       <!-- Availability Column -->
       <template #cell-stock="{ item: product }">
-        <ProductStockCell :product="product" />
+        <ProductAvailabilityMenu
+          v-if="canEditProduct"
+          :product="product"
+          :toggling="togglingAvailabilityId === product.id"
+          @change="(flags) => changeAvailability(product, flags)"
+        />
+        <ProductStockCell v-else :product="product" />
       </template>
 
       <!-- Actions Column -->
