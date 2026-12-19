@@ -18,6 +18,15 @@
 /** Placeholder shown instead of a price that must not be displayed. */
 export const UPCOMING_PRICE_LABEL = 'Price to be announced';
 
+/**
+ * Placeholder for an out-of-stock product's price. Unlike the upcoming
+ * rule (which is global), hiding an out-of-stock price is currently a
+ * product-details-page-only rule — other surfaces still render it — so
+ * this is exported as a label constant only; `getProductAvailability`
+ * below keeps `priceVisible: true` for out-of-stock products.
+ */
+export const OUT_OF_STOCK_PRICE_LABEL = 'Price unavailable';
+
 export interface ProductAvailability {
   /** Badge label, or null when the product needs no availability badge. */
   badge: string | null;

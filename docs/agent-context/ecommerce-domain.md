@@ -522,6 +522,15 @@ including `0`, `formatCurrency`'s `NaN` fallback and strikethrough
 "original price" lines. Admin surfaces, which the backend serves to
 product editors, keep showing the real price.
 
+On the product details page only (`/product/{slug}/`), the price of an
+`is_out_of_stock` product is also not displayed: the page renders the
+"Price unavailable" placeholder (`OUT_OF_STOCK_PRICE_LABEL`) in place of
+every price it would otherwise show (main price block, strikethrough
+original, SAVE % chip, price-history timeline, inline staff price edit and
+the sticky buy bar's price). This is a display rule for that page alone —
+other surfaces still render out-of-stock prices, and structured data keeps
+its `Offer` (price with `OutOfStock` availability).
+
 Price formatting belongs to frontend presentation utilities.
 
 Price calculation and eligibility belong to backend business logic.
@@ -556,7 +565,11 @@ badge and error message (matching backend precedence) while the price stays hidd
 
 Both flags are shaped for presentation by `utils/productAvailability.ts`
 (`getProductAvailability`); use it instead of ad-hoc flag checks so badge, buy label and
-price-visibility rules stay identical across surfaces.
+price-visibility rules stay identical across surfaces. Note that
+`priceVisible` in that helper reflects the global rule (upcoming only): the
+product-details-page rule that hides an out-of-stock price
+(`OUT_OF_STOCK_PRICE_LABEL`, "Price unavailable") lives on that page (and
+its sticky buy bar), not in the shared helper.
 
 ---
 

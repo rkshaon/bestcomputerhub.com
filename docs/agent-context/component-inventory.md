@@ -2095,7 +2095,7 @@ Components are classified using four standard metadata properties:
 - **Scope**: Storefront
 - **Purpose**: Mobile-only bar (below `md`) pinned above `<BottomNav>` with the price and the buy button, so a shopper reading the description or specs does not scroll back up.
 - **Routes/Pages Used**: `/product/{slug}/`.
-- **Main Responsibilities**: Props `price`, `inCart` (label "Add More to Cart" instead of "Buy Now"), `outOfStock`, `upcoming` and `visible`; emits `buy`. Out of stock and upcoming disable the button (labels "Out of Stock" / "Coming Soon", via `getProductAvailability`); `upcoming` renders `UPCOMING_PRICE_LABEL` instead of the price.
+- **Main Responsibilities**: Props `price`, `inCart` (label "Add More to Cart" instead of "Buy Now"), `outOfStock`, `upcoming`, `pricePlaceholder` and `visible`; emits `buy`. Out of stock and upcoming disable the button (labels "Out of Stock" / "Coming Soon", via `getProductAvailability`). When `pricePlaceholder` is set (the product page passes its `pricePlaceholderLabel`: "Price to be announced" for upcoming, "Price unavailable" for out of stock), it is rendered instead of the price — the price rule itself stays on the page.
 - **What It Explicitly Does Not Own**: Cart logic and when to show: the page calls its own `addToCart` on `buy` and passes `visible` only while the in-page buy row is out of view (an `IntersectionObserver` on that row).
 - **State Owned**: None (props only).
 - **Calls API**: No
