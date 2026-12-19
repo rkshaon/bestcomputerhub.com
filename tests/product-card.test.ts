@@ -104,6 +104,7 @@ test('ProductCard.vue compiles cleanly and renders independent links for image, 
   const compiledRenderFn = new Function('Vue', compiledTemplateFn.code)(VueRuntime);
 
   const { formatCurrency, decodeHtmlEntities } = await import('../utils/index');
+  const { getProductAvailability, UPCOMING_PRICE_LABEL } = await import('../utils/productAvailability');
   const { Star, ShoppingCart, Package } = await import('lucide-vue-next');
 
   const sampleProduct = {
@@ -136,6 +137,8 @@ test('ProductCard.vue compiles cleanly and renders independent links for image, 
             addToCartCount += 1;
           }
         },
+        availability: getProductAvailability(props.product),
+        UPCOMING_PRICE_LABEL,
         formatCurrency,
         decodeHtmlEntities,
         Star,
@@ -204,6 +207,7 @@ test('ProductCard.vue pins price and action row to card bottom across descriptio
   const VueRuntime = await import('vue');
   const compiledRenderFn = new Function('Vue', compiledTemplateFn.code)(VueRuntime);
   const { formatCurrency, decodeHtmlEntities } = await import('../utils/index');
+  const { getProductAvailability, UPCOMING_PRICE_LABEL } = await import('../utils/productAvailability');
   const { Star, ShoppingCart, Package } = await import('lucide-vue-next');
 
   const renderCard = async (productOverrides: Record<string, unknown>, showDescription: boolean) => {
@@ -228,6 +232,8 @@ test('ProductCard.vue pins price and action row to card bottom across descriptio
           productUrl: `/product/${product.slug}/`,
           handleSelect: () => {},
           cartStore: { addToCart: () => {} },
+          availability: getProductAvailability(product),
+          UPCOMING_PRICE_LABEL,
           formatCurrency,
           decodeHtmlEntities,
           Star,
