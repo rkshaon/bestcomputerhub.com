@@ -206,6 +206,7 @@ export const mapProductResponse = (p: any): Product => {
     in_cart: Boolean(p.in_cart),
     is_active: p.is_active !== undefined ? Boolean(p.is_active) : true,
     is_out_of_stock: Boolean(p.is_out_of_stock),
+    is_upcoming: Boolean(p.is_upcoming),
     specifications: p.specifications ?? {},
     attributes: Array.isArray(p.attributes) ? p.attributes : undefined,
     features: Array.isArray(p.features) ? p.features : [],
@@ -367,6 +368,10 @@ export const useProductService = () => {
         filtered = filtered.filter(p => Boolean(p.is_out_of_stock) === params.is_out_of_stock);
       }
 
+      if (typeof params.is_upcoming === 'boolean') {
+        filtered = filtered.filter(p => Boolean(p.is_upcoming) === params.is_upcoming);
+      }
+
       // Ordering Sort logic
       const sortKey = ordering || sort;
       if (sortKey === 'price_low' || sortKey === 'price-low-high' || sortKey === 'price') {
@@ -459,6 +464,11 @@ export const useProductService = () => {
       // Forward boolean is_out_of_stock filter strictly (preserve false; omit when undefined)
       if (typeof params.is_out_of_stock === 'boolean') {
         qParams.append('is_out_of_stock', String(params.is_out_of_stock));
+      }
+
+      // Forward boolean is_upcoming filter strictly (preserve false; omit when undefined)
+      if (typeof params.is_upcoming === 'boolean') {
+        qParams.append('is_upcoming', String(params.is_upcoming));
       }
 
       // Forward attribute filters as attr_<attribute-slug>=<value-slug>,...
@@ -1337,6 +1347,7 @@ export const useProductService = () => {
         brand: (payload as any).brand ?? 'TechCore',
         images: (payload as any).images && (payload as any).images.length ? (payload as any).images : ['https://images.unsplash.com/photo-1591488320449-011701bb6704?w=800&h=600&fit=crop&q=80'],
         is_out_of_stock: Boolean((payload as any).is_out_of_stock),
+        is_upcoming: Boolean((payload as any).is_upcoming),
         rating: 5.0,
         reviewCount: 0,
         specifications: (payload as any).specifications ?? {},
@@ -1393,7 +1404,8 @@ export const useProductService = () => {
         description: (payload as any).description !== undefined ? (payload as any).description : existing.description,
         short_description: (payload as any).short_description !== undefined ? (payload as any).short_description : existing.short_description,
         specifications: (payload as any).specifications !== undefined ? (payload as any).specifications : existing.specifications,
-        is_out_of_stock: (payload as any).is_out_of_stock !== undefined ? Boolean((payload as any).is_out_of_stock) : existing.is_out_of_stock
+        is_out_of_stock: (payload as any).is_out_of_stock !== undefined ? Boolean((payload as any).is_out_of_stock) : existing.is_out_of_stock,
+        is_upcoming: (payload as any).is_upcoming !== undefined ? Boolean((payload as any).is_upcoming) : existing.is_upcoming
       };
 
       list[idx] = updated;

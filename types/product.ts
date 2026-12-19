@@ -80,6 +80,7 @@ export interface Product {
   in_cart?: boolean;
   is_active?: boolean;
   is_out_of_stock: boolean;
+  is_upcoming: boolean;
   specifications: string | Record<string, any>;
   /** Structured attributes grouped per attribute (product detail only). */
   attributes?: ProductAttribute[];
@@ -105,6 +106,7 @@ export interface CreateProductPayload {
   /** Replaces the product's attribute values. */
   attribute_value_ids?: number[];
   is_out_of_stock?: boolean;
+  is_upcoming?: boolean;
 }
 
 export interface UpdateProductPayload {
@@ -117,6 +119,7 @@ export interface UpdateProductPayload {
   /** Replaces the product's attribute values; omit to leave them unchanged. */
   attribute_value_ids?: number[];
   is_out_of_stock?: boolean;
+  is_upcoming?: boolean;
 }
 
 export interface ProductFilters {
@@ -137,6 +140,7 @@ export interface ProductFilters {
   onSale?: boolean;
   is_zero?: boolean;
   is_out_of_stock?: boolean;
+  is_upcoming?: boolean;
   /** Attribute filters, sent as `attr_<attribute-slug>=<value-slug>,…`. */
   attributes?: AttributeSelections;
 }
