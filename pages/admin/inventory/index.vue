@@ -10,7 +10,7 @@ import {
   Loader2,
   AlertCircle
 } from 'lucide-vue-next';
-import { useProductService } from '@/composables/useProductService';
+import { useProductService, mergeProductCategories } from '@/composables/useProductService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { toastSuccess, handleApiError, extractErrorMessage } from '@/composables/useToast';
 import { cn, decodeHtmlEntities } from '@/utils';
@@ -65,6 +65,21 @@ const fetchOutOfStockCount = async () => {
   }
 };
 
+// ProductListSerializer omits full category objects; enrich in one bulk request
+// (same pattern as the Products page) so the category subtitle isn't "Uncategorized".
+const enrichProductsWithCategories = async (list: Product[]): Promise<Product[]> => {
+  const productIds = Array.from(
+    new Set(list.map((p) => Number(p.id)).filter((id) => Number.isInteger(id) && id > 0))
+  );
+  if (productIds.length === 0) return list;
+  try {
+    const categoryEntries = await productService.getProductsCategories({ product_ids: productIds });
+    return mergeProductCategories(list, categoryEntries);
+  } catch {
+    return list;
+  }
+};
+
 const fetchProducts = async () => {
   isLoading.value = true;
   fetchError.value = null;
@@ -75,8 +90,8 @@ const fetchProducts = async () => {
       search: debouncedSearchQuery.value.trim() || undefined,
       is_out_of_stock: outOfStockOnly.value ? true : undefined
     });
-    products.value = response.results;
     totalCount.value = response.count;
+    products.value = await enrichProductsWithCategories(response.results);
   } catch (err: any) {
     fetchError.value = extractErrorMessage(err, 'Failed to load products.');
     handleApiError(err, 'Failed to load products.');
