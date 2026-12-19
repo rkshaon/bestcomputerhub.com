@@ -129,6 +129,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/categories/import-xlsx/` | POST | Categories | `useCategoryService` |
 | `/api/v1/categories/roots/` | GET | Categories | `useCategoryService` |
 | `/api/v1/categories/path/?id=` | GET | Categories | `useCategoryService` (also the admin category form's current parent) |
+| `/api/v1/categories/counts/?ids=` | GET | Categories | `useCategoryService` (admin categories drill-down product/subcategory count badges) |
 | `/api/v1/cart/items/` | GET | Cart | `useCartService` |
 | `/api/v1/cart/items/` | POST | Cart | `useCartService` |
 | `/api/v1/cart/items/{id}/` | PATCH | Cart | `useCartService` |
