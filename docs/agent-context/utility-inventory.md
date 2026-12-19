@@ -790,6 +790,31 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `useCategoryPermissions`
+- **File Location**: `/composables/useCategoryPermissions.ts`
+- **Category**: Permission helper / Domain-specific wrapper
+- **Scope**: Admin
+- **Purpose**: Single place for the category-specific permission predicates (view/create/edit/delete, plus the menu/featured toggle pairs), built on top of `useAdminPermissions().hasPermission()`. Extracted so the admin Categories List/Grid view (`pages/admin/categories/index.vue`) and the drill-down view (`<CategoryDrillDown>`) share one implementation instead of each re-deriving its own (the old `<CategoryTreeNode>` duplicated these predicates locally before it was deleted).
+- **Parameters & Return Value**:
+  - Composable hook returning:
+    - `canViewCategory` / `canCreateCategory` / `canEditCategory` / `canDeleteCategory: ComputedRef<boolean>`.
+    - `canMarkCategoryAsMenu` / `canRemoveCategoryFromMenu: ComputedRef<boolean>` and `canToggleCategoryMenu(cat: Category): boolean` (picks whichever of the two applies to that category's current `show_in_menu`/`is_menu` state).
+    - `canMarkCategoryAsFeatured` / `canRemoveCategoryFromFeatured: ComputedRef<boolean>` and `canToggleCategoryFeatured(cat: Category): boolean` (same pattern, for `is_featured`).
+- **Example Usage**:
+  ```ts
+  const { canEditCategory, canToggleCategoryMenu } = useCategoryPermissions();
+  if (canToggleCategoryMenu(category)) { /* show the toggle-menu action */ }
+  ```
+- **Files or Features Currently Using It**: `pages/admin/categories/index.vue`, `<CategoryDrillDown>`.
+- **Side Effects**: None.
+- **Accesses Browser State**: No (delegates entirely to `useAdminPermissions`).
+- **Performs Network Work**: No.
+- **Related Utilities**: `useAdminPermissions`.
+- **What It Explicitly Does Not Do**: Does not define new permission codenames; it only composes `useAdminPermissions().hasPermission()` with category-specific logic (which codename pair applies, and which of a pair applies to a given category's current state).
+- **Reusability Level**: High (mandatory for any category view with row-level actions, per AGENTS.md's "never create custom role logic").
+
+---
+
 ### `parseJwt`
 - **File Location**: `/stores/auth.ts`
 - **Category**: Pure utility / Authentication helper

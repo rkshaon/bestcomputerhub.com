@@ -1333,26 +1333,25 @@ Components are classified using four standard metadata properties:
 
 ---
 
-### `<CategoryTreeAdmin>`
-- **Exact File Location**: `/components/admin/CategoryTreeAdmin.vue`
-- **Component Type**: Domain / Feature component / Admin tree
+### `<CategoryDrillDown>`
+- **Exact File Location**: `/components/admin/CategoryDrillDown.vue`
+- **Component Type**: Domain / Feature component / Admin browse view
 - **Scope**: Admin
-- **Purpose**: Interactive hierarchical category tree management view supporting sibling-level accordion expansion, search filtering, and drag-and-drop node reordering.
-- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`).
+- **Purpose**: Breadcrumb drill-down browsing of the category hierarchy — one level at a time, instead of an all-expanded recursive tree. Replaced `<CategoryTreeAdmin>`/`<CategoryTreeNode>` (issue #528). Clicking a row drills into its direct subcategories; a product-count badge per row links to `/admin/products/?category={id}` (counts from the narrow `GET /categories/counts/` endpoint, fetched only for the categories currently on screen).
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`, the "Browse" view mode).
 - **Main Responsibilities**:
-  - Render multi-level category hierarchy using `<CategoryTreeNode>`.
-  - Manage expanded category IDs (`expandedCategoryIds`) enforcing sibling-level accordion expansion rules.
-  - Execute demand-driven lazy child fetching (`categoryService.getCategoryChildrenBatch`).
-  - Handle drag-and-drop category hierarchy reordering.
-  - Dispatch category CRUD action events (Create Child, Edit, Delete).
-- **What It Explicitly Does Not Own**: Modal form input state (triggers modal via parent events).
-- **State Owned**: `expandedCategoryIds`, drag-and-drop node state, search filter query string.
-- **Calls API**: Yes (`categoryService.getCategoryChildrenBatch`, `categoryService.updateCategoryOrder`).
-- **Related Composables/Services**: `useCategoryService`, `useAdminPermissions`, `useToast`.
-- **Responsive Responsibility**: Responsive container scrolling and flexible tree node spacing.
+  - Track the current drill position in the URL (`?node=`), with Category/Menu-only sub-filtering and the page's search query applied client-side at the current level.
+  - Root-level items are a local snapshot (`getRootCategories`); child-level items are read reactively from `useCategoryService`'s shared `categoryChildrenCache`, so a mutation elsewhere (e.g. `refreshChildrenForParent`) is reflected without a manual re-fetch.
+  - Demand-driven lazy child fetching (`categoryService.getCategoryChildrenBatch`) and batched count fetching (`categoryService.getCategoryCounts`).
+  - Drag-and-drop reordering within the current level only (every visible row shares the same parent, so there is no cross-parent check to make, unlike the old recursive tree).
+  - Renders the shared `<CategoryRowActions>` per row (view/edit/delete/add-subcategory/toggle-menu/toggle-featured/featured-icon) instead of duplicating button markup, unlike the old `<CategoryTreeNode>`.
+- **What It Explicitly Does Not Own**: Modal form input state (triggers modals via parent events); permission predicates (reads `useCategoryPermissions`, shared with the List/Grid views on the same page).
+- **State Owned**: `currentNodeId` (URL-synced), `rootCategories`, drag-and-drop node state, breadcrumb path, per-category counts cache.
+- **Calls API**: Yes (`categoryService.getRootCategories`/`getCategoryChildrenBatch`/`getCategoryPath`/`getCategoryCounts`/`reorderCategory`).
+- **Related Composables/Services**: `useCategoryService`, `useCategoryPermissions`, `useToast`.
+- **Responsive Responsibility**: Responsive container scrolling and flexible row spacing; secondary cells (menu status, product-count badge) hide below `sm`.
 - **Reusability Level**: High
-- **Important Behavior to Preserve**: Must preserve sibling-level accordion expansion rule (expanding a category collapses other expanded siblings with the same immediate parent while retaining ancestor expansion).
-- **Known Architectural Risks**: Complex drag-and-drop and recursive tree state management requires cautious modification.
+- **Exposes (via `defineExpose`, read by the parent page's template ref)**: `refresh`/`refreshRoots`/`fetchRoots` (aliases of the same reload-current-level function) and `rootCategories` (writable, so the page can patch it directly after a bulk action without a full refetch).
 
 ---
 
@@ -1796,26 +1795,6 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/smart-builder/steps/composables/useBuilderStepReorder.ts`
 - **Purpose**: Safe sibling reordering of Builder Steps: drag and drop, Up/Down moves, unsaved-change tracking, discard and save (`reorderBuilderStep`). Also exports `ALLOWED_PAGE_SIZES` and `StepStatusFilter`.
 - **Used By**: `/admin/smart-builder/steps` only. Pure helpers for the form live in `/features/admin/smart-builder/steps/stepForm.ts`.
-
----
-
-### `<CategoryTreeNode>`
-- **Exact File Location**: `/components/admin/CategoryTreeNode.vue`
-- **Component Type**: Domain / Feature component
-- **Scope**: Admin
-- **Purpose**: Recursive single category node item inside `<CategoryTreeAdmin>`.
-- **Routes/Pages Used**: Used inside `<CategoryTreeAdmin>`.
-- **Main Responsibilities**:
-  - Render drag handle icon, expand/collapse chevron button, category emoji icon, category name with HTML entity decoding, slug badge, status badge, action buttons (Add Child, Edit, Delete).
-  - Handle recursive rendering of child nodes.
-- **What It Explicitly Does Not Own**: Root tree category array.
-- **State Owned**: Drag hover state.
-- **Calls API**: Indirectly via tree parent handlers.
-- **Related Composables/Services**: `useAdminPermissions`, `decodeHtmlEntities`.
-- **Responsive Responsibility**: Responsive depth indentation using `style="padding-left: clamp(...)"`, hides slug badge on mobile (`hidden sm:inline-block`).
-- **Reusability Level**: Medium
-- **Important Behavior to Preserve**: Responsive depth mathematical calculation and HTML entity decoding in category name.
-- **Known Architectural Risks**: Recursive component tree requires careful depth calculation to avoid visual overflow.
 
 ---
 
