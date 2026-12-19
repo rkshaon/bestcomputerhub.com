@@ -11,7 +11,7 @@ import {
   getProductPrice,
   getProductRating,
   getProductReviews,
-  getStockStatus,
+  getAvailabilityStatus,
   getStorefrontProductUrl
 } from '@/features/admin/products/utils/productDisplay';
 
@@ -50,9 +50,9 @@ defineEmits<{
         <div class="flex flex-col items-end gap-1.5">
           <span :class="cn(
             'px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border inline-block',
-            getStockStatus(product.stock).class
+            getAvailabilityStatus(product.is_out_of_stock).class
           )">
-            {{ getStockStatus(product.stock).label }}
+            {{ getAvailabilityStatus(product.is_out_of_stock).label }}
           </span>
           <div v-if="product.in_cart" class="flex items-center gap-1">
             <span class="p-1 rounded-md bg-primary/10 text-primary" title="In Cart">
@@ -94,30 +94,16 @@ defineEmits<{
         </div>
       </div>
 
-      <!-- Price & Inventory Indicator -->
-      <div class="pt-3 border-t border-border/60 flex items-end justify-between gap-2">
-        <div>
-          <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground block">Price</span>
-          <div class="flex items-baseline gap-1.5">
-            <span class="text-base font-extrabold text-foreground tracking-tight">
-              {{ formatCurrency(getProductPrice(product)) }}
-            </span>
-            <span v-if="product.originalPrice && product.originalPrice > getProductPrice(product)" class="text-[10px] text-rose-500 line-through font-bold">
-              {{ formatCurrency(product.originalPrice) }}
-            </span>
-          </div>
-        </div>
-        <div class="text-right">
-          <span class="text-[11px] font-semibold text-muted-foreground block">{{ product.stock ?? 0 }} units</span>
-          <div class="w-16 h-1.5 bg-muted rounded-full overflow-hidden mt-1 ml-auto">
-            <div
-              :class="cn(
-                'h-full rounded-full transition-all duration-300',
-                (product.stock ?? 0) <= 0 ? 'bg-destructive' : (product.stock ?? 0) < 10 ? 'bg-amber-500' : 'bg-emerald-500'
-              )"
-              :style="{ width: `${Math.min(product.stock ?? 0, 100)}%` }"
-            ></div>
-          </div>
+      <!-- Price -->
+      <div class="pt-3 border-t border-border/60">
+        <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground block">Price</span>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-base font-extrabold text-foreground tracking-tight">
+            {{ formatCurrency(getProductPrice(product)) }}
+          </span>
+          <span v-if="product.originalPrice && product.originalPrice > getProductPrice(product)" class="text-[10px] text-rose-500 line-through font-bold">
+            {{ formatCurrency(product.originalPrice) }}
+          </span>
         </div>
       </div>
     </div>
