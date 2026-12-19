@@ -1,136 +1,151 @@
 <!-- File: /pages/admin/inventory/index.vue -->
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { refDebounced } from '@vueuse/core';
-import { 
-  Package, 
-  AlertTriangle, 
-  CheckCircle2, 
-  XCircle, 
-  Search, 
-  Filter, 
-  ArrowUpDown,
-  Plus,
-  Minus,
-  Save,
-  RotateCcw,
-  History,
-  TrendingDown,
-  MoreHorizontal,
-  Loader2
+import {
+  Package,
+  XCircle,
+  CheckCircle2,
+  Search,
+  Loader2,
+  AlertCircle
 } from 'lucide-vue-next';
-import { useAdminStore } from '@/stores/admin';
-import { useProductService } from '@/composables/useProductService';
-import { formatCurrency, cn } from '@/utils';
-import type { Product, InventoryAlert } from '@/types';
+import { useProductService, mergeProductCategories } from '@/composables/useProductService';
+import { useAdminPermissions } from '@/composables/useAdminPermissions';
+import { toastSuccess, handleApiError, extractErrorMessage } from '@/composables/useToast';
+import { cn, decodeHtmlEntities } from '@/utils';
+import type { Product, PaginatedResponse } from '@/types';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
+import ProductStockCell from '@/features/admin/products/components/ProductStockCell.vue';
+import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
+import { getProductImageUrl, getProductImageAlt, getCategoryName } from '@/features/admin/products/utils/productDisplay';
 
 definePageMeta({
   layout: 'admin'
 });
 
 const tableColumns: UiTableColumn<Product>[] = [
-  { key: 'name', label: 'Product Matrix', headerClass: 'px-8', cellClass: 'px-8 py-6' },
-  { key: 'sku', label: 'Logistics SKU', headerClass: 'px-8', cellClass: 'px-8 py-6' },
-  { key: 'stock', label: 'Current Volume', headerClass: 'px-8', cellClass: 'px-8 py-6' },
-  { key: 'status', label: 'Health Status', headerClass: 'px-8', cellClass: 'px-8 py-6' },
-  { key: 'actions', label: 'Operations', align: 'right', headerClass: 'px-8', cellClass: 'px-8 py-6' },
+  { key: 'name', label: 'Product', headerClass: 'px-8', cellClass: 'px-8 py-6' },
+  { key: 'sku', label: 'SKU', headerClass: 'px-8', cellClass: 'px-8 py-6' },
+  { key: 'availability', label: 'Availability', headerClass: 'px-8', cellClass: 'px-8 py-6' },
+  { key: 'actions', label: 'Actions', align: 'right', headerClass: 'px-8', cellClass: 'px-8 py-6' },
 ];
 
-const adminStore = useAdminStore();
+const route = useRoute();
+const router = useRouter();
 const productService = useProductService();
+const { canEditInModule, hasPermission } = useAdminPermissions();
 
-// Icons for dynamic rendering
-const iconMap = {
-  Package,
-  AlertTriangle,
-  CheckCircle2,
-  XCircle,
-  TrendingDown,
-  History
+const canToggleAvailability = computed(() => hasPermission('product_api.change_product') || canEditInModule('/admin/products'));
+
+const products = ref<Product[]>([]);
+const totalCount = ref(0);
+const isLoading = ref(false);
+const fetchError = ref<string | null>(null);
+const togglingId = ref<string | null>(null);
+
+const searchQuery = ref(route.query.search ? String(route.query.search) : '');
+const debouncedSearchQuery = refDebounced(searchQuery, 300);
+const outOfStockOnly = ref<boolean>(route.query.filter === 'out-of-stock');
+
+const currentPage = ref(route.query.page ? parseInt(String(route.query.page)) || 1 : 1);
+const itemsPerPage = ref(route.query.pageSize ? parseInt(String(route.query.pageSize)) || 10 : 10);
+
+const totalPages = computed(() => Math.ceil(totalCount.value / itemsPerPage.value) || 1);
+
+const outOfStockCount = ref(0);
+
+const fetchOutOfStockCount = async () => {
+  try {
+    const response = await productService.getProductsList({ page: 1, page_size: 1, is_out_of_stock: true });
+    outOfStockCount.value = response.count;
+  } catch {
+    // Non-critical summary figure; leave the count as-is on failure.
+  }
 };
 
-const allProducts = ref<Product[]>(productService.getProducts());
-const searchQuery = ref('');
-const debouncedSearchQuery = refDebounced(searchQuery, 300);
-const stockStatusFilter = ref('all');
-
-const currentPage = ref(1);
-const itemsPerPage = ref(10);
-
-// UI State
-const editingId = ref<string | null>(null);
-const editStock = ref<number>(0);
-const isUpdating = ref(false);
-
-const filteredProducts = computed(() => {
-  return allProducts.value.filter(product => {
-    const query = debouncedSearchQuery.value.toLowerCase().trim();
-    const matchesSearch = !query || product.name.toLowerCase().includes(query) || 
-                         product.sku.toLowerCase().includes(query);
-    
-    const status = getStockStatus(product.stock);
-    const matchesStatus = stockStatusFilter.value === 'all' || status === stockStatusFilter.value;
-    
-    return matchesSearch && matchesStatus;
-  });
-});
-
-watch([debouncedSearchQuery, stockStatusFilter], () => {
-  currentPage.value = 1;
-});
-
-const totalPages = computed(() => Math.ceil(filteredProducts.value.length / itemsPerPage.value) || 1);
-
-const paginatedProducts = computed(() => {
-  const start = (currentPage.value - 1) * itemsPerPage.value;
-  return filteredProducts.value.slice(start, start + itemsPerPage.value);
-});
-
-const stats = computed(() => {
-  const total = allProducts.value.length;
-  const lowStock = allProducts.value.filter(p => p.stock > 0 && p.stock < 10).length;
-  const outOfStock = allProducts.value.filter(p => p.stock === 0).length;
-  
-  return [
-    { label: 'Total SKU count', value: total, iconKey: 'Package', color: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-950/30' },
-    { label: 'Low stock items', value: lowStock, iconKey: 'AlertTriangle', color: 'bg-amber-100 text-amber-600 dark:bg-amber-950/30' },
-    { label: 'Out of stock', value: outOfStock, iconKey: 'XCircle', color: 'bg-rose-100 text-rose-600 dark:bg-rose-950/30' },
-  ];
-});
-
-function getStockStatus(stock: number) {
-  if (stock === 0) return 'out';
-  if (stock < 10) return 'low';
-  return 'healthy';
-}
-
-function startEditing(product: Product) {
-  editingId.value = product.id;
-  editStock.value = product.stock;
-}
-
-function cancelEditing() {
-  editingId.value = null;
-}
-
-async function updateStock(product: Product) {
-  isUpdating.value = true;
+// ProductListSerializer omits full category objects; enrich in one bulk request
+// (same pattern as the Products page) so the category subtitle isn't "Uncategorized".
+const enrichProductsWithCategories = async (list: Product[]): Promise<Product[]> => {
+  const productIds = Array.from(
+    new Set(list.map((p) => Number(p.id)).filter((id) => Number.isInteger(id) && id > 0))
+  );
+  if (productIds.length === 0) return list;
   try {
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 800));
-    const p = allProducts.value.find(p => p.id === product.id);
-    if (p) p.stock = editStock.value;
-    editingId.value = null;
-  } finally {
-    isUpdating.value = false;
+    const categoryEntries = await productService.getProductsCategories({ product_ids: productIds });
+    return mergeProductCategories(list, categoryEntries);
+  } catch {
+    return list;
   }
-}
+};
 
-function adjustStock(amount: number) {
-  editStock.value = Math.max(0, editStock.value + amount);
-}
+const fetchProducts = async () => {
+  isLoading.value = true;
+  fetchError.value = null;
+  try {
+    const response: PaginatedResponse<Product> = await productService.getProductsList({
+      page: currentPage.value,
+      page_size: itemsPerPage.value,
+      search: debouncedSearchQuery.value.trim() || undefined,
+      is_out_of_stock: outOfStockOnly.value ? true : undefined
+    });
+    totalCount.value = response.count;
+    products.value = await enrichProductsWithCategories(response.results);
+  } catch (err: any) {
+    fetchError.value = extractErrorMessage(err, 'Failed to load products.');
+    handleApiError(err, 'Failed to load products.');
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+watch([debouncedSearchQuery, outOfStockOnly, itemsPerPage], () => {
+  if (currentPage.value !== 1) {
+    currentPage.value = 1;
+  } else {
+    fetchProducts();
+  }
+});
+
+watch(currentPage, () => {
+  fetchProducts();
+});
+
+watch([searchQuery, outOfStockOnly, currentPage, itemsPerPage], () => {
+  const query: Record<string, string> = { ...route.query as Record<string, string> };
+  if (searchQuery.value.trim()) query.search = searchQuery.value.trim();
+  else delete query.search;
+  if (outOfStockOnly.value) query.filter = 'out-of-stock';
+  else delete query.filter;
+  if (currentPage.value > 1) query.page = String(currentPage.value);
+  else delete query.page;
+  if (itemsPerPage.value !== 10) query.pageSize = String(itemsPerPage.value);
+  else delete query.pageSize;
+  router.replace({ query });
+});
+
+const toggleOutOfStock = async (product: Product) => {
+  togglingId.value = product.id;
+  try {
+    await productService.updateProduct(product.id, { is_out_of_stock: !product.is_out_of_stock });
+    product.is_out_of_stock = !product.is_out_of_stock;
+    toastSuccess(`"${product.name}" marked ${product.is_out_of_stock ? 'out of stock' : 'in stock'}.`);
+    fetchOutOfStockCount();
+    if (outOfStockOnly.value) {
+      await fetchProducts();
+    }
+  } catch (err: any) {
+    handleApiError(err, 'Failed to update product availability.');
+  } finally {
+    togglingId.value = null;
+  }
+};
+
+onMounted(() => {
+  fetchProducts();
+  fetchOutOfStockCount();
+});
 </script>
 
 <template>
@@ -138,109 +153,98 @@ function adjustStock(amount: number) {
     <!-- Header Section -->
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
       <div>
-        <div class="flex items-center gap-2 text-primary font-bold text-[10px] uppercase tracking-[0.2em] mb-2">
-          <div class="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
-          Real-time Inventory Console
-        </div>
-        <h1 class="text-3xl font-display font-extrabold tracking-tight">Stock Logistics</h1>
-        <p class="text-slate-500 dark:text-slate-400 mt-1">Monitor and manage high-performance hardware availability across regions.</p>
+        <h1 class="text-[26px] font-display font-extrabold tracking-tight">Out of Stock Management</h1>
+        <p class="text-slate-500 dark:text-slate-400 mt-1">Mark products unavailable when your supplier can't fulfil them — this stops them being added to cart and checked out.</p>
       </div>
-      <div class="flex items-center gap-3">
-        <UiButton variant="outline" class="rounded-2xl gap-2 font-bold text-xs uppercase tracking-widest px-6">
-          <History class="w-4 h-4" /> Stock History
-        </UiButton>
-        <UiButton class="rounded-2xl gap-2 font-bold text-xs uppercase tracking-widest px-6 shadow-xl shadow-primary/20">
-          <TrendingDown class="w-4 h-4" /> Reports
-        </UiButton>
+      <div class="flex items-center gap-3 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-6 py-4 shadow-sm">
+        <div class="w-12 h-12 rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950/30 flex items-center justify-center shrink-0">
+          <XCircle class="w-6 h-6" />
+        </div>
+        <div>
+          <p class="text-[10px] uppercase font-bold tracking-[0.2em] text-slate-400">Out of stock</p>
+          <p class="text-2xl font-display font-black tracking-tighter">{{ outOfStockCount }}</p>
+        </div>
       </div>
     </div>
 
-    <!-- Quick Stats Bento -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <UiCard v-for="stat in stats" :key="stat.label" class="flex items-center gap-6 p-8 rounded-xl group border-transparent hover:border-primary/20 transition-all duration-500 overflow-hidden relative">
-        <div class="absolute -right-4 -bottom-4 opacity-[0.03] group-hover:opacity-[0.08] transition-opacity duration-700">
-           <component :is="iconMap[stat.iconKey as keyof typeof iconMap]" class="w-32 h-32 rotate-12" />
-        </div>
-        
-        <div :class="cn('w-16 h-16 rounded-3xl flex items-center justify-center shrink-0 shadow-inner group-hover:scale-110 transition-transform duration-500', stat.color)">
-          <component :is="iconMap[stat.iconKey as keyof typeof iconMap]" class="w-8 h-8" />
-        </div>
-        <div class="relative z-10">
-          <p class="text-[10px] uppercase font-bold tracking-[0.2em] text-slate-400 mb-1">{{ stat.label }}</p>
-          <p class="text-3xl font-display font-black tracking-tighter">{{ stat.value }}</p>
-        </div>
-      </UiCard>
-    </div>
-
-    <!-- Main Inventory Control -->
+    <!-- Main Control -->
     <div class="space-y-6">
       <!-- Search and Filter Bar -->
       <div class="flex flex-col lg:flex-row gap-4 items-center">
         <div class="flex-1 w-full relative group">
           <Search class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-primary transition-colors" />
-          <input 
+          <input
             v-model="searchQuery"
-            type="text" 
-            placeholder="Filter by SKU, product name, or logistics code..." 
+            type="text"
+            placeholder="Search by product name or SKU..."
             class="w-full h-14 pl-12 pr-4 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[1.25rem] outline-none focus:ring-4 focus:ring-primary/5 transition-all text-sm font-medium shadow-sm"
           />
         </div>
-        
-        <div class="flex items-center gap-3 w-full lg:w-auto">
-          <select 
-            v-model="stockStatusFilter"
-            class="flex-1 lg:w-48 h-14 px-6 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[1.25rem] outline-none focus:ring-4 focus:ring-primary/5 text-xs font-bold uppercase tracking-widest cursor-pointer appearance-none shadow-sm"
+
+        <div class="flex items-center gap-2 w-full lg:w-auto bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[1.25rem] p-1.5 shadow-sm">
+          <button
+            type="button"
+            :class="cn('flex-1 lg:w-36 h-11 rounded-xl text-xs font-bold uppercase tracking-widest transition-all', !outOfStockOnly ? 'bg-primary text-primary-foreground shadow' : 'text-muted-foreground hover:text-foreground')"
+            @click="outOfStockOnly = false"
           >
-            <option value="all">All Inventory</option>
-            <option value="healthy">Healthy Stock</option>
-            <option value="low">Low Warning</option>
-            <option value="out">Critical (0)</option>
-          </select>
-          
-          <UiButton variant="outline" class="h-14 w-14 rounded-[1.25rem] p-0 shadow-sm">
-            <Filter class="w-5 h-5" />
-          </UiButton>
+            All Products
+          </button>
+          <button
+            type="button"
+            :class="cn('flex-1 lg:w-36 h-11 rounded-xl text-xs font-bold uppercase tracking-widest transition-all', outOfStockOnly ? 'bg-primary text-primary-foreground shadow' : 'text-muted-foreground hover:text-foreground')"
+            @click="outOfStockOnly = true"
+          >
+            Out of Stock Only
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground hidden sm:inline">Show:</span>
+          <AdminFilterSelect v-model="itemsPerPage">
+            <option :value="5">5 / page</option>
+            <option :value="10">10 / page</option>
+            <option :value="25">25 / page</option>
+            <option :value="50">50 / page</option>
+            <option :value="100">100 / page</option>
+            <option :value="1000">1000 / page</option>
+          </AdminFilterSelect>
         </div>
       </div>
 
-      <!-- Inventory Alerts Alert Box (if any) -->
-      <div v-if="adminStore.inventoryAlerts.length > 0" class="bg-rose-50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/50 rounded-[1.5rem] p-6">
-        <div class="flex items-start gap-4">
-          <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900 flex items-center justify-center text-rose-600 shrink-0">
-            <AlertTriangle class="w-6 h-6" />
-          </div>
-          <div>
-            <h3 class="text-sm font-black text-rose-900 dark:text-rose-400 uppercase tracking-widest">Supply Chain Disruption Detected</h3>
-            <p class="text-xs text-rose-700 dark:text-rose-500/80 mt-1 font-medium italic">The following high-demand components require immediate replenishment to maintain service level agreements.</p>
-            <div class="mt-4 flex flex-wrap gap-4">
-              <div v-for="alert in adminStore.inventoryAlerts" :key="alert.productId" class="flex items-center gap-3 bg-white dark:bg-slate-900/50 px-3 py-2 rounded-xl border border-rose-100 dark:border-rose-900 shadow-sm">
-                <span class="text-[10px] font-bold text-slate-500">{{ alert.productName }}</span>
-                <span :class="cn('px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-tighter', alert.status === 'out_of_stock' ? 'bg-rose-500 text-white' : 'bg-amber-500 text-white')">
-                  {{ alert.currentStock }} Left
-                </span>
-                <UiButton variant="ghost" size="sm" class="h-6 px-2 text-[10px] font-bold hover:bg-rose-100">Restock</UiButton>
-              </div>
-            </div>
-          </div>
+      <!-- Error State Banner -->
+      <div v-if="fetchError" class="p-4 rounded-2xl bg-destructive/10 border border-destructive/20 flex items-center justify-between gap-4 text-xs font-medium text-destructive">
+        <div class="flex items-center gap-2.5">
+          <AlertCircle class="w-4 h-4 shrink-0" />
+          <span>{{ fetchError }}</span>
         </div>
+        <button
+          type="button"
+          @click="fetchProducts"
+          class="px-3 py-1.5 rounded-lg bg-destructive text-destructive-foreground font-bold hover:opacity-90 transition-opacity cursor-pointer shrink-0"
+        >
+          Retry
+        </button>
       </div>
 
-      <!-- Inventory Table -->
+      <!-- Products Table -->
       <UiTable
         :columns="tableColumns"
-        :data="paginatedProducts"
+        :data="products"
         key-field="id"
+        :loading="isLoading"
         wrapper-class="overflow-x-auto text-nowrap"
+        empty-text="No products found"
+        :empty-description="outOfStockOnly ? 'No products are currently flagged out of stock.' : 'No products match your search.'"
       >
         <!-- Product Details -->
         <template #cell-name="{ item: product }">
           <div class="flex items-center gap-4">
             <div class="w-14 h-14 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1 shrink-0 overflow-hidden">
-              <img :src="product.images[0]" class="w-full h-full object-cover rounded-xl" />
+              <img :src="getProductImageUrl(product)" :alt="getProductImageAlt(product)" class="w-full h-full object-cover rounded-xl" />
             </div>
             <div>
               <p class="text-sm font-bold tracking-tight">{{ product.name }}</p>
-              <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">{{ product.category }} • {{ product.brand }}</p>
+              <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">{{ getCategoryName(product) }} • {{ decodeHtmlEntities(product.brand) }}</p>
             </div>
           </div>
         </template>
@@ -255,96 +259,27 @@ function adjustStock(amount: number) {
           </div>
         </template>
 
-        <!-- Current Volume -->
-        <template #cell-stock="{ item: product }">
-          <div v-if="editingId === product.id" class="flex items-center gap-3 animate-in zoom-in-95">
-            <div class="flex items-center bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2 h-10 shadow-inner">
-              <button @click="adjustStock(-1)" class="w-7 h-7 flex items-center justify-center hover:bg-white dark:hover:bg-slate-800 rounded-lg text-slate-400 transition-colors cursor-pointer" title="Decrease stock" aria-label="Decrease stock">
-                <Minus class="w-4 h-4" />
-              </button>
-              <input 
-                v-model.number="editStock" 
-                type="number" 
-                class="w-14 text-center bg-transparent border-none outline-none font-black text-sm"
-              />
-              <button @click="adjustStock(1)" class="w-7 h-7 flex items-center justify-center hover:bg-white dark:hover:bg-slate-800 rounded-lg text-slate-400 transition-colors cursor-pointer" title="Increase stock" aria-label="Increase stock">
-                <Plus class="w-4 h-4" />
-              </button>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button 
-                @click="updateStock(product)" 
-                class="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20 hover:scale-105 active:scale-95 transition-all cursor-pointer"
-                :disabled="isUpdating"
-                title="Save stock level"
-                aria-label="Save stock level"
-              >
-                <Save v-if="!isUpdating" class="w-4 h-4" />
-                <Loader2 v-else class="w-4 h-4 animate-spin" />
-              </button>
-              <button 
-                @click="cancelEditing" 
-                class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition-all cursor-pointer"
-                :disabled="isUpdating"
-                title="Cancel stock editing"
-                aria-label="Cancel stock editing"
-              >
-                <RotateCcw class="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-          
-          <div v-else class="flex flex-col gap-2 min-w-[140px]">
-            <div class="flex items-baseline gap-1.5">
-              <span :class="cn('text-lg font-black tracking-tighter transition-colors duration-500', 
-                product.stock === 0 ? 'text-rose-600' : product.stock < 10 ? 'text-amber-600' : 'text-slate-900 dark:text-white'
-              )">
-                {{ product.stock }}
-              </span>
-              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Units Reserved</span>
-            </div>
-            <div class="h-1.5 w-full bg-slate-100 dark:bg-slate-900 rounded-full overflow-hidden shadow-inner">
-              <div 
-                :class="cn(
-                  'h-full rounded-full transition-all duration-1000 ease-out', 
-                  product.stock === 0 ? 'bg-rose-500' : product.stock < 10 ? 'bg-amber-500' : 'bg-primary'
-                )"
-                :style="{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }"
-              ></div>
-            </div>
-          </div>
-        </template>
-
-        <!-- Status Decorator -->
-        <template #cell-status="{ item: product }">
-          <div class="flex items-center gap-2">
-            <component 
-              :is="getStockStatus(product.stock) === 'out' ? XCircle : getStockStatus(product.stock) === 'low' ? AlertTriangle : CheckCircle2" 
-              :class="cn('w-4 h-4', 
-                getStockStatus(product.stock) === 'out' ? 'text-rose-500' : getStockStatus(product.stock) === 'low' ? 'text-amber-500' : 'text-emerald-500'
-              )"
-            />
-            <span :class="cn('text-[10px] font-black uppercase tracking-widest', 
-              getStockStatus(product.stock) === 'out' ? 'text-rose-600' : getStockStatus(product.stock) === 'low' ? 'text-amber-600' : 'text-emerald-600'
-            )">
-              {{ getStockStatus(product.stock) === 'out' ? 'DEPLETED' : getStockStatus(product.stock) === 'low' ? 'CRITICAL LIMIT' : 'OPTIMAL' }}
-            </span>
-          </div>
+        <!-- Availability -->
+        <template #cell-availability="{ item: product }">
+          <ProductStockCell :product="product" />
         </template>
 
         <!-- Actions -->
         <template #cell-actions="{ item: product }">
-          <div v-if="editingId !== product.id" class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-x-2 group-hover:translate-x-0">
-            <UiButton 
-              variant="outline" 
-              size="sm" 
-              class="h-9 px-4 rounded-xl font-bold text-[10px] uppercase tracking-widest gap-2 bg-white dark:bg-slate-950"
-              @click="startEditing(product)"
+          <div class="flex items-center justify-end">
+            <button
+              v-if="canToggleAvailability"
+              type="button"
+              :disabled="togglingId === product.id"
+              :title="product.is_out_of_stock ? 'Mark in stock' : 'Mark out of stock'"
+              :aria-label="product.is_out_of_stock ? 'Mark in stock' : 'Mark out of stock'"
+              class="h-9 px-4 rounded-xl font-bold text-[10px] uppercase tracking-widest gap-2 inline-flex items-center border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors disabled:opacity-50 cursor-pointer"
+              @click="toggleOutOfStock(product)"
             >
-              <Plus class="w-3 h-3" /> Update Stock
-            </UiButton>
-            <button class="p-2 text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer" title="More options" aria-label="More options">
-              <MoreHorizontal class="w-4 h-4" />
+              <Loader2 v-if="togglingId === product.id" class="w-3.5 h-3.5 animate-spin" />
+              <CheckCircle2 v-else-if="product.is_out_of_stock" class="w-3.5 h-3.5" />
+              <XCircle v-else class="w-3.5 h-3.5" />
+              {{ product.is_out_of_stock ? 'Mark In Stock' : 'Mark Out of Stock' }}
             </button>
           </div>
         </template>
@@ -354,7 +289,7 @@ function adjustStock(amount: number) {
           <UiPagination
             v-model:current-page="currentPage"
             :total-pages="totalPages"
-            :total-count="filteredProducts.length"
+            :total-count="totalCount"
             :items-per-page="itemsPerPage"
             item-label="products"
           />
@@ -363,16 +298,3 @@ function adjustStock(amount: number) {
     </div>
   </div>
 </template>
-
-<style scoped>
-/* Custom style for number inputs to hide arrows in different browsers */
-input::-webkit-outer-spin-button,
-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-input[type=number] {
-  -moz-appearance: textfield;
-}
-</style>

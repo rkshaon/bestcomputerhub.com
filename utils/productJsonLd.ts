@@ -13,8 +13,7 @@ export interface ProductJsonLdOptions {
  * schema.org `Product` for search engines (rich results). Only fields with a
  * real value are included: an `Offer` needs a positive price, and
  * `aggregateRating` only appears when the product has reviews. Availability
- * mirrors the page: an active product is "Available" (stock is not always
- * tracked), so it is `InStock`.
+ * mirrors `is_out_of_stock`: `OutOfStock` when flagged, `InStock` otherwise.
  */
 export const buildProductJsonLd = (product: Product, options: ProductJsonLdOptions): Record<string, unknown> => {
   const brandName = typeof product.brand === 'string' ? product.brand : product.brand?.name;
@@ -39,7 +38,7 @@ export const buildProductJsonLd = (product: Product, options: ProductJsonLdOptio
       url: options.url,
       priceCurrency: 'BDT',
       price: price.toFixed(2),
-      availability: 'https://schema.org/InStock',
+      availability: product.is_out_of_stock ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
       itemCondition: 'https://schema.org/NewCondition'
     };
   }

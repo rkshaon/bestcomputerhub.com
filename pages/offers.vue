@@ -19,6 +19,7 @@ const cartStore = useCartStore();
 const offers = productService.getOnSaleProducts();
 
 const addToCart = (product: any) => {
+  if (product.is_out_of_stock) return;
   cartStore.addToCart(product);
 };
 
@@ -114,9 +115,12 @@ onMounted(() => {
               class="w-full h-full object-contain group-hover:scale-110 transition-transform duration-700"
             />
             
-            <div class="absolute top-6 left-6">
+            <div class="absolute top-6 left-6 flex flex-col gap-2">
               <div class="bg-primary text-black text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-tighter shadow-lg">
                 SAVE {{ Math.round(((product.originalPrice! - product.price) / product.originalPrice!) * 100) }}%
+              </div>
+              <div v-if="product.is_out_of_stock" class="bg-muted text-muted-foreground text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-tighter shadow-lg border border-border">
+                Out of Stock
               </div>
             </div>
 
@@ -149,12 +153,13 @@ onMounted(() => {
             </div>
 
             <div class="pt-6 border-t mt-auto flex items-center justify-between gap-4">
-               <UiButton 
-                variant="outline" 
-                class="rounded-full flex-1 h-12 font-bold"
+               <UiButton
+                variant="outline"
+                :disabled="product.is_out_of_stock"
+                class="rounded-full flex-1 h-12 font-bold disabled:opacity-50 disabled:cursor-not-allowed"
                 @click="addToCart(product)"
               >
-                Buy Now
+                {{ product.is_out_of_stock ? 'Out of Stock' : 'Buy Now' }}
               </UiButton>
               <NuxtLink 
                 :to="`/product/${product.slug}/`"

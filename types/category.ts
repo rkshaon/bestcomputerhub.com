@@ -87,6 +87,12 @@ export interface CategoryPriceRange {
   max_price: number | null;
 }
 
+export interface CategoryCounts {
+  id: string;
+  product_count: number;
+  subcategory_count: number;
+}
+
 export interface FeaturedCategory {
   id: number | string;
   name: string;

@@ -790,6 +790,31 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `useCategoryPermissions`
+- **File Location**: `/composables/useCategoryPermissions.ts`
+- **Category**: Permission helper / Domain-specific wrapper
+- **Scope**: Admin
+- **Purpose**: Single place for the category-specific permission predicates (view/create/edit/delete, plus the menu/featured toggle pairs), built on top of `useAdminPermissions().hasPermission()`. Extracted so the admin Categories List/Grid view (`pages/admin/categories/index.vue`) and the drill-down view (`<CategoryDrillDown>`) share one implementation instead of each re-deriving its own (the old `<CategoryTreeNode>` duplicated these predicates locally before it was deleted).
+- **Parameters & Return Value**:
+  - Composable hook returning:
+    - `canViewCategory` / `canCreateCategory` / `canEditCategory` / `canDeleteCategory: ComputedRef<boolean>`.
+    - `canMarkCategoryAsMenu` / `canRemoveCategoryFromMenu: ComputedRef<boolean>` and `canToggleCategoryMenu(cat: Category): boolean` (picks whichever of the two applies to that category's current `show_in_menu`/`is_menu` state).
+    - `canMarkCategoryAsFeatured` / `canRemoveCategoryFromFeatured: ComputedRef<boolean>` and `canToggleCategoryFeatured(cat: Category): boolean` (same pattern, for `is_featured`).
+- **Example Usage**:
+  ```ts
+  const { canEditCategory, canToggleCategoryMenu } = useCategoryPermissions();
+  if (canToggleCategoryMenu(category)) { /* show the toggle-menu action */ }
+  ```
+- **Files or Features Currently Using It**: `pages/admin/categories/index.vue`, `<CategoryDrillDown>`.
+- **Side Effects**: None.
+- **Accesses Browser State**: No (delegates entirely to `useAdminPermissions`).
+- **Performs Network Work**: No.
+- **Related Utilities**: `useAdminPermissions`.
+- **What It Explicitly Does Not Do**: Does not define new permission codenames; it only composes `useAdminPermissions().hasPermission()` with category-specific logic (which codename pair applies, and which of a pair applies to a given category's current state).
+- **Reusability Level**: High (mandatory for any category view with row-level actions, per AGENTS.md's "never create custom role logic").
+
+---
+
 ### `parseJwt`
 - **File Location**: `/stores/auth.ts`
 - **Category**: Pure utility / Authentication helper
@@ -921,7 +946,7 @@ When selecting or implementing helper functions, agents must respect these struc
 | `useAttributeService` | Product Attributes & Filter Facets | `/api/v1/attributes/`, `/api/v1/attribute-values/`, `/api/v1/products/attribute-facets/` | Admin attribute CRUD (`getAttributesPage`, `getAttribute`, `createAttribute`, `updateAttribute`, `deleteAttribute`); attribute values (`getAttributeValuesPage` filtered by `attribute`, `getOrCreateAttributeValue` — the backend returns the existing value when one matches ignoring case, spaces, hyphens and underscores, `updateAttributeValue`, `deleteAttributeValue`). Deletes are refused by the backend (400) while an active product uses the value or attribute. Public `getAttributeFacets({ categories, brands, search, attributes })` (`isPublic: true`, unpaginated `AttributeFacet[]` with backend counts) uses the same scope as the product list. Types in `/types/attribute.ts`. |
 | `useReviewService` | Product Reviews | `/api/v1/products/{id}/reviews/`, `/api/v1/products/{id}/review-summary/`, `/api/v1/products/{id}/review-eligibility/`, `/api/v1/reviews/`, `/api/v1/reviews/{id}/`, `/api/v1/reviews/{id}/approve/`, `/api/v1/reviews/{id}/reject/` | `getProductReviews(productId, { page, page_size })` (paginated; sent with the session so the customer's own Pending review is included), public `getReviewSummary(productId)` (`isPublic: true`, average and count over approved reviews), `getReviewEligibility(productId)` (authenticated; `{ can_review, reason: 'NOT_PURCHASED' | 'ALREADY_REVIEWED' | null }`), `createReview({ product, rating, title, body })` (authenticated; requires an order of the product; created Pending). Admin: `getAdminReviewsPage({ page, page_size, search, status, rating, product })` and `getAdminReview(id)` (`review_api.view_review`), `approveReview(id)` (`approve_review`), `rejectReview(id)` (`reject_review`). Reviewer is `{ id, full_name }` only. Types in `/types/review.ts`. |
 | `useProductQuestionService` | Product Questions | `/api/v1/products/{id}/questions/`, `/api/v1/product-questions/`, `/api/v1/product-questions/{id}/`, `/api/v1/product-questions/{id}/answer/`, `/api/v1/product-questions/{id}/publish/`, `/api/v1/product-questions/{id}/hide/` | Storefront: `getProductQuestions(productId, { page, page_size })` (paginated; sent with the session so the signed-in asker's own Pending questions are included), `askProductQuestion(productId, { question, name?, email?, phone? })` (open to guests, who send a name and an email or phone; rate-limited, `429`). Admin: `getAdminQuestionsPage({ page, page_size, search, status, source, product })` and `getAdminQuestion(id)` (`view_productquestion`), `createStaffQuestion({ product, question, answer, display_order })` (`add_`; published at once), `updateQuestion(id, { question, answer, display_order })`, `answerQuestion(id, answer)` (publishes), `publishQuestion(id)`, `hideQuestion(id)` (`change_`), `deleteQuestion(id)` (`delete_`). Types in `/types/productQuestion.ts`. |
-| `useCategoryService` | Categories & Tree | `/api/v1/categories/`, `/api/v1/categories/tree/`, `/api/v1/categories/{id-or-slug}/price-range/` | Category hierarchy tree traversal, sibling-level accordion expansion (`expandedCategoryIds`), demand-driven lazy child batching, breadcrumb path construction (`getCategoryPath`), category price range fetching (`getCategoryPriceRange`), trailing slashes. |
+| `useCategoryService` | Categories & Tree | `/api/v1/categories/`, `/api/v1/categories/tree/`, `/api/v1/categories/{id-or-slug}/price-range/`, `/api/v1/categories/counts/` | Category hierarchy tree traversal, sibling-level accordion expansion (`expandedCategoryIds`), demand-driven lazy child batching, breadcrumb path construction (`getCategoryPath`), category price range fetching (`getCategoryPriceRange`), batched per-category product/subcategory counts (`getCategoryCounts(ids)`, called only for categories currently on screen — never merged into the list/tree/roots responses), trailing slashes. |
 | `useBrandService` | Brands | `/api/v1/brands/`, `/api/v1/brands/category/{category_id}/` | Brand listing, active status filtering, brand CRUD operations, category-specific brand listing (`getBrandsByCategory`), brand response mapping. |
 | `useBlogService` | Blog Posts, Categories & Tags | `/api/v1/blog/posts/`, `/api/v1/blog/posts/{id}/tags/`, `/api/v1/blog/posts/categories/`, `/api/v1/blog/posts/most-viewed/`, `/api/v1/blog/tags/`, `/api/v1/blog/tags/{id}/fix-name/`, `/api/v1/blog/posts/{id}/categories/`, `/api/v1/blog/posts/{id}/categories/{cat_id}/` | Blog post queries by tag/category/author, post detail by ID/slug, per-post tags lookup by ID or slug (`getBlogPostTags`), paginated blog categories (`getBlogCategories`), paginated most viewed blog posts (`getMostViewedBlogPosts`), blog post category assignment (`assignBlogPostCategories`), blog post category removal (`removeBlogPostCategory`), blog tag CRUD operations, inappropriate tag detection (`isBlogTagInappropriate`), and backend tag name fixing (`fixBlogTagName`). |
 | `useUserService` | Users & Staff | `/api/v1/users/` | User account listing, staff management, user CRUD, self-profile updates (`updateSelfProfile` via `PATCH /api/v1/users/me/` typed with `UpdateSelfProfilePayload`), password changes, status updates. |

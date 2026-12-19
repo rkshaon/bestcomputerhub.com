@@ -57,9 +57,10 @@ const regularPrice = computed(() => {
         <UiButton
           size="icon"
           variant="primary"
-          class="rounded-lg shrink-0 h-7 w-7"
-          title="Buy Now"
-          :aria-label="`Buy ${name} now`"
+          :disabled="product.is_out_of_stock"
+          class="rounded-lg shrink-0 h-7 w-7 disabled:opacity-50 disabled:cursor-not-allowed"
+          :title="product.is_out_of_stock ? 'Out of Stock' : 'Buy Now'"
+          :aria-label="product.is_out_of_stock ? `${name} is out of stock` : `Buy ${name} now`"
           @click="cartStore.addToCart(product)"
         >
           <ShoppingCart class="w-3.5 h-3.5" />

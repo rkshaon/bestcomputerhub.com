@@ -148,7 +148,7 @@ test('useProductService.getProductsList never fabricates General category fallba
           name: 'Zero Price Laptop',
           slug: 'zero-price-laptop',
           current_selling_price: 0,
-          stock: 0,
+          is_out_of_stock: true,
           is_active: true
         },
         {
@@ -156,7 +156,7 @@ test('useProductService.getProductsList never fabricates General category fallba
           name: 'Multi Cat Item',
           slug: 'multi-cat-item',
           current_selling_price: 0,
-          stock: 2,
+          is_out_of_stock: false,
           is_active: true,
           categories: [
             { id: 1, name: 'Accessories', slug: 'accessories' },
