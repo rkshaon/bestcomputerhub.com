@@ -18,6 +18,7 @@ import type { Product, PaginatedResponse } from '@/types';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
 import ProductStockCell from '@/features/admin/products/components/ProductStockCell.vue';
+import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
 
 definePageMeta({
   layout: 'admin'
@@ -48,9 +49,9 @@ const debouncedSearchQuery = refDebounced(searchQuery, 300);
 const outOfStockOnly = ref<boolean>(route.query.filter === 'out-of-stock');
 
 const currentPage = ref(route.query.page ? parseInt(String(route.query.page)) || 1 : 1);
-const itemsPerPage = 10;
+const itemsPerPage = ref(route.query.pageSize ? parseInt(String(route.query.pageSize)) || 10 : 10);
 
-const totalPages = computed(() => Math.ceil(totalCount.value / itemsPerPage) || 1);
+const totalPages = computed(() => Math.ceil(totalCount.value / itemsPerPage.value) || 1);
 
 const outOfStockCount = ref(0);
 
@@ -69,7 +70,7 @@ const fetchProducts = async () => {
   try {
     const response: PaginatedResponse<Product> = await productService.getProductsList({
       page: currentPage.value,
-      page_size: itemsPerPage,
+      page_size: itemsPerPage.value,
       search: debouncedSearchQuery.value.trim() || undefined,
       is_out_of_stock: outOfStockOnly.value ? true : undefined
     });
@@ -83,7 +84,7 @@ const fetchProducts = async () => {
   }
 };
 
-watch([debouncedSearchQuery, outOfStockOnly], () => {
+watch([debouncedSearchQuery, outOfStockOnly, itemsPerPage], () => {
   currentPage.value = 1;
   fetchProducts();
 });
@@ -92,7 +93,7 @@ watch(currentPage, () => {
   fetchProducts();
 });
 
-watch([searchQuery, outOfStockOnly, currentPage], () => {
+watch([searchQuery, outOfStockOnly, currentPage, itemsPerPage], () => {
   const query: Record<string, string> = { ...route.query as Record<string, string> };
   if (searchQuery.value.trim()) query.search = searchQuery.value.trim();
   else delete query.search;
@@ -100,6 +101,8 @@ watch([searchQuery, outOfStockOnly, currentPage], () => {
   else delete query.filter;
   if (currentPage.value > 1) query.page = String(currentPage.value);
   else delete query.page;
+  if (itemsPerPage.value !== 10) query.pageSize = String(itemsPerPage.value);
+  else delete query.pageSize;
   router.replace({ query });
 });
 
@@ -162,18 +165,30 @@ onMounted(() => {
         <div class="flex items-center gap-2 w-full lg:w-auto bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[1.25rem] p-1.5 shadow-sm">
           <button
             type="button"
-            :class="cn('flex-1 lg:w-36 h-11 rounded-xl text-xs font-bold uppercase tracking-widest transition-all', !outOfStockOnly ? 'bg-primary text-primary-foreground shadow' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white')"
+            :class="cn('flex-1 lg:w-36 h-11 rounded-xl text-xs font-bold uppercase tracking-widest transition-all', !outOfStockOnly ? 'bg-primary text-primary-foreground shadow' : 'text-muted-foreground hover:text-foreground')"
             @click="outOfStockOnly = false"
           >
             All Products
           </button>
           <button
             type="button"
-            :class="cn('flex-1 lg:w-36 h-11 rounded-xl text-xs font-bold uppercase tracking-widest transition-all', outOfStockOnly ? 'bg-primary text-primary-foreground shadow' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white')"
+            :class="cn('flex-1 lg:w-36 h-11 rounded-xl text-xs font-bold uppercase tracking-widest transition-all', outOfStockOnly ? 'bg-primary text-primary-foreground shadow' : 'text-muted-foreground hover:text-foreground')"
             @click="outOfStockOnly = true"
           >
             Out of Stock Only
           </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground hidden sm:inline">Show:</span>
+          <AdminFilterSelect v-model="itemsPerPage">
+            <option :value="5">5 / page</option>
+            <option :value="10">10 / page</option>
+            <option :value="25">25 / page</option>
+            <option :value="50">50 / page</option>
+            <option :value="100">100 / page</option>
+            <option :value="1000">1000 / page</option>
+          </AdminFilterSelect>
         </div>
       </div>
 
