@@ -224,8 +224,8 @@ defineExpose({ parentItems: computed(() => parentPagination.items.value) });
                 ? 'bg-background text-primary shadow-2xs'
                 : 'text-muted-foreground hover:text-foreground'
             ]"
-            title="Tree View"
-            aria-label="Tree view"
+            title="Browse (drill-down into subcategories)"
+            aria-label="Browse view"
           >
             <FolderTree class="w-3.5 h-3.5" />
           </button>
