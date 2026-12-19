@@ -221,6 +221,8 @@ test('ProductCard.vue pins price and action row to card bottom across descriptio
       images: ['https://example.com/k2.webp'],
       isNew: false,
       onSale: false,
+      is_out_of_stock: false,
+      is_upcoming: false,
       short_description: '',
       ...productOverrides
     };

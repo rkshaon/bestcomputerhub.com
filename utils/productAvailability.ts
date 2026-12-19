@@ -1,5 +1,4 @@
 // File: /utils/productAvailability.ts
-import type { Product } from '@/types';
 
 /**
  * Shared display state for a product's availability and price.
@@ -31,7 +30,7 @@ export interface ProductAvailability {
 }
 
 export function getProductAvailability(
-  product: Pick<Product, 'is_upcoming' | 'is_out_of_stock'>,
+  product: { is_upcoming?: boolean; is_out_of_stock?: boolean },
   buyLabel = 'Buy Now'
 ): ProductAvailability {
   const priceVisible = !product.is_upcoming;
