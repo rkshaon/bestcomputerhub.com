@@ -44,7 +44,7 @@ const handleSubmit = async () => {
     <div class="space-y-2">
       <label class="text-xs font-bold uppercase tracking-widest text-muted-foreground">Current Password</label>
       <div class="relative">
-        <input :type="showOld ? 'text' : 'password'" v-model="form.old_password" class="w-full h-12 bg-muted/30 border rounded-xl px-4 outline-none focus:ring-2 focus:ring-primary/20 font-medium" required />
+        <input :type="showOld ? 'text' : 'password'" v-model="form.old_password" autocomplete="current-password" class="w-full h-12 bg-muted/30 border rounded-xl px-4 outline-none focus:ring-2 focus:ring-primary/20 font-medium" required />
         <button type="button" @click="showOld = !showOld" class="absolute right-4 top-3.5 text-muted-foreground">
           <Eye v-if="!showOld" class="w-5 h-5" /><EyeOff v-else class="w-5 h-5" />
         </button>
@@ -55,7 +55,7 @@ const handleSubmit = async () => {
       <div class="space-y-2">
         <label class="text-xs font-bold uppercase tracking-widest text-muted-foreground">New Password</label>
         <div class="relative">
-          <input :type="showNew ? 'text' : 'password'" v-model="form.new_password" class="w-full h-12 bg-muted/30 border rounded-xl px-4 outline-none focus:ring-2 focus:ring-primary/20 font-medium" required />
+          <input :type="showNew ? 'text' : 'password'" v-model="form.new_password" autocomplete="new-password" class="w-full h-12 bg-muted/30 border rounded-xl px-4 outline-none focus:ring-2 focus:ring-primary/20 font-medium" required />
           <button type="button" @click="showNew = !showNew" class="absolute right-4 top-3.5 text-muted-foreground">
             <Eye v-if="!showNew" class="w-5 h-5" /><EyeOff v-else class="w-5 h-5" />
           </button>
@@ -64,7 +64,7 @@ const handleSubmit = async () => {
       <div class="space-y-2">
         <label class="text-xs font-bold uppercase tracking-widest text-muted-foreground">Confirm New Password</label>
         <div class="relative">
-          <input :type="showConfirm ? 'text' : 'password'" v-model="form.confirm_new_password" class="w-full h-12 bg-muted/30 border rounded-xl px-4 outline-none focus:ring-2 focus:ring-primary/20 font-medium" required />
+          <input :type="showConfirm ? 'text' : 'password'" v-model="form.confirm_new_password" autocomplete="new-password" class="w-full h-12 bg-muted/30 border rounded-xl px-4 outline-none focus:ring-2 focus:ring-primary/20 font-medium" required />
           <button type="button" @click="showConfirm = !showConfirm" class="absolute right-4 top-3.5 text-muted-foreground">
             <Eye v-if="!showConfirm" class="w-5 h-5" /><EyeOff v-else class="w-5 h-5" />
           </button>

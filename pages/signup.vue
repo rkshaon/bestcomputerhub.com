@@ -1,11 +1,12 @@
 <!-- File: /pages/signup.vue -->
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Mail, Lock, ArrowRight, Loader2, CheckCircle2, Eye, EyeOff } from 'lucide-vue-next';
+import { Mail, Lock, ArrowRight, Loader2, CheckCircle2, Circle, Eye, EyeOff } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { isValidLocalPhone, toStoredPhone, LOCAL_PHONE_MESSAGE } from '@/utils/phone';
 import { getSafeRedirectTarget } from '@/utils/redirect';
+import { checkPasswordPolicy } from '@/utils/passwordPolicy';
 import UiPhoneInput from '@/components/ui/UiPhoneInput.vue';
 
 useSeoMeta({
@@ -24,9 +25,13 @@ const password = ref('');
 const confirmPassword = ref('');
 const showPassword = ref(false);
 const showConfirmPassword = ref(false);
+const isPasswordFocused = ref(false);
 const isLoading = ref(false);
 const isSuccess = ref(false);
 const error = ref('');
+
+const passwordPolicyChecks = computed(() => checkPasswordPolicy(password.value));
+const showPasswordHints = computed(() => isPasswordFocused.value || password.value.length > 0);
 
 // The raw query value, validated and without a default: lets the "Sign in
 // instead" link forward it only when the user actually arrived with one (#301).
@@ -58,6 +63,17 @@ const handleSignUp = async () => {
   if (password.value !== confirmPassword.value) {
     error.value = 'Passwords do not match';
     toastError('Passwords do not match.');
+    return;
+  }
+
+  // Pre-check the rules the backend's password validators can actually fail
+  // on client-side, so an obviously-too-weak password doesn't need a round
+  // trip to find out (#299). Similarity/common-password checks still only
+  // surface from the backend's own response.
+  const failedCheck = checkPasswordPolicy(password.value).find((check) => check.checkable && !check.met);
+  if (failedCheck) {
+    error.value = failedCheck.label;
+    toastError(failedCheck.label);
     return;
   }
 
@@ -149,7 +165,7 @@ const handleSignUp = async () => {
               <CheckCircle2 class="w-10 h-10" />
             </div>
             <h2 class="text-2xl font-bold mb-2 text-foreground">Account Created!</h2>
-            <p class="text-sm text-muted-foreground mb-8 max-w-sm">Welcome aboard, {{ firstName }}. We're preparing your enterprise dashboard...</p>
+            <p class="text-sm text-muted-foreground mb-8 max-w-sm">Welcome aboard, {{ firstName }}. We're setting up your account...</p>
             <div class="flex items-center gap-2 text-primary font-bold">
               <Loader2 class="w-4 h-4 animate-spin" /> Redirecting...
             </div>
@@ -215,7 +231,7 @@ const handleSignUp = async () => {
 
               <!-- Email Field -->
               <div class="space-y-1.5">
-                <label for="signup-email" class="block text-xs font-semibold text-foreground">Work Email</label>
+                <label for="signup-email" class="block text-xs font-semibold text-foreground">Email</label>
                 <div class="relative group">
                   <div class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors pointer-events-none">
                     <Mail class="w-4 h-4" />
@@ -225,7 +241,7 @@ const handleSignUp = async () => {
                     v-model="email"
                     type="email"
                     autocomplete="email"
-                    placeholder="name@enterprise.com"
+                    placeholder="name@example.com"
                     class="w-full h-11 bg-background dark:bg-input border border-input rounded-xl pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/20 transition-colors"
                     required
                   />
@@ -256,6 +272,8 @@ const handleSignUp = async () => {
                       !showPassword && password ? 'tracking-widest' : ''
                     ]"
                     required
+                    @focus="isPasswordFocused = true"
+                    @blur="isPasswordFocused = false"
                   />
                   <button
                     type="button"
@@ -267,6 +285,18 @@ const handleSignUp = async () => {
                     <EyeOff v-else class="w-4 h-4" />
                   </button>
                 </div>
+                <ul v-if="showPasswordHints" class="mt-1.5 space-y-1">
+                  <li
+                    v-for="check in passwordPolicyChecks"
+                    :key="check.label"
+                    class="flex items-center gap-1.5 text-xs"
+                    :class="check.checkable ? (check.met ? 'text-success' : 'text-muted-foreground') : 'text-muted-foreground'"
+                  >
+                    <CheckCircle2 v-if="check.checkable && check.met" class="w-3.5 h-3.5 shrink-0" />
+                    <Circle v-else class="w-3.5 h-3.5 shrink-0" />
+                    <span>{{ check.label }}</span>
+                  </li>
+                </ul>
               </div>
 
               <!-- Confirm Password Field -->
