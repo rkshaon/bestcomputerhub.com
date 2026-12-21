@@ -83,10 +83,10 @@ const FALLBACK_FOOTER_SECTIONS: FooterSectionColumn[] = [
       { id: 'policy-disclaimer', label: 'Disclaimer', url: '/disclaimer/', open_in_new_tab: false, children: [] },
       { id: 'policy-privacy', label: 'Privacy Policy', url: '/privacy-policy/', open_in_new_tab: false, children: [] },
       { id: 'policy-warranty', label: 'Warranty Policy', url: '/warranty-policy/', open_in_new_tab: false, children: [] },
-      { id: 'policy-return', label: 'Return, Refund & After-Sales Policy', url: '/return-refund-after-sales-policy/', open_in_new_tab: false, children: [] },
+      { id: 'policy-return', label: 'Return, Refund & After-Sales Policy', url: '/return-refund-policy/', open_in_new_tab: false, children: [] },
       { id: 'policy-delivery', label: 'Delivery Policy', url: '/delivery-policy/', open_in_new_tab: false, children: [] },
       { id: 'policy-terms', label: 'Terms & Conditions', url: null, open_in_new_tab: false, children: [] },
-      { id: 'policy-dcg', label: 'ডিজিটাল কমার্স নির্দেশিকা ২০২১', url: '/digital-commerce-guidelines/', open_in_new_tab: false, children: [] }
+      { id: 'policy-dcg', label: 'ডিজিটাল কমার্স নির্দেশিকা ২০২১', url: '/digital-ecom-2021/', open_in_new_tab: false, children: [] }
     ]
   },
   {
