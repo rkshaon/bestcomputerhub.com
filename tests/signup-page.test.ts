@@ -61,5 +61,5 @@ test('pages/signup.vue compiles cleanly, mirrors login two-column design, reuses
   assert.match(signupSource, /:type="showConfirmPassword \? 'text' : 'password'"/);
   assert.match(signupSource, /to="\/terms\/"/);
   assert.match(signupSource, /to="\/privacy-policy\/"/);
-  assert.match(signupSource, /to="\/login\/"/);
+  assert.match(signupSource, /['"]\/login\/['"]/);
 });

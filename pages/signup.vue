@@ -1,10 +1,11 @@
 <!-- File: /pages/signup.vue -->
 <script setup lang="ts">
 import { ref } from 'vue';
-import { User, Mail, Lock, ArrowRight, ShieldCheck, Loader2, CheckCircle2, Eye, EyeOff } from 'lucide-vue-next';
+import { Mail, Lock, ArrowRight, Loader2, CheckCircle2, Eye, EyeOff } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { isValidLocalPhone, toStoredPhone, LOCAL_PHONE_MESSAGE } from '@/utils/phone';
+import { getSafeRedirectTarget } from '@/utils/redirect';
 import UiPhoneInput from '@/components/ui/UiPhoneInput.vue';
 
 useSeoMeta({
@@ -27,14 +28,22 @@ const isLoading = ref(false);
 const isSuccess = ref(false);
 const error = ref('');
 
-const redirectTarget = computed(() => {
-  const redirect = route.query.redirect as string;
-  if (redirect) return redirect;
-  return '/account';
-});
+// The raw query value, validated and without a default: lets the "Sign in
+// instead" link forward it only when the user actually arrived with one (#301).
+const requestedRedirect = computed(() => getSafeRedirectTarget(route.query.redirect, ''));
+const redirectTarget = computed(() => requestedRedirect.value || '/account');
+const loginLink = computed(() => (
+  requestedRedirect.value ? `/login/?redirect=${encodeURIComponent(requestedRedirect.value)}` : '/login/'
+));
+
+// A logged-in customer opening /signup would otherwise silently swap their
+// session to a newly created account with no warning (#295).
+if (authStore.isLoggedIn) {
+  navigateTo(redirectTarget.value);
+}
 
 const handleSignUp = async () => {
-  if (!firstName.value || !email.value || !phone.value.trim() || !password.value || !confirmPassword.value) {
+  if (!firstName.value.trim() || !email.value || !phone.value.trim() || !password.value || !confirmPassword.value) {
     error.value = 'Please fill in all required fields';
     toastWarning('Please fill in all required fields.');
     return;
@@ -56,29 +65,29 @@ const handleSignUp = async () => {
   error.value = '';
 
   try {
-    await authStore.signUp({
+    const { sessionEstablished } = await authStore.signUp({
       first_name: firstName.value,
       middle_name: middleName.value,
       last_name: lastName.value,
       email: email.value,
       password: password.value,
-      confirmPassword: confirmPassword.value,
+      confirm_password: confirmPassword.value,
       phone: toStoredPhone(phone.value)
     });
     isSuccess.value = true;
     useAnalytics().trackSignUp('email');
-    toastSuccess('Enterprise credentials registered successfully.');
-    
-    setTimeout(async () => {
-      try {
-        await authStore.login({ email: email.value, password: password.value });
-        navigateTo(redirectTarget.value);
-      } catch (loginErr) {
-        navigateTo(`/login?redirect=${encodeURIComponent(redirectTarget.value)}`);
-      }
-    }, 2000);
+
+    if (sessionEstablished) {
+      toastSuccess('Account created successfully.');
+      navigateTo(redirectTarget.value);
+    } else {
+      // The account was created, but starting the session failed — not a
+      // sign-up failure, so route to a plain login instead (#293).
+      toastSuccess('Account created. Please log in to continue.');
+      navigateTo(`/login/?redirect=${encodeURIComponent(redirectTarget.value)}`);
+    }
   } catch (err: any) {
-    error.value = authStore.error || err.data?.message || err.message || 'Sign up failed. Please try again.';
+    error.value = authStore.error || extractErrorMessage(err, 'Sign up failed. Please try again.');
     handleApiError(err, 'Sign up failed. Please try again.');
   } finally {
     isLoading.value = false;
@@ -295,7 +304,7 @@ const handleSignUp = async () => {
                 <UiButton
                   type="submit"
                   class="w-full h-12 rounded-xl font-semibold text-sm sm:text-base shadow-lg shadow-primary/15 gap-2"
-                  :disabled="isLoading"
+                  :disabled="isLoading || isSuccess"
                 >
                   <div v-if="isLoading" class="flex items-center gap-2">
                     <Loader2 class="w-5 h-5 animate-spin" /> Creating Account...
@@ -315,7 +324,7 @@ const handleSignUp = async () => {
               </p>
               <p class="text-sm text-muted-foreground">
                 Already have an account?
-                <NuxtLink to="/login/" class="text-primary font-semibold hover:text-primary-hover hover:underline">
+                <NuxtLink :to="loginLink" class="text-primary font-semibold hover:text-primary-hover hover:underline">
                   Sign in instead
                 </NuxtLink>
               </p>
