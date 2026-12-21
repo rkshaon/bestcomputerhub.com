@@ -4,6 +4,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { refDebounced } from '@vueuse/core';
 import {
   ArrowLeft,
+  ArrowRight,
   Link2,
   Loader2,
   Pencil,
@@ -128,24 +129,64 @@ const clearSelection = () => {
 };
 
 // --- All linked products (default view, no product selected) -------
+// One product can carry several competitor links; the list below shows one
+// row per product, not per link, so every link is fetched once (page_size
+// 1000, the same "effectively all" ceiling already used by the edit-link
+// resolver further down) and grouped by product here. There is no backend
+// endpoint for a distinct-products query, so pagination below is a plain
+// client-side slice of the grouped array.
+interface LinkedProductGroup {
+  id: number | string;
+  product: LinkProductSummary;
+  linkCount: number;
+  competitorNames: string[];
+  latestFetchedAt: string | null;
+}
+
 const allLinks = ref<CompetitorProductLink[]>([]);
-const allLinksTotalCount = ref(0);
 const isLoadingAllLinks = ref(false);
 const allLinksError = ref<string | null>(null);
 
 const allLinksCurrentPage = ref(route.query.page ? parseInt(String(route.query.page)) || 1 : 1);
 const allLinksPageSize = ref(route.query.pageSize ? parseInt(String(route.query.pageSize)) || 10 : 10);
+
+const linkedProductGroups = computed<LinkedProductGroup[]>(() => {
+  const byProduct = new Map<string, LinkedProductGroup>();
+  for (const link of allLinks.value) {
+    const key = String(link.product.id);
+    const fetchedAt = link.latest_snapshot?.fetched_at ?? null;
+    const existing = byProduct.get(key);
+    if (existing) {
+      existing.linkCount += 1;
+      existing.competitorNames.push(link.competitor.name);
+      if (fetchedAt && (!existing.latestFetchedAt || fetchedAt > existing.latestFetchedAt)) {
+        existing.latestFetchedAt = fetchedAt;
+      }
+    } else {
+      byProduct.set(key, {
+        id: link.product.id,
+        product: link.product,
+        linkCount: 1,
+        competitorNames: [link.competitor.name],
+        latestFetchedAt: fetchedAt
+      });
+    }
+  }
+  return Array.from(byProduct.values());
+});
+
+const allLinksTotalCount = computed(() => linkedProductGroups.value.length);
 const allLinksTotalPages = computed(() => Math.ceil(allLinksTotalCount.value / allLinksPageSize.value) || 1);
+const pagedLinkedProducts = computed(() => {
+  const start = (allLinksCurrentPage.value - 1) * allLinksPageSize.value;
+  return linkedProductGroups.value.slice(start, start + allLinksPageSize.value);
+});
 
 const fetchAllLinks = async () => {
   isLoadingAllLinks.value = true;
   allLinksError.value = null;
   try {
-    const response = await priceWatchService.getLinks({
-      page: allLinksCurrentPage.value,
-      page_size: allLinksPageSize.value
-    });
-    allLinksTotalCount.value = response.count;
+    const response = await priceWatchService.getLinks({ page_size: 1000 });
     allLinks.value = response.results ?? [];
   } catch (err: unknown) {
     allLinksError.value = extractErrorMessage(err, 'Failed to load linked products.');
@@ -156,15 +197,13 @@ const fetchAllLinks = async () => {
 };
 
 watch(allLinksPageSize, () => {
-  if (allLinksCurrentPage.value !== 1) {
-    allLinksCurrentPage.value = 1;
-  } else if (!selectedProduct.value) {
-    fetchAllLinks();
-  }
+  if (allLinksCurrentPage.value !== 1) allLinksCurrentPage.value = 1;
 });
 
-watch(allLinksCurrentPage, () => {
-  if (!selectedProduct.value) fetchAllLinks();
+// Grouping can shrink the page count (e.g. after a delete) - keep the
+// current page in range rather than showing a page past the end.
+watch(allLinksTotalPages, (totalPages) => {
+  if (allLinksCurrentPage.value > totalPages) allLinksCurrentPage.value = totalPages;
 });
 
 watch([allLinksCurrentPage, allLinksPageSize], () => {
@@ -176,12 +215,10 @@ watch([allLinksCurrentPage, allLinksPageSize], () => {
   router.replace({ query });
 });
 
-const allLinksColumns: UiTableColumn<CompetitorProductLink>[] = [
+const allLinksColumns: UiTableColumn<LinkedProductGroup>[] = [
   { key: 'product', label: 'Product', headerClass: 'px-4', cellClass: 'px-4 py-4' },
-  { key: 'competitor', label: 'Competitor', headerClass: 'px-4', cellClass: 'px-4 py-4' },
-  { key: 'status', label: 'Fetch status', headerClass: 'px-4', cellClass: 'px-4 py-4' },
-  { key: 'price', label: 'Their price', align: 'right', headerClass: 'px-4 py-4 text-right', cellClass: 'px-4 py-4 text-right' },
-  { key: 'fetched', label: 'Last fetched', headerClass: 'px-4', cellClass: 'px-4 py-4' },
+  { key: 'competitors', label: 'Linked competitors', headerClass: 'px-4', cellClass: 'px-4 py-4' },
+  { key: 'fetched', label: 'Last updated', headerClass: 'px-4', cellClass: 'px-4 py-4' },
   { key: 'actions', label: 'Actions', align: 'right', headerClass: 'px-4 py-4 text-right', cellClass: 'px-4 py-4 text-right' }
 ];
 
@@ -593,102 +630,49 @@ type CompetitorPriceRowLike = ProductPriceComparison['competitors'][number];
         </button>
       </div>
 
-      <p v-else-if="!isLoadingAllLinks && allLinks.length === 0" class="text-sm text-muted-foreground">
+      <p v-else-if="!isLoadingAllLinks && linkedProductGroups.length === 0" class="text-sm text-muted-foreground">
         No competitor products linked yet. Search for a product above to link its first competitor.
       </p>
 
       <UiTable
         v-else
         :columns="allLinksColumns"
-        :data="allLinks"
+        :data="pagedLinkedProducts"
         key-field="id"
         :loading="isLoadingAllLinks"
-        empty-text="No competitor links"
+        empty-text="No linked products"
       >
-        <template #cell-product="{ item: link }">
+        <template #cell-product="{ item: group }">
           <button
             type="button"
             class="font-bold text-sm text-primary hover:underline text-left truncate"
-            @click="loadComparison(link.product)"
+            @click="loadComparison(group.product)"
           >
-            {{ decodeHtmlEntities(link.product.name) }}
+            {{ decodeHtmlEntities(group.product.name) }}
           </button>
         </template>
 
-        <template #cell-competitor="{ item: link }">
-          <div class="min-w-0">
-            <p class="font-bold text-sm truncate">{{ link.competitor.name }}</p>
-            <a
-              :href="link.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-[11px] text-primary inline-flex items-center gap-1 hover:underline truncate"
-            >
-              Open their product page
-              <ExternalLink class="w-3 h-3" />
-            </a>
-          </div>
+        <template #cell-competitors="{ item: group }">
+          <p class="text-sm text-foreground truncate">{{ group.competitorNames.join(', ') }}</p>
+          <p class="text-[11px] text-muted-foreground">
+            {{ group.linkCount }} linked competitor{{ group.linkCount === 1 ? '' : 's' }}
+          </p>
         </template>
 
-        <template #cell-status="{ item: link }">
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span
-              :class="cn(
-                'px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border inline-block',
-                fetchStatusMeta(link.latest_snapshot?.status ?? null).class
-              )"
-            >
-              {{ fetchStatusMeta(link.latest_snapshot?.status ?? null).label }}
-            </span>
-            <span
-              v-if="!link.is_active"
-              class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border border-border text-muted-foreground"
-            >
-              Paused
-            </span>
-          </div>
+        <template #cell-fetched="{ item: group }">
+          <p class="text-xs text-muted-foreground">{{ formatFetchedAt(group.latestFetchedAt) }}</p>
         </template>
 
-        <template #cell-price="{ item: link }">
-          <p class="font-bold text-sm">{{ formatWatchPrice(link.latest_snapshot?.price ?? null) }}</p>
-        </template>
-
-        <template #cell-fetched="{ item: link }">
-          <p class="text-xs text-muted-foreground">{{ formatFetchedAt(link.latest_snapshot?.fetched_at ?? null) }}</p>
-        </template>
-
-        <template #cell-actions="{ item: link }">
-          <div class="flex items-center justify-end gap-1">
+        <template #cell-actions="{ item: group }">
+          <div class="flex items-center justify-end">
             <button
-              v-if="canRefresh"
-              type="button"
-              class="p-2 text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-colors disabled:opacity-50"
-              title="Queue a price refresh"
-              aria-label="Queue a price refresh"
-              :disabled="refreshingId === link.id"
-              @click="queueRefresh(link.id)"
-            >
-              <RefreshCw :class="cn('w-4 h-4', refreshingId === link.id && 'animate-spin')" />
-            </button>
-            <button
-              v-if="canManageLinks"
               type="button"
               class="p-2 text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-colors"
-              title="Edit link"
-              aria-label="Edit competitor link"
-              @click="modalState.openEdit(link.id)"
+              title="View linked competitors"
+              aria-label="View linked competitors"
+              @click="loadComparison(group.product)"
             >
-              <Pencil class="w-4 h-4" />
-            </button>
-            <button
-              v-if="canManageLinks"
-              type="button"
-              class="p-2 text-muted-foreground hover:text-destructive hover:bg-muted rounded-lg transition-colors"
-              title="Remove link"
-              aria-label="Remove competitor link"
-              @click="modalState.openDelete(link.id)"
-            >
-              <Trash2 class="w-4 h-4" />
+              <ArrowRight class="w-4 h-4" />
             </button>
           </div>
         </template>
@@ -699,7 +683,7 @@ type CompetitorPriceRowLike = ProductPriceComparison['competitors'][number];
             :total-pages="allLinksTotalPages"
             :total-count="allLinksTotalCount"
             :items-per-page="allLinksPageSize"
-            item-label="links"
+            item-label="products"
           />
         </template>
       </UiTable>

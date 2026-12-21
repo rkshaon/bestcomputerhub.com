@@ -116,7 +116,7 @@ test('price insights shows every linked product by default, no search required (
 
   // The default (no product selected) view lists every link via the
   // existing product-links endpoint, not a fresh per-product fetch.
-  assert.match(source, /priceWatchService\.getLinks\(\{/);
+  assert.match(source, /priceWatchService\.getLinks\(\{ page_size: 1000 \}\)/);
   assert.match(source, /allLinksColumns/);
   assert.match(source, /All linked products/);
 
@@ -124,12 +124,35 @@ test('price insights shows every linked product by default, no search required (
   assert.match(source, /<UiPagination/);
   assert.match(source, /AdminFilterSelect/);
 
-  // Values shown come straight from the link's latest snapshot - no recalculation.
-  assert.match(source, /link\.latest_snapshot\?\.price/);
-  assert.match(source, /link\.latest_snapshot\?\.status/);
-
   // Selecting a linked product drops into the existing comparison view.
-  assert.match(source, /loadComparison\(link\.product\)/);
+  assert.match(source, /loadComparison\(group\.product\)/);
+});
+
+test('price insights lists one row per product, not per link (#548)', () => {
+  const source = readFileSync(
+    resolve('pages/admin/price-insights/index.vue'),
+    'utf8'
+  );
+
+  // Links are grouped client-side by product id - there is no backend
+  // endpoint for a distinct-products query.
+  assert.match(source, /linkedProductGroups/);
+  assert.match(source, /byProduct\.get\(key\)/);
+  assert.match(source, /pagedLinkedProducts/);
+
+  // The top-level row shows which competitors are linked and when the
+  // product was last updated, not a competitor's own status/price/actions -
+  // those stay in the per-product drill-down only.
+  assert.match(source, /competitorNames/);
+
+  const columnsMatch = source.match(/const allLinksColumns[^;]*;/);
+  assert.ok(columnsMatch, 'allLinksColumns definition not found');
+  const columnsSource = columnsMatch![0];
+  assert.doesNotMatch(columnsSource, /Fetch status|Their price/);
+
+  // Per-link actions (refresh/edit/delete) only ever target a link id from
+  // the per-product drill-down now, never from the grouped product list.
+  assert.doesNotMatch(source, /modalState\.openEdit\(link\.id\)|modalState\.openDelete\(link\.id\)|queueRefresh\(link\.id\)/);
 });
 
 test('a deep link from the product modal opens its comparison directly (#544)', () => {
