@@ -5,6 +5,7 @@ import { User, Lock, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { cn } from '@/utils';
+import { getSafeRedirectTarget } from '@/utils/redirect';
 
 useSeoMeta({
   title: 'Sign In',
@@ -20,11 +21,13 @@ const showPassword = ref(false);
 const isLoading = ref(false);
 const error = ref('');
 
-const redirectTarget = computed(() => {
-  const redirect = route.query.redirect as string;
-  if (redirect) return redirect;
-  return authStore.isAdmin ? '/admin' : '/account';
-});
+// The raw query value, validated and without a default: lets the "Create an
+// account" link forward it only when the user actually arrived with one (#301).
+const requestedRedirect = computed(() => getSafeRedirectTarget(route.query.redirect, ''));
+const redirectTarget = computed(() => requestedRedirect.value || (authStore.isAdmin ? '/admin' : '/account'));
+const signupLink = computed(() => (
+  requestedRedirect.value ? `/signup/?redirect=${encodeURIComponent(requestedRedirect.value)}` : '/signup/'
+));
 
 const handleLogin = async () => {
   if (!credential.value.trim() || !password.value) {
@@ -42,7 +45,7 @@ const handleLogin = async () => {
     toastSuccess('Log in successful. Secure session established.');
     navigateTo(redirectTarget.value);
   } catch (err: any) {
-    error.value = authStore.error || 'Invalid credentials. Please try again.';
+    error.value = authStore.error || extractErrorMessage(err, 'Invalid credentials. Please try again.');
     handleApiError(err, 'Invalid credentials. Please try again.');
   } finally {
     isLoading.value = false;
@@ -218,7 +221,7 @@ if (authStore.isLoggedIn) {
               </p>
               <p class="text-sm text-muted-foreground">
                 New to Best Computer Hub?
-                <NuxtLink to="/signup" class="text-primary font-semibold hover:text-primary-hover hover:underline">
+                <NuxtLink :to="signupLink" class="text-primary font-semibold hover:text-primary-hover hover:underline">
                   Create an account
                 </NuxtLink>
               </p>

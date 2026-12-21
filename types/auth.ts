@@ -33,19 +33,35 @@ export interface UserEntity {
 }
 
 export interface RegisterPayload {
-  name?: string;
-  full_name?: string;
   email: string;
-  password?: string;
-  confirm_password?: string;
-  confirmPassword?: string;
-  phone?: string;
+  password: string;
+  confirm_password: string;
+  first_name: string;
+  middle_name?: string;
+  last_name?: string;
+  phone: string;
+}
+
+/** The `data` object `POST /api/v1/auth/register/` nests its result in. */
+export interface RegisterResponseData {
+  id: number;
+  user_id: number;
+  email: string;
+  first_name: string;
+  last_name: string;
+  middle_name: string;
+  phone: string;
+  customer_type: string;
+  created_at: string;
+  /** JWT refresh token, the same session the equivalent login call would start. */
+  refresh: string;
+  /** JWT access token. */
+  access: string;
 }
 
 export interface RegisterResponse {
-  customer?: any;
-  user?: User;
-  message?: string;
+  message: string;
+  data: RegisterResponseData;
 }
 
 export interface LoginPayload {
