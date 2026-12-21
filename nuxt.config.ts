@@ -84,10 +84,10 @@ export default defineNuxtConfig({
       { loc: '/blog/categories/', priority: 0.6, changefreq: 'weekly' },
       { loc: '/about-us/', priority: 0.5, changefreq: 'yearly' },
       { loc: '/privacy-policy/', priority: 0.3, changefreq: 'yearly' },
-      { loc: '/return-refund-after-sales-policy/', priority: 0.4, changefreq: 'yearly' },
+      { loc: '/return-refund-policy/', priority: 0.4, changefreq: 'yearly' },
       { loc: '/warranty-policy/', priority: 0.4, changefreq: 'yearly' },
       { loc: '/disclaimer/', priority: 0.3, changefreq: 'yearly' },
-      { loc: '/digital-commerce-guidelines/', priority: 0.3, changefreq: 'yearly' },
+      { loc: '/digital-ecom-2021/', priority: 0.3, changefreq: 'yearly' },
       { loc: '/emi-information/', priority: 0.4, changefreq: 'yearly' },
       { loc: '/delivery-policy/', priority: 0.4, changefreq: 'yearly' }
     ],
@@ -153,6 +153,11 @@ export default defineNuxtConfig({
     // The bare section URL needs its own rule: the /** forward would drop its trailing slash.
     '/system-builder/': { redirect: { to: '/smart-builder/', statusCode: 301 } },
     '/system-builder/**': { redirect: { to: '/smart-builder/**', statusCode: 301 } },
-    '/admin/system-builder/**': { redirect: { to: '/admin/smart-builder/**', statusCode: 301 } }
+    '/admin/system-builder/**': { redirect: { to: '/admin/smart-builder/**', statusCode: 301 } },
+    // These two URLs used to be served by a frozen static stub instead of the CMS (#557).
+    // The CMS pages themselves are published under different slugs, so the old,
+    // previously sitemap-indexed URLs redirect there rather than 404.
+    '/return-refund-after-sales-policy/': { redirect: { to: '/return-refund-policy/', statusCode: 301 } },
+    '/digital-commerce-guidelines/': { redirect: { to: '/digital-ecom-2021/', statusCode: 301 } }
   }
 })
