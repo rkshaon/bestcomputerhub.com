@@ -1140,8 +1140,8 @@ onUnmounted(() => {
 
     <!-- Loading State Skeleton (Matches 2-Column 8:4 / 9:3 Structure) -->
     <div v-if="isLoading" class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 xl:gap-10 items-start animate-pulse">
-        <div class="lg:col-span-8 xl:col-span-9 bg-card border border-border/80 rounded-2xl p-4 sm:p-6 lg:p-8 space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 xl:gap-8 items-start animate-pulse">
+        <div class="lg:col-span-8 xl:col-span-9 bg-card border border-border/80 rounded-2xl p-4 sm:p-5 lg:p-6 space-y-6">
           <div class="flex flex-wrap gap-2">
             <div class="h-5 w-24 bg-muted rounded-full"></div>
             <div class="h-5 w-28 bg-muted rounded-md"></div>
@@ -1206,10 +1206,10 @@ onUnmounted(() => {
     <!-- Article Loaded Content -->
     <template v-else>
       <div class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 xl:gap-10 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 xl:gap-8 items-start">
           <!-- Main Article Column (Matches Product Details 8/12 -> 9/12) -->
           <div class="lg:col-span-8 xl:col-span-9 min-w-0">
-            <div class="bg-card text-card-foreground border border-border/80 rounded-2xl p-4 sm:p-6 lg:p-8 shadow-sm space-y-5 sm:space-y-6">
+            <div class="bg-card text-card-foreground border border-border/80 rounded-2xl p-4 sm:p-5 lg:p-6 shadow-sm space-y-5 sm:space-y-6">
               <!-- 1–3. Structured Article Header -->
               <header class="border-b border-border pb-4 sm:pb-5 space-y-3 sm:space-y-3.5 text-left">
                 <!-- 1. Category Navigation Row -->
@@ -1908,7 +1908,7 @@ onUnmounted(() => {
       <section
         v-if="relatedBottomPosts.length > 0"
         aria-labelledby="related-articles-heading"
-        class="container mx-auto px-4 pt-6 sm:pt-8 lg:pt-10 mt-6 sm:mt-8 lg:mt-10 border-t space-y-6"
+        class="container mx-auto px-4 pt-6 sm:pt-8 lg:pt-10 mt-4 sm:mt-6 lg:mt-8 border-t space-y-6"
       >
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="space-y-1">
