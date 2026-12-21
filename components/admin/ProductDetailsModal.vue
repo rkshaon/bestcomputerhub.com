@@ -1,20 +1,24 @@
 <!-- File: /components/admin/ProductDetailsModal.vue -->
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import { 
+import {
   ExternalLink,
   Edit2,
   X,
   Loader2,
   AlertCircle,
   ShoppingCart,
-  Layers
+  Layers,
+  Link2
 } from 'lucide-vue-next';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import ProductImageGallery from '@/components/admin/ProductImageGallery.vue';
 import { formatCurrency, cn, decodeHtmlEntities } from '@/utils';
 import { getAvailabilityStatus } from '@/features/admin/products/utils/productDisplay';
-import type { Product, ProductImage, ProductCategoryRef } from '@/types';
+import { usePriceWatchService } from '@/composables/usePriceWatchService';
+import { useAdminPermissions } from '@/composables/useAdminPermissions';
+import { fetchStatusMeta, formatFetchedAt, formatWatchPrice } from '@/utils/priceWatchDisplay';
+import type { Product, ProductImage, ProductCategoryRef, ProductPriceComparison } from '@/types';
 
 const props = defineProps<{
   isOpen: boolean;
@@ -32,6 +36,40 @@ const isModalImagesLoading = ref(false);
 const selectedGalleryImage = ref<ProductImage | null>(null);
 const modalImageErrorMap = ref<Record<string, boolean>>({});
 const isGallerySubmodalOpen = ref(false);
+
+// Competitor prices (issue #544): a quick-glance, read-only panel fetched
+// only while the modal is open for this product - never on page load.
+// Full history and link management stay on /admin/price-insights/ so this
+// panel does not duplicate that CRUD surface.
+const priceWatchService = usePriceWatchService();
+const { hasPermission, canViewModule } = useAdminPermissions();
+const canViewCompetitorPrices = computed(() =>
+  hasPermission('price_watch_api.view_competitorproductlink')
+  || canViewModule('/admin/price-insights')
+);
+const competitorComparison = ref<ProductPriceComparison | null>(null);
+const isLoadingCompetitorPrices = ref(false);
+const competitorPricesError = ref<string | null>(null);
+
+watch(
+  [() => props.isOpen, () => props.product?.id],
+  async ([isOpen, productId]) => {
+    if (!isOpen || !productId || !canViewCompetitorPrices.value) {
+      competitorComparison.value = null;
+      competitorPricesError.value = null;
+      return;
+    }
+    isLoadingCompetitorPrices.value = true;
+    competitorPricesError.value = null;
+    try {
+      competitorComparison.value = await priceWatchService.getProductPrices(productId);
+    } catch {
+      competitorPricesError.value = 'Failed to load competitor prices.';
+    } finally {
+      isLoadingCompetitorPrices.value = false;
+    }
+  }
+);
 
 const handleModalImageError = (imageKey?: string) => {
   if (imageKey) {
@@ -424,6 +462,50 @@ const formatDate = (dateStr?: string | null): string => {
               </div>
             </div>
             <p v-else class="text-xs text-muted-foreground italic mt-1">No price modification history records available.</p>
+          </div>
+
+          <!-- Competitor Prices Section (Read-Only, permission-gated) -->
+          <div v-if="canViewCompetitorPrices" class="space-y-2 pt-4 border-t border-border/60">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Competitor Prices</span>
+              <NuxtLink
+                :to="`/admin/price-insights/?productId=${product.id}`"
+                class="text-[11px] text-primary inline-flex items-center gap-1 hover:underline shrink-0"
+              >
+                <Link2 class="w-3 h-3" />
+                Open in Price Insights
+              </NuxtLink>
+            </div>
+            <p v-if="isLoadingCompetitorPrices" class="text-xs text-muted-foreground flex items-center gap-2">
+              <Loader2 class="w-3.5 h-3.5 animate-spin" />
+              Loading competitor prices…
+            </p>
+            <p v-else-if="competitorPricesError" class="text-xs text-destructive">{{ competitorPricesError }}</p>
+            <p
+              v-else-if="!competitorComparison || competitorComparison.competitors.length === 0"
+              class="text-xs text-muted-foreground italic mt-1"
+            >
+              No competitor products linked yet.
+            </p>
+            <div v-else class="border border-border rounded-xl overflow-hidden divide-y divide-border text-xs">
+              <div
+                v-for="row in competitorComparison.competitors"
+                :key="row.link_id"
+                class="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-card"
+              >
+                <span class="font-bold text-foreground">{{ row.competitor }}</span>
+                <span
+                  :class="cn(
+                    'px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border inline-block',
+                    fetchStatusMeta(row.status).class
+                  )"
+                >
+                  {{ fetchStatusMeta(row.status).label }}
+                </span>
+                <span class="font-mono text-foreground">{{ formatWatchPrice(row.price) }}</span>
+                <span class="text-muted-foreground text-[11px]">{{ formatFetchedAt(row.fetched_at) }}</span>
+              </div>
+            </div>
           </div>
 
           <!-- Audit Metadata Grid (Read-Only) -->
