@@ -581,6 +581,30 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ## 2. Central HTTP Transport & Network Helpers
 
+### `isMockModeEnabled`
+- **File Location**: `/utils/mockMode.ts`
+- **Category**: Pure / Security utility
+- **Scope**: Shared — every composable with a client-side mock-mode fallback
+- **Purpose**: The single gate for the `?mock` query param / `techcore_mock_mode` localStorage flag. Only returns `true` in a dev build (`import.meta.dev`) — a production build can never satisfy that check, so it's dead-code-eliminated there and appending `?mock` to a live URL no longer bypasses the real backend (#298). Replaces seven identical inline copies of the same unguarded check that used to live directly in `useApiClient.ts`, `useRoleService.ts`, `usePermissionService.ts`, `useCategoryService.ts`, `useProductService.ts`, `useBrandService.ts`, and `useContentSecurityService.ts`.
+- **Parameters & Return Value**:
+  - `isMockModeEnabled(): boolean`
+- **Example Usage**:
+  ```ts
+  import { isMockModeEnabled } from '@/utils/mockMode';
+
+  const isMockMode = isMockModeEnabled();
+  if (isMockMode) { return simulateApiCall<T>(url, options); }
+  ```
+- **Files or Features Currently Using It**: `useApiClient`, `useRoleService`, `usePermissionService`, `useCategoryService`, `useProductService`, `useBrandService`, `useContentSecurityService`.
+- **Side Effects**: None (pure function; reads but never writes `window.location`/`localStorage`).
+- **Accesses Browser State**: Reads `window.location.search` and `localStorage`.
+- **Performs Network Work**: No.
+- **Related Utilities**: `useApiClient` (the primary consumer, via its `simulateApiCall` fallback).
+- **What It Explicitly Does Not Do**: Does not itself simulate any response — only decides whether a caller's own mock fallback may run.
+- **Reusability Level**: High (mandatory for any new client-side mock-mode check; never re-inline the query/localStorage check directly).
+
+---
+
 ### `useApiClient`
 - **File Location**: `/composables/useApiClient.ts`
 - **Category**: API/service helper

@@ -2,8 +2,9 @@
 import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import { extractErrorMessage } from './useToast';
-import type { 
-  KeywordRule, 
+import { isMockModeEnabled } from '@/utils/mockMode';
+import type {
+  KeywordRule,
   KeywordRuleDetail,
   CreateKeywordRulePayload,
   UpdateKeywordRulePayload,
@@ -67,11 +68,7 @@ export const useContentSecurityService = () => {
   const errorMsg = ref<string | null>(null);
 
   const checkMockMode = (): boolean => {
-    if (typeof window !== 'undefined') {
-      const urlParams = new URLSearchParams(window.location.search);
-      return urlParams.has('mock') || localStorage.getItem('techcore_mock_mode') === 'true';
-    }
-    return false;
+    return isMockModeEnabled();
   };
 
   const getFallbackKeywordRules = (): KeywordRule[] => {
