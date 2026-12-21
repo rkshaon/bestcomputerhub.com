@@ -666,7 +666,7 @@ if (process.client) {
               @click="closeBuilderMenuNow"
             >
               <Cpu class="w-4 h-4 text-header-foreground shrink-0" />
-              <span>Smart Builder</span>
+              <span class="uppercase">Smart Builder</span>
               <ChevronDown
                 v-if="storefrontBuilders.length > 0"
                 :class="cn('w-3.5 h-3.5 transition-transform duration-200', isBuilderMenuOpen ? 'rotate-180 text-header-primary' : 'text-header-muted-foreground')"
@@ -698,7 +698,7 @@ if (process.client) {
                       @click="closeBuilderMenuNow"
                     >
                       <component :is="getBuilderIcon(builder.slug)" class="w-3.5 h-3.5 shrink-0" />
-                      <span class="truncate">{{ decodeHtmlEntities(builder.name) }}</span>
+                      <span class="truncate uppercase">{{ decodeHtmlEntities(builder.name) }}</span>
                     </NuxtLink>
                   </li>
                 </ul>
