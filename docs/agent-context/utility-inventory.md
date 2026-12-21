@@ -579,6 +579,31 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `checkPasswordPolicy`
+- **File Location**: `/utils/passwordPolicy.ts`
+- **Category**: Pure / Validation utility
+- **Scope**: Sign-up password-policy guidance (`/pages/signup.vue`)
+- **Purpose**: Mirrors the backend's real `AUTH_PASSWORD_VALIDATORS` on `POST /api/v1/auth/register/` (minimum length, not-entirely-numeric, not too similar to the user's own attributes, not a commonly used password), so sign-up can show the actual policy — and pre-check the client-checkable rules — before the user submits, instead of only finding out from a generic error after a round trip (#299). The similarity and common-password rules can't be replicated client-side and are returned as non-`checkable` informational rules.
+- **Parameters & Return Value**:
+  - `PASSWORD_MIN_LENGTH: number` — currently `8`, matching Django's `MinimumLengthValidator` default.
+  - `checkPasswordPolicy(password: string): PasswordPolicyCheck[]` where `PasswordPolicyCheck = { label: string; checkable: boolean; met: boolean }`.
+- **Example Usage**:
+  ```ts
+  import { checkPasswordPolicy } from '@/utils/passwordPolicy';
+
+  const checks = computed(() => checkPasswordPolicy(password.value));
+  const failedCheck = checkPasswordPolicy(password.value).find((c) => c.checkable && !c.met);
+  ```
+- **Files or Features Currently Using It**: `/pages/signup.vue` (live checklist under the password field, and a pre-submit guard).
+- **Side Effects**: None (pure function).
+- **Accesses Browser State**: No.
+- **Performs Network Work**: No.
+- **Related Utilities**: None yet — available for reuse by any other password-setting form (`reset-password.vue`, `ChangePasswordForm.vue`, admin password forms) that wants the same guidance.
+- **What It Explicitly Does Not Do**: Does not itself validate the password against the backend's common-password list or attribute-similarity check — those two rules are always informational only, never marked `met`.
+- **Reusability Level**: Medium (currently single-consumer, but intentionally generic).
+
+---
+
 ## 2. Central HTTP Transport & Network Helpers
 
 ### `isMockModeEnabled`

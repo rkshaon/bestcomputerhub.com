@@ -534,6 +534,7 @@ onMounted(async () => {
               <input 
                 v-model="oldPassword"
                 :type="showOldPassword ? 'text' : 'password'"
+                autocomplete="current-password"
                 required
                 placeholder="••••••••••••"
                 @keyup.enter="handlePasswordSubmit"
@@ -562,6 +563,7 @@ onMounted(async () => {
               <input 
                 v-model="newPassword"
                 :type="showNewPassword ? 'text' : 'password'"
+                autocomplete="new-password"
                 required
                 placeholder="••••••••••••"
                 @keyup.enter="handlePasswordSubmit"
@@ -590,6 +592,7 @@ onMounted(async () => {
               <input 
                 v-model="confirmPassword"
                 :type="showConfirmPassword ? 'text' : 'password'"
+                autocomplete="new-password"
                 required
                 placeholder="••••••••••••"
                 @keyup.enter="handlePasswordSubmit"
