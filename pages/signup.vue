@@ -311,7 +311,7 @@ const handleSignUp = async () => {
               <p class="text-xs text-muted-foreground leading-relaxed">
                 By signing up, you agree to our
                 <NuxtLink to="/terms/" class="text-primary font-medium hover:underline">Terms of Service</NuxtLink> and
-                <NuxtLink to="/privacy/" class="text-primary font-medium hover:underline">Privacy Policy</NuxtLink>
+                <NuxtLink to="/privacy-policy/" class="text-primary font-medium hover:underline">Privacy Policy</NuxtLink>
               </p>
               <p class="text-sm text-muted-foreground">
                 Already have an account?
