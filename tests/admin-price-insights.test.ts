@@ -91,6 +91,59 @@ test('link management is URL-driven and saving never fetches', () => {
   assert.doesNotMatch(modalSource, /queueLinkRefresh|fetchLink|refreshLink/);
 });
 
+test('price insights shows every linked product by default, no search required (#544)', () => {
+  const source = readFileSync(
+    resolve('pages/admin/price-insights/index.vue'),
+    'utf8'
+  );
+
+  // The default (no product selected) view lists every link via the
+  // existing product-links endpoint, not a fresh per-product fetch.
+  assert.match(source, /priceWatchService\.getLinks\(\{/);
+  assert.match(source, /allLinksColumns/);
+  assert.match(source, /All linked products/);
+
+  // Paginated with the standard admin list controls - never the whole table at once.
+  assert.match(source, /<UiPagination/);
+  assert.match(source, /AdminFilterSelect/);
+
+  // Values shown come straight from the link's latest snapshot - no recalculation.
+  assert.match(source, /link\.latest_snapshot\?\.price/);
+  assert.match(source, /link\.latest_snapshot\?\.status/);
+
+  // Selecting a linked product drops into the existing comparison view.
+  assert.match(source, /loadComparison\(link\.product\)/);
+});
+
+test('a deep link from the product modal opens its comparison directly (#544)', () => {
+  const source = readFileSync(
+    resolve('pages/admin/price-insights/index.vue'),
+    'utf8'
+  );
+
+  assert.match(source, /route\.query\.productId/);
+  assert.match(source, /productService\.getProductDetails\(/);
+});
+
+test('product modal shows a read-only, permission-gated competitor panel (#544)', () => {
+  const source = readFileSync(
+    resolve('components/admin/ProductDetailsModal.vue'),
+    'utf8'
+  );
+
+  // Gated the same way as the Price Insights page itself.
+  assert.match(source, /hasPermission\('price_watch_api\.view_competitorproductlink'\)/);
+  assert.match(source, /v-if="canViewCompetitorPrices"/);
+
+  // Fetched only while the modal is open for this product - never eagerly.
+  assert.match(source, /watch\(\s*\[\s*\(\)\s*=>\s*props\.isOpen,\s*\(\)\s*=>\s*props\.product\?\.id\s*\]/);
+  assert.match(source, /priceWatchService\.getProductPrices\(/);
+
+  // Links out to the full table/history instead of duplicating that CRUD surface.
+  assert.match(source, /\/admin\/price-insights\/\?productId=/);
+  assert.doesNotMatch(source, /queueLinkRefresh|createLink|updateLink|deleteLink/);
+});
+
 test('competitor management treats competitors as data', () => {
   const source = readFileSync(
     resolve('pages/admin/competitors/index.vue'),
