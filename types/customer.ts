@@ -239,6 +239,8 @@ export interface CustomerOverview {
   total_customers: number;
   new_last_7_days: number;
   new_last_30_days: number;
+  /** Orders that are not cancelled or returned, across these customers. */
+  total_orders: number;
   ordering_customers: number;
   /** Ordering customers out of all customers. */
   conversion_rate: string | null;
