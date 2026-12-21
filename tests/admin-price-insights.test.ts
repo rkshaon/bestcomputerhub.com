@@ -91,6 +91,23 @@ test('link management is URL-driven and saving never fetches', () => {
   assert.doesNotMatch(modalSource, /queueLinkRefresh|fetchLink|refreshLink/);
 });
 
+test('edit dialog pre-fills once the async entity actually resolves (#546)', () => {
+  const modalSource = readFileSync(
+    resolve('features/admin/price-watch/components/CompetitorLinkModal.vue'),
+    'utf8'
+  );
+
+  // `link` arrives asynchronously after `isOpen` turns true (useAdminModalState
+  // fetches it); the pre-fill watcher must react to the link itself, not only
+  // to isOpen, or it can fire before the entity has resolved and never again.
+  assert.match(modalSource, /watch\(\s*\[\s*\(\)\s*=>\s*props\.isOpen,\s*\(\)\s*=>\s*props\.link\s*\]/);
+
+  // It must wait for the entity before pre-filling in edit mode…
+  assert.match(modalSource, /isEditMode\.value\s*&&\s*!link/);
+  // …and never populate empty values over a link that just hasn't arrived yet.
+  assert.doesNotMatch(modalSource, /url\.value = props\.link\?\.url/);
+});
+
 test('price insights shows every linked product by default, no search required (#544)', () => {
   const source = readFileSync(
     resolve('pages/admin/price-insights/index.vue'),

@@ -40,16 +40,23 @@ const isLoadingCompetitors = ref(false);
 
 const isEditMode = computed(() => props.mode === 'edit');
 
+// In edit mode, `link` comes from useAdminModalState's activeEntity, which
+// resolves asynchronously (it fetches the link list) after isOpen already
+// turns true - so it can still be null on the tick the dialog opens. Track
+// which link we last pre-filled the form for, keyed by id, so the watcher
+// below can safely re-fire once the entity actually arrives without
+// re-running (and clobbering in-progress input) on every unrelated change.
+const prefilledFor = ref<string | null>(null);
+
 // Competitor options load when the dialog opens (demand-driven).
 watch(
-  () => props.isOpen,
-  async (open) => {
-    if (!open) return;
-    formError.value = null;
-    url.value = props.link?.url ?? '';
-    competitorId.value = props.link
-      ? String(props.link.competitor.id)
-      : '';
+  [() => props.isOpen, () => props.link],
+  async ([open, link]) => {
+    if (!open) {
+      prefilledFor.value = null;
+      return;
+    }
+
     if (competitors.value.length === 0) {
       isLoadingCompetitors.value = true;
       try {
@@ -58,16 +65,30 @@ watch(
           is_active: true
         });
         competitors.value = response.results ?? [];
-        if (!competitorId.value && competitors.value.length === 1) {
-          competitorId.value = String(competitors.value[0]!.id);
-        }
       } catch (err: unknown) {
         handleApiError(err, 'Failed to load competitors.');
       } finally {
         isLoadingCompetitors.value = false;
       }
     }
-  }
+
+    if (isEditMode.value && !link) {
+      // Entity hasn't resolved yet - this watcher re-fires once it has.
+      return;
+    }
+
+    const key = isEditMode.value ? `edit:${link!.id}` : 'create';
+    if (prefilledFor.value === key) return;
+    prefilledFor.value = key;
+
+    formError.value = null;
+    url.value = link?.url ?? '';
+    competitorId.value = link ? String(link.competitor.id) : '';
+    if (!competitorId.value && competitors.value.length === 1) {
+      competitorId.value = String(competitors.value[0]!.id);
+    }
+  },
+  { immediate: true }
 );
 
 const submit = async () => {
