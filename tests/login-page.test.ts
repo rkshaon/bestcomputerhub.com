@@ -41,6 +41,6 @@ test('pages/login.vue compiles cleanly as a responsive two-column layout with ro
   assert.match(source, /@submit\.prevent="handleLogin"/);
   assert.match(source, /:type="showPassword \? 'text' : 'password'"/);
   assert.match(source, /to="\/forgot-password"/);
-  assert.match(source, /to="\/signup"/);
+  assert.match(source, /['"]\/signup\/['"]/);
   assert.match(source, /id="remember"/);
 });

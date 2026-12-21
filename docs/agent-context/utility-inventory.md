@@ -556,7 +556,79 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `getSafeRedirectTarget`
+- **File Location**: `/utils/redirect.ts`
+- **Category**: Pure / Security utility
+- **Scope**: Post-auth `?redirect=` query handling (`/pages/signup.vue`, `/pages/login.vue`)
+- **Purpose**: Validates a `?redirect=` query value, which is user/attacker controlled, before it is passed to `navigateTo()` or forwarded through a cross-link. Accepts only a root-relative internal path; rejects non-strings (an array query value), protocol-relative URLs (`//evil.com`), control characters/backslashes, and absolute URLs, falling back to the caller's default instead. Deliberately narrower than `isValidNavigationTargetUrl` (`/utils/cms.ts`), which also accepts absolute `http(s)` URLs for admin-authored CMS links — this one never does, since the input here is never admin-authored.
+- **Parameters & Return Value**:
+  - `getSafeRedirectTarget(rawValue: unknown, fallback: string): string`
+- **Example Usage**:
+  ```ts
+  import { getSafeRedirectTarget } from '@/utils/redirect';
+
+  const redirectTarget = computed(() => getSafeRedirectTarget(route.query.redirect, '/account'));
+  ```
+- **Files or Features Currently Using It**: `/pages/signup.vue`, `/pages/login.vue`.
+- **Side Effects**: None (pure function).
+- **Accesses Browser State**: No.
+- **Performs Network Work**: No.
+- **Related Utilities**: `isValidNavigationTargetUrl` (`/utils/cms.ts`) — the broader, CMS-navigation counterpart.
+- **What It Explicitly Does Not Do**: Does not accept absolute or protocol-relative URLs under any circumstance, unlike `isValidNavigationTargetUrl`.
+- **Reusability Level**: Medium (any page reading a post-auth redirect target from the query string).
+
+---
+
+### `checkPasswordPolicy`
+- **File Location**: `/utils/passwordPolicy.ts`
+- **Category**: Pure / Validation utility
+- **Scope**: Sign-up password-policy guidance (`/pages/signup.vue`)
+- **Purpose**: Mirrors the backend's real `AUTH_PASSWORD_VALIDATORS` on `POST /api/v1/auth/register/` (minimum length, not-entirely-numeric, not too similar to the user's own attributes, not a commonly used password), so sign-up can show the actual policy — and pre-check the client-checkable rules — before the user submits, instead of only finding out from a generic error after a round trip (#299). The similarity and common-password rules can't be replicated client-side and are returned as non-`checkable` informational rules.
+- **Parameters & Return Value**:
+  - `PASSWORD_MIN_LENGTH: number` — currently `8`, matching Django's `MinimumLengthValidator` default.
+  - `checkPasswordPolicy(password: string): PasswordPolicyCheck[]` where `PasswordPolicyCheck = { label: string; checkable: boolean; met: boolean }`.
+- **Example Usage**:
+  ```ts
+  import { checkPasswordPolicy } from '@/utils/passwordPolicy';
+
+  const checks = computed(() => checkPasswordPolicy(password.value));
+  const failedCheck = checkPasswordPolicy(password.value).find((c) => c.checkable && !c.met);
+  ```
+- **Files or Features Currently Using It**: `/pages/signup.vue` (live checklist under the password field, and a pre-submit guard).
+- **Side Effects**: None (pure function).
+- **Accesses Browser State**: No.
+- **Performs Network Work**: No.
+- **Related Utilities**: None yet — available for reuse by any other password-setting form (`reset-password.vue`, `ChangePasswordForm.vue`, admin password forms) that wants the same guidance.
+- **What It Explicitly Does Not Do**: Does not itself validate the password against the backend's common-password list or attribute-similarity check — those two rules are always informational only, never marked `met`.
+- **Reusability Level**: Medium (currently single-consumer, but intentionally generic).
+
+---
+
 ## 2. Central HTTP Transport & Network Helpers
+
+### `isMockModeEnabled`
+- **File Location**: `/utils/mockMode.ts`
+- **Category**: Pure / Security utility
+- **Scope**: Shared — every composable with a client-side mock-mode fallback
+- **Purpose**: The single gate for the `?mock` query param / `techcore_mock_mode` localStorage flag. Only returns `true` in a dev build (`import.meta.dev`) — a production build can never satisfy that check, so it's dead-code-eliminated there and appending `?mock` to a live URL no longer bypasses the real backend (#298). Replaces seven identical inline copies of the same unguarded check that used to live directly in `useApiClient.ts`, `useRoleService.ts`, `usePermissionService.ts`, `useCategoryService.ts`, `useProductService.ts`, `useBrandService.ts`, and `useContentSecurityService.ts`.
+- **Parameters & Return Value**:
+  - `isMockModeEnabled(): boolean`
+- **Example Usage**:
+  ```ts
+  import { isMockModeEnabled } from '@/utils/mockMode';
+
+  const isMockMode = isMockModeEnabled();
+  if (isMockMode) { return simulateApiCall<T>(url, options); }
+  ```
+- **Files or Features Currently Using It**: `useApiClient`, `useRoleService`, `usePermissionService`, `useCategoryService`, `useProductService`, `useBrandService`, `useContentSecurityService`.
+- **Side Effects**: None (pure function; reads but never writes `window.location`/`localStorage`).
+- **Accesses Browser State**: Reads `window.location.search` and `localStorage`.
+- **Performs Network Work**: No.
+- **Related Utilities**: `useApiClient` (the primary consumer, via its `simulateApiCall` fallback).
+- **What It Explicitly Does Not Do**: Does not itself simulate any response — only decides whether a caller's own mock fallback may run.
+- **Reusability Level**: High (mandatory for any new client-side mock-mode check; never re-inline the query/localStorage check directly).
+
+---
 
 ### `useApiClient`
 - **File Location**: `/composables/useApiClient.ts`

@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import { products as initialProducts, categories, brands } from '@/mock/data';
+import { isMockModeEnabled } from '@/utils/mockMode';
 import type {
   Product,
   ProductBrandRef,
@@ -250,11 +251,7 @@ export const useProductService = () => {
   };
 
   const checkMockMode = (): boolean => {
-    if (typeof window !== 'undefined') {
-      const urlParams = new URLSearchParams(window.location.search);
-      return urlParams.has('mock') || localStorage.getItem('techcore_mock_mode') === 'true';
-    }
-    return false;
+    return isMockModeEnabled();
   };
 
   // ==========================================

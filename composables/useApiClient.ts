@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { useCookie, useRuntimeConfig, navigateTo, callWithNuxt, useNuxtApp } from '#app';
 import { useAuthStore } from '@/stores/auth';
 import { toastError, extractErrorMessage } from '@/composables/useToast';
+import { isMockModeEnabled } from '@/utils/mockMode';
 import type {
   UserEntity,
   CustomerProfileEntity,
@@ -131,12 +132,9 @@ export const useApiClient = () => {
       isSuccess.value = false;
 
       // By default, make real API calls relative to the same origin.
-      // Run in mock mode only if mock query param is present or mock mode is stored in localStorage.
-      let isMockMode = false;
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        isMockMode = urlParams.has('mock') || localStorage.getItem('techcore_mock_mode') === 'true';
-      }
+      // Run in mock mode only if mock query param is present or mock mode is
+      // stored in localStorage, and only in a dev build (#298).
+      const isMockMode = isMockModeEnabled();
 
       // If simulating, mock response data appropriately to prevent visual breakage
       if (isMockMode) {
@@ -362,15 +360,22 @@ export const useApiClient = () => {
 
     if (url.includes('/api/v1/auth/register') || url.includes('/auth/register') || url.includes('/api/v1/customers')) {
       const body = options.body || {};
-      const full_name = body.full_name || body.name || '';
+      // Same field names as the real POST /api/v1/auth/register/ body
+      // (first_name/middle_name/last_name/confirm_password), not full_name
+      // — this previously made sign-up always fail validation even in mock
+      // mode (#298).
+      const first_name = (body.first_name || '').trim();
+      const middle_name = body.middle_name || '';
+      const last_name = body.last_name || '';
+      const full_name = [first_name, middle_name, last_name].filter(Boolean).join(' ');
       const email = (body.email || '').toLowerCase().trim();
       const password = body.password || '';
-      const confirm_password = body.confirm_password || body.confirmPassword || '';
+      const confirm_password = body.confirm_password || '';
       const phone = body.phone || '';
 
       // Required Field Validations
-      if (!full_name) {
-        throwSimulatedError('Full name is required.');
+      if (!first_name) {
+        throwSimulatedError('First name is required.');
       }
       if (!email) {
         throwSimulatedError('Email is required.');
@@ -405,30 +410,26 @@ export const useApiClient = () => {
       const newUser = create_user({ full_name, email, phone });
       
       // Create CustomerProfile atomically linked to the User
-      const newProfile = create_customer_profile(newUser);
+      create_customer_profile(newUser);
 
-      // Return customer/user details without password fields
+      // Same {message, data: {...}} envelope as the real response, including
+      // fake JWT-looking tokens, so signUp() reading response.data.access
+      // works the same way in mock mode as it does for real (#298).
       const mockResponse = {
-        user: {
-          id: newUser.id,
-          name: newUser.full_name,
-          email: newUser.email,
-          phone: newUser.phone || undefined,
-          role: newUser.role,
-          joinedAt: newUser.joinedAt
-        },
-        customer: {
-          id: newProfile.id,
-          user_id: newUser.id,
-          name: newUser.full_name,
-          email: newUser.email,
-          phone: newUser.phone || undefined,
-          totalOrders: newProfile.totalOrders,
-          totalSpent: newProfile.totalSpent,
-          status: newProfile.status,
-          joinedAt: newUser.joinedAt
-        },
-        message: 'Registration successful'
+        message: 'Customer registered successfully',
+        data: {
+          id: Math.floor(Math.random() * 1000000),
+          user_id: Math.floor(Math.random() * 1000000),
+          email,
+          first_name,
+          last_name,
+          middle_name,
+          phone,
+          customer_type: 'WEBSITE',
+          created_at: new Date().toISOString(),
+          refresh: 'simulated_refresh_token_jwt_abc_789',
+          access: 'simulated_access_token_jwt_xyz_123'
+        }
       };
 
       isSuccess.value = true;

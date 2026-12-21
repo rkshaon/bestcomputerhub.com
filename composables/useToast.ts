@@ -2,7 +2,7 @@
 import { toast } from 'vue-sonner';
 
 /**
- * Robust utility to parse API errors in TechCore Enterprise applications.
+ * Robust utility to parse API errors returned by the backend.
  * Extracts messages from various response models:
  *   - { "detail": "..." }
  *   - { "message": "..." }
@@ -23,7 +23,7 @@ function isRawHttpErrorString(msg: any): boolean {
 }
 
 /**
- * Robust utility to parse API errors in TechCore Enterprise applications.
+ * Robust utility to parse API errors returned by the backend.
  * Extracts messages from various response models:
  *   - { "detail": "..." }
  *   - { "message": "..." }

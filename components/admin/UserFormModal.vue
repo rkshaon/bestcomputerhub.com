@@ -704,6 +704,7 @@ const handleSubmit = async () => {
                     <input 
                       v-model="password"
                       :type="showPassword ? 'text' : 'password'"
+                      autocomplete="new-password"
                       required
                       placeholder="••••••••••••"
                       class="w-full pl-9 pr-9 py-2.5 rounded-xl border border-input bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
@@ -730,6 +731,7 @@ const handleSubmit = async () => {
                     <input 
                       v-model="confirmPassword"
                       :type="showConfirmPassword ? 'text' : 'password'"
+                      autocomplete="new-password"
                       :required="!!password"
                       placeholder="••••••••••••"
                       class="w-full pl-9 pr-9 py-2.5 rounded-xl border border-input bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
@@ -1072,6 +1074,7 @@ const handleSubmit = async () => {
               <input 
                 v-model="newPasswordVal"
                 :type="showNewPasswordVal ? 'text' : 'password'"
+                autocomplete="new-password"
                 required
                 placeholder="••••••••••••"
                 @keyup.enter="handlePasswordSubmit"
@@ -1099,6 +1102,7 @@ const handleSubmit = async () => {
               <input 
                 v-model="confirmPasswordVal"
                 :type="showConfirmPasswordVal ? 'text' : 'password'"
+                autocomplete="new-password"
                 required
                 placeholder="••••••••••••"
                 @keyup.enter="handlePasswordSubmit"

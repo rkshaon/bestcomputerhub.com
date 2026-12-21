@@ -3,7 +3,8 @@ import { defineStore } from 'pinia';
 import { useCookie, navigateTo, callWithNuxt, useNuxtApp } from '#app';
 import { useApiClient } from '@/composables/useApiClient';
 import { useCartStore } from '@/stores/cart';
-import type { User, Customer, RegisterPayload, LoginPayload, LoginResponse, UserProfileResponse } from '@/types';
+import { extractErrorMessage } from '@/composables/useToast';
+import type { User, Customer, RegisterPayload, RegisterResponse, LoginPayload, LoginResponse, UserProfileResponse } from '@/types';
 
 function parseJwt(token: string) {
   try {
@@ -54,40 +55,95 @@ export const useAuthStore = defineStore('auth', {
   },
   
   actions: {
-    // 1. Core Registration Integration
-    async signUp(payload: any) {
+    // 1. Core Registration Integration — POST /api/v1/auth/register/ already
+    // creates the account and returns live JWT tokens in the same response,
+    // so the session is established directly instead of making a second,
+    // redundant /api/v1/auth/login/ call with the plaintext password (#293).
+    async signUp(payload: RegisterPayload): Promise<{ data: RegisterResponseData; sessionEstablished: boolean }> {
       const nuxtApp = useNuxtApp();
       return callWithNuxt(nuxtApp, async () => {
         const client = useApiClient();
         this.isLoading = true;
         this.error = null;
-        
-        try {
-          const body = {
-            email: payload.email,
-            password: payload.password,
-            confirm_password: payload.confirmPassword || payload.confirm_password,
-            first_name: payload.first_name,
-            middle_name: payload.middle_name || '',
-            last_name: payload.last_name || '',
-            phone: payload.phone || ''
-          };
 
-          const response = await client.request<any>('/api/v1/auth/register/', {
+        const body: RegisterPayload = {
+          email: payload.email,
+          password: payload.password,
+          confirm_password: payload.confirm_password,
+          first_name: payload.first_name,
+          middle_name: payload.middle_name || '',
+          last_name: payload.last_name || '',
+          phone: payload.phone
+        };
+
+        let data: RegisterResponseData;
+        try {
+          const response = await client.request<RegisterResponse>('/api/v1/auth/register/', {
             method: 'POST',
             body
           });
-          
-          // Handle response mapping
-          const customer = response.customer || response;
-          
-          this.isLoading = false;
-          return customer;
+          data = response.data;
         } catch (err: any) {
           this.isLoading = false;
-          this.error = err.data?.message || err.message || 'Registration failed. Please check validation rules.';
+          this.error = extractErrorMessage(err, 'Registration failed. Please check validation rules.');
           throw err;
         }
+
+        // The account exists from here on regardless of what happens next,
+        // so a failure establishing the session must not be reported as
+        // "sign up failed" — the caller falls back to a plain login instead.
+        let sessionEstablished = true;
+        try {
+          await this.establishSession(data.access, data.refresh);
+        } catch {
+          sessionEstablished = false;
+        }
+
+        this.isLoading = false;
+        return { data, sessionEstablished };
+      });
+    },
+
+    // Shared by signUp() and login(): stores the issued tokens, fetches the
+    // authoritative profile, and merges the guest cart. On failure, clears
+    // any partial credentials and rethrows so the caller can react.
+    async establishSession(token: string, refreshToken: string) {
+      const nuxtApp = useNuxtApp();
+      return callWithNuxt(nuxtApp, async () => {
+        if (token) {
+          const accessTokenCookie = useCookie<string | null>('access_token', { maxAge: 60 * 60 * 24 * 7, path: '/' });
+          accessTokenCookie.value = token;
+        }
+        if (refreshToken) {
+          const refreshTokenCookie = useCookie<string | null>('refresh_token', { maxAge: 60 * 60 * 24 * 30, path: '/' });
+          refreshTokenCookie.value = refreshToken;
+        }
+
+        try {
+          await this.fetchUserProfile(token);
+          try {
+            const cartStore = useCartStore();
+            await cartStore.mergeGuestCartToBackend();
+          } catch (cartErr) {
+            console.error('Failed to merge guest cart after authentication', cartErr);
+          }
+        } catch (profileErr: any) {
+          const accessTokenCookie = useCookie<string | null>('access_token', { path: '/' });
+          const refreshTokenCookie = useCookie<string | null>('refresh_token', { path: '/' });
+          const userCookie = useCookie<User | null>('auth_user', { path: '/' });
+
+          accessTokenCookie.value = null;
+          refreshTokenCookie.value = null;
+          userCookie.value = null;
+
+          this.user = null;
+          this.isLoggedIn = false;
+
+          this.error = extractErrorMessage(profileErr, 'Failed to retrieve user profile.');
+          throw profileErr;
+        }
+
+        this.isLoggedIn = true;
       });
     },
 
@@ -194,53 +250,18 @@ export const useAuthStore = defineStore('auth', {
           const token = response.accessToken || (response as any).access_token || (response as any).access;
           const rToken = response.refreshToken || (response as any).refresh_token || (response as any).refresh;
 
-          if (token) {
-            const accessTokenCookie = useCookie<string | null>('access_token', { maxAge: 60 * 60 * 24 * 7, path: '/' });
-            accessTokenCookie.value = token;
-          }
-          if (rToken) {
-            const refreshTokenCookie = useCookie<string | null>('refresh_token', { maxAge: 60 * 60 * 24 * 30, path: '/' });
-            refreshTokenCookie.value = rToken;
-          }
+          await this.establishSession(token, rToken);
 
-          // Retrieve authoritative user profile via GET /api/v1/users/me/
-          try {
-            await this.fetchUserProfile(token);
-            try {
-              const cartStore = useCartStore();
-              await cartStore.mergeGuestCartToBackend();
-            } catch (cartErr) {
-              console.error('Failed to merge guest cart after login', cartErr);
-            }
-          } catch (profileErr: any) {
-            // If fetching authoritative user profile fails, clear stored credentials to avoid partial/inconsistent state
-            const accessTokenCookie = useCookie<string | null>('access_token', { path: '/' });
-            const refreshTokenCookie = useCookie<string | null>('refresh_token', { path: '/' });
-            const userCookie = useCookie<User | null>('auth_user', { path: '/' });
-
-            accessTokenCookie.value = null;
-            refreshTokenCookie.value = null;
-            userCookie.value = null;
-
-            this.user = null;
-            this.isLoggedIn = false;
-            this.isLoading = false;
-
-            this.error = profileErr.data?.message || profileErr.message || 'Failed to retrieve user profile after login.';
-            throw profileErr;
-          }
-
-          this.isLoggedIn = true;
           this.isLoading = false;
           this.error = null;
-          
+
           return response;
         } catch (err: any) {
           this.isLoading = false;
           this.isLoggedIn = false;
           this.user = null;
-          
-          this.error = err.data?.message || err.message || 'Invalid enterprise credentials. Please try again.';
+
+          this.error = extractErrorMessage(err, 'Invalid credentials. Please try again.');
           throw err;
         }
       });

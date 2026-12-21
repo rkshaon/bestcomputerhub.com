@@ -109,6 +109,7 @@ const handleResetConfirm = async () => {
               <input 
                 v-model="password"
                 :type="showPassword ? 'text' : 'password'"
+                autocomplete="new-password"
                 placeholder="••••••••"
                 class="w-full h-14 bg-muted/30 border border-border/50 rounded-2xl pl-12 pr-12 outline-none focus:ring-2 focus:ring-primary/20 focus:bg-background transition-all font-medium"
                 required 
@@ -134,6 +135,7 @@ const handleResetConfirm = async () => {
               <input 
                 v-model="confirmPassword"
                 :type="showConfirmPassword ? 'text' : 'password'"
+                autocomplete="new-password"
                 placeholder="••••••••"
                 class="w-full h-14 bg-muted/30 border border-border/50 rounded-2xl pl-12 pr-12 outline-none focus:ring-2 focus:ring-primary/20 focus:bg-background transition-all font-medium"
                 required 

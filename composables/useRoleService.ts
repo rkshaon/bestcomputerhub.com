@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import { extractErrorMessage } from './useToast';
+import { isMockModeEnabled } from '@/utils/mockMode';
 import type { Role, PaginatedRoles, CreateRolePayload, UpdateRolePayload } from '@/types';
 
 const ROLES_STORAGE_KEY = 'techcore_mock_roles_registry';
@@ -38,11 +39,7 @@ export const useRoleService = () => {
   };
 
   const checkMockMode = (): boolean => {
-    if (typeof window !== 'undefined') {
-      const urlParams = new URLSearchParams(window.location.search);
-      return urlParams.has('mock') || localStorage.getItem('techcore_mock_mode') === 'true';
-    }
-    return false;
+    return isMockModeEnabled();
   };
 
   // 1. Get Roles List

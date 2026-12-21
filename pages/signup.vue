@@ -1,10 +1,12 @@
 <!-- File: /pages/signup.vue -->
 <script setup lang="ts">
 import { ref } from 'vue';
-import { User, Mail, Lock, ArrowRight, ShieldCheck, Loader2, CheckCircle2, Eye, EyeOff } from 'lucide-vue-next';
+import { Mail, Lock, ArrowRight, Loader2, CheckCircle2, Circle, Eye, EyeOff } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { isValidLocalPhone, toStoredPhone, LOCAL_PHONE_MESSAGE } from '@/utils/phone';
+import { getSafeRedirectTarget } from '@/utils/redirect';
+import { checkPasswordPolicy } from '@/utils/passwordPolicy';
 import UiPhoneInput from '@/components/ui/UiPhoneInput.vue';
 
 useSeoMeta({
@@ -23,18 +25,30 @@ const password = ref('');
 const confirmPassword = ref('');
 const showPassword = ref(false);
 const showConfirmPassword = ref(false);
+const isPasswordFocused = ref(false);
 const isLoading = ref(false);
 const isSuccess = ref(false);
 const error = ref('');
 
-const redirectTarget = computed(() => {
-  const redirect = route.query.redirect as string;
-  if (redirect) return redirect;
-  return '/account';
-});
+const passwordPolicyChecks = computed(() => checkPasswordPolicy(password.value));
+const showPasswordHints = computed(() => isPasswordFocused.value || password.value.length > 0);
+
+// The raw query value, validated and without a default: lets the "Sign in
+// instead" link forward it only when the user actually arrived with one (#301).
+const requestedRedirect = computed(() => getSafeRedirectTarget(route.query.redirect, ''));
+const redirectTarget = computed(() => requestedRedirect.value || '/account');
+const loginLink = computed(() => (
+  requestedRedirect.value ? `/login/?redirect=${encodeURIComponent(requestedRedirect.value)}` : '/login/'
+));
+
+// A logged-in customer opening /signup would otherwise silently swap their
+// session to a newly created account with no warning (#295).
+if (authStore.isLoggedIn) {
+  navigateTo(redirectTarget.value);
+}
 
 const handleSignUp = async () => {
-  if (!firstName.value || !email.value || !phone.value.trim() || !password.value || !confirmPassword.value) {
+  if (!firstName.value.trim() || !email.value || !phone.value.trim() || !password.value || !confirmPassword.value) {
     error.value = 'Please fill in all required fields';
     toastWarning('Please fill in all required fields.');
     return;
@@ -52,33 +66,44 @@ const handleSignUp = async () => {
     return;
   }
 
+  // Pre-check the rules the backend's password validators can actually fail
+  // on client-side, so an obviously-too-weak password doesn't need a round
+  // trip to find out (#299). Similarity/common-password checks still only
+  // surface from the backend's own response.
+  const failedCheck = checkPasswordPolicy(password.value).find((check) => check.checkable && !check.met);
+  if (failedCheck) {
+    error.value = failedCheck.label;
+    toastError(failedCheck.label);
+    return;
+  }
+
   isLoading.value = true;
   error.value = '';
 
   try {
-    await authStore.signUp({
+    const { sessionEstablished } = await authStore.signUp({
       first_name: firstName.value,
       middle_name: middleName.value,
       last_name: lastName.value,
       email: email.value,
       password: password.value,
-      confirmPassword: confirmPassword.value,
+      confirm_password: confirmPassword.value,
       phone: toStoredPhone(phone.value)
     });
     isSuccess.value = true;
     useAnalytics().trackSignUp('email');
-    toastSuccess('Enterprise credentials registered successfully.');
-    
-    setTimeout(async () => {
-      try {
-        await authStore.login({ email: email.value, password: password.value });
-        navigateTo(redirectTarget.value);
-      } catch (loginErr) {
-        navigateTo(`/login?redirect=${encodeURIComponent(redirectTarget.value)}`);
-      }
-    }, 2000);
+
+    if (sessionEstablished) {
+      toastSuccess('Account created successfully.');
+      navigateTo(redirectTarget.value);
+    } else {
+      // The account was created, but starting the session failed — not a
+      // sign-up failure, so route to a plain login instead (#293).
+      toastSuccess('Account created. Please log in to continue.');
+      navigateTo(`/login/?redirect=${encodeURIComponent(redirectTarget.value)}`);
+    }
   } catch (err: any) {
-    error.value = authStore.error || err.data?.message || err.message || 'Sign up failed. Please try again.';
+    error.value = authStore.error || extractErrorMessage(err, 'Sign up failed. Please try again.');
     handleApiError(err, 'Sign up failed. Please try again.');
   } finally {
     isLoading.value = false;
@@ -140,7 +165,7 @@ const handleSignUp = async () => {
               <CheckCircle2 class="w-10 h-10" />
             </div>
             <h2 class="text-2xl font-bold mb-2 text-foreground">Account Created!</h2>
-            <p class="text-sm text-muted-foreground mb-8 max-w-sm">Welcome aboard, {{ firstName }}. We're preparing your enterprise dashboard...</p>
+            <p class="text-sm text-muted-foreground mb-8 max-w-sm">Welcome aboard, {{ firstName }}. We're setting up your account...</p>
             <div class="flex items-center gap-2 text-primary font-bold">
               <Loader2 class="w-4 h-4 animate-spin" /> Redirecting...
             </div>
@@ -206,7 +231,7 @@ const handleSignUp = async () => {
 
               <!-- Email Field -->
               <div class="space-y-1.5">
-                <label for="signup-email" class="block text-xs font-semibold text-foreground">Work Email</label>
+                <label for="signup-email" class="block text-xs font-semibold text-foreground">Email</label>
                 <div class="relative group">
                   <div class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors pointer-events-none">
                     <Mail class="w-4 h-4" />
@@ -216,7 +241,7 @@ const handleSignUp = async () => {
                     v-model="email"
                     type="email"
                     autocomplete="email"
-                    placeholder="name@enterprise.com"
+                    placeholder="name@example.com"
                     class="w-full h-11 bg-background dark:bg-input border border-input rounded-xl pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/20 transition-colors"
                     required
                   />
@@ -247,6 +272,8 @@ const handleSignUp = async () => {
                       !showPassword && password ? 'tracking-widest' : ''
                     ]"
                     required
+                    @focus="isPasswordFocused = true"
+                    @blur="isPasswordFocused = false"
                   />
                   <button
                     type="button"
@@ -258,6 +285,18 @@ const handleSignUp = async () => {
                     <EyeOff v-else class="w-4 h-4" />
                   </button>
                 </div>
+                <ul v-if="showPasswordHints" class="mt-1.5 space-y-1">
+                  <li
+                    v-for="check in passwordPolicyChecks"
+                    :key="check.label"
+                    class="flex items-center gap-1.5 text-xs"
+                    :class="check.checkable ? (check.met ? 'text-success' : 'text-muted-foreground') : 'text-muted-foreground'"
+                  >
+                    <CheckCircle2 v-if="check.checkable && check.met" class="w-3.5 h-3.5 shrink-0" />
+                    <Circle v-else class="w-3.5 h-3.5 shrink-0" />
+                    <span>{{ check.label }}</span>
+                  </li>
+                </ul>
               </div>
 
               <!-- Confirm Password Field -->
@@ -295,7 +334,7 @@ const handleSignUp = async () => {
                 <UiButton
                   type="submit"
                   class="w-full h-12 rounded-xl font-semibold text-sm sm:text-base shadow-lg shadow-primary/15 gap-2"
-                  :disabled="isLoading"
+                  :disabled="isLoading || isSuccess"
                 >
                   <div v-if="isLoading" class="flex items-center gap-2">
                     <Loader2 class="w-5 h-5 animate-spin" /> Creating Account...
@@ -315,7 +354,7 @@ const handleSignUp = async () => {
               </p>
               <p class="text-sm text-muted-foreground">
                 Already have an account?
-                <NuxtLink to="/login/" class="text-primary font-semibold hover:text-primary-hover hover:underline">
+                <NuxtLink :to="loginLink" class="text-primary font-semibold hover:text-primary-hover hover:underline">
                   Sign in instead
                 </NuxtLink>
               </p>

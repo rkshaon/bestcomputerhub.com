@@ -4,6 +4,7 @@ import { useApiClient } from './useApiClient';
 import { useProductService } from './useProductService';
 import { extractErrorMessage } from './useToast';
 import { previewCategorySlug } from '@/utils/categorySlug';
+import { isMockModeEnabled } from '@/utils/mockMode';
 import type { Category, PaginatedResponse, CategoryFilters, PaginatedCategoriesResponse, CategoryImportResponse, CategorySummaryResponse, BulkMenuUpdateResponse, CategoryPathItem, CategoryPathResponse, CategoryPriceRange, CategoryCounts, FeaturedCategory, FeaturedCategoriesReorderRequest, FeaturedCategoriesReorderResponse } from '@/types';
 
 const CATEGORIES_STORAGE_KEY = 'techcore_mock_categories_registry';
@@ -103,11 +104,7 @@ export const useCategoryService = () => {
   };
 
   const checkMockMode = (): boolean => {
-    if (typeof window !== 'undefined') {
-      const urlParams = new URLSearchParams(window.location.search);
-      return urlParams.has('mock') || localStorage.getItem('techcore_mock_mode') === 'true';
-    }
-    return false;
+    return isMockModeEnabled();
   };
 
   // Trailing Slashes Requirement: ALWAYS append trailing slash (/)
