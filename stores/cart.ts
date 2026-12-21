@@ -4,6 +4,7 @@ import type { Product, CartItem } from '@/types';
 import { useCartService } from '@/composables/useCartService';
 import { useToast } from '@/composables/useToast';
 import { useAnalytics } from '@/composables/useAnalytics';
+import { getProductAvailability } from '@/utils/productAvailability';
 import { useAuthStore } from '@/stores/auth';
 
 const GUEST_CART_STORAGE_KEY = 'techcore_guest_cart';
@@ -128,8 +129,13 @@ export const useCartStore = defineStore('cart', {
     },
 
     async addToCart(product: Product, quantity = 1) {
-      if (product.is_out_of_stock) {
-        useToast().toastError('This product is currently out of stock.');
+      const availability = getProductAvailability(product);
+      if (availability.buyDisabled) {
+        useToast().toastError(
+          availability.badge === 'Coming Soon'
+            ? 'This product is not available for purchase yet.'
+            : 'This product is currently out of stock.'
+        );
         return;
       }
       const qty = Math.max(1, Math.floor(Number(quantity) || 1));

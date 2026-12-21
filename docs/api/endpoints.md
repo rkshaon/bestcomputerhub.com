@@ -362,13 +362,26 @@ This document serves as the authoritative inventory of all API operations for th
 - **Query Parameters**: None
 - **Response Structure**: `{ success: boolean, data: RecentOrder[] }` where each `RecentOrder` contains `{ invoice_number: string, customer_name: string, items: Array<{ id: number | string, slug?: string | null, name: string }>, status: string, total: number | string }`
 
+### Domain: Competitor Price Watch (`usePriceWatchService`, admin only)
+
+#### Competitors / Product Links
+- **Endpoints**: `/api/v1/price-watch/competitors/`, `/api/v1/price-watch/product-links/` (standard CRUD; list/detail embed the latest snapshot)
+- **Permissions**: Django model permissions (`price_watch_api.view/add/change/delete_*`). Creating or editing a link **never fetches** a price — it records the URL only.
+
+#### Product Price Comparison
+- **Endpoint**: `/api/v1/price-watch/products/{product_id}/prices/` (`GET`)
+- **Response**: `{ product_id, product_name, product_slug, our_price, competitors: [{ competitor, url, status, price, regular_price, http_status, fetched_at, is_stale, is_paused, delta, delta_percent, … }] }` — deltas/percentages are backend-computed; a missing `price` means blocked, stale or never fetched (shown as `—`, never as zero).
+
+#### Link Actions
+- **Endpoints**: `/api/v1/price-watch/product-links/{id}/refresh/` (`POST`, 202 — **queues** a background fetch, behind `price_watch_api.refresh_competitor_prices`), `/api/v1/price-watch/product-links/{id}/snapshots/` (`GET`, paginated fetch history, newest first, failures included)
+
 ### Domain: Products (`useProductService`)
 
 #### List Products
 - **Endpoint**: `/api/v1/products/`
 - **Method**: `GET`
-- **Query Parameters**: `page` (integer), `page_size` (integer), `search` (string), `categories` (comma-separated integer IDs), `brands` (comma-separated integer IDs), `is_zero` (boolean; omitted when unfiltered, `true` or `false` when filtered), `is_out_of_stock` (boolean; omitted when unfiltered, `true` or `false` when filtered), `attr_<attribute-slug>` (comma-separated value slugs; OR within one attribute, AND across attributes)
-- **Response Structure**: `PaginatedResponse<Product>` (each `Product` includes `is_out_of_stock: boolean`)
+- **Query Parameters**: `page` (integer), `page_size` (integer), `search` (string), `categories` (comma-separated integer IDs), `brands` (comma-separated integer IDs), `is_zero` (boolean; omitted when unfiltered, `true` or `false` when filtered), `is_out_of_stock` (boolean; omitted when unfiltered, `true` or `false` when filtered), `is_upcoming` (boolean; omitted when unfiltered, `true` or `false` when filtered), `attr_<attribute-slug>` (comma-separated value slugs; OR within one attribute, AND across attributes)
+- **Response Structure**: `PaginatedResponse<Product>` (each `Product` includes `is_out_of_stock: boolean` and `is_upcoming: boolean`). For an upcoming product, `current_selling_price` is `null` (and `price_histories` empty) unless the caller may edit products — the price must not be displayed on the storefront.
 
 #### Bulk Product Categories Lookup
 - **Endpoint**: `/api/v1/products/categories/`

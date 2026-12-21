@@ -16,6 +16,7 @@ defineEmits<{
 const searchQuery = defineModel<string>('search', { required: true });
 const viewMode = defineModel<'grid' | 'list'>('viewMode', { required: true });
 const isZeroFilter = defineModel<boolean>('isZero', { required: true });
+const isUpcomingFilter = defineModel<boolean>('isUpcoming', { required: true });
 const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
 </script>
 
@@ -63,7 +64,7 @@ const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
       <!-- Category Multi-Select Popover -->
       <slot name="category-filter" />
 
-      <!-- Boolean Status Toggle Filter: ZERO price -->
+      <!-- Boolean Status Toggle Filters -->
       <div class="flex items-center gap-1.5">
         <AdminFilterToggle
           id="products-is-zero-filter"
@@ -71,6 +72,13 @@ const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
           label="ZERO price"
           title="Filter to zero-price products only"
           @click="isZeroFilter = !isZeroFilter"
+        />
+        <AdminFilterToggle
+          id="products-is-upcoming-filter"
+          :pressed="isUpcomingFilter"
+          label="Upcoming"
+          title="Filter to upcoming products (price hidden) only"
+          @click="isUpcomingFilter = !isUpcomingFilter"
         />
       </div>
     </div>

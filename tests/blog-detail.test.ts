@@ -22,7 +22,7 @@ test('/pages/blog/[slug].vue compiles cleanly and matches product details 2-colu
   // Matches /pages/product/[slug].vue outer container, spacing, and 2-column 8:4 / 9:3 layout
   assert.match(source, /bg-muted\/30 border-b/);
   assert.doesNotMatch(source, /sticky top-0 z-30/);
-  assert.match(source, /grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 xl:gap-10 items-start/);
+  assert.match(source, /grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 xl:gap-8 items-start/);
   assert.match(source, /lg:col-span-8 xl:col-span-9/);
   assert.match(source, /lg:col-span-4 xl:col-span-3 flex flex-col gap-4 sm:gap-6 lg:self-start/);
 
@@ -30,7 +30,7 @@ test('/pages/blog/[slug].vue compiles cleanly and matches product details 2-colu
   assert.match(source, /bottom-\[calc\(3\.5rem\+1px\+env\(safe-area-inset-bottom,0px\)\)\] md:bottom-0/);
 
   // Compact article card + sanitized .cms-prose body + collapsible TOC
-  assert.match(source, /bg-card text-card-foreground border border-border\/80 rounded-2xl p-4 sm:p-6 lg:p-8 shadow-sm/);
+  assert.match(source, /bg-card text-card-foreground border border-border\/80 rounded-2xl p-4 sm:p-5 lg:p-6 shadow-sm/);
   assert.match(source, /sanitizeCmsHtml/);
   assert.match(source, /class="cms-prose max-w-none/);
   assert.match(source, /aria-controls="article-toc-nav"/);

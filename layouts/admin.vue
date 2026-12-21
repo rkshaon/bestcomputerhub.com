@@ -197,7 +197,8 @@ const navigationGroups: AdminNavGroup[] = [
       { name: 'Attributes', iconKey: 'SlidersHorizontal', href: '/admin/attributes' },
       { name: 'Reviews', iconKey: 'MessageSquareText', href: '/admin/reviews' },
       { name: 'Product Questions', iconKey: 'MessageCircleQuestion', href: '/admin/product-questions' },
-      { name: 'Inventory', iconKey: 'Boxes', href: '/admin/inventory' }
+      { name: 'Inventory', iconKey: 'Boxes', href: '/admin/inventory' },
+      { name: 'Price Insights', iconKey: 'Coins', href: '/admin/price-insights' }
     ]
   },
   {

@@ -95,6 +95,27 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `getProductAvailability`, `UPCOMING_PRICE_LABEL` & `OUT_OF_STOCK_PRICE_LABEL`
+- **File Location**: `/utils/productAvailability.ts`
+- **Category**: Domain presentation helper (pure)
+- **Scope**: Shared (Storefront, Builder & Admin-facing components)
+- **Purpose**: Single source of truth for a product's availability/price presentation across every surface — badge label, buy-control label and disabled state, and whether a price may be rendered at all. Wraps the backend-authoritative `is_upcoming` (price must never be displayed, not purchasable — "Coming Soon") and `is_out_of_stock` (manual stop-selling override — "Out of Stock") flags. When both are set, out-of-stock wins the badge/label (matching the backend's error precedence) while the price stays hidden.
+- **Parameters & Return Value**:
+  - `product: { is_upcoming?: boolean; is_out_of_stock?: boolean }`, optional `buyLabel` (default `'Buy Now'`).
+  - Returns `{ badge: string | null, buyLabel: string, buyDisabled: boolean, priceVisible: boolean }`.
+  - `UPCOMING_PRICE_LABEL` (`'Price to be announced'`) is the placeholder rendered instead of a hidden upcoming price (global rule).
+  - `OUT_OF_STOCK_PRICE_LABEL` (`'Price unavailable'`) is the placeholder the **product details page only** renders instead of an out-of-stock product's price — the helper keeps `priceVisible: true` for out-of-stock products, so other surfaces still show their prices.
+- **Files or Features Currently Using It**: `<ProductCard>`, `<RelatedProductCard>`, `<RelatedProductRow>`, `<ProductStickyBuyBar>`, `<HeaderSearchOverlay>`, `pages/offers.vue`, `pages/new-arrivals.vue`, `pages/product/[slug].vue` (uses both labels via its `pricePlaceholderLabel` rule), `pages/cart.vue`, `<CartDrawer>`, `stores/cart.ts` (`addToCart` defense-in-depth guard), the System Builder step card/panel/wizard.
+- **Side Effects**: None (Pure function).
+- **Accesses Browser State**: No.
+- **Performs Network Work**: No.
+- **Related Utilities**: `formatCurrency` (numeric display only, never for upcoming products); the admin's `getAvailabilityStatus` in `features/admin/products/utils/productDisplay.ts` returns the three-state badge (Coming Soon / Out of Stock / In Stock) with badge CSS classes.
+- **What It Explicitly Does Not Do**: No enforcement (the backend refuses cart-add/checkout), no price formatting, no cart state.
+- **Reusability Level**: High — use it instead of ad-hoc `is_upcoming`/`is_out_of_stock` checks in product surfaces.
+- **Edge Cases & Behavior**: `undefined` flags are treated as `false` (safe for partial fixtures); `priceVisible` is derived from `is_upcoming` alone, so a product that is both upcoming and out of stock still never shows a price.
+
+---
+
 ### `decodeHtmlEntities`
 - **File Location**: `/utils/index.ts`
 - **Category**: Normalizer / HTML utility
@@ -979,3 +1000,13 @@ When selecting or implementing helper functions, agents must respect these struc
 2. **Reuse & Extend Existing Utilities**: Prefer extending existing helpers (e.g. `extractErrorMessage`, `useInfinitePagination`, `useAdminModalState`) over creating duplicate or overlapping implementations.
 3. **Updating the Inventory**: When a new reusable utility function or composable is created, modified, or renamed, update `/docs/agent-context/utility-inventory.md` accordingly.
 4. **Authoritative Code Principle**: If code and documentation diverge, the application source code is the authoritative source of truth.
+
+### `fetchStatusMeta`, `formatWatchPrice`, `formatDelta`, `deltaClass` & `formatFetchedAt`
+- **File Location**: `/utils/priceWatchDisplay.ts`
+- **Category**: Domain presentation helper (pure)
+- **Scope**: Admin (competitor price insights)
+- **Purpose**: Presentation for competitor price data (issue #542). `fetchStatusMeta(status)` → chip label/class for every fetch outcome (`OK`/`NO_PRICE`/`BLOCKED`/`NOT_FOUND`/`PARSE_ERROR`/`NETWORK_ERROR`, `null` → "Not fetched yet"). `formatWatchPrice(value)` renders a backend decimal **or `—` when missing** — a blocked/stale/never-fetched competitor has no price and must never read as `Tk 0` or any invented amount. `formatDelta(row)` / `deltaClass(row)` format the backend-computed `delta`/`delta_percent` (negative = competitor undercut us) — values are displayed, never recalculated. `formatFetchedAt` renders the fetch age.
+- **Files or Features Currently Using It**: `/admin/price-insights/` page (comparison table + history).
+- **Side Effects**: None (Pure functions). **Related Utilities**: `formatDecimalCurrency` (with `fallback: '—'`), `formatRelativeTime`.
+- **What It Explicitly Does Not Do**: No arithmetic on prices beyond formatting; no fetching.
+- **Reusability Level**: High for price-watch surfaces.

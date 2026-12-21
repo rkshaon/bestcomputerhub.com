@@ -30,6 +30,11 @@ import {
   Images
 } from 'lucide-vue-next';
 import { formatCurrency, cn, decodeHtmlEntities } from '@/utils';
+import {
+  getProductAvailability,
+  UPCOMING_PRICE_LABEL,
+  OUT_OF_STOCK_PRICE_LABEL
+} from '@/utils/productAvailability';
 import { useCartStore } from '@/stores/cart';
 import { useUIStore } from '@/stores/ui';
 import { useProductService } from '@/composables/useProductService';
@@ -47,6 +52,9 @@ import { buildProductJsonLd } from '@/utils/productJsonLd';
 import { metaDescription } from '@/utils/seoText';
 import { imageAttrs, thumbnailSrc } from '@/utils/productImageSrcset';
 import ProductImageGallery from '@/components/admin/ProductImageGallery.vue';
+import ProductAvailabilityMenu, {
+  type ProductAvailabilityFlags
+} from '@/features/admin/products/components/ProductAvailabilityMenu.vue';
 import UiButton from '@/components/ui/Button.vue';
 import ProductStickyBuyBar from '@/components/product/ProductStickyBuyBar.vue';
 import { useAnalytics } from '@/composables/useAnalytics';
@@ -68,7 +76,14 @@ const { data: product, pending: isLoading, error, refresh } = await useAsyncData
     return await productService.getProductDetails(slug.value);
   },
   {
-    watch: [slug]
+    watch: [slug],
+    // Deep ref, not Nuxt's default shallowRef (issue #540): the page
+    // mutates `product.value` in place for inline edits (availability
+    // flags, name, price, …) and the dependent computed caches — the
+    // price placeholder rule, the buy-button state, the sticky bar and
+    // the JSON-LD — must invalidate on those property writes. With the
+    // shallow default the value changed but none of it reflected.
+    deep: true
   }
 );
 
@@ -539,7 +554,7 @@ watch(
 
 // Actions
 const addToCart = () => {
-  if (!product.value || product.value.is_out_of_stock) return;
+  if (!product.value || availability.value?.buyDisabled) return;
   cartStore.addToCart(product.value, quantity.value);
   toastSuccess(`Added ${quantity.value} × "${product.value.name}" to cart.`);
   uiStore.isCartOpen = true;
@@ -565,6 +580,25 @@ onUnmounted(() => buyRowObserver?.disconnect());
 const isItemInCart = computed(() => {
   if (!product.value) return false;
   return cartStore.items.some(item => String(item.productId) === String(product.value?.id));
+});
+
+// Badge / buy-button / price visibility (upcoming, out of stock, or buyable).
+const availability = computed(() =>
+  product.value
+    ? getProductAvailability(product.value, isItemInCart.value ? 'Add More to Cart' : 'Buy Now')
+    : null
+);
+
+// Price display rule for this page (issue #536): an upcoming product's
+// price is never shown ("Price to be announced"), and an out-of-stock
+// product's price is not shown on this page either ("Price unavailable")
+// — hiding out-of-stock prices is a product-page rule only; other
+// surfaces still render them. Null when the price shows normally.
+const pricePlaceholderLabel = computed(() => {
+  if (!product.value) return null;
+  if (product.value.is_upcoming) return UPCOMING_PRICE_LABEL;
+  if (product.value.is_out_of_stock) return OUT_OF_STOCK_PRICE_LABEL;
+  return null;
 });
 
 // Storefront Product Editing state & permission-checks
@@ -783,6 +817,55 @@ const saveField = async (field: 'name' | 'short_description' | 'description' | '
   }
 };
 
+// Inline availability edit (issue #540): authorized editors flip the
+// product's availability (In Stock / Out of Stock / Coming Soon) from the
+// availability chip, the same status menu the admin products table uses.
+// Triple-gated like every other inline edit on this page, and refused in
+// the handler as well — the backend PATCH is the enforcement boundary.
+const isAvailabilitySaving = ref(false);
+
+const changeAvailability = async (flags: ProductAvailabilityFlags) => {
+  if (!canEditProductFromStorefront.value || isAvailabilitySaving.value) return;
+
+  const targetProduct = product.value;
+  if (!targetProduct) return;
+  if (
+    targetProduct.is_out_of_stock === flags.is_out_of_stock
+    && targetProduct.is_upcoming === flags.is_upcoming
+  ) {
+    return;
+  }
+
+  const targetIdentifier = targetProduct.id ?? targetProduct.slug ?? slug.value;
+  if (!targetIdentifier) return;
+
+  isAvailabilitySaving.value = true;
+  try {
+    // Strict minimal PATCH: only the availability flags (both, since the
+    // menu sets exactly one state — e.g. Coming Soon clears Out of Stock).
+    const updated = await productService.updateProduct(String(targetIdentifier), flags);
+    toastSuccess('Product updated successfully.');
+
+    if (product.value) {
+      if (updated.is_out_of_stock !== undefined) {
+        product.value.is_out_of_stock = updated.is_out_of_stock;
+      }
+      if (updated.is_upcoming !== undefined) {
+        product.value.is_upcoming = updated.is_upcoming;
+      }
+      // A flag change can hide the price block (and its inline price
+      // edit) through the page's price-placeholder rule.
+      if (editingField.value === 'price') {
+        editingField.value = null;
+      }
+    }
+  } catch (err: any) {
+    handleApiError(err, 'Failed to update product.');
+  } finally {
+    isAvailabilitySaving.value = false;
+  }
+};
+
 const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'description' | 'specifications') => {
   const container = event.currentTarget as HTMLElement | null;
   const relatedTarget = event.relatedTarget as HTMLElement | null;
@@ -898,7 +981,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                   <!-- Badges -->
                   <div class="absolute top-3 left-3 sm:top-6 sm:left-6 flex flex-col gap-2 sm:gap-3">
                     <span v-if="product.isNew" class="bg-primary text-primary-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">New Arrival</span>
-                    <span v-if="product.onSale || (product.originalPrice && product.originalPrice > product.price)" class="bg-destructive text-destructive-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">Promotional Pricing</span>
+                    <span v-if="!pricePlaceholderLabel && (product.onSale || (product.originalPrice && product.originalPrice > product.price))" class="bg-destructive text-destructive-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">Promotional Pricing</span>
                     <span v-if="isItemInCart || product.in_cart" class="bg-emerald-600 text-white px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl flex items-center gap-1">
                       <Check class="w-3 h-3" /> In Cart
                     </span>
@@ -970,14 +1053,20 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
 
                 <!-- Metadata & Attributes as Compact Chips -->
                 <div class="flex flex-wrap items-center gap-1.5 pt-2 pb-0 border-t mt-1">
-                  <!-- Availability Chip -->
-                  <div class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-card rounded-md border border-border text-xs">
+                  <!-- Availability Chip (status menu for authorized editors) -->
+                  <ProductAvailabilityMenu
+                    v-if="canEditProductFromStorefront"
+                    :product="product"
+                    :toggling="isAvailabilitySaving"
+                    @change="changeAvailability"
+                  />
+                  <div v-else class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-card rounded-md border border-border text-xs">
                     <!--
                     <span class="text-muted-foreground font-medium">Availability:</span>
                     -->
                     <span class="font-semibold text-foreground flex items-center gap-1.5">
-                      <span :class="cn('w-1.5 h-1.5 rounded-full shrink-0', product.is_out_of_stock ? 'bg-destructive' : 'bg-emerald-500')"></span>
-                      {{ product.is_out_of_stock ? 'Out of Stock' : 'In Stock' }}
+                      <span :class="cn('w-1.5 h-1.5 rounded-full shrink-0', product.is_out_of_stock ? 'bg-destructive' : product.is_upcoming ? 'bg-amber-500' : 'bg-emerald-500')"></span>
+                      {{ product.is_out_of_stock ? 'Out of Stock' : product.is_upcoming ? 'Coming Soon' : 'In Stock' }}
                     </span>
                   </div>
 
@@ -1064,7 +1153,10 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
 
               <!-- Pricing & Actions -->
               <div class="p-3 sm:p-4 lg:p-5 rounded-2xl sm:rounded-3xl bg-muted/30 border border-muted space-y-3 sm:space-y-4">
-                <div class="relative group/edit flex flex-wrap items-baseline gap-2 sm:gap-4">
+                <div v-if="pricePlaceholderLabel" class="flex flex-wrap items-baseline gap-2 sm:gap-4">
+                  <span class="text-xl sm:text-2xl font-display font-black text-muted-foreground">{{ pricePlaceholderLabel }}</span>
+                </div>
+                <div v-else class="relative group/edit flex flex-wrap items-baseline gap-2 sm:gap-4">
                   <template v-if="editingField === 'price'">
                     <div class="flex items-center gap-2 w-full sm:w-auto">
                       <div class="relative">
@@ -1109,7 +1201,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                 </div>
 
                 <!-- Price History Timeline (Public Safe: price & changed_at only) -->
-                <div v-if="product.price_histories && product.price_histories.length > 0" class="space-y-2 text-xs text-muted-foreground bg-background/60 p-2.5 rounded-xl border border-border/40">
+                <div v-if="!pricePlaceholderLabel && product.price_histories && product.price_histories.length > 0" class="space-y-2 text-xs text-muted-foreground bg-background/60 p-2.5 rounded-xl border border-border/40">
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2 font-medium text-foreground">
                       <Clock class="w-3.5 h-3.5 text-primary shrink-0" />
@@ -1152,11 +1244,11 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
               
                   <UiButton
                     @click="addToCart"
-                    :disabled="product.is_out_of_stock"
+                    :disabled="availability?.buyDisabled ?? true"
                     class="h-10 sm:h-11 w-full sm:w-auto sm:flex-grow px-4 sm:px-6 gap-2 rounded-xl text-sm sm:text-base font-bold disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <ShoppingCart class="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-                    {{ product.is_out_of_stock ? 'Out of Stock' : (isItemInCart ? 'Add More to Cart' : 'Buy Now') }}
+                    {{ availability?.buyLabel ?? 'Buy Now' }}
                   </UiButton>
                 </div>
 
@@ -1429,6 +1521,8 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
       :price="Number(product.current_selling_price || product.price)"
       :in-cart="isItemInCart"
       :out-of-stock="product.is_out_of_stock"
+      :upcoming="product.is_upcoming"
+      :price-placeholder="pricePlaceholderLabel"
       @buy="addToCart"
     />
   </div>

@@ -50,9 +50,9 @@ defineEmits<{
         <div class="flex flex-col items-end gap-1.5">
           <span :class="cn(
             'px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border inline-block',
-            getAvailabilityStatus(product.is_out_of_stock).class
+            getAvailabilityStatus(product).class
           )">
-            {{ getAvailabilityStatus(product.is_out_of_stock).label }}
+            {{ getAvailabilityStatus(product).label }}
           </span>
           <div v-if="product.in_cart" class="flex items-center gap-1">
             <span class="p-1 rounded-md bg-primary/10 text-primary" title="In Cart">

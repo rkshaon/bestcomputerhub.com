@@ -5,6 +5,7 @@ import { Star, ShoppingCart, Package } from 'lucide-vue-next';
 import type { Product } from '@/types';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
 import { productImageAttrs } from '@/utils/productImageSrcset';
+import { getProductAvailability, UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
 import { useCartStore } from '@/stores/cart';
 
 const props = defineProps<{
@@ -15,6 +16,7 @@ const props = defineProps<{
 const cardImage = computed(() => productImageAttrs(props.product, '200px'));
 
 const cartStore = useCartStore();
+const availability = computed(() => getProductAvailability(props.product));
 </script>
 
 <template>
@@ -41,7 +43,7 @@ const cartStore = useCartStore();
       <div class="absolute top-2 left-2 flex flex-col gap-1">
         <span v-if="product.isNew" class="bg-primary text-primary-foreground px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">New</span>
         <span v-if="product.onSale" class="bg-destructive text-destructive-foreground px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">Sale</span>
-        <span v-if="product.is_out_of_stock" class="bg-muted text-muted-foreground px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border border-border">Out of Stock</span>
+        <span v-if="availability.badge" class="bg-muted text-muted-foreground px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border border-border">{{ availability.badge }}</span>
       </div>
     </div>
 
@@ -67,22 +69,25 @@ const cartStore = useCartStore();
 
       <div class="flex items-center justify-between gap-1 mt-auto pt-1">
         <div class="flex flex-col min-w-0">
-          <span v-if="product.originalPrice && product.originalPrice > product.price" class="text-[10px] text-muted-foreground line-through decoration-destructive/30 truncate">
+          <span v-if="availability.priceVisible && product.originalPrice && product.originalPrice > product.price" class="text-[10px] text-muted-foreground line-through decoration-destructive/30 truncate">
             {{ formatCurrency(product.originalPrice) }}
           </span>
-          <span class="font-display font-bold text-xs sm:text-sm text-primary truncate">
+          <span v-if="availability.priceVisible" class="font-display font-bold text-xs sm:text-sm text-primary truncate">
             {{ formatCurrency(product.price) }}
+          </span>
+          <span v-else class="font-display font-bold text-[10px] sm:text-xs text-muted-foreground truncate">
+            {{ UPCOMING_PRICE_LABEL }}
           </span>
         </div>
         
         <UiButton
           size="icon"
           variant="primary"
-          :disabled="product.is_out_of_stock"
+          :disabled="availability.buyDisabled"
           @click="cartStore.addToCart(product)"
           class="rounded-lg shrink-0 h-7 w-7 sm:h-8 sm:w-8 disabled:opacity-50 disabled:cursor-not-allowed"
-          :title="product.is_out_of_stock ? 'Out of Stock' : 'Buy Now'"
-          :aria-label="product.is_out_of_stock ? 'Out of Stock' : 'Buy Now'"
+          :title="availability.buyLabel"
+          :aria-label="availability.buyLabel"
         >
           <ShoppingCart class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         </UiButton>

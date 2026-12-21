@@ -137,7 +137,7 @@ const sections = [
                <UiButton to="/category/" class="rounded-full px-10 h-14 font-extrabold shadow-xl shadow-primary/20">
                  Explore Catalog
                </UiButton>
-               <UiButton to="/privacy/" variant="outline" class="rounded-full px-10 h-14 font-extrabold text-white border-white/20 hover:bg-white/10">
+               <UiButton to="/privacy-policy/" variant="outline" class="rounded-full px-10 h-14 font-extrabold text-white border-white/20 hover:bg-white/10">
                  Privacy Policy
                </UiButton>
             </div>

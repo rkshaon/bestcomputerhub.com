@@ -37,7 +37,7 @@ test('Header shows a Smart Builder button linking to /smart-builder/ with a hove
   const block = source.slice(source.indexOf('class="group/builders'));
   assert.match(block, /@mouseenter="openBuilderMenu"[\s\S]*?@mouseleave="closeBuilderMenu"[\s\S]*?@focusin="openBuilderMenu"[\s\S]*?@focusout="closeBuilderMenu"/);
   assert.match(block, /:to="SYSTEM_BUILDER_BASE_PATH"/);
-  assert.match(block, /<span>Smart Builder<\/span>/);
+  assert.match(block, /<span class="uppercase">Smart Builder<\/span>/);
   assert.match(block, /v-for="builder in storefrontBuilders"[\s\S]*?:to="getBuilderPath\(builder\.slug\)"/);
   // Outside click and Escape close the menu.
   assert.match(source, /if \(!target\.closest\('\.group\\\\\/builders'\)\) \{\s*isBuilderMenuOpen\.value = false;/);

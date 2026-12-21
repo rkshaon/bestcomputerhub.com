@@ -28,6 +28,9 @@ import ProductNameCell from '@/features/admin/products/components/ProductNameCel
 import ProductCategoryCell from '@/features/admin/products/components/ProductCategoryCell.vue';
 import ProductPriceCell from '@/features/admin/products/components/ProductPriceCell.vue';
 import ProductStockCell from '@/features/admin/products/components/ProductStockCell.vue';
+import ProductAvailabilityMenu, {
+  type ProductAvailabilityFlags
+} from '@/features/admin/products/components/ProductAvailabilityMenu.vue';
 import ProductRowActions from '@/features/admin/products/components/ProductRowActions.vue';
 import ProductDeleteModal from '@/features/admin/products/components/ProductDeleteModal.vue';
 import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
@@ -93,8 +96,10 @@ const searchQuery = ref(route.query.search ? String(route.query.search) : '');
 const debouncedSearchQuery = refDebounced(searchQuery, 300);
 const selectedCategoryIds = ref<string[]>(parseCategoryIdsFromQuery(route.query.categories || route.query.category));
 const isZeroFilter = ref<boolean>(route.query.is_zero === 'true');
+const isUpcomingFilter = ref<boolean>(route.query.is_upcoming === 'true');
 
 const isZeroParam = computed<boolean | undefined>(() => (isZeroFilter.value ? true : undefined));
+const isUpcomingParam = computed<boolean | undefined>(() => (isUpcomingFilter.value ? true : undefined));
 
 const currentPage = ref(route.query.page ? parseInt(String(route.query.page)) || 1 : 1);
 const itemsPerPage = ref(route.query.pageSize ? parseInt(String(route.query.pageSize)) || 10 : 10);
@@ -127,7 +132,8 @@ const {
       page_size: 12,
       search: (params.search !== undefined ? params.search : debouncedSearchQuery.value).trim() || undefined,
       categories: categoriesParam,
-      is_zero: isZeroParam.value
+      is_zero: isZeroParam.value,
+      is_upcoming: isUpcomingParam.value
     });
 
     if (response.results && response.results.length > 0) {
@@ -139,7 +145,8 @@ const {
   search: searchQuery,
   extraParams: computed(() => ({
     categories: selectedCategoryIds.value.join(','),
-    is_zero: isZeroParam.value
+    is_zero: isZeroParam.value,
+    is_upcoming: isUpcomingParam.value
   })),
   pageSize: 12,
   dedupeKey: (p) => String(p.id),
@@ -225,9 +232,10 @@ const clearAllFilters = () => {
   searchQuery.value = '';
   selectedCategoryIds.value = [];
   isZeroFilter.value = false;
+  isUpcomingFilter.value = false;
 };
 
-const hasActiveFilters = computed(() => !!searchQuery.value || selectedCategoryIds.value.length > 0 || isZeroFilter.value);
+const hasActiveFilters = computed(() => !!searchQuery.value || selectedCategoryIds.value.length > 0 || isZeroFilter.value || isUpcomingFilter.value);
 
 const knownCategoryNames = ref<Record<string, string>>({});
 
@@ -343,7 +351,8 @@ const fetchProductsPage = async () => {
       page_size: itemsPerPage.value,
       search: debouncedSearchQuery.value.trim() || undefined,
       categories: categoriesParam,
-      is_zero: isZeroParam.value
+      is_zero: isZeroParam.value,
+      is_upcoming: isUpcomingParam.value
     });
 
     const rawResults = response.results || [];
@@ -379,7 +388,8 @@ const updateRouteAndFetch = () => {
       search: debouncedSearchQuery.value.trim() || undefined,
       categories: categoriesParam,
       category: undefined,
-      is_zero: isZeroFilter.value ? 'true' : undefined
+      is_zero: isZeroFilter.value ? 'true' : undefined,
+      is_upcoming: isUpcomingFilter.value ? 'true' : undefined
     }
   });
   if (viewMode.value === 'list') {
@@ -411,7 +421,7 @@ watch(viewMode, async (newMode) => {
 });
 
 // Reset pagination to page 1 whenever filters change in list mode and keep URL query synced
-watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), isZeroFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), isZeroFilter, isUpcomingFilter, itemsPerPage], () => {
   if (viewMode.value === 'list') {
     if (currentPage.value !== 1) {
       currentPage.value = 1;
@@ -438,6 +448,53 @@ const handleImageError = (productId: string) => {
 
 const getProductImageUrl = (product: Product): string =>
   resolveProductImageUrl(product, !!imageErrorMap.value[product.id]);
+
+// Inline availability change (issue #538): the Availability cell is a
+// status menu for product editors and a read-only badge for everyone
+// else. Permission-gated here as well as in the template — the backend
+// PATCH is the enforcement boundary.
+const togglingAvailabilityId = ref<string | null>(null);
+
+const changeAvailability = async (
+  product: Product,
+  flags: ProductAvailabilityFlags
+) => {
+  if (!canEditProduct.value) return;
+  if (
+    product.is_out_of_stock === flags.is_out_of_stock
+    && product.is_upcoming === flags.is_upcoming
+  ) {
+    return;
+  }
+
+  togglingAvailabilityId.value = product.id;
+  const previous = {
+    is_out_of_stock: product.is_out_of_stock,
+    is_upcoming: product.is_upcoming
+  };
+  // Optimistic update with rollback on failure, mirroring the
+  // Inventory page's toggle.
+  product.is_out_of_stock = flags.is_out_of_stock;
+  product.is_upcoming = flags.is_upcoming;
+
+  try {
+    await productService.updateProduct(product.id, flags);
+    const statusLabel = flags.is_upcoming
+      ? 'coming soon'
+      : flags.is_out_of_stock ? 'out of stock' : 'in stock';
+    toastSuccess(`"${decodeHtmlEntities(product.name)}" marked ${statusLabel}.`);
+    // A row that no longer matches the Upcoming filter must leave the list.
+    if (isUpcomingFilter.value && !flags.is_upcoming) {
+      await fetchProductsPage();
+    }
+  } catch (err: any) {
+    product.is_out_of_stock = previous.is_out_of_stock;
+    product.is_upcoming = previous.is_upcoming;
+    handleApiError(err, 'Failed to update product availability.');
+  } finally {
+    togglingAvailabilityId.value = null;
+  }
+};
 
 const applyCategoryFilterFromTable = (category: ProductCategoryRef) => {
   const idStr = String(category.id ?? '').trim();
@@ -528,6 +585,7 @@ onMounted(async () => {
         v-model:search="searchQuery"
         v-model:view-mode="viewMode"
         v-model:is-zero="isZeroFilter"
+        v-model:is-upcoming="isUpcomingFilter"
         v-model:items-per-page="itemsPerPage"
         :has-active-filters="hasActiveFilters"
         @clear="clearAllFilters"
@@ -665,7 +723,13 @@ onMounted(async () => {
 
       <!-- Availability Column -->
       <template #cell-stock="{ item: product }">
-        <ProductStockCell :product="product" />
+        <ProductAvailabilityMenu
+          v-if="canEditProduct"
+          :product="product"
+          :toggling="togglingAvailabilityId === product.id"
+          @change="(flags) => changeAvailability(product, flags)"
+        />
+        <ProductStockCell v-else :product="product" />
       </template>
 
       <!-- Actions Column -->

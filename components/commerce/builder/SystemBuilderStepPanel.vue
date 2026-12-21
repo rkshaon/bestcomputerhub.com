@@ -7,6 +7,7 @@ import type { BuilderStep, BuilderStepProductsOrdering, Product } from '@/types'
 import { useSystemBuilderService } from '@/composables/useSystemBuilderService';
 import { extractErrorMessage } from '@/composables/useToast';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
+import { getProductAvailability, UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiLoader from '@/components/ui/UiLoader.vue';
@@ -97,7 +98,7 @@ const maxQuantity = computed(() => Math.max(minQuantity.value, props.step.maximu
 const isSelected = (product: Product) => props.modelValue?.product.id === product.id;
 
 const selectProduct = (product: Product) => {
-  if (isSelected(product) || product.is_out_of_stock) return;
+  if (isSelected(product) || getProductAvailability(product).buyDisabled) return;
   emit('update:modelValue', { product, quantity: minQuantity.value });
 };
 
@@ -129,7 +130,7 @@ const setQuantity = (quantity: number) => {
         <div class="min-w-0">
           <p class="text-sm font-semibold text-foreground truncate">{{ decodeHtmlEntities(modelValue.product.name) }}</p>
           <p class="text-xs text-muted-foreground">
-            {{ formatCurrency(modelValue.product.current_selling_price ?? modelValue.product.price) }} each
+            {{ getProductAvailability(modelValue.product).priceVisible ? formatCurrency(modelValue.product.current_selling_price ?? modelValue.product.price) : UPCOMING_PRICE_LABEL }} each
           </p>
         </div>
       </div>

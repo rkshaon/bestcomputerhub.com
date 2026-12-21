@@ -2095,7 +2095,7 @@ Components are classified using four standard metadata properties:
 - **Scope**: Storefront
 - **Purpose**: Mobile-only bar (below `md`) pinned above `<BottomNav>` with the price and the buy button, so a shopper reading the description or specs does not scroll back up.
 - **Routes/Pages Used**: `/product/{slug}/`.
-- **Main Responsibilities**: Props `price`, `inCart` (label "Add More to Cart" instead of "Buy Now") and `visible`; emits `buy`.
+- **Main Responsibilities**: Props `price`, `inCart` (label "Add More to Cart" instead of "Buy Now"), `outOfStock`, `upcoming`, `pricePlaceholder` and `visible`; emits `buy`. Out of stock and upcoming disable the button (labels "Out of Stock" / "Coming Soon", via `getProductAvailability`). When `pricePlaceholder` is set (the product page passes its `pricePlaceholderLabel`: "Price to be announced" for upcoming, "Price unavailable" for out of stock), it is rendered instead of the price — the price rule itself stays on the page.
 - **What It Explicitly Does Not Own**: Cart logic and when to show: the page calls its own `addToCart` on `buy` and passes `visible` only while the in-page buy row is out of view (an `IntersectionObserver` on that row).
 - **State Owned**: None (props only).
 - **Calls API**: No
@@ -2209,9 +2209,9 @@ Components are classified using four standard metadata properties:
 - **Purpose**: Modal dialog form for creating and editing catalog product records.
 - **Routes/Pages Used**: Admin Products Page (`/admin/products/`).
 - **Main Responsibilities**:
-  - Encapsulate Product Create and Edit form UI, inputs, categories picker, an Out of Stock toggle, and RichText editors (Short Description, Full Description, Specifications).
+  - Encapsulate Product Create and Edit form UI, inputs, categories picker, Out of Stock and Upcoming toggles, and RichText editors (Short Description, Full Description, Specifications).
   - Manage form state initialization, pre-population, and field validation.
-  - Formulate minimal PATCH update payloads by comparing modified fields against original values (`isHtmlEquivalent`), including `is_out_of_stock`.
+  - Formulate minimal PATCH update payloads by comparing modified fields against original values (`isHtmlEquivalent`), including `is_out_of_stock` and `is_upcoming`.
   - Hold structured attributes through `<ProductAttributesEditor>` and send `attribute_value_ids` (the full replacement set) on create when non-empty, and on edit only when the sorted id set changed.
   - Dispatch create (`productService.createProduct`) and update (`productService.updateProduct`) API mutations.
 - **What It Explicitly Does Not Own**: URL query parameter resolution or active product resolution (handled by parent page's `useAdminModalState`).
@@ -2247,8 +2247,8 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/products/components/ProductFilterBar.vue`, `/features/admin/products/components/ProductCategoryFilter.vue`
 - **Component Type**: Admin filter components (presentational)
 - **Scope**: Admin
-- **Purpose**: The products filter row (search, grid/list toggle, ZERO price toggle, clear, items per page) with a `category-filter` slot, and the category multi-select popover (search, infinite list, outside-click and Escape dismissal, focus handling) that fills it.
-- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). `<ProductFilterBar>` takes `v-model:search`, `v-model:view-mode`, `v-model:is-zero`, `v-model:items-per-page` and `hasActiveFilters`, and emits `clear`. `<ProductCategoryFilter>` takes `v-model:search`, `selectedCategoryIds`, `buttonLabel`, `categories`, `isLoading`, `hasMore`, `isFetchingNext`, `error`, emits `open`, `toggle`, `clear`, `load-more`, and exposes `close(restoreFocus?)`.
+- **Purpose**: The products filter row (search, grid/list toggle, ZERO price and Upcoming toggles, clear, items per page) with a `category-filter` slot, and the category multi-select popover (search, infinite list, outside-click and Escape dismissal, focus handling) that fills it.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). `<ProductFilterBar>` takes `v-model:search`, `v-model:view-mode`, `v-model:is-zero`, `v-model:is-upcoming`, `v-model:items-per-page` and `hasActiveFilters`, and emits `clear`. `<ProductCategoryFilter>` takes `v-model:search`, `selectedCategoryIds`, `buttonLabel`, `categories`, `isLoading`, `hasMore`, `isFetchingNext`, `error`, emits `open`, `toggle`, `clear`, `load-more`, and exposes `close(restoreFocus?)`.
 - **What It Explicitly Does Not Own**: Fetching categories, the button label and URL sync (the page owns them).
 - **Known Architectural Risks**: None.
 
@@ -2258,9 +2258,22 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/products/components/ProductGridCard.vue`, `ProductRowActions.vue`, `ProductNameCell.vue`, `ProductCategoryCell.vue`, `ProductPriceCell.vue`, `ProductStockCell.vue` (same folder)
 - **Component Type**: Admin grid card, row actions and table cells (presentational)
 - **Scope**: Admin
-- **Purpose**: The grid-view product card, the storefront/view/edit/delete buttons shared by the card (`variant="card"`) and the list row (`variant="row"`), and the Product, Category, Price and Availability cells of the list table. `<ProductStockCell>` renders the In Stock / Out of Stock badge (`getAvailabilityStatus`), not a stock quantity — there is no numeric stock field.
+- **Purpose**: The grid-view product card, the storefront/view/edit/delete buttons shared by the card (`variant="card"`) and the list row (`variant="row"`), and the Product, Category, Price and Availability cells of the list table. `<ProductStockCell>` renders the three-state availability badge (`getAvailabilityStatus`: Coming Soon / Out of Stock / In Stock), not a stock quantity — there is no numeric stock field. On the products list table it is the read-only fallback: product editors get `<ProductAvailabilityMenu>` in that cell instead.
 - **Routes/Pages Used**: Admin Products Page (`/admin/products/`), and `<ProductStockCell>` is reused directly on `/admin/inventory/` (Out of Stock management list). Card and name cell take `product`, `imageUrl`, `canView` (card also `canEdit`, `canDelete`) and emit `image-error`, `view` (card also `edit`, `delete`); actions take `variant`, `storefrontUrl`, `canView`, `canEdit`, `canDelete`; the category cell takes `selectedCategoryIds` and emits `filter` with the category; the price and stock cells take `product`.
 - **What It Explicitly Does Not Own**: Permission checks and the actions themselves (the page passes the `can*` flags and handles the emits).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductAvailabilityMenu>`
+- **Exact File Location**: `/features/admin/products/components/ProductAvailabilityMenu.vue`
+- **Component Type**: Admin cell component (interactive status menu)
+- **Scope**: Admin
+- **Purpose**: The interactive availability status control for product rows and the product page: the three-state availability badge doubles as a menu trigger (badge + chevron) opening the three statuses — In Stock (`is_out_of_stock: false, is_upcoming: false`), Out of Stock (`is_out_of_stock: true, is_upcoming: false`), Coming Soon (`is_upcoming: true, is_out_of_stock: false`). A status **setter**: exactly one state at a time (the both-flags combo stays reachable through the product form's independent toggles). Emits `change(flags)` with the exact pair to PATCH; a no-op selection emits nothing.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`) `#cell-stock` and the Storefront Product Page (`/product/{slug}/`) availability chip, in both places **only for product editors** — the admin page gates on `canEditProduct` (`product_api.change_product`), the storefront on its triple-gated `canEditProductFromStorefront` (authenticated + Owner/Staff + `product_api.change_product`/`canEditInModule`); everyone else gets the read-only badge/chip (Zero Exposure). Each consumer's `change*` handler also refuses without the permission, and the backend `PATCH` is the enforcement boundary. Props `product`, `toggling` (per-row busy state); emits `change`.
+- **What It Explicitly Does Not Own**: The PATCH itself and success/error feedback (the consuming page owns them: `changeAvailability` on the products table mirrors `/admin/inventory/`'s optimistic toggle; the product page follows its inline-editing flow — minimal PATCH, shared toasts, response applied to the live product object).
+- **State Owned**: Popover open state (closes on outside click, Escape and selection).
+- **Calls API**: No
 - **Known Architectural Risks**: None.
 
 ---
@@ -2280,7 +2293,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/products/utils/productDisplay.ts`
 - **Component Type**: Utility module
 - **Scope**: Admin
-- **Purpose**: Pure display helpers for admin product rows and cards: `getProductImageUrl` (with fallback), `getProductImageAlt`, `getCategoryName`, `getClickableCategories`, `isUncategorizedProduct`, `getProductPrice`, `getProductRating`, `getProductReviews`, `getAvailabilityStatus` (label/class for `is_out_of_stock`, no numeric stock) and `getStorefrontProductUrl`.
+- **Purpose**: Pure display helpers for admin product rows and cards: `getProductImageUrl` (with fallback), `getProductImageAlt`, `getCategoryName`, `getClickableCategories`, `isUncategorizedProduct`, `getProductPrice`, `getProductRating`, `getProductReviews`, `getAvailabilityStatus` (three-state label/class for `is_out_of_stock`/`is_upcoming`: Coming Soon / Out of Stock / In Stock, no numeric stock) and `getStorefrontProductUrl`.
 - **Routes/Pages Used**: Admin Products Page (`/admin/products/`), Admin Inventory Page (`/admin/inventory/`). Used by the product grid card, table cells, and the admin Out of Stock details.
 - **What It Explicitly Does Not Own**: State; the broken-image map stays in the page.
 - **Known Architectural Risks**: None.
@@ -3160,3 +3173,33 @@ Components are classified using four standard metadata properties:
 
 1. **Inferred Classifications**: All components documented above have been verified directly against source code files in `/components/`, `/layouts/`, and `/features/`. No speculative or unverified components are included.
 2. **Source Code Authority**: If a component is refactored, renamed, or updated, the source code remains authoritative. AI coding agents must update this inventory file to reflect structural changes.
+
+---
+
+### `<CompetitorLinkModal>`, `<CompetitorFormModal>` & `<PriceWatchDeleteModal>`
+- **Exact File Location**: `/features/admin/price-watch/components/CompetitorLinkModal.vue`, `CompetitorFormModal.vue`, `PriceWatchDeleteModal.vue`
+- **Component Type**: Admin dialogs (URL-driven CRUD modals)
+- **Scope**: Admin (competitor price insights, issue #542)
+- **Purpose**: The three dialogs of competitor price tracking — link a competitor product page to our product (`CompetitorLinkModal`: competitor select + URL; saves the URL **only**, never fetches — the copy says the price arrives via background refresh), manage competitor records (`CompetitorFormModal`: name, website, fetcher, optional price selector; competitors are **data**, never hardcoded), and the shared remove confirmation (`PriceWatchDeleteModal`: heading + label props; collected history is kept).
+- **Routes/Pages Used**: `/admin/price-insights/` (link modal + delete), `/admin/competitors/` (form modal + delete), through `useAdminModalState` (URL-driven) on each page. Permissions gate rendering and actions (`price_watch_api.*` via `useAdminPermissions`).
+- **What It Explicitly Does Not Own**: The comparison table and history panel (the page owns them); any fetching (background tasks only).
+- **State Owned**: Form fields, validation message, submission loading; competitor options load demand-driven when the link dialog opens.
+- **Calls API**: Yes, through `usePriceWatchService`.
+- **Known Architectural Risks**: None.
+
+### `Price Insights` and `Competitors` admin pages
+- **Exact File Location**: `/pages/admin/price-insights/index.vue`, `/pages/admin/competitors/index.vue`
+- **Component Type**: Admin pages
+- **Scope**: Admin (issue #542; default linked-products list and `?productId=` deep link added in issue #544; list simplified to one row per product in issue #548)
+- **Purpose**: `Price Insights` — with no product selected, shows a paginated **"All linked products"** table with one row per product (product, its linked competitor names, last updated), grouped client-side from every existing competitor link (`GET /price-watch/product-links/` fetched once with `page_size: 1000`, since there is no backend endpoint for a distinct-products query; `latest_snapshot` per link feeds the "last updated" timestamp only — no per-product recomputation), using the standard `<UiPagination />` + `AdminFilterSelect` page-size controls over the grouped, client-paginated array. Selecting a product (from that list, from search, or via a `?productId=` query param) drops into the per-product comparison, which is unchanged and still shows every linked competitor individually: our price next to each competitor's latest known price, backend-computed difference/percent (undercut highlighted), fetch status chips (`Fetched`/`No price published`/`Blocked`/`Stale`/`Paused`/…), "last fetched" age, a **Refresh** button that only *queues* a background fetch ("the price appears after the background fetch runs"), a per-link price history panel (every attempt, failures included as honest gaps), link create/edit/remove, and a "← All linked products" control to return to the list. Per-link actions (refresh/edit/delete/history) only ever live in this per-product view, never on the grouped product list. `Competitors` — CRUD for the watched shops. Missing prices render as `—` (see `utils/priceWatchDisplay.ts`), never as an invented amount.
+- **Routes/Pages Used**: Admin routes `/admin/price-insights/` (nav: Catalog → Price Insights; accepts `?productId=<id>` to open that product's comparison directly, used by the product view modal's "Open in Price Insights" link) and `/admin/competitors/` (linked from the Price Insights header). Registered in `ADMIN_MODULES` with `price_watch_api` model permissions.
+- **What It Explicitly Does Not Own**: Fetching (the backend's background tasks do), and any client-side recomputation of deltas (values come computed).
+
+### `ProductDetailsModal` — Competitor Prices panel
+- **Exact File Location**: `/components/admin/ProductDetailsModal.vue`
+- **Component Type**: Admin modal section (read-only, permission-gated)
+- **Scope**: Admin (issue #544)
+- **Purpose**: Inside the product view modal (`/admin/products?modal=view&id=…`), a "Competitor Prices" section gated on `price_watch_api.view_competitorproductlink` (same check as the Price Insights page) shows each linked competitor's latest status/price/fetch age at a glance, fetched via `usePriceWatchService().getProductPrices(product.id)` **only while the modal is open for that product** (demand-driven; nothing fetched on the Products list or on page load). A link out to `/admin/price-insights/?productId=<id>` opens the full comparison table, history, and link CRUD — this panel never duplicates those actions (no create/edit/delete/refresh here).
+- **Routes/Pages Used**: `/admin/products?modal=view&id=…`.
+- **Calls API**: Yes — read-only (`getProductPrices`).
+- **What It Explicitly Does Not Own**: Link management, refresh queuing, and price history (all stay on `/admin/price-insights/`).
