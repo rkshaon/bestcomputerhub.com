@@ -729,7 +729,7 @@ if (process.client) {
             aria-label="Track Your Order"
           >
             <PackageSearch class="w-4 h-4 text-header-foreground shrink-0" />
-            <span>Track Order</span>
+            <span class="uppercase">Track Order</span>
           </NuxtLink>
 
           <!-- TEMPORARILY HIDDEN: Tech Insights Header Action -->
