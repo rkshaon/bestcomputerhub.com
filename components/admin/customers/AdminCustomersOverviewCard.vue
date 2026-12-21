@@ -1,6 +1,6 @@
 <!-- File: /components/admin/customers/AdminCustomersOverviewCard.vue -->
 <script setup lang="ts">
-import { Users, ShoppingCart, Repeat2, PhoneCall } from 'lucide-vue-next';
+import { Users, ShoppingBag, ShoppingCart, Repeat2, PhoneCall } from 'lucide-vue-next';
 import UiCard from '@/components/ui/UiCard.vue';
 import AdminStatCard from '@/components/admin/ui/AdminStatCard.vue';
 import { formatRate } from '@/utils/customerSummary';
@@ -32,9 +32,9 @@ const count = (value: number): string => value.toLocaleString('en-US');
 </script>
 
 <template>
-  <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Customers overview">
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" aria-label="Customers overview">
     <template v-if="isLoading && !overview">
-      <UiCard v-for="n in 4" :key="n" class="flex items-center gap-3 p-3 rounded-xl" role="status" aria-label="Loading customers overview">
+      <UiCard v-for="n in 5" :key="n" class="flex items-center gap-3 p-3 rounded-xl" role="status" aria-label="Loading customers overview">
         <div class="w-9 h-9 rounded-xl bg-muted animate-pulse shrink-0" />
         <div class="min-w-0 flex-1 space-y-1.5">
           <div class="h-2.5 w-20 rounded bg-muted animate-pulse" />
@@ -44,7 +44,7 @@ const count = (value: number): string => value.toLocaleString('en-US');
       </UiCard>
     </template>
 
-    <UiCard v-else-if="error" class="col-span-2 lg:col-span-4 p-3 flex items-center justify-between gap-4" role="alert">
+    <UiCard v-else-if="error" class="col-span-2 sm:col-span-3 lg:col-span-5 p-3 flex items-center justify-between gap-4" role="alert">
       <p class="text-sm font-medium text-destructive">{{ error }}</p>
       <button type="button" class="text-xs font-bold text-primary hover:underline shrink-0 cursor-pointer" @click="emit('retry')">Try again</button>
     </UiCard>
@@ -59,6 +59,15 @@ const count = (value: number): string => value.toLocaleString('en-US');
         @click="emit('select', 'total')"
       >
         <template #icon><Users class="w-4 h-4" /></template>
+      </AdminStatCard>
+
+      <AdminStatCard
+        label="Total Orders"
+        :value="count(overview.total_orders)"
+        note="Not cancelled or returned"
+        icon-class="bg-violet-100 dark:bg-violet-950/30 text-violet-600 dark:text-violet-400"
+      >
+        <template #icon><ShoppingBag class="w-4 h-4" /></template>
       </AdminStatCard>
 
       <AdminStatCard
