@@ -1,6 +1,7 @@
 // File: /composables/useVisitorPresence.ts
 import { useAnalyticsService } from '@/composables/useAnalyticsService';
 import { isEndpointMissing } from '@/utils/apiErrors';
+import { shouldSendHeartbeat } from '@/utils/visitorPresence';
 
 const SESSION_STORAGE_KEY = 'analytics_visitor_session_id';
 const HEARTBEAT_INTERVAL_MS = 25_000;
@@ -29,6 +30,10 @@ function getOrCreateSessionId(): string {
  * every ~25s. No persistent identifier and no PII -- an aggregate count
  * only -- so this needs no cookie-consent gate, unlike GA4 tracking.
  *
+ * A hidden (background) tab sends nothing, so only a tab the person can see
+ * counts as a live visitor; when a hidden tab becomes visible again it pings
+ * once straight away instead of waiting for the next interval.
+ *
  * If the server answers 404 (the API in front of the site has no analytics
  * endpoint yet), presence stops for the rest of the page session instead of
  * pinging a missing endpoint every ~25s from every visitor's browser. Any
@@ -45,16 +50,28 @@ export function startVisitorPresence(): void {
 
   const { recordHeartbeat } = useAnalyticsService();
   let timer: number | null = null;
+
+  const stop = () => {
+    if (timer !== null) {
+      window.clearInterval(timer);
+      timer = null;
+    }
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+  };
+
   const send = () => {
+    if (!shouldSendHeartbeat(document.visibilityState)) return;
     recordHeartbeat(sessionId).catch((err) => {
       // Never surface an error to a visitor for a background ping.
-      if (isEndpointMissing(err) && timer !== null) {
-        window.clearInterval(timer);
-        timer = null;
-      }
+      if (isEndpointMissing(err)) stop();
     });
   };
 
+  function onVisibilityChange() {
+    if (document.visibilityState === 'visible') send();
+  }
+
+  document.addEventListener('visibilitychange', onVisibilityChange);
   send();
   timer = window.setInterval(send, HEARTBEAT_INTERVAL_MS);
 }
