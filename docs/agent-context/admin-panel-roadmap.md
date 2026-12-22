@@ -44,10 +44,10 @@ Dashboard (`/admin`); Catalog (`/admin/products` + detail, `/admin/categories` +
 Highest priority: these mislead whoever uses the admin panel into thinking invented numbers are live.
 
 1. **Analytics: rebuild on real backend reports**
-   - Status: Planned
+   - Status: Done
    - Scope: Medium
-   - Notes: Replace `/admin/analytics`'s `generateMockRevenueSeries` and hardcoded stats with the real `sale_api` report endpoints already proven out by `useDashboardReports` on the real Dashboard (`/admin`).
-   - PR: — · Completed: —
+   - Notes: Replaced `/admin/analytics`'s `generateMockRevenueSeries` and hardcoded stats with the real `sale_api`/`product_api`/`customer_api` report endpoints, reusing `useDashboardReports` and three of the Dashboard's own components as-is (`<DashboardStatCard>`, `<DashboardSalesTrendCard>`, `<DashboardTopSellingCard>`) rather than rebuilding equivalents — see their `component-inventory.md` entries for the Analytics-specific reuse notes. The audit also found the page was far more fabricated than just the chart/stats: a traffic-source breakdown ("Access Points"), an AI-styled recommendation card ("Cortex Insight" — invented, actionable-sounding business advice naming a real-looking but fake product), a hardcoded Retention Rate, Live Consumers counter, Global Reach/countries-tracked stat, an "Average Lift" figure, and a dead no-op Export button. None of these have a real backend equivalent (no session/traffic tracking, no retention/recommendation engine exists), so — per user decision — all were removed rather than re-fabricated or stubbed as placeholders, leaving only what's backed by real data: 4 stat cards (Net Revenue, Total Orders, Avg. Order Value, New Customers), the real daily revenue/orders trend chart, and a real top-selling-products list (units sold + order count; the old table's per-product revenue/growth columns were dropped too, since the top-selling-products endpoint doesn't return either). Gated the same way as Dashboard (`sale_api.view_sale` / `customer_api.view_customerprofile`), which the original page never checked at all.
+   - PR: #589 · Completed: 2026-12-22
 
 2. **Security dashboard + Security Logs: wire to real signals or remove**
    - Status: Planned

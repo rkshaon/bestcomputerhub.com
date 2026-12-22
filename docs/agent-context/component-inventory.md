@@ -2806,8 +2806,8 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/components/DashboardStatCard.vue`
 - **Component Type**: Data-display / Feature component
 - **Scope**: Admin
-- **Purpose**: Metric summary card for Admin Dashboard metric indicators (Total Revenue, Total Orders, Average Order Value, Today's Orders).
-- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Purpose**: Metric summary card for Admin Dashboard metric indicators (Total Revenue, Total Orders, Average Order Value, Today's Orders). Also used directly (not through `<DashboardKpiGrid>`) by Admin Analytics for its own smaller 4-card row (Net Revenue, Total Orders, Avg. Order Value, New Customers).
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`), Admin Analytics (`/admin/analytics/`).
 - **Main Responsibilities**: Render metric title, icon, formatted value, optional inline loading shimmer (`isLoading`), trend percentage badge with optional comparison tooltip (`trendTooltip`), optional stretched `<NuxtLink>` card navigation (`to`), optional `#background` decorative slot layered behind foreground content, and optional `#footer` slot for compact secondary breakdown rows (such as Delivered amount and reporting period context).
 - **What It Explicitly Does Not Own**: Analytics data fetching.
 - **State Owned**: None (receives metric props).
@@ -2948,7 +2948,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Data-display / Feature component
 - **Scope**: Admin
 - **Purpose**: Daily Sales Trend card with Revenue/Orders toggle, loading, error, empty and line-chart states.
-- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`), Admin Analytics (`/admin/analytics/` — reused as-is, paired with `<DashboardTopSellingCard>` in the same 12-col row, replacing the page's former `generateMockRevenueSeries()` fabricated chart).
 - **Main Responsibilities**: Build the trend series, datasets, axis/tooltip formatters and peak summary; emit `retry`.
 - **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
 - **State Owned**: `activeTrendMetric`.
@@ -3038,7 +3038,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Data-display / Feature component
 - **Scope**: Admin
 - **Purpose**: Top Selling Products card with ranked table, product images and date range.
-- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`), Admin Analytics (`/admin/analytics/` — reused as-is, replacing the page's former hardcoded `topProducts` array).
 - **Main Responsibilities**: Resolve product image URLs against the media origin, track failed images through the `failedImages` prop and `image-error` emit, format counts; emit `retry`.
 - **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
 - **State Owned**: None (failed-image map is owned by the page/composable).
@@ -3074,7 +3074,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Composable
 - **Scope**: Admin
 - **Purpose**: Owns the admin dashboard report requests (performance, category, brand, top selling, new customers, recent orders).
-- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`), Admin Analytics (`/admin/analytics/` — calls only `fetchPerformance`/`fetchTopSellingProducts`/`fetchNewCustomersReport` directly, skipping `fetchDashboardReports`'s bundled category/brand-sales calls and `fetchRecentOrders`, since Analytics doesn't display those reports — demand-driven fetching, not a composable change).
 - **Main Responsibilities**: Hold data/loading/error state per report, guard against stale responses with per-report request sequence numbers, validate the 1-365 day period for brand and new customers reports, and keep today-orders / last-order snapshots.
 - **What It Explicitly Does Not Own**: Period selection, permission computation and fetch triggers (page-owned; the page passes `days` and the permission refs).
 - **State Owned**: All report refs, snapshots and the failed top-selling image map.
