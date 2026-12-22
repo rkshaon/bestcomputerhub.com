@@ -114,7 +114,7 @@ export const getProductReviews = (product: Product): number => {
 
 /**
  * Availability badge for admin lists (three-state). Out of Stock wins over
- * Coming Soon when both flags are set, matching the storefront helper in
+ * Upcoming when both flags are set, matching the storefront helper in
  * `utils/productAvailability.ts` and the backend's error precedence.
  */
 export const getAvailabilityStatus = (product: Pick<Product, 'is_out_of_stock' | 'is_upcoming'>) => {
@@ -122,7 +122,7 @@ export const getAvailabilityStatus = (product: Pick<Product, 'is_out_of_stock' |
     return { label: 'Out of Stock', class: 'bg-destructive/10 text-destructive border-destructive/20' };
   }
   if (product.is_upcoming) {
-    return { label: 'Coming Soon', class: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' };
+    return { label: 'Upcoming', class: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' };
   }
   return { label: 'In Stock', class: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' };
 };

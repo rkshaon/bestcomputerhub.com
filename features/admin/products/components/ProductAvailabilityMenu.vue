@@ -38,7 +38,7 @@ const emit = defineEmits<{
 const STATUSES: { label: string; flags: ProductAvailabilityFlags }[] = [
   { label: 'In Stock', flags: { is_out_of_stock: false, is_upcoming: false } },
   { label: 'Out of Stock', flags: { is_out_of_stock: true, is_upcoming: false } },
-  { label: 'Coming Soon', flags: { is_upcoming: true, is_out_of_stock: false } }
+  { label: 'Upcoming', flags: { is_upcoming: true, is_out_of_stock: false } }
 ];
 
 const open = ref(false);

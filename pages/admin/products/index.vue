@@ -504,7 +504,7 @@ const changeAvailability = async (
   try {
     await productService.updateProduct(product.id, flags);
     const statusLabel = flags.is_upcoming
-      ? 'coming soon'
+      ? 'upcoming'
       : flags.is_out_of_stock ? 'out of stock' : 'in stock';
     toastSuccess(`"${decodeHtmlEntities(product.name)}" marked ${statusLabel}.`);
     // A row that no longer matches the Upcoming, Out of Stock or In Stock filter must leave the list.
