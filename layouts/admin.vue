@@ -54,7 +54,8 @@ import {
   Smartphone,
   Mails,
   Building2,
-  BookOpenCheck
+  BookOpenCheck,
+  ShoppingBag
 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useUIStore } from '@/stores/ui';
@@ -143,7 +144,8 @@ const iconMap = {
   Smartphone,
   Mails,
   Building2,
-  BookOpenCheck
+  BookOpenCheck,
+  ShoppingBag
 };
 
 type IconKey = keyof typeof iconMap;
@@ -212,7 +214,8 @@ const navigationGroups: AdminNavGroup[] = [
     items: [
       { name: 'Chart of Accounts', iconKey: 'BookOpenCheck', href: '/admin/accounting/chart-of-accounts' },
       { name: 'Transactions', iconKey: 'ArrowRightLeft', href: '/admin/accounting/transactions' },
-      { name: 'Suppliers', iconKey: 'Building2', href: '/admin/accounting/suppliers' }
+      { name: 'Suppliers', iconKey: 'Building2', href: '/admin/accounting/suppliers' },
+      { name: 'Purchases', iconKey: 'ShoppingBag', href: '/admin/accounting/purchases' }
     ]
   },
   {

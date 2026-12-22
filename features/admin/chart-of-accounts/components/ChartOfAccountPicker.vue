@@ -1,4 +1,4 @@
-<!-- File: /features/admin/transactions/components/TransactionAccountPicker.vue -->
+<!-- File: /features/admin/chart-of-accounts/components/ChartOfAccountPicker.vue -->
 <script setup lang="ts">
 import { ref, computed, nextTick } from 'vue';
 import { onClickOutside } from '@vueuse/core';
@@ -9,17 +9,20 @@ import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import type { ChartOfAccount } from '@/types/chartOfAccount';
 
 /**
- * Journal-line account picker: searches every active account
+ * Unfiltered account picker: searches every active account
  * (GET /api/v1/chart-of-accounts/?search=), 10 per page. Unlike
- * AccountParentPicker, any account_type is a valid journal-line account
- * and there is no "none" option: every line needs a real account.
+ * AccountParentPicker, any account_type is accepted here and there is
+ * no "none" option. Shared by the Transactions (journal line) and
+ * Purchases (purchase/confirm account) forms.
  */
 interface Props {
   modelValue: string | number;
-  label?: ChartOfAccount | null;
+  /** Only `code`/`name` are read, so any account-shaped summary (e.g. `PurchaseAccountSummary`) fits. */
+  label?: Pick<ChartOfAccount, 'code' | 'name'> | null;
+  placeholder?: string;
 }
 
-const props = withDefaults(defineProps<Props>(), { label: null });
+const props = withDefaults(defineProps<Props>(), { label: null, placeholder: 'Select account...' });
 
 const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>();
 
@@ -89,7 +92,7 @@ onClickOutside(rootRef, close);
     >
       <span class="truncate">
         <template v-if="selectedLabel">{{ selectedLabel }}</template>
-        <span v-else class="text-muted-foreground">Select account...</span>
+        <span v-else class="text-muted-foreground">{{ placeholder }}</span>
       </span>
       <ChevronDown :class="['w-3.5 h-3.5 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-180']" aria-hidden="true" />
     </button>

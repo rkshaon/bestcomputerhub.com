@@ -145,10 +145,10 @@ The backend already has a real, fully DRF-exposed double-entry accounting system
     - PR: #585 · Completed: 2026-12-22
 
 16. **Purchases admin page**
-    - Status: Planned
+    - Status: Done
     - Scope: Medium
-    - Notes: `GET/POST/PATCH/DELETE /api/v1/purchases/` (single segment, not doubled). Confirming a purchase auto-posts a transaction (Dr Inventory / Cr the chosen account); cancelling posts a reversing adjustment — the UI should surface that, not just a bare status field.
-    - PR: — · Completed: —
+    - Notes: `GET/POST/PATCH/DELETE /api/v1/purchases/` (single segment, not doubled). Confirming a purchase auto-posts a transaction (Dr Inventory Asset / Cr the chosen funding account, surfaced as a deep link into the Transactions page); cancelling posts a reversing adjustment, surfaced the same way. Edit is Draft-only in the UI. Required building a product-variant type/service/picker from scratch (no prior concept existed in the frontend) and relocating the existing unfiltered account picker into a shared `ChartOfAccountPicker` under Chart of Accounts so Purchases' funding-account field could reuse it instead of duplicating it. Completes the Accounting module Phase 1 build order (Suppliers → Chart of Accounts → Transactions → Purchases).
+    - PR: #587 · Completed: 2026-12-22
 
 17. **Suppliers admin page**
     - Status: Done

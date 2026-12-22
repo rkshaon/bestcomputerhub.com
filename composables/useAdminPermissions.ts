@@ -171,6 +171,16 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     editPermission: ['supplier_api.change_supplier', 'change_supplier'],
     deletePermission: ['supplier_api.delete_supplier', 'delete_supplier']
   },
+  accountingPurchases: {
+    key: 'accountingPurchases',
+    route: '/admin/accounting/purchases',
+    name: 'Purchases',
+    iconKey: 'ShoppingBag',
+    viewPermission: ['purchase_api.view_purchase', 'view_purchase'],
+    createPermission: ['purchase_api.add_purchase', 'add_purchase'],
+    editPermission: ['purchase_api.change_purchase', 'change_purchase'],
+    deletePermission: ['purchase_api.delete_purchase', 'delete_purchase']
+  },
   accountingChartOfAccounts: {
     key: 'accountingChartOfAccounts',
     route: '/admin/accounting/chart-of-accounts',

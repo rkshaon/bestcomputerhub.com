@@ -24,6 +24,8 @@ export * from './attribute';
 export * from './supplier';
 export * from './chartOfAccount';
 export * from './transaction';
+export * from './productVariant';
+export * from './purchase';
 export * from './review';
 export * from './productQuestion';
 export * from './priceWatch';
