@@ -1262,7 +1262,7 @@ export const useCategoryService = () => {
 
   const getCategoryChildrenBatch = async (
     parentIds: (string | number)[],
-    options: { force?: boolean; is_menu?: boolean } = {}
+    options: { force?: boolean; is_menu?: boolean; throwOnError?: boolean } = {}
   ): Promise<Category[]> => {
     if (!parentIds.length) return [];
 
@@ -1434,6 +1434,9 @@ export const useCategoryService = () => {
       return combinedResult;
     } catch (err: any) {
       console.warn('Failed to load category children batch:', err.message || err);
+      // Callers that cannot show stale or empty children as if they were real (the category view modal)
+      // opt in to the failure; everyone else keeps the quiet cached fallback below.
+      if (options.throwOnError) throw err;
       const fallbackResult: Category[] = [];
       parentIdStrings.forEach(pId => {
         fallbackResult.push(...getChildrenForParent(pId, isMenuOpt));
