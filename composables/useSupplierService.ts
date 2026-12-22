@@ -31,9 +31,9 @@ const mapSupplierPayload = (payload: SupplierPayload | UpdateSupplierPayload): R
 };
 
 /** The backend filter is an exact choice match on the uppercase value, like the write path. */
-const mapSupplierQuery = (params: SupplierQueryParams): SupplierQueryParams => ({
+const mapSupplierQuery = (params: SupplierQueryParams): Record<string, QueryValue | undefined> => ({
   ...params,
-  payment_type: params.payment_type ? (String(params.payment_type).toUpperCase() as SupplierQueryParams['payment_type']) : params.payment_type
+  payment_type: params.payment_type ? String(params.payment_type).toUpperCase() : undefined
 });
 
 const normalizePage = (data: { count?: number; next?: string | null; previous?: string | null; results?: any[] } | null | undefined): PaginatedSuppliersResponse => ({
