@@ -18,6 +18,7 @@ import type {
   BulkUploadProductImageItem,
   ProductImageSummaryResponse,
   TopSellingProductsReport,
+  RestockInsightReport,
   ProductBulkCategoriesItem,
   ProductBulkCategoriesResponse,
   ProductBulkCategoriesQuery
@@ -832,6 +833,23 @@ export const useProductService = () => {
     };
   };
 
+  // Fetch restock insight report: GET /api/v1/products/reports/restock-insight/
+  // A rule-based (velocity vs. stock-on-hand) flag, not an AI prediction.
+  const getRestockInsight = async (days: number = 90, coverDays: number = 7): Promise<RestockInsightReport> => {
+    const response = await apiClient.request<
+      { success?: boolean; data?: RestockInsightReport } & RestockInsightReport
+    >('/api/v1/products/reports/restock-insight/', {
+      method: 'GET',
+      query: { days, cover_days: coverDays }
+    });
+    const payload = response?.data ?? response;
+    return {
+      period: payload?.period,
+      cover_days: Number(payload?.cover_days ?? coverDays),
+      products: Array.isArray(payload?.products) ? payload.products : []
+    };
+  };
+
   // Fetch product image gallery: GET /api/v1/products/{id}/product-images/
   const getProductImages = async (idOrSlug: string | number): Promise<ProductImage[]> => {
     isLoading.value = true;
@@ -1570,6 +1588,7 @@ export const useProductService = () => {
     getProductsCategories,
     getProductDetails,
     getTopSellingProducts,
+    getRestockInsight,
     getAllProductImages,
     getProductImageSummary,
     getProductImages,

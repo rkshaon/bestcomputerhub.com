@@ -1,7 +1,7 @@
 // File: /tests/order-status.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getAvailableOrderStatusOptions, mapOrderDetail, mapOrderSummary, normalizeOrderStatus } from '../utils/order';
+import { getAvailableOrderStatusOptions, mapOrderDetail, mapOrderSummary, normalizeOrderStatus, resolveOrderStatusPath } from '../utils/order';
 import type { OrderStatusOption } from '../types/order';
 import type { BackendOrderDetail, BackendOrderSummary } from '../types/checkout';
 
@@ -337,4 +337,65 @@ test('mapOrderDetail preserves real product slugs from order items and omits slu
   assert.equal(mapped.items[1]!.product.name, 'Corsair 32GB DDR5');
   assert.equal(mapped.items[1]!.product.slug, 'corsair-32gb-ddr5');
   assert.equal(mapped.items[2]!.product.slug, undefined);
+});
+
+test('resolveOrderStatusPath walks through every mandatory intermediate status, lowercase in, uppercase out', () => {
+  // This file's BACKEND_TRANSITIONS lets SHIPPED reach DELIVERED directly
+  // (unlike the real backend, where SHIPPED only reaches OUT_OF_DELIVERY),
+  // so the shortest path from PROCESSING skips OUT_OF_DELIVERY here.
+  assert.deepEqual(
+    resolveOrderStatusPath({ currentStatus: 'processing', targetStatus: 'delivered', transitions: BACKEND_TRANSITIONS }),
+    ['PACKAGED', 'SHIPPED', 'DELIVERED']
+  );
+  assert.deepEqual(
+    resolveOrderStatusPath({ currentStatus: 'pending', targetStatus: 'cancelled', transitions: BACKEND_TRANSITIONS }),
+    ['CANCELLED']
+  );
+});
+
+test('resolveOrderStatusPath returns [] when already at the target and null when unreachable', () => {
+  assert.deepEqual(
+    resolveOrderStatusPath({ currentStatus: 'delivered', targetStatus: 'DELIVERED', transitions: BACKEND_TRANSITIONS }),
+    []
+  );
+  // CANCELLED and RETURNED are terminal in BACKEND_TRANSITIONS: no forward path out.
+  assert.equal(
+    resolveOrderStatusPath({ currentStatus: 'cancelled', targetStatus: 'delivered', transitions: BACKEND_TRANSITIONS }),
+    null
+  );
+  // Backward moves are never valid transitions.
+  assert.equal(
+    resolveOrderStatusPath({ currentStatus: 'delivered', targetStatus: 'processing', transitions: BACKEND_TRANSITIONS }),
+    null
+  );
+});
+
+test('resolveOrderStatusPath picks the shortest path when a status has more than one forward edge', () => {
+  // SHIPPED can reach DELIVERED directly or via OUT_OF_DELIVERY; the direct edge must win.
+  assert.deepEqual(
+    resolveOrderStatusPath({ currentStatus: 'shipped', targetStatus: 'delivered', transitions: BACKEND_TRANSITIONS }),
+    ['DELIVERED']
+  );
+});
+
+// The real backend's SALE_STATUS_TRANSITIONS (sale_api/models/sale.py): a
+// strictly linear pipeline with no direct SHIPPED->DELIVERED edge, unlike
+// this file's BACKEND_TRANSITIONS mock above.
+const REAL_BACKEND_TRANSITIONS: Record<string, string[]> = {
+  PENDING: ['CONFIRMED', 'CANCELLED'],
+  CONFIRMED: ['PROCESSING'],
+  PROCESSING: ['PACKAGED'],
+  PACKAGED: ['SHIPPED'],
+  SHIPPED: ['OUT_OF_DELIVERY'],
+  OUT_OF_DELIVERY: ['DELIVERED'],
+  DELIVERED: ['RETURNED'],
+  RETURNED: [],
+  CANCELLED: []
+};
+
+test('resolveOrderStatusPath walks every intermediate status on the real linear pipeline (PROCESSING -> DELIVERED)', () => {
+  assert.deepEqual(
+    resolveOrderStatusPath({ currentStatus: 'processing', targetStatus: 'delivered', transitions: REAL_BACKEND_TRANSITIONS }),
+    ['PACKAGED', 'SHIPPED', 'OUT_OF_DELIVERY', 'DELIVERED']
+  );
 });

@@ -274,6 +274,7 @@ For detailed implementation specifications, consult the authoritative documentat
 | **API Endpoints Reference** | `/docs/api/endpoints.md` |
 | **Routing Reference** | `/docs/routing/routes.md` |
 | **Temporarily Disabled Features** | `/docs/agent-context/disabled-features.md` |
+| **Admin Panel Roadmap & Feature Audit** | `/docs/agent-context/admin-panel-roadmap.md` |
 | **Component Inventory & Reuse** | `/docs/agent-context/component-inventory.md` |
 | **Utility & Helper Inventory** | `/docs/agent-context/utility-inventory.md` |
 | **Admin Modal Dialog Lifecycle** | `/skills/url-driven-dialogs/SKILL.md` |

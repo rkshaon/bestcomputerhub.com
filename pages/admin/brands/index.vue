@@ -1,13 +1,15 @@
 <!-- File: /pages/admin/brands/index.vue -->
 <script setup lang="ts">
-import { 
-  Plus, 
+import {
+  Plus,
   Search,
   Tag,
-  AlertCircle
+  AlertCircle,
+  ShieldAlert
 } from 'lucide-vue-next';
 import { refDebounced } from '@vueuse/core';
 import { useBrandService } from '@/composables/useBrandService';
+import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import type { Brand, BrandFormPayload } from '@/types';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import { toastSuccess, toastError, toastInfo, extractErrorMessage } from '@/composables/useToast';
@@ -35,6 +37,12 @@ definePageMeta({
 });
 
 const brandService = useBrandService();
+const { canViewModule, canCreateInModule, canEditInModule, canDeleteInModule } = useAdminPermissions();
+
+const canView = computed(() => canViewModule('/admin/brands'));
+const canCreate = computed(() => canCreateInModule('/admin/brands'));
+const canEdit = computed(() => canEditInModule('/admin/brands'));
+const canDelete = computed(() => canDeleteInModule('/admin/brands'));
 
 const route = useRoute();
 const router = useRouter();
@@ -63,6 +71,11 @@ const modalState = useAdminModalState<Brand>({
 });
 
 const selectedBrand = computed(() => modalState.activeEntity.value);
+
+const isCreateModalOpen = computed(() => modalState.isCreate.value && canCreate.value);
+const isEditModalOpen = computed(() => modalState.isEdit.value && canEdit.value);
+const isViewModalOpen = computed(() => modalState.isView.value && canView.value);
+const isDeleteModalOpen = computed(() => modalState.isDelete.value && canDelete.value && !!modalState.activeEntity.value);
 
 
 // Form payload states
@@ -135,7 +148,7 @@ const {
   reset: resetGridPagination
 } = useInfinitePagination<Brand>({
   fetcher: async (params): Promise<PaginatedResponse<Brand>> => {
-    if (viewMode.value !== 'grid') {
+    if (viewMode.value !== 'grid' || !canView.value) {
       return { results: [], count: 0, next: null, previous: null };
     }
     const res = await brandService.getBrandsPaginatedList({
@@ -170,6 +183,11 @@ const {
 // Data integration lifecycles
 const fetchRegistry = async () => {
   if (viewMode.value !== 'list') return;
+  if (!canView.value) {
+    brandsList.value = [];
+    totalCount.value = 0;
+    return;
+  }
   isLoading.value = true;
   try {
     const res = await brandService.getBrandsPaginatedList({
@@ -279,6 +297,7 @@ watch(() => route.query, (newQuery) => {
 
 // Save operations
 const handleCreateBrand = async () => {
+  if (!canCreate.value) return;
   formError.value = null;
   if (!formPayload.value.name.trim()) {
     formError.value = 'Brand Designation Name is required.';
@@ -319,6 +338,7 @@ const handleCreateBrand = async () => {
 };
 
 const handleUpdateBrand = async () => {
+  if (!canEdit.value) return;
   formError.value = null;
   if (!formPayload.value.name.trim()) {
     formError.value = 'Brand Name is required.';
@@ -359,6 +379,7 @@ const handleUpdateBrand = async () => {
 };
 
 const executeDeleteBrand = async () => {
+  if (!canDelete.value) return;
   const brand = modalState.activeEntity.value;
   if (!brand) return;
   isSubmitPending.value = true;
@@ -389,7 +410,7 @@ const {
   onDrop,
   getTableRowClass,
   getTableRowAttrs
-} = useBrandReorder({ brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView });
+} = useBrandReorder({ brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView, canEdit });
 
 // --- STATS COMPUTED AGGREGATES ---
 const totalBrandsCount = computed(() => {
@@ -433,13 +454,27 @@ const tableColumns: UiTableColumn<Brand>[] = [
 
     <template #header-actions>
       <AdminHeaderActions>
-        <AdminRefreshButton :loading="isLoading || isGridLoading" @click="refreshActiveView" />
-        <AdminHeaderButton variant="primary" :icon="Plus" @click="modalState.openCreate()">Add Brand</AdminHeaderButton>
+        <AdminRefreshButton v-if="canView" :loading="isLoading || isGridLoading" @click="refreshActiveView" />
+        <AdminHeaderButton v-if="canCreate" variant="primary" :icon="Plus" @click="modalState.openCreate()">Add Brand</AdminHeaderButton>
       </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">
-      
+
+      <div
+        v-if="!canView"
+        class="bg-card border border-border rounded-xl p-8 sm:p-10 text-center max-w-xl mx-auto my-8"
+      >
+        <div class="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mx-auto mb-4">
+          <ShieldAlert class="w-6 h-6" />
+        </div>
+        <h2 class="text-[20px] font-display font-bold text-foreground">Access Restricted</h2>
+        <p class="text-xs text-muted-foreground mt-2 leading-relaxed">
+          You do not have permission to view brands.
+        </p>
+      </div>
+
+      <template v-else>
       <!-- Active Analytics row -->
       <BrandStatCards :total="totalBrandsCount" :active="activeBrandsCount" :inactive="inactiveBrandsCount" />
 
@@ -479,6 +514,8 @@ const tableColumns: UiTableColumn<Brand>[] = [
           :brand="brand"
           :is-dragged="draggedBrandId === brand.id"
           :is-drag-over="dragOverBrandId === brand.id"
+          :can-edit="canEdit"
+          :can-delete="canDelete"
           @dragstart="onDragStart($event, brand.id)"
           @dragover.prevent="onDragOver($event, brand.id)"
           @dragleave="onDragLeave($event, brand.id)"
@@ -558,6 +595,8 @@ const tableColumns: UiTableColumn<Brand>[] = [
       <!-- Action triggers Column -->
       <template #cell-actions="{ item: brand }">
         <BrandRowActions
+          :can-edit="canEdit"
+          :can-delete="canDelete"
           @view="modalState.openView(brand.id)"
           @edit="modalState.openEdit(brand.id)"
           @delete="modalState.openDelete(brand.id)"
@@ -590,11 +629,13 @@ const tableColumns: UiTableColumn<Brand>[] = [
         />
       </template>
     </UiTable>
+      </template>
+    </div>
 
     <!-- MODAL 1: Create New Partner -->
     <BrandFormModal
       mode="create"
-      :is-open="modalState.isCreate.value"
+      :is-open="isCreateModalOpen"
       v-model:form="formPayload"
       v-model:is-logo-drag-active="isLogoDragActive"
       :form-error="formError"
@@ -611,7 +652,7 @@ const tableColumns: UiTableColumn<Brand>[] = [
     <!-- MODAL 2: Edit Brand Details -->
     <BrandFormModal
       mode="edit"
-      :is-open="modalState.isEdit.value"
+      :is-open="isEditModalOpen"
       v-model:form="formPayload"
       v-model:is-logo-drag-active="isLogoDragActive"
       :form-error="formError"
@@ -627,20 +668,18 @@ const tableColumns: UiTableColumn<Brand>[] = [
 
     <!-- MODAL 3: Read-Only Audit Profile (Details View) -->
     <BrandViewModal
-      :is-open="modalState.isView.value"
+      :is-open="isViewModalOpen"
       :brand="selectedBrand"
       @close="modalState.closeModal()"
     />
 
     <!-- Delete Confirmation Modal -->
     <BrandDeleteModal
-      :is-open="modalState.isDelete.value && !!modalState.activeEntity.value"
+      :is-open="isDeleteModalOpen"
       :brand="modalState.activeEntity.value"
       :is-submit-pending="isSubmitPending"
       @close="modalState.closeModal()"
       @confirm="executeDeleteBrand"
     />
-
-    </div>
   </NuxtLayout>
 </template>

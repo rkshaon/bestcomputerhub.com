@@ -93,6 +93,7 @@ export interface BackendOrderSummary {
   item_count: number;
   created_at: string;
   sale_date: string;
+  channel?: string;
   customer: { full_name?: string; user: { username: string } } | null;
 }
 

@@ -15,6 +15,7 @@ interface Options {
   brandsList: Ref<Brand[]>;
   isLoading: Ref<boolean>;
   refreshActiveView: () => Promise<void>;
+  canEdit: Ref<boolean>;
 }
 
 /**
@@ -23,12 +24,13 @@ interface Options {
  * display orders are persisted; on failure the view is refreshed.
  */
 export function useBrandReorder(options: Options) {
-  const { brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView } = options;
+  const { brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView, canEdit } = options;
 
   const draggedBrandId = ref<BrandId | null>(null);
   const dragOverBrandId = ref<BrandId | null>(null);
 
   const onDragStart = (event: DragEvent, id: BrandId) => {
+    if (!canEdit.value) return;
     draggedBrandId.value = id;
     if (event.dataTransfer) {
       event.dataTransfer.effectAllowed = 'move';
@@ -141,7 +143,7 @@ export function useBrandReorder(options: Options) {
   };
 
   const getTableRowAttrs = (brand: Brand) => ({
-    draggable: true,
+    draggable: canEdit.value,
     onDragstart: (e: DragEvent) => onDragStart(e, brand.id),
     onDragover: (e: DragEvent) => onDragOver(e, brand.id),
     onDragleave: (e: DragEvent) => onDragLeave(e, brand.id),

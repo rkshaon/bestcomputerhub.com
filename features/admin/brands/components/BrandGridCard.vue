@@ -10,6 +10,8 @@ defineProps<{
   brand: Brand;
   isDragged: boolean;
   isDragOver: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
 }>();
 
 defineEmits<{
@@ -20,8 +22,8 @@ defineEmits<{
 </script>
 
 <template>
-  <div 
-    draggable="true"
+  <div
+    :draggable="canEdit"
     :class="[
       'bg-card text-card-foreground border rounded-2xl p-6 shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-300 flex flex-col justify-between group cursor-grab active:cursor-grabbing',
       isDragged ? 'opacity-40 scale-[0.98]' : '',
@@ -99,16 +101,18 @@ defineEmits<{
         >
           <Eye class="w-4 h-4" />
         </button>
-        <button 
-          @click="$emit('edit', brand.id)" 
+        <button
+          v-if="canEdit"
+          @click="$emit('edit', brand.id)"
           class="p-2 text-muted-foreground hover:text-amber-500 hover:bg-muted rounded-lg transition-all cursor-pointer"
           title="Edit Brand"
           aria-label="Edit brand record"
         >
           <Edit2 class="w-4 h-4" />
         </button>
-        <button 
-          @click="$emit('delete', brand.id)" 
+        <button
+          v-if="canDelete"
+          @click="$emit('delete', brand.id)"
           class="p-2 text-muted-foreground hover:text-destructive hover:bg-muted rounded-lg transition-all cursor-pointer"
           title="Delete Brand"
           aria-label="Delete brand"

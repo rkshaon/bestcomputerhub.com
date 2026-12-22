@@ -161,6 +161,46 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     viewPermission: ['store.view_product', 'view_product', 'inventory.view_inventory'],
     editPermission: ['store.change_product', 'change_product', 'inventory.change_inventory']
   },
+  accountingSuppliers: {
+    key: 'accountingSuppliers',
+    route: '/admin/accounting/suppliers',
+    name: 'Suppliers',
+    iconKey: 'Building2',
+    viewPermission: ['supplier_api.view_supplier', 'view_supplier'],
+    createPermission: ['supplier_api.add_supplier', 'add_supplier'],
+    editPermission: ['supplier_api.change_supplier', 'change_supplier'],
+    deletePermission: ['supplier_api.delete_supplier', 'delete_supplier']
+  },
+  accountingPurchases: {
+    key: 'accountingPurchases',
+    route: '/admin/accounting/purchases',
+    name: 'Purchases',
+    iconKey: 'ShoppingBag',
+    viewPermission: ['purchase_api.view_purchase', 'view_purchase'],
+    createPermission: ['purchase_api.add_purchase', 'add_purchase'],
+    editPermission: ['purchase_api.change_purchase', 'change_purchase'],
+    deletePermission: ['purchase_api.delete_purchase', 'delete_purchase']
+  },
+  accountingChartOfAccounts: {
+    key: 'accountingChartOfAccounts',
+    route: '/admin/accounting/chart-of-accounts',
+    name: 'Chart of Accounts',
+    iconKey: 'BookOpenCheck',
+    viewPermission: ['account_api.view_chartofaccount', 'view_chartofaccount'],
+    createPermission: ['account_api.add_chartofaccount', 'add_chartofaccount'],
+    editPermission: ['account_api.change_chartofaccount', 'change_chartofaccount'],
+    deletePermission: ['account_api.delete_chartofaccount', 'delete_chartofaccount']
+  },
+  accountingTransactions: {
+    key: 'accountingTransactions',
+    route: '/admin/accounting/transactions',
+    name: 'Transactions',
+    iconKey: 'ArrowRightLeft',
+    viewPermission: ['transaction_api.view_accountingtransaction', 'view_accountingtransaction'],
+    createPermission: ['transaction_api.add_accountingtransaction', 'add_accountingtransaction'],
+    editPermission: ['transaction_api.change_accountingtransaction', 'change_accountingtransaction'],
+    deletePermission: ['transaction_api.delete_accountingtransaction', 'delete_accountingtransaction']
+  },
   systemBuilders: {
     key: 'systemBuilders',
     route: '/admin/smart-builder/builders',

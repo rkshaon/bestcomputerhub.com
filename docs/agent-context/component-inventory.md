@@ -411,7 +411,7 @@ Components are classified using four standard metadata properties:
 - **Related Composables/Services**: None.
 - **Responsive Responsibility**: Outer `overflow-x-auto` wrapper prevents table layout overflow on narrow mobile screens.
 - **Reusability Level**: High
-- **Important Behavior to Preserve**: Encapsulated table styling and semantic design tokens (`bg-card`, `border-border`).
+- **Important Behavior to Preserve**: Encapsulated table styling and semantic design tokens (`bg-card`, `border-border`). The auto-collapsing "actions" overflow menu (`isActionColumn()`) matches a column only by an exact key/label of `actions`/`action`/`operations`/`operation`, or a key ending in `_actions`/`_action` — never a loose substring match. (Fixed during the Transactions admin page build: a column keyed `transaction_type` was being misdetected as an actions column because `'transaction_type'.includes('action')` is true, silently replacing its cell content with the overflow-menu button. Any future column key must avoid relying on `.includes('action')`-style matching.)
 - **Known Architectural Risks**: None.
 
 ---
@@ -2247,8 +2247,8 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/products/components/ProductFilterBar.vue`, `/features/admin/products/components/ProductCategoryFilter.vue`
 - **Component Type**: Admin filter components (presentational)
 - **Scope**: Admin
-- **Purpose**: The products filter row (search, grid/list toggle, ZERO price and Upcoming toggles, clear, items per page) with a `category-filter` slot, and the category multi-select popover (search, infinite list, outside-click and Escape dismissal, focus handling) that fills it.
-- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). `<ProductFilterBar>` takes `v-model:search`, `v-model:view-mode`, `v-model:is-zero`, `v-model:is-upcoming`, `v-model:items-per-page` and `hasActiveFilters`, and emits `clear`. `<ProductCategoryFilter>` takes `v-model:search`, `selectedCategoryIds`, `buttonLabel`, `categories`, `isLoading`, `hasMore`, `isFetchingNext`, `error`, emits `open`, `toggle`, `clear`, `load-more`, and exposes `close(restoreFocus?)`.
+- **Purpose**: The products filter row (search, grid/list toggle, ZERO price, Out of Stock, In Stock and Upcoming toggles, clear, items per page) with a `category-filter` slot, and the category multi-select popover (search, infinite list, outside-click and Escape dismissal, focus handling) that fills it. Out of Stock and In Stock are opposite ends of the same backend `is_out_of_stock` flag; the parent page keeps them mutually exclusive.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). `<ProductFilterBar>` takes `v-model:search`, `v-model:view-mode`, `v-model:is-zero`, `v-model:is-out-of-stock`, `v-model:is-in-stock`, `v-model:is-upcoming`, `v-model:items-per-page` and `hasActiveFilters`, and emits `clear`. `<ProductCategoryFilter>` takes `v-model:search`, `selectedCategoryIds`, `buttonLabel`, `categories`, `isLoading`, `hasMore`, `isFetchingNext`, `error`, emits `open`, `toggle`, `clear`, `load-more`, and exposes `close(restoreFocus?)`.
 - **What It Explicitly Does Not Own**: Fetching categories, the button label and URL sync (the page owns them).
 - **Known Architectural Risks**: None.
 
@@ -2694,6 +2694,28 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<OrderBulkStatusBar>`
+- **Exact File Location**: `/components/admin/orders/OrderBulkStatusBar.vue`
+- **Component Type**: Admin bulk action bar (presentational)
+- **Scope**: Admin
+- **Purpose**: Shown above the Admin Orders table (List view, via `<UiTable>`'s `#header` slot) once 1+ rows are selected: selected count, a "Change status to…" `<AdminFilterSelect>` populated with only the target statuses every selected order can jointly reach, an Apply button, and clear-selection. Shows "No common next status for this selection" instead of the select when the intersection is empty (e.g. a mixed selection including a terminal `CANCELLED`/`RETURNED` order).
+- **Routes/Pages Used**: Admin Orders Page (`/admin/orders/`), table view only. Props: `selectedCount`, `targetOptions: OrderStatusOption[]`, `isApplying`, `blockedReason?` (why Apply is unavailable: more than 25 orders, or point-of-sale orders that need a payment method to confirm; shown as a note and disables Apply). `v-model:target` (chosen status value). Emits `apply`, `clear`.
+- **What It Explicitly Does Not Own**: The selection state, computing which statuses are reachable (the page does, via `resolveOrderStatusPath` per selected order — see utility-inventory.md), and the actual status-update calls.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<OrderBulkStatusConfirmModal>`
+- **Exact File Location**: `/components/admin/orders/OrderBulkStatusConfirmModal.vue`
+- **Component Type**: Admin confirmation / progress / results modal (presentational)
+- **Scope**: Admin
+- **Purpose**: The three phases of the Admin Orders bulk status action: `confirm` (target status, selected count, and a warning that orders not already one step away are walked through up to `maxSteps` intermediate statuses each, since the backend has no bulk or skip-ahead endpoint — issue #569/#820), `processing` (a step `completed`/`total` progress bar; backdrop/Escape disabled so the run can't be hidden mid-flight), and `done` (succeeded count plus a scrollable list of any per-order failures with their reasons).
+- **Routes/Pages Used**: Admin Orders Page (`/admin/orders/`). Props: `isOpen`, `phase: 'confirm' | 'processing' | 'done'`, `targetLabel`, `selectedCount`, `maxSteps`, `progress: { completed, total }`, `results: { succeeded, failed: Array<{ orderNumber, error }>, notProcessed } | null`, `retryableCount`, `isStopping`. Emits `confirm`, `close`, `stop` (Stop button while processing: finishes the order in progress, skips the rest), `retry` (shown when done if failed/not-processed orders remain).
+- **What It Explicitly Does Not Own**: Computing the per-order status paths, running the sequential `update-status` calls, or refreshing the order list/stats after close (the page does all three).
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<CategoryGridCard>`
 - **Exact File Location**: `/features/admin/categories/components/CategoryGridCard.vue`
 - **Component Type**: Admin grid card (presentational)
@@ -2784,8 +2806,8 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/components/DashboardStatCard.vue`
 - **Component Type**: Data-display / Feature component
 - **Scope**: Admin
-- **Purpose**: Metric summary card for Admin Dashboard metric indicators (Total Revenue, Total Orders, Average Order Value, Today's Orders).
-- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Purpose**: Metric summary card for Admin Dashboard metric indicators (Total Revenue, Total Orders, Average Order Value, Today's Orders). Also used directly (not through `<DashboardKpiGrid>`) by Admin Analytics for its own stats row (Net Revenue, Total Orders, Avg. Order Value, New Customers, Retention Rate, Live Visitors).
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`), Admin Analytics (`/admin/analytics/` — Retention Rate reuses `useCustomerService().getCustomersOverview()`'s `repeat_rate`, formatted with `formatRate` from `/utils/customerSummary.ts`; Live Visitors is driven by `useLiveVisitors()`'s own 30s poll, not the page's days-driven reports).
 - **Main Responsibilities**: Render metric title, icon, formatted value, optional inline loading shimmer (`isLoading`), trend percentage badge with optional comparison tooltip (`trendTooltip`), optional stretched `<NuxtLink>` card navigation (`to`), optional `#background` decorative slot layered behind foreground content, and optional `#footer` slot for compact secondary breakdown rows (such as Delivered amount and reporting period context).
 - **What It Explicitly Does Not Own**: Analytics data fetching.
 - **State Owned**: None (receives metric props).
@@ -2926,7 +2948,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Data-display / Feature component
 - **Scope**: Admin
 - **Purpose**: Daily Sales Trend card with Revenue/Orders toggle, loading, error, empty and line-chart states.
-- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`), Admin Analytics (`/admin/analytics/` — reused as-is, paired with `<DashboardTopSellingCard>` in the same 12-col row, replacing the page's former `generateMockRevenueSeries()` fabricated chart).
 - **Main Responsibilities**: Build the trend series, datasets, axis/tooltip formatters and peak summary; emit `retry`.
 - **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
 - **State Owned**: `activeTrendMetric`.
@@ -3016,7 +3038,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Data-display / Feature component
 - **Scope**: Admin
 - **Purpose**: Top Selling Products card with ranked table, product images and date range.
-- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`), Admin Analytics (`/admin/analytics/` — reused as-is, replacing the page's former hardcoded `topProducts` array).
 - **Main Responsibilities**: Resolve product image URLs against the media origin, track failed images through the `failedImages` prop and `image-error` emit, format counts; emit `retry`.
 - **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`).
 - **State Owned**: None (failed-image map is owned by the page/composable).
@@ -3026,6 +3048,42 @@ Components are classified using four standard metadata properties:
 - **Reusability Level**: Medium
 - **Important Behavior to Preserve**: Failed-image map is reset at the start of each fetch; slug links use trailing-slash product URLs.
 - **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardRestockInsightCard>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardRestockInsightCard.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Full-width Admin Analytics card ranking products at risk of stocking out, from a plain rule-based threshold (recent sales velocity vs. current stock) — explicitly not an AI/ML prediction.
+- **Routes/Pages Used**: Admin Analytics (`/admin/analytics/` only).
+- **Main Responsibilities**: Render a `<UiTable>` of at-risk products (product name linked to `/product/{slug}/`, sold units, current stock, days-of-cover badge colored by urgency), loading/error/empty states, period badge; emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`, gated `canViewSalesPerformance`).
+- **State Owned**: None.
+- **Calls API**: No
+- **Related Composables/Services**: `UiTable`, `formatPeriodDateRange`, `DashboardPanelError`, `decodeHtmlEntities`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid as its own full-width row.
+- **Reusability Level**: Low (Analytics-specific)
+- **Important Behavior to Preserve**: The `@extend_schema` wording on the backing endpoint, and this card's own copy, both label this a rule-based heuristic, not a prediction — don't let future edits imply ML/AI framing.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardTrafficCard>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardTrafficCard.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Full-width Admin Analytics card showing sessions, conversion rate, top channels and top countries, read back from Google Analytics 4 via the backend's `analytics_api` app — not a duplicate tracker.
+- **Routes/Pages Used**: Admin Analytics (`/admin/analytics/` only).
+- **Main Responsibilities**: Render two stat tiles (sessions, conversion rate) plus two ranked mini-lists (channels, countries); show an explicit "GA4 is not connected yet" empty state when the backend reports `configured: false` (distinct from its loading/error states); emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`, gated `canViewSalesPerformance` since no finer-grained domain permission applies to this external data source).
+- **State Owned**: None.
+- **Calls API**: No
+- **Related Composables/Services**: `formatPeriodDateRange`, `DashboardPanelError`, `useAnalyticsService`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid as its own full-width row.
+- **Reusability Level**: Low (Analytics-specific)
+- **Important Behavior to Preserve**: `configured: false` (and the matching 503 from `GET /api/v1/analytics/traffic/`) is a normal "not set up yet" response, not an error — never routed through the error/retry path.
+- **Known Architectural Risks**: GA4 data itself can't be verified without a real GA4 property + service account; only the "not configured" path is verifiable in a dev environment without one.
 
 ---
 
@@ -3051,17 +3109,71 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/dashboard/composables/useDashboardReports.ts`
 - **Component Type**: Composable
 - **Scope**: Admin
-- **Purpose**: Owns the admin dashboard report requests (performance, category, brand, top selling, new customers, recent orders).
-- **Routes/Pages Used**: Admin Dashboard (`/admin/`).
-- **Main Responsibilities**: Hold data/loading/error state per report, guard against stale responses with per-report request sequence numbers, validate the 1-365 day period for brand and new customers reports, and keep today-orders / last-order snapshots.
-- **What It Explicitly Does Not Own**: Period selection, permission computation and fetch triggers (page-owned; the page passes `days` and the permission refs).
+- **Purpose**: Owns the admin dashboard report requests (performance, category, brand, top selling, new customers, recent orders, customer overview, restock insight, GA4 traffic).
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`), Admin Analytics (`/admin/analytics/` — calls `fetchPerformance`/`fetchTopSellingProducts`/`fetchNewCustomersReport`/`fetchCustomerOverview`/`fetchRestockInsight`/`fetchTrafficReport` directly, skipping `fetchDashboardReports`'s bundled category/brand-sales calls and `fetchRecentOrders`, since Analytics doesn't display those reports — demand-driven fetching, not a composable change).
+- **Main Responsibilities**: Hold data/loading/error state per report, guard against stale responses with per-report request sequence numbers, validate the 1-365 day period for brand and new customers reports, and keep today-orders / last-order snapshots. `fetchCustomerOverview` wraps the already-existing `useCustomerService().getCustomersOverview()` (no new backend endpoint — retention rate reuses the Customers page's own overview report). `fetchRestockInsight` and `fetchTrafficReport` call the new `useProductService().getRestockInsight()` and `useAnalyticsService().getTrafficReport()`.
+- **What It Explicitly Does Not Own**: Period selection, permission computation and fetch triggers (page-owned; the page passes `days` and the permission refs). Live-visitor polling (owned by the separate `useLiveVisitors`, since it isn't period-driven).
 - **State Owned**: All report refs, snapshots and the failed top-selling image map.
-- **Calls API**: Yes (through `useSalesService`, `useProductService`, `useCustomerService`).
-- **Related Composables/Services**: `useSalesService`, `useProductService`, `useCustomerService`, `extractErrorMessage`.
+- **Calls API**: Yes (through `useSalesService`, `useProductService`, `useCustomerService`, `useAnalyticsService`).
+- **Related Composables/Services**: `useSalesService`, `useProductService`, `useCustomerService`, `useAnalyticsService`, `extractErrorMessage`.
 - **Responsive Responsibility**: None.
 - **Reusability Level**: Medium
 - **Important Behavior to Preserve**: Stale-response guards, data reset when the requested period changes, and independent per-report errors.
 - **Known Architectural Risks**: None.
+
+---
+
+### `useAnalyticsService`
+- **Exact File Location**: `/composables/useAnalyticsService.ts`
+- **Component Type**: Domain service composable
+- **Scope**: Admin + Storefront
+- **Purpose**: Talks to the backend's `analytics_api` app: storefront visitor heartbeats, the admin live-visitor count, and the admin GA4 traffic/conversion/geography report.
+- **Routes/Pages Used**: Admin Analytics (`/admin/analytics/`, via `useDashboardReports` and `useLiveVisitors`), every tracked storefront route (via `useVisitorPresence`/`plugins/visitor-presence.ts`).
+- **Main Responsibilities**: `recordHeartbeat(sessionId)` (public POST), `getLiveVisitors()` (staff GET), `getTrafficReport(days)` (staff GET; reads the backend's `configured: false` response — including its 503 status — as normal data, not an error, so callers never see a thrown error for "GA4 not set up yet").
+- **What It Explicitly Does Not Own**: Session-id generation and heartbeat scheduling (owned by `useVisitorPresence`), polling cadence (owned by `useLiveVisitors`).
+- **State Owned**: None (stateless request functions).
+- **Calls API**: Yes (`/api/v1/analytics/heartbeat/`, `/api/v1/analytics/live-visitors/`, `/api/v1/analytics/traffic/`).
+- **Related Composables/Services**: `useApiClient`.
+- **Responsive Responsibility**: None.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: `getTrafficReport`'s 503-as-data handling — do not let a future refactor turn `configured: false` into a thrown error.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useLiveVisitors`
+- **Exact File Location**: `/composables/useLiveVisitors.ts`
+- **Component Type**: Composable
+- **Scope**: Admin
+- **Purpose**: Polls the admin live-visitor count every 30s while the calling component is mounted.
+- **Routes/Pages Used**: Admin Analytics (`/admin/analytics/` only).
+- **Main Responsibilities**: Fetch on mount, re-fetch every 30s via `setInterval`, clear the interval on unmount; stop polling after a 404 (the server has no live-visitor endpoint yet) and show a plain "not available on this server yet" message, resuming if a manual retry succeeds; expose `count`/`isLoading`/`error`/`fetchLiveVisitors` for a manual retry.
+- **What It Explicitly Does Not Own**: The heartbeat that produces the count (storefront-side, see `useVisitorPresence`).
+- **State Owned**: `count`, `isLoading`, `error`.
+- **Calls API**: Yes (through `useAnalyticsService`).
+- **Related Composables/Services**: `useAnalyticsService`, `extractErrorMessage`.
+- **Responsive Responsibility**: None.
+- **Reusability Level**: Low (Analytics-specific)
+- **Important Behavior to Preserve**: Not period-driven and deliberately kept outside `useDashboardReports`; interval is cleared on unmount to avoid leaking timers across page navigations.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useVisitorPresence` / `plugins/visitor-presence.ts`
+- **Exact File Location**: `/composables/useVisitorPresence.ts`, wired from `/plugins/visitor-presence.ts`
+- **Component Type**: Composable + Nuxt plugin
+- **Scope**: Storefront
+- **Purpose**: Feeds the admin "Live Visitors" count with a real, anonymous presence signal from the storefront, mirroring how `plugins/tag-manager.ts` wires `trackPageView`.
+- **Routes/Pages Used**: Every tracked storefront route (excludes `/admin/*` via `isTrackedPath()` reuse from `/utils/analytics.ts`).
+- **Main Responsibilities**: Generate a `sessionStorage`-scoped anonymous session id (not a persistent cookie, cleared when the tab closes — no PII, aggregate count only, so no cookie-consent gate is needed), POST a heartbeat on first tracked navigation and every ~25s after. The heartbeat stops for the rest of the page session after the first 404 (no analytics endpoint on that server yet); other failures keep it going. A hidden (background) tab sends nothing (`shouldSendHeartbeat` in `/utils/visitorPresence.ts`), and a tab that becomes visible again pings once immediately.
+- **What It Explicitly Does Not Own**: Reading the resulting count back (owned by `useLiveVisitors`/the admin Analytics page).
+- **State Owned**: The `sessionStorage` session id (client-side only).
+- **Calls API**: Yes (through `useAnalyticsService().recordHeartbeat`).
+- **Related Composables/Services**: `useAnalyticsService`, `isTrackedPath` (`/utils/analytics.ts`).
+- **Responsive Responsibility**: None.
+- **Reusability Level**: Low (single plugin entry point, by design — not meant to be called per-page).
+- **Important Behavior to Preserve**: Never runs on the server, never on admin routes, and never surfaces a heartbeat failure to the visitor.
+- **Known Architectural Risks**: The visitor table grows with the count of distinct anonymous sessions ever seen (an intentional, stated tradeoff in backend PR #833 — rows are upserted per session, not inserted per heartbeat).
 
 ---
 
@@ -3165,6 +3277,59 @@ Components are classified using four standard metadata properties:
 - **Reusability Level**: High
 - **Important Behavior to Preserve**: Password field show/hide toggles and `isSubmitting` submission guard.
 - **Known Architectural Risks**: None.
+
+---
+
+### `<SupplierFilterBar>`, `<SupplierTable>`, `<SupplierFormModal>` & `<SupplierDeleteModal>`
+- **Exact File Location**: `/features/admin/suppliers/components/`
+- **Component Type**: Admin CRUD list (filter bar, table, create/edit modal, delete modal — same four-part pattern as Attributes)
+- **Scope**: Admin
+- **Purpose**: First page of the Accounting module (admin panel roadmap Tier 4, item 17 — `docs/agent-context/admin-panel-roadmap.md`). Full CRUD over `supplier_api` (`/api/v1/suppliers/`): name, contact person, phone, email, address, notes, payment terms (Cash on Delivery / Credit / Prepaid), and credit days (15/30/45, only shown and required when payment terms is Credit). Feeds the Purchases page (item 16) via a supplier picker.
+- **Routes/Pages Used**: `/admin/accounting/suppliers/` (`pages/admin/accounting/suppliers/index.vue`). URL-driven modal (`?modal=create|edit|delete&id=`) via `useAdminModalState`. Permission-gated through `useAdminPermissions` (`supplier_api.view_supplier`/`.add_supplier`/`.change_supplier`/`.delete_supplier`).
+- **What It Explicitly Does Not Own**: The backend's `categories` (product category) M2M field on `Supplier` is not yet exposed in this form — deliberately deferred (not a data-integrity gap, just not built this pass). Delete soft-deletes (sets `is_active=false`) rather than removing the row, per the backend.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ChartOfAccountFilterBar>`, `<ChartOfAccountTable>`, `<ChartOfAccountFormModal>`, `<AccountParentPicker>` & `<ChartOfAccountDeleteModal>`
+- **Exact File Location**: `/features/admin/chart-of-accounts/components/`
+- **Component Type**: Admin CRUD list (filter bar, table, create/edit modal, delete modal — same four-part pattern as Attributes/Suppliers) plus a searchable parent picker
+- **Scope**: Admin
+- **Purpose**: Second page of the Accounting module (admin panel roadmap Tier 4, item 14). Full CRUD over `account_api` (`/api/v1/chart-of-accounts/`): name, account type (Asset/Liability/Equity/Revenue/Expense), parent account, description, active flag. Feeds Transactions (item 15) and Purchases (item 16), which post against these accounts.
+- **Routes/Pages Used**: `/admin/accounting/chart-of-accounts/` (`pages/admin/accounting/chart-of-accounts/index.vue`). URL-driven modal (`?modal=create|edit|delete&id=`) via `useAdminModalState`. Permission-gated through `useAdminPermissions` (`account_api.view_chartofaccount`/`.add_chartofaccount`/`.change_chartofaccount`/`.delete_chartofaccount`).
+- **`<AccountParentPicker>`**: Searchable infinite-scroll dropdown (`useInfinitePagination` + `<UiInfiniteScroll>`) filtered to the chosen `account_type` (the backend rejects a parent of a different type); same structural pattern as `<CategoryParentPicker>`. Used only in Create — see below.
+- **`<ChartOfAccountPicker>`**: A second, *unfiltered* account picker (any `account_type`, no "none" option), living here because it queries `useChartOfAccountService` directly. Originally built as `<TransactionAccountPicker>` under the Transactions feature folder; relocated here and renamed when Purchases (item 16) needed the identical picker for its optional funding-account field, per the reuse-over-duplication rule — duplicating it would have meant two copies of the same `useInfinitePagination` wiring to keep in sync. Takes an optional `placeholder` prop so each caller can customize the empty-state text (e.g. Transactions' journal-line cell vs. Purchases' "Select account..."/"Can be set later, at confirm"). The `label` prop only reads `code`/`name`, so it structurally accepts any account-shaped summary (a full `ChartOfAccount`, a `TransactionLineAccount`, or a `PurchaseAccountSummary`) without a cast. Used by `<TransactionFormModal>` (journal lines) and `<PurchaseFormModal>`/`<PurchaseViewModal>` (funding account) — see their own sections below.
+- **What It Explicitly Does Not Own**: Changing `account_type` or `parent` after creation. The detail/list serializers return `parent` as a display string ("CODE - Name"), never the parent's id, so there is no reliable way to prefill a picker with the current parent in Edit mode; Edit instead shows type and parent as read-only text and only name/description/active are editable. Also does not expose opening balance/date or the `set-opening-balance` action (deferred — needs a contra-account concept not yet designed in the UI).
+- **Known Architectural Risks**: A chart-of-account record created directly in the database (not through this form or any `ChartOfAccount.save()` call) can have a null `code`; a child created under such a parent gets a literal `"None-01"`-style code because the backend's `generate_next_code` does not guard against a null parent code. Pre-existing backend data-quality issue, not a frontend bug — the table shows `—` for a null code rather than hiding the row.
+
+---
+
+### `<TransactionFilterBar>`, `<TransactionTable>`, `<TransactionFormModal>`, `<TransactionViewModal>` & `<TransactionDeleteModal>`
+- **Exact File Location**: `/features/admin/transactions/components/`
+- **Component Type**: Admin CRUD list (filter bar, table, create/edit modal, delete modal) plus a dedicated view modal
+- **Scope**: Admin
+- **Purpose**: Third page of the Accounting module (admin panel roadmap Tier 4, item 15). Full lifecycle over `transaction_api` (`/api/v1/transactions/`): manual double-entry journal entries — date, type (Journal/Payment/Receipt/Investment/Owner Withdrawal/Purchase/Sale/Adjustment/Opening Balance/Transfer), reference, description, and a dynamic set of ≥2 debit/credit lines against the Chart of Accounts. Posts (`POST /api/v1/transactions/{id}/post/`) move a transaction from Draft to Posted; only Draft transactions can be edited, deleted or posted (backend-enforced via `transaction_api/services.py`).
+- **Routes/Pages Used**: `/admin/accounting/transactions/` (`pages/admin/accounting/transactions/index.vue`). URL-driven modal (`?modal=create|edit|view|delete&id=`) via `useAdminModalState`. Permission-gated through `useAdminPermissions` (`transaction_api.view_accountingtransaction`/`.add_accountingtransaction`/`.change_accountingtransaction`/`.delete_accountingtransaction`) — **cosmetic only** until `KrystalSoftwareBangladesh/Ecommerce-Backend#827` is fixed (the ViewSet currently uses bare `IsAuthenticated`, not `ModelPermissionAccess`).
+- **`<TransactionFormModal>`**: Dynamic line editor (add/remove rows, min 2) with a live client-side balance check (total debit == total credit) that blocks submit before it ever reaches the API — the backend's own balance/line validation errors are genericized into a plain "Unable to create/update transaction." detail (`KrystalSoftwareBangladesh/Ecommerce-Backend#829`), so this client check is the primary UX guard, not just a nicety. Unlike Chart of Accounts, the account on each line is the full nested object (id/code/name/account_type) on every read, so Edit prefills real account ids with no reverse-lookup needed. Its per-line account field uses the shared `<ChartOfAccountPicker>` (Chart of Accounts section above) — this component used to own a private copy of that picker (`<TransactionAccountPicker>`), relocated when Purchases needed the same unfiltered picker.
+- **`<TransactionViewModal>`**: Full line breakdown with the Post action (Draft only); also used as the destination for the table's row-level Post icon button, so posting always goes through a confirmation-bearing view rather than a silent inline action. Also the deep-link target Purchases' view modal opens for a confirmed/cancelled purchase's posted/cancellation transaction (`?modal=view&id=`), so a purchase-generated journal entry is always one click from the purchase that created it.
+- **What It Explicitly Does Not Own**: Nothing significant deferred — the full nested account object on every line removed the need for any Chart-of-Accounts-style create-only field restriction.
+- **Known Architectural Risks**: Some real accounts have a null `code` (same pre-existing backend data-quality issue as Chart of Accounts); the table and view modal show `—` rather than the literal string `"null"`.
+
+---
+
+### `<PurchaseFilterBar>`, `<PurchaseTable>`, `<PurchaseFormModal>`, `<PurchaseViewModal>`, `<PurchaseDeleteModal>`, `<PurchaseSupplierPicker>` & `<PurchaseVariantPicker>`
+- **Exact File Location**: `/features/admin/purchases/components/`
+- **Component Type**: Admin CRUD list (filter bar, table, create/edit modal, delete modal) plus a dedicated view modal, a supplier picker and a product-variant picker
+- **Scope**: Admin
+- **Purpose**: Fourth and final page of the Accounting module Phase 1 build (admin panel roadmap Tier 4, item 16). Full lifecycle over `purchase_api` (`/api/v1/purchases/`): supplier purchases with a Draft → Confirmed → Cancelled status lifecycle. Draft purchases hold a supplier, optional funding account, date, optional invoice number (backend auto-generates `PUR-{date}-{id}` if left blank), discount/tax/notes, and a dynamic set of line items (product variant, quantity, unit cost). `POST .../confirm/` posts a 2-line Dr Inventory Asset / Cr funding-account transaction (reusing `transaction_api`) and creates one `InventoryMovement` per item; `POST .../cancel/` reverses it with an opposite-side transaction and negative movements. Only Draft purchases can be edited or deleted; the funding account must be an Asset or Liability type account (backend-validated).
+- **Routes/Pages Used**: `/admin/accounting/purchases/` (`pages/admin/accounting/purchases/index.vue`). URL-driven modal (`?modal=create|edit|view|delete&id=`) via `useAdminModalState`. Permission-gated through `useAdminPermissions` (`purchase_api.view_purchase`/`.add_purchase`/`.change_purchase`/`.delete_purchase`) — **cosmetic only** until `KrystalSoftwareBangladesh/Ecommerce-Backend#827` is fixed (same bare-`IsAuthenticated` gap already filed for Transactions, which explicitly covers `purchase_api` too).
+- **`<PurchaseFormModal>`**: Used for both Create and Draft-only Edit. Supplier via `<PurchaseSupplierPicker>`, funding account via the shared `<ChartOfAccountPicker>` (optional — can be deferred to confirm time), and a dynamic item-line editor (`<PurchaseVariantPicker>` + quantity + unit cost per row, minimum one row). Shows a client-side-only subtotal/total preview computed from the in-progress rows — **never sent to the API**; the backend is the sole authority on `subtotal_amount`/`total_amount`, computed server-side from the saved items, mirroring how Transactions' live balance check is validation/preview-only.
+- **Scope decision — Edit is Draft-only in the UI**: the backend's `PurchaseUpdateSerializer` technically allows a narrower edit on a non-Draft purchase (only `discount_amount`/`tax_amount`/`notes`; `items` and everything else stays blocked), but the UI does not expose that narrower in-between state — Edit is offered only while Draft, for the same reason Transactions' Edit is Draft-only: a single, consistent "Draft is the only mutable state" rule is simpler to reason about than two different edit surfaces for two different statuses.
+- **`<PurchaseViewModal>`**: Full detail — supplier, funding account, item table with per-line totals, subtotal/discount/tax/total breakdown, and (once set) the posted/cancellation transaction as a deep link into `<TransactionViewModal>` (`/admin/accounting/transactions?modal=view&id=`). Also owns the Confirm action (Draft only — with an inline `<ChartOfAccountPicker>` to set/override the funding account at confirmation time, since the account can be deferred until then) and the Cancel action (Confirmed only), following the same "actions live in the view modal, not as silent row buttons" pattern as `<TransactionViewModal>`'s Post button.
+- **`<PurchaseSupplierPicker>`**: Searchable `useInfinitePagination` dropdown over `useSupplierService().getSuppliersPage`, unfiltered. Same structural pattern as `<ChartOfAccountPicker>`/`<AccountParentPicker>`, but the label is plain `supplier.name` (no code-style prefix).
+- **`<PurchaseVariantPicker>`**: Searchable dropdown over the brand-new `useProductVariantService().getVariantsPage` (see `utility-inventory.md`), searching SKU/product/color/size per the backend's `search_fields`. Each option shows the SKU, product name (plus variant name when set) and a live `Stock: {current_stock}` hint. Unlike the other pickers here, it emits both `update:modelValue` (the id, for `v-model`) **and** a `select` event carrying the full `ProductVariant` object, so a line-item row can capture the variant's SKU/stock context immediately without a second fetch.
+- **What It Explicitly Does Not Own**: Any product-variant *management* UI (create/edit/delete variants) — `useProductVariantService` is deliberately read-only; variant management belongs to a future, separate Products/Inventory admin feature, not Purchases. Also does not expose a line-item removal below one row (at least one item is always required, matching the backend's `validate()` rule).
+- **Known Architectural Risks**: The backend auto-creates a system-managed "Inventory Asset" account (`get_or_create_inventory_asset_account`) the first time any purchase is confirmed; it does not appear in the Chart of Accounts list until that happens, which could look like a missing account to anyone checking the ledger before the first confirm. No frontend action needed — this is backend-authoritative, idempotent, system-managed behavior, not a bug — but worth knowing when reading early Chart of Accounts output in a fresh environment.
 
 ---
 
