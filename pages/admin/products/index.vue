@@ -116,7 +116,12 @@ const isOutOfStockParam = computed<boolean | undefined>(() => {
   if (isInStockFilter.value) return false;
   return undefined;
 });
-const isUpcomingParam = computed<boolean | undefined>(() => (isUpcomingFilter.value ? true : undefined));
+// In Stock means neither flag is set, so it also excludes upcoming products.
+const isUpcomingParam = computed<boolean | undefined>(() => {
+  if (isUpcomingFilter.value) return true;
+  if (isInStockFilter.value) return false;
+  return undefined;
+});
 
 const currentPage = ref(route.query.page ? parseInt(String(route.query.page)) || 1 : 1);
 const itemsPerPage = ref(route.query.pageSize ? parseInt(String(route.query.pageSize)) || 10 : 10);
@@ -511,7 +516,7 @@ const changeAvailability = async (
     if (
       (isUpcomingFilter.value && !flags.is_upcoming)
       || (isOutOfStockFilter.value && !flags.is_out_of_stock)
-      || (isInStockFilter.value && flags.is_out_of_stock)
+      || (isInStockFilter.value && (flags.is_out_of_stock || flags.is_upcoming))
     ) {
       await fetchProductsPage();
     }
