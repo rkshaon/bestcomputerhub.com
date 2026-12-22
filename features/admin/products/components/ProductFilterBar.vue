@@ -16,6 +16,8 @@ defineEmits<{
 const searchQuery = defineModel<string>('search', { required: true });
 const viewMode = defineModel<'grid' | 'list'>('viewMode', { required: true });
 const isZeroFilter = defineModel<boolean>('isZero', { required: true });
+const isOutOfStockFilter = defineModel<boolean>('isOutOfStock', { required: true });
+const isInStockFilter = defineModel<boolean>('isInStock', { required: true });
 const isUpcomingFilter = defineModel<boolean>('isUpcoming', { required: true });
 const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
 </script>
@@ -72,6 +74,20 @@ const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
           label="ZERO price"
           title="Filter to zero-price products only"
           @click="isZeroFilter = !isZeroFilter"
+        />
+        <AdminFilterToggle
+          id="products-is-out-of-stock-filter"
+          :pressed="isOutOfStockFilter"
+          label="Out of Stock"
+          title="Filter to out-of-stock products only"
+          @click="isOutOfStockFilter = !isOutOfStockFilter"
+        />
+        <AdminFilterToggle
+          id="products-is-in-stock-filter"
+          :pressed="isInStockFilter"
+          label="In Stock"
+          title="Filter to in-stock products only"
+          @click="isInStockFilter = !isInStockFilter"
         />
         <AdminFilterToggle
           id="products-is-upcoming-filter"
