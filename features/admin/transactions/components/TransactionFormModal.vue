@@ -11,7 +11,7 @@ import type { ChartOfAccount } from '@/types/chartOfAccount';
 import type { Transaction, TransactionType, TransactionPayload, TransactionLinePayload } from '@/types/transaction';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiButton from '@/components/ui/Button.vue';
-import TransactionAccountPicker from './TransactionAccountPicker.vue';
+import ChartOfAccountPicker from '@/features/admin/chart-of-accounts/components/ChartOfAccountPicker.vue';
 
 const PERM_ADD = ['transaction_api.add_accountingtransaction', 'add_accountingtransaction'];
 const PERM_CHANGE = ['transaction_api.change_accountingtransaction', 'change_accountingtransaction'];
@@ -369,7 +369,7 @@ const handleSubmit = async () => {
             >
               <div class="flex items-center gap-2">
                 <div class="flex-1 min-w-0">
-                  <TransactionAccountPicker v-model="row.accountId" :label="row.accountLabel" />
+                  <ChartOfAccountPicker v-model="row.accountId" :label="row.accountLabel" />
                 </div>
                 <select
                   v-model="row.side"
