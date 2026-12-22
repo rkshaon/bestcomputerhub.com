@@ -161,6 +161,16 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     viewPermission: ['store.view_product', 'view_product', 'inventory.view_inventory'],
     editPermission: ['store.change_product', 'change_product', 'inventory.change_inventory']
   },
+  accountingSuppliers: {
+    key: 'accountingSuppliers',
+    route: '/admin/accounting/suppliers',
+    name: 'Suppliers',
+    iconKey: 'Building2',
+    viewPermission: ['supplier_api.view_supplier', 'view_supplier'],
+    createPermission: ['supplier_api.add_supplier', 'add_supplier'],
+    editPermission: ['supplier_api.change_supplier', 'change_supplier'],
+    deletePermission: ['supplier_api.delete_supplier', 'delete_supplier']
+  },
   systemBuilders: {
     key: 'systemBuilders',
     route: '/admin/smart-builder/builders',

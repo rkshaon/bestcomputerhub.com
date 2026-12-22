@@ -52,7 +52,8 @@ import {
   MessageSquareText,
   MessageCircleQuestion,
   Smartphone,
-  Mails
+  Mails,
+  Building2
 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useUIStore } from '@/stores/ui';
@@ -139,7 +140,8 @@ const iconMap = {
   MessageSquareText,
   MessageCircleQuestion,
   Smartphone,
-  Mails
+  Mails,
+  Building2
 };
 
 type IconKey = keyof typeof iconMap;
@@ -199,6 +201,14 @@ const navigationGroups: AdminNavGroup[] = [
       { name: 'Product Questions', iconKey: 'MessageCircleQuestion', href: '/admin/product-questions' },
       { name: 'Inventory', iconKey: 'Boxes', href: '/admin/inventory' },
       { name: 'Price Insights', iconKey: 'Coins', href: '/admin/price-insights' }
+    ]
+  },
+  {
+    id: 'accounting',
+    label: 'Accounting',
+    defaultExpanded: false,
+    items: [
+      { name: 'Suppliers', iconKey: 'Building2', href: '/admin/accounting/suppliers' }
     ]
   },
   {
