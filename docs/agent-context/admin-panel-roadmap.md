@@ -125,3 +125,71 @@ These need new Django apps/endpoints first — each should start as a backend is
     - Scope: Large
     - Notes: No points/rewards program or repeat-purchase incentive system exists.
     - Backend issue: — · PR: — · Completed: —
+
+### Tier 4 — Accounting Module (audited 2026-12-22)
+
+The backend already has a real, fully DRF-exposed double-entry accounting system (`account_api`, `transaction_api`, `purchase_api`, `supplier_api`), funneling storefront sales, admin sales, returns and purchases through one ledger. The frontend has none of it — the only existing surface is a read-only "Accounting Information" block on a single order's detail page (`components/commerce/OrderDetailView.vue`, sourced from `order.accounting`). Confirmed via grep: no chart-of-accounts, transactions, purchases or suppliers page/composable exists anywhere in the frontend, and the domain is undocumented in `docs/api/endpoints.md` / `docs/agent-context/ecommerce-domain.md`.
+
+**Buildable now — the backend endpoint already exists for each:**
+
+14. **Chart of Accounts admin page**
+    - Status: Planned
+    - Scope: Medium
+    - Notes: `GET/POST/PATCH/DELETE /api/v1/accounts/chart-of-accounts/` — hierarchical accounts (`parent`), typed (Asset/Liability/Equity/Revenue/Expense), auto-generated codes, opening balance/date.
+    - PR: — · Completed: —
+
+15. **Transactions (Journal Entries) admin page**
+    - Status: Planned
+    - Scope: Medium–Large
+    - Notes: `GET/POST/PATCH/DELETE /api/v1/transactions/transactions/` (+ `POST .../{id}/post/`, `GET .../statuses/`, `.../types/`). List/filter by type/status/date, create a manual multi-line journal entry (backend enforces ≥2 lines, single-sided per line, balanced totals, active-account check), post a draft. Posted transactions are immutable — no edit/delete UI once posted, matching the backend's own rejection of those calls.
+    - PR: — · Completed: —
+
+16. **Purchases admin page**
+    - Status: Planned
+    - Scope: Medium
+    - Notes: `GET/POST/PATCH/DELETE /api/v1/purchases/purchases/`. Confirming a purchase auto-posts a transaction (Dr Inventory / Cr the chosen account); cancelling posts a reversing adjustment — the UI should surface that, not just a bare status field.
+    - PR: — · Completed: —
+
+17. **Suppliers admin page**
+    - Status: Planned
+    - Scope: Small–Medium
+    - Notes: `GET/POST/PATCH/DELETE /api/v1/suppliers/suppliers/`. Standard CRUD list, needed before Purchases is usable end-to-end.
+    - PR: — · Completed: —
+
+**Blocked on backend — file an issue in `KrystalSoftwareBangladesh/Ecommerce-Backend` before building the frontend side:**
+
+18. **No reporting endpoints at all (trial balance / general ledger / P&L / balance sheet)**
+    - Status: Planned (backend issue not yet filed)
+    - Scope: Large (backend), Medium (frontend once endpoints exist)
+    - Notes: The single biggest gap — today an account's balance can only be derived by listing every transaction line and summing client-side, which AGENTS.md §5 forbids (backend must own every calculation). File a backend issue requesting trial balance, per-account general ledger (date-ranged), P&L and balance sheet endpoints before building any frontend report view.
+    - Backend issue: — · PR: — · Completed: —
+
+19. **No accounts-payable workflow (bill settlement, due dates, aging)**
+    - Status: Planned (backend issue not yet filed)
+    - Scope: Medium–Large
+    - Notes: `Purchase` posts the full liability at confirmation with no "pay this bill" action, due date, or partial-payment/aging tracking — unlike sales, which has a distinct COD-collection step.
+    - Backend issue: — · PR: — · Completed: —
+
+20. **No transaction reversal/void action**
+    - Status: Planned (backend issue not yet filed)
+    - Scope: Small–Medium
+    - Notes: Posted transactions are correctly immutable, but there's no dedicated "reverse this transaction" endpoint linked back to what it corrects — a correction today requires manually building an unlinked offsetting entry.
+    - Backend issue: — · PR: — · Completed: —
+
+21. **No tax line in the ledger**
+    - Status: Planned (backend issue not yet filed)
+    - Scope: Medium
+    - Notes: Sale/purchase transactions post subtotal and shipping lines but no separate tax account line, so VAT/sales tax can't be tracked through the chart of accounts even though `Purchase` already has a `tax_amount` field.
+    - Backend issue: — · PR: — · Completed: —
+
+22. **No fiscal period close / lock date**
+    - Status: Planned (backend issue not yet filed)
+    - Scope: Medium
+    - Notes: No period/lock-date field anywhere, so nothing prevents posting into an already-closed period; no year-end close process exists.
+    - Backend issue: — · PR: — · Completed: —
+
+23. **No bank/cash reconciliation**
+    - Status: Planned (backend issue not yet filed)
+    - Scope: Large
+    - Notes: Cash and bank accounts are plain `ChartOfAccount` rows with no reconciliation/statement-matching model.
+    - Backend issue: — · PR: — · Completed: —
