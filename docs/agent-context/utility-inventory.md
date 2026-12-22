@@ -109,7 +109,7 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Side Effects**: None (Pure function).
 - **Accesses Browser State**: No.
 - **Performs Network Work**: No.
-- **Related Utilities**: `formatCurrency` (numeric display only, never for upcoming products); the admin's `getAvailabilityStatus` in `features/admin/products/utils/productDisplay.ts` returns the three-state badge (Coming Soon / Out of Stock / In Stock) with badge CSS classes.
+- **Related Utilities**: `formatCurrency` (numeric display only, never for upcoming products); the admin's `getAvailabilityStatus` in `features/admin/products/utils/productDisplay.ts` returns the three-state badge (Upcoming / Out of Stock / In Stock) with badge CSS classes.
 - **What It Explicitly Does Not Do**: No enforcement (the backend refuses cart-add/checkout), no price formatting, no cart state.
 - **Reusability Level**: High — use it instead of ad-hoc `is_upcoming`/`is_out_of_stock` checks in product surfaces.
 - **Edge Cases & Behavior**: `undefined` flags are treated as `false` (safe for partial fixtures); `priceVisible` is derived from `is_upcoming` alone, so a product that is both upcoming and out of stock still never shows a price.
