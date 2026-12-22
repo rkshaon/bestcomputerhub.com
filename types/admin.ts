@@ -64,6 +64,42 @@ export interface SalesPerformanceReport {
   last_order?: SalesPerformanceLastOrder | null;
 }
 
+export interface LiveVisitorsReport {
+  count: number;
+  as_of: string;
+}
+
+export interface TrafficPeriod {
+  days: number;
+  start_date: string;
+  end_date: string;
+}
+
+export interface TrafficChannel {
+  channel: string;
+  sessions: number;
+}
+
+export interface TrafficCountry {
+  country: string;
+  sessions: number;
+}
+
+/**
+ * Sessions/conversion/channels/countries read from GA4. `configured` is
+ * false (with `error` set) until the backend has a GA4 property + service
+ * account set up for this deployment -- not a generic fetch error.
+ */
+export interface TrafficReport {
+  configured: boolean;
+  error?: string | null;
+  period?: TrafficPeriod;
+  total_sessions: number;
+  conversion_rate: number;
+  channels: TrafficChannel[];
+  countries: TrafficCountry[];
+}
+
 export interface CategorySalesPeriod {
   days: number;
   start_date: string;

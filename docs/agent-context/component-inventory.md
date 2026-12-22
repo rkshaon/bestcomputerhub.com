@@ -2806,8 +2806,8 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/components/DashboardStatCard.vue`
 - **Component Type**: Data-display / Feature component
 - **Scope**: Admin
-- **Purpose**: Metric summary card for Admin Dashboard metric indicators (Total Revenue, Total Orders, Average Order Value, Today's Orders). Also used directly (not through `<DashboardKpiGrid>`) by Admin Analytics for its own smaller 4-card row (Net Revenue, Total Orders, Avg. Order Value, New Customers).
-- **Routes/Pages Used**: Admin Dashboard (`/admin/`), Admin Analytics (`/admin/analytics/`).
+- **Purpose**: Metric summary card for Admin Dashboard metric indicators (Total Revenue, Total Orders, Average Order Value, Today's Orders). Also used directly (not through `<DashboardKpiGrid>`) by Admin Analytics for its own stats row (Net Revenue, Total Orders, Avg. Order Value, New Customers, Retention Rate, Live Visitors).
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`), Admin Analytics (`/admin/analytics/` — Retention Rate reuses `useCustomerService().getCustomersOverview()`'s `repeat_rate`, formatted with `formatRate` from `/utils/customerSummary.ts`; Live Visitors is driven by `useLiveVisitors()`'s own 30s poll, not the page's days-driven reports).
 - **Main Responsibilities**: Render metric title, icon, formatted value, optional inline loading shimmer (`isLoading`), trend percentage badge with optional comparison tooltip (`trendTooltip`), optional stretched `<NuxtLink>` card navigation (`to`), optional `#background` decorative slot layered behind foreground content, and optional `#footer` slot for compact secondary breakdown rows (such as Delivered amount and reporting period context).
 - **What It Explicitly Does Not Own**: Analytics data fetching.
 - **State Owned**: None (receives metric props).
@@ -3051,6 +3051,42 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<DashboardRestockInsightCard>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardRestockInsightCard.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Full-width Admin Analytics card ranking products at risk of stocking out, from a plain rule-based threshold (recent sales velocity vs. current stock) — explicitly not an AI/ML prediction.
+- **Routes/Pages Used**: Admin Analytics (`/admin/analytics/` only).
+- **Main Responsibilities**: Render a `<UiTable>` of at-risk products (product name linked to `/product/{slug}/`, sold units, current stock, days-of-cover badge colored by urgency), loading/error/empty states, period badge; emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`, gated `canViewSalesPerformance`).
+- **State Owned**: None.
+- **Calls API**: No
+- **Related Composables/Services**: `UiTable`, `formatPeriodDateRange`, `DashboardPanelError`, `decodeHtmlEntities`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid as its own full-width row.
+- **Reusability Level**: Low (Analytics-specific)
+- **Important Behavior to Preserve**: The `@extend_schema` wording on the backing endpoint, and this card's own copy, both label this a rule-based heuristic, not a prediction — don't let future edits imply ML/AI framing.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardTrafficCard>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardTrafficCard.vue`
+- **Component Type**: Data-display / Feature component
+- **Scope**: Admin
+- **Purpose**: Full-width Admin Analytics card showing sessions, conversion rate, top channels and top countries, read back from Google Analytics 4 via the backend's `analytics_api` app — not a duplicate tracker.
+- **Routes/Pages Used**: Admin Analytics (`/admin/analytics/` only).
+- **Main Responsibilities**: Render two stat tiles (sessions, conversion rate) plus two ranked mini-lists (channels, countries); show an explicit "GA4 is not connected yet" empty state when the backend reports `configured: false` (distinct from its loading/error states); emit `retry`.
+- **What It Explicitly Does Not Own**: Data fetching and permission checks (owned by the page and `useDashboardReports`, gated `canViewSalesPerformance` since no finer-grained domain permission applies to this external data source).
+- **State Owned**: None.
+- **Calls API**: No
+- **Related Composables/Services**: `formatPeriodDateRange`, `DashboardPanelError`, `useAnalyticsService`.
+- **Responsive Responsibility**: Fits the dashboard 12-column bento grid as its own full-width row.
+- **Reusability Level**: Low (Analytics-specific)
+- **Important Behavior to Preserve**: `configured: false` (and the matching 503 from `GET /api/v1/analytics/traffic/`) is a normal "not set up yet" response, not an error — never routed through the error/retry path.
+- **Known Architectural Risks**: GA4 data itself can't be verified without a real GA4 property + service account; only the "not configured" path is verifiable in a dev environment without one.
+
+---
+
 ### `<DashboardPanelError>`
 - **Exact File Location**: `/features/admin/dashboard/components/DashboardPanelError.vue`
 - **Component Type**: Data-display / Feature component
@@ -3073,17 +3109,71 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/dashboard/composables/useDashboardReports.ts`
 - **Component Type**: Composable
 - **Scope**: Admin
-- **Purpose**: Owns the admin dashboard report requests (performance, category, brand, top selling, new customers, recent orders).
-- **Routes/Pages Used**: Admin Dashboard (`/admin/`), Admin Analytics (`/admin/analytics/` — calls only `fetchPerformance`/`fetchTopSellingProducts`/`fetchNewCustomersReport` directly, skipping `fetchDashboardReports`'s bundled category/brand-sales calls and `fetchRecentOrders`, since Analytics doesn't display those reports — demand-driven fetching, not a composable change).
-- **Main Responsibilities**: Hold data/loading/error state per report, guard against stale responses with per-report request sequence numbers, validate the 1-365 day period for brand and new customers reports, and keep today-orders / last-order snapshots.
-- **What It Explicitly Does Not Own**: Period selection, permission computation and fetch triggers (page-owned; the page passes `days` and the permission refs).
+- **Purpose**: Owns the admin dashboard report requests (performance, category, brand, top selling, new customers, recent orders, customer overview, restock insight, GA4 traffic).
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`), Admin Analytics (`/admin/analytics/` — calls `fetchPerformance`/`fetchTopSellingProducts`/`fetchNewCustomersReport`/`fetchCustomerOverview`/`fetchRestockInsight`/`fetchTrafficReport` directly, skipping `fetchDashboardReports`'s bundled category/brand-sales calls and `fetchRecentOrders`, since Analytics doesn't display those reports — demand-driven fetching, not a composable change).
+- **Main Responsibilities**: Hold data/loading/error state per report, guard against stale responses with per-report request sequence numbers, validate the 1-365 day period for brand and new customers reports, and keep today-orders / last-order snapshots. `fetchCustomerOverview` wraps the already-existing `useCustomerService().getCustomersOverview()` (no new backend endpoint — retention rate reuses the Customers page's own overview report). `fetchRestockInsight` and `fetchTrafficReport` call the new `useProductService().getRestockInsight()` and `useAnalyticsService().getTrafficReport()`.
+- **What It Explicitly Does Not Own**: Period selection, permission computation and fetch triggers (page-owned; the page passes `days` and the permission refs). Live-visitor polling (owned by the separate `useLiveVisitors`, since it isn't period-driven).
 - **State Owned**: All report refs, snapshots and the failed top-selling image map.
-- **Calls API**: Yes (through `useSalesService`, `useProductService`, `useCustomerService`).
-- **Related Composables/Services**: `useSalesService`, `useProductService`, `useCustomerService`, `extractErrorMessage`.
+- **Calls API**: Yes (through `useSalesService`, `useProductService`, `useCustomerService`, `useAnalyticsService`).
+- **Related Composables/Services**: `useSalesService`, `useProductService`, `useCustomerService`, `useAnalyticsService`, `extractErrorMessage`.
 - **Responsive Responsibility**: None.
 - **Reusability Level**: Medium
 - **Important Behavior to Preserve**: Stale-response guards, data reset when the requested period changes, and independent per-report errors.
 - **Known Architectural Risks**: None.
+
+---
+
+### `useAnalyticsService`
+- **Exact File Location**: `/composables/useAnalyticsService.ts`
+- **Component Type**: Domain service composable
+- **Scope**: Admin + Storefront
+- **Purpose**: Talks to the backend's `analytics_api` app: storefront visitor heartbeats, the admin live-visitor count, and the admin GA4 traffic/conversion/geography report.
+- **Routes/Pages Used**: Admin Analytics (`/admin/analytics/`, via `useDashboardReports` and `useLiveVisitors`), every tracked storefront route (via `useVisitorPresence`/`plugins/visitor-presence.ts`).
+- **Main Responsibilities**: `recordHeartbeat(sessionId)` (public POST), `getLiveVisitors()` (staff GET), `getTrafficReport(days)` (staff GET; reads the backend's `configured: false` response — including its 503 status — as normal data, not an error, so callers never see a thrown error for "GA4 not set up yet").
+- **What It Explicitly Does Not Own**: Session-id generation and heartbeat scheduling (owned by `useVisitorPresence`), polling cadence (owned by `useLiveVisitors`).
+- **State Owned**: None (stateless request functions).
+- **Calls API**: Yes (`/api/v1/analytics/heartbeat/`, `/api/v1/analytics/live-visitors/`, `/api/v1/analytics/traffic/`).
+- **Related Composables/Services**: `useApiClient`.
+- **Responsive Responsibility**: None.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: `getTrafficReport`'s 503-as-data handling — do not let a future refactor turn `configured: false` into a thrown error.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useLiveVisitors`
+- **Exact File Location**: `/composables/useLiveVisitors.ts`
+- **Component Type**: Composable
+- **Scope**: Admin
+- **Purpose**: Polls the admin live-visitor count every 30s while the calling component is mounted.
+- **Routes/Pages Used**: Admin Analytics (`/admin/analytics/` only).
+- **Main Responsibilities**: Fetch on mount, re-fetch every 30s via `setInterval`, clear the interval on unmount; expose `count`/`isLoading`/`error`/`fetchLiveVisitors` for a manual retry.
+- **What It Explicitly Does Not Own**: The heartbeat that produces the count (storefront-side, see `useVisitorPresence`).
+- **State Owned**: `count`, `isLoading`, `error`.
+- **Calls API**: Yes (through `useAnalyticsService`).
+- **Related Composables/Services**: `useAnalyticsService`, `extractErrorMessage`.
+- **Responsive Responsibility**: None.
+- **Reusability Level**: Low (Analytics-specific)
+- **Important Behavior to Preserve**: Not period-driven and deliberately kept outside `useDashboardReports`; interval is cleared on unmount to avoid leaking timers across page navigations.
+- **Known Architectural Risks**: None.
+
+---
+
+### `useVisitorPresence` / `plugins/visitor-presence.ts`
+- **Exact File Location**: `/composables/useVisitorPresence.ts`, wired from `/plugins/visitor-presence.ts`
+- **Component Type**: Composable + Nuxt plugin
+- **Scope**: Storefront
+- **Purpose**: Feeds the admin "Live Visitors" count with a real, anonymous presence signal from the storefront, mirroring how `plugins/tag-manager.ts` wires `trackPageView`.
+- **Routes/Pages Used**: Every tracked storefront route (excludes `/admin/*` via `isTrackedPath()` reuse from `/utils/analytics.ts`).
+- **Main Responsibilities**: Generate a `sessionStorage`-scoped anonymous session id (not a persistent cookie, cleared when the tab closes — no PII, aggregate count only, so no cookie-consent gate is needed), POST a heartbeat on first tracked navigation and every ~25s after.
+- **What It Explicitly Does Not Own**: Reading the resulting count back (owned by `useLiveVisitors`/the admin Analytics page).
+- **State Owned**: The `sessionStorage` session id (client-side only).
+- **Calls API**: Yes (through `useAnalyticsService().recordHeartbeat`).
+- **Related Composables/Services**: `useAnalyticsService`, `isTrackedPath` (`/utils/analytics.ts`).
+- **Responsive Responsibility**: None.
+- **Reusability Level**: Low (single plugin entry point, by design — not meant to be called per-page).
+- **Important Behavior to Preserve**: Never runs on the server, never on admin routes, and never surfaces a heartbeat failure to the visitor.
+- **Known Architectural Risks**: The visitor table grows with the count of distinct anonymous sessions ever seen (an intentional, stated tradeoff in backend PR #833 — rows are upserted per session, not inserted per heartbeat).
 
 ---
 

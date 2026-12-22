@@ -7,17 +7,23 @@ import {
   ShoppingBag,
   TrendingUp,
   Users,
+  Repeat2,
+  Radio,
   AlertCircle,
   ShieldAlert,
   RotateCw
 } from 'lucide-vue-next';
 import { cn, formatCurrency } from '@/utils';
 import { toMoney, normalizeComparisonGrowth } from '@/utils/order';
+import { formatRate } from '@/utils/customerSummary';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useDashboardReports } from '@/features/admin/dashboard/composables/useDashboardReports';
+import { useLiveVisitors } from '@/composables/useLiveVisitors';
 import DashboardStatCard from '@/features/admin/components/DashboardStatCard.vue';
 import DashboardSalesTrendCard from '@/features/admin/dashboard/components/DashboardSalesTrendCard.vue';
 import DashboardTopSellingCard from '@/features/admin/dashboard/components/DashboardTopSellingCard.vue';
+import DashboardRestockInsightCard from '@/features/admin/dashboard/components/DashboardRestockInsightCard.vue';
+import DashboardTrafficCard from '@/features/admin/dashboard/components/DashboardTrafficCard.vue';
 
 definePageMeta({
   layout: 'admin'
@@ -42,17 +48,47 @@ const {
   newCustomersData,
   isNewCustomersLoading,
   newCustomersError,
+  customerOverview,
+  isCustomerOverviewLoading,
+  customerOverviewError,
+  restockInsightData,
+  isRestockInsightLoading,
+  restockInsightError,
+  trafficData,
+  isTrafficLoading,
+  trafficError,
   fetchPerformance,
   fetchTopSellingProducts,
-  fetchNewCustomersReport
+  fetchNewCustomersReport,
+  fetchCustomerOverview,
+  fetchRestockInsight,
+  fetchTrafficReport
 } = useDashboardReports({
   days: performanceDays,
   canViewSalesPerformance,
   canViewCustomerReport
 });
 
+const {
+  count: liveVisitorCount,
+  isLoading: isLiveVisitorsLoading,
+  error: liveVisitorsError,
+  fetchLiveVisitors
+} = useLiveVisitors();
+
+// Both permissions: matches the overview report's own backend gate
+// (customer_api.view_customerprofile and sale_api.view_sale), the same
+// pair the Customers page's overview card already requires.
+const canViewRetentionRate = computed(() => canViewSalesPerformance.value && canViewCustomerReport.value);
+
 const isRefreshing = computed(
-  () => isPerformanceLoading.value || isTopSellingLoading.value || isNewCustomersLoading.value
+  () =>
+    isPerformanceLoading.value ||
+    isTopSellingLoading.value ||
+    isNewCustomersLoading.value ||
+    isCustomerOverviewLoading.value ||
+    isRestockInsightLoading.value ||
+    isTrafficLoading.value
 );
 
 const dailyTrend = computed(() => performanceData.value?.daily_trend || []);
@@ -87,10 +123,13 @@ const markTopSellingImageFailed = (index: number, url: string) => {
 const refreshAnalytics = async () => {
   const tasks: Promise<unknown>[] = [];
   if (canViewSalesPerformance.value) {
-    tasks.push(fetchPerformance(), fetchTopSellingProducts());
+    tasks.push(fetchPerformance(), fetchTopSellingProducts(), fetchRestockInsight(), fetchTrafficReport());
   }
   if (canViewCustomerReport.value) {
     tasks.push(fetchNewCustomersReport());
+  }
+  if (canViewRetentionRate.value) {
+    tasks.push(fetchCustomerOverview());
   }
   await Promise.allSettled(tasks);
 };
@@ -241,6 +280,53 @@ onMounted(refreshAnalytics);
             </div>
           </template>
         </DashboardStatCard>
+
+        <DashboardStatCard
+          v-if="canViewRetentionRate"
+          label="Retention Rate"
+          :value="customerOverviewError && !customerOverview ? '—' : formatRate(customerOverview?.repeat_rate ?? null)"
+          :icon="Repeat2"
+          :is-loading="isCustomerOverviewLoading"
+          color="bg-rose-100 dark:bg-rose-950/30 text-rose-600"
+          card-class="p-6 rounded-xl"
+        >
+          <template #footer>
+            <div class="pt-2 border-t border-border/70 text-[11px] text-muted-foreground flex items-center justify-between gap-2">
+              <span>Repeat customers, all time</span>
+              <button
+                v-if="customerOverviewError"
+                type="button"
+                class="text-destructive font-bold hover:underline cursor-pointer"
+                @click="fetchCustomerOverview"
+              >
+                Retry
+              </button>
+            </div>
+          </template>
+        </DashboardStatCard>
+
+        <DashboardStatCard
+          label="Live Visitors"
+          :value="liveVisitorsError && liveVisitorCount === null ? '—' : (liveVisitorCount ?? 0).toLocaleString('en-US')"
+          :icon="Radio"
+          :is-loading="isLiveVisitorsLoading && liveVisitorCount === null"
+          color="bg-sky-100 dark:bg-sky-950/30 text-sky-600"
+          card-class="p-6 rounded-xl"
+        >
+          <template #footer>
+            <div class="pt-2 border-t border-border/70 text-[11px] text-muted-foreground flex items-center justify-between gap-2">
+              <span>On the storefront right now</span>
+              <button
+                v-if="liveVisitorsError"
+                type="button"
+                class="text-destructive font-bold hover:underline cursor-pointer"
+                @click="fetchLiveVisitors"
+              >
+                Retry
+              </button>
+            </div>
+          </template>
+        </DashboardStatCard>
       </div>
 
       <!-- Revenue Trend + Top Products -->
@@ -261,6 +347,28 @@ onMounted(refreshAnalytics);
           :failed-images="failedTopSellingImages"
           @retry="fetchTopSellingProducts"
           @image-error="markTopSellingImageFailed"
+        />
+      </div>
+
+      <!-- Restock Insight -->
+      <div v-if="canViewSalesPerformance" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <DashboardRestockInsightCard
+          :restock-insight-data="restockInsightData"
+          :performance-days="performanceDays"
+          :is-loading="isRestockInsightLoading"
+          :error="restockInsightError"
+          @retry="fetchRestockInsight"
+        />
+      </div>
+
+      <!-- GA4 Traffic & Conversion -->
+      <div v-if="canViewSalesPerformance" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <DashboardTrafficCard
+          :traffic-data="trafficData"
+          :performance-days="performanceDays"
+          :is-loading="isTrafficLoading"
+          :error="trafficError"
+          @retry="fetchTrafficReport"
         />
       </div>
     </template>
