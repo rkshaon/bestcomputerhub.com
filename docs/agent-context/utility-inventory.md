@@ -502,6 +502,16 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `runBulkStatusJobs`, `describeBulkBlock`, `needsPaymentDetailsToConfirm`, `BULK_STATUS_MAX_ORDERS`
+- **File Location**: `/utils/orderBulk.ts`
+- **Category**: Pure logic (no Vue, no API client)
+- **Scope**: Admin Orders bulk status action (`/pages/admin/orders/index.vue`)
+- **Purpose**: The rules of a bulk run, testable on their own. `runBulkStatusJobs` walks each order through its path one single-order call at a time; a `shouldStop` flag is checked only between orders (the order in progress is finished, the rest returned as `notProcessed`); a failure part-way records where the order was left (`Left at PROCESSING. …`) with a `retry` item that resumes from there. `describeBulkBlock` returns why Apply must be disabled (more than `BULK_STATUS_MAX_ORDERS` = 25 selected, or point-of-sale orders that must be confirmed) or `''`. `needsPaymentDetailsToConfirm(channel, path)` is true for a non-website order whose path includes `CONFIRMED`, because confirming one needs a payment method a bulk run never sends; an unknown channel is not blocked.
+- **Files or Features Currently Using It**: Admin Orders page, `<OrderBulkStatusBar>`, `<OrderBulkStatusConfirmModal>`. Tests: `/tests/order-bulk.test.ts`.
+- **What It Explicitly Does Not Do**: Does not resolve status paths (see `resolveOrderStatusPath`) or call the API itself; the caller passes `updateStatus`.
+
+---
+
 ### `buildSectionContentBlock`, `getRichTextBlockValue`, `normalizeCmsPath`, `resolveOriginFromUrl`, `isValidNavigationTargetUrl`, `normalizeInternalNavigationPath`, `resolveNavigationLink`, `sanitizeCmsHtml` & `normalizeCmsRichTextHtml`
 - **File Location**: `/utils/cms.ts`
 - **Category**: Mapper / Security & Pure utility

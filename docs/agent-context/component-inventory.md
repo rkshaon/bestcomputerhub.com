@@ -2699,7 +2699,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Admin bulk action bar (presentational)
 - **Scope**: Admin
 - **Purpose**: Shown above the Admin Orders table (List view, via `<UiTable>`'s `#header` slot) once 1+ rows are selected: selected count, a "Change status to…" `<AdminFilterSelect>` populated with only the target statuses every selected order can jointly reach, an Apply button, and clear-selection. Shows "No common next status for this selection" instead of the select when the intersection is empty (e.g. a mixed selection including a terminal `CANCELLED`/`RETURNED` order).
-- **Routes/Pages Used**: Admin Orders Page (`/admin/orders/`), table view only. Props: `selectedCount`, `targetOptions: OrderStatusOption[]`, `isApplying`. `v-model:target` (chosen status value). Emits `apply`, `clear`.
+- **Routes/Pages Used**: Admin Orders Page (`/admin/orders/`), table view only. Props: `selectedCount`, `targetOptions: OrderStatusOption[]`, `isApplying`, `blockedReason?` (why Apply is unavailable: more than 25 orders, or point-of-sale orders that need a payment method to confirm; shown as a note and disables Apply). `v-model:target` (chosen status value). Emits `apply`, `clear`.
 - **What It Explicitly Does Not Own**: The selection state, computing which statuses are reachable (the page does, via `resolveOrderStatusPath` per selected order — see utility-inventory.md), and the actual status-update calls.
 - **Known Architectural Risks**: None.
 
@@ -2710,7 +2710,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Admin confirmation / progress / results modal (presentational)
 - **Scope**: Admin
 - **Purpose**: The three phases of the Admin Orders bulk status action: `confirm` (target status, selected count, and a warning that orders not already one step away are walked through up to `maxSteps` intermediate statuses each, since the backend has no bulk or skip-ahead endpoint — issue #569/#820), `processing` (a step `completed`/`total` progress bar; backdrop/Escape disabled so the run can't be hidden mid-flight), and `done` (succeeded count plus a scrollable list of any per-order failures with their reasons).
-- **Routes/Pages Used**: Admin Orders Page (`/admin/orders/`). Props: `isOpen`, `phase: 'confirm' | 'processing' | 'done'`, `targetLabel`, `selectedCount`, `maxSteps`, `progress: { completed, total }`, `results: { succeeded, failed: Array<{ orderNumber, error }> } | null`. Emits `confirm`, `close`.
+- **Routes/Pages Used**: Admin Orders Page (`/admin/orders/`). Props: `isOpen`, `phase: 'confirm' | 'processing' | 'done'`, `targetLabel`, `selectedCount`, `maxSteps`, `progress: { completed, total }`, `results: { succeeded, failed: Array<{ orderNumber, error }>, notProcessed } | null`, `retryableCount`, `isStopping`. Emits `confirm`, `close`, `stop` (Stop button while processing: finishes the order in progress, skips the rest), `retry` (shown when done if failed/not-processed orders remain).
 - **What It Explicitly Does Not Own**: Computing the per-order status paths, running the sequential `update-status` calls, or refreshing the order list/stats after close (the page does all three).
 - **Known Architectural Risks**: None.
 

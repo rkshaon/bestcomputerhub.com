@@ -8,6 +8,8 @@ defineProps<{
   selectedCount: number;
   targetOptions: OrderStatusOption[];
   isApplying: boolean;
+  /** Why Apply is unavailable for this selection ('' when it is available). */
+  blockedReason?: string;
 }>();
 
 const emit = defineEmits<{
@@ -40,7 +42,7 @@ const target = defineModel<string>('target', { required: true });
           size="sm"
           variant="primary"
           class="h-8 px-3 text-xs gap-1.5 font-bold"
-          :disabled="!target || isApplying"
+          :disabled="!target || isApplying || !!blockedReason"
           @click="emit('apply')"
         >
           <Loader2 v-if="isApplying" class="w-3.5 h-3.5 animate-spin" />
@@ -62,5 +64,12 @@ const target = defineModel<string>('target', { required: true });
         <X class="w-4 h-4" />
       </button>
     </div>
+    <p
+      v-if="blockedReason"
+      class="basis-full text-xs font-medium text-amber-700 dark:text-amber-400"
+      role="status"
+    >
+      {{ blockedReason }}
+    </p>
   </div>
 </template>

@@ -21,6 +21,12 @@ import { useRowSelection } from '@/composables/useRowSelection';
 import { toastSuccess, extractErrorMessage } from '@/composables/useToast';
 import { formatCurrency, cn, formatDate } from '@/utils';
 import { resolveOrderStatusPath } from '@/utils/order';
+import {
+  describeBulkBlock,
+  needsPaymentDetailsToConfirm,
+  runBulkStatusJobs,
+  type BulkRetryItem
+} from '@/utils/orderBulk';
 import type { Order, OrderStatusOption } from '@/types/order';
 import KanbanBoard from '@/components/admin/orders/KanbanBoard.vue';
 import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
@@ -153,7 +159,12 @@ const bulkTargetStatus = ref('');
 const isBulkModalOpen = ref(false);
 const bulkPhase = ref<'confirm' | 'processing' | 'done'>('confirm');
 const bulkProgress = ref({ completed: 0, total: 0 });
-const bulkResults = ref<{ succeeded: number; failed: Array<{ orderNumber: string; error: string }> } | null>(null);
+const bulkResults = ref<{ succeeded: number; failed: Array<{ orderNumber: string; error: string }>; notProcessed: number } | null>(null);
+// Failed and not-processed orders a retry can still update, each with the
+// status it was actually left at.
+const bulkRetryItems = ref<BulkRetryItem[]>([]);
+const bulkSucceededTotal = ref(0);
+const bulkStopRequested = ref(false);
 const isBulkApplying = computed(() => isBulkModalOpen.value && bulkPhase.value === 'processing');
 
 const selectedOrders = computed(() => {
@@ -210,47 +221,72 @@ const bulkTargetLabel = computed(
     ?? bulkTargetStatus.value
 );
 
+// Why Apply is unavailable: too many orders, or point-of-sale orders that
+// need a payment method to be confirmed (a bulk run never sends one).
+const bulkBlockedReason = computed(() => {
+  const target = bulkTargetStatus.value;
+  const paymentBlockedCount = target
+    ? selectedOrders.value.filter(order => needsPaymentDetailsToConfirm(
+      order.channel,
+      resolveOrderStatusPath({ currentStatus: order.status, targetStatus: target, transitions: transitions.value }) ?? []
+    )).length
+    : 0;
+  return describeBulkBlock({ selectedCount: selectedOrders.value.length, paymentBlockedCount });
+});
+
 const openBulkConfirm = () => {
-  if (!bulkTargetStatus.value || selectedOrders.value.length === 0) return;
+  if (!bulkTargetStatus.value || selectedOrders.value.length === 0 || bulkBlockedReason.value) return;
   bulkResults.value = null;
+  bulkRetryItems.value = [];
+  bulkSucceededTotal.value = 0;
   bulkPhase.value = 'confirm';
   isBulkModalOpen.value = true;
 };
 
-const runBulkStatusUpdate = async () => {
+const runBulk = async (items: BulkRetryItem[]) => {
   const target = bulkTargetStatus.value;
-  const jobs = selectedOrders.value.map(order => ({
-    order,
-    path: resolveOrderStatusPath({ currentStatus: order.status, targetStatus: target, transitions: transitions.value }) ?? []
+  const jobs = items.map(item => ({
+    ...item,
+    path: resolveOrderStatusPath({ currentStatus: item.currentStatus, targetStatus: target, transitions: transitions.value }) ?? []
   }));
 
   bulkProgress.value = { completed: 0, total: jobs.reduce((sum, job) => sum + job.path.length, 0) || jobs.length };
+  bulkStopRequested.value = false;
   bulkPhase.value = 'processing';
 
-  const failed: Array<{ orderNumber: string; error: string }> = [];
-  let succeeded = 0;
+  const result = await runBulkStatusJobs({
+    jobs,
+    updateStatus: (id, status) => salesService.updateStatus(id, status),
+    shouldStop: () => bulkStopRequested.value,
+    onStep: () => { bulkProgress.value.completed += 1; },
+    errorMessage: err => extractErrorMessage(err, 'Status update failed.')
+  });
 
-  for (const job of jobs) {
-    if (job.path.length === 0) {
-      failed.push({ orderNumber: job.order.orderNumber, error: 'No valid path to the target status.' });
-      continue;
-    }
-    try {
-      for (const step of job.path) {
-        await salesService.updateStatus(job.order.id, step);
-        bulkProgress.value.completed += 1;
-      }
-      succeeded += 1;
-    } catch (err: any) {
-      failed.push({ orderNumber: job.order.orderNumber, error: extractErrorMessage(err, 'Status update failed.') });
-    }
-  }
-
-  bulkResults.value = { succeeded, failed };
+  bulkSucceededTotal.value += result.succeeded;
+  bulkRetryItems.value = [
+    ...result.failed.flatMap(failure => (failure.retry ? [failure.retry] : [])),
+    ...result.notProcessed
+  ];
+  bulkResults.value = {
+    succeeded: bulkSucceededTotal.value,
+    failed: result.failed.map(({ orderNumber, error }) => ({ orderNumber, error })),
+    notProcessed: result.notProcessed.length
+  };
   bulkPhase.value = 'done';
-  if (succeeded > 0) {
-    toastSuccess(`${succeeded} ${succeeded === 1 ? 'order' : 'orders'} updated to ${bulkTargetLabel.value}.`);
+  if (result.succeeded > 0) {
+    toastSuccess(`${result.succeeded} ${result.succeeded === 1 ? 'order' : 'orders'} updated to ${bulkTargetLabel.value}.`);
   }
+};
+
+const runBulkStatusUpdate = () => runBulk(
+  selectedOrders.value.map(order => ({ id: order.id, orderNumber: order.orderNumber, currentStatus: order.status }))
+);
+
+const retryBulkStatusUpdate = () => runBulk(bulkRetryItems.value);
+
+// Finishes the order in progress, then skips the rest (never between steps).
+const stopBulkStatusUpdate = () => {
+  bulkStopRequested.value = true;
 };
 
 const closeBulkModal = () => {
@@ -401,6 +437,7 @@ const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all';
             :selected-count="selectedOrderIds.length"
             :target-options="bulkTargetOptions"
             :is-applying="isBulkApplying"
+            :blocked-reason="bulkBlockedReason"
             @apply="openBulkConfirm"
             @clear="clearOrderSelection"
           />
@@ -466,7 +503,11 @@ const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all';
       :max-steps="bulkMaxSteps"
       :progress="bulkProgress"
       :results="bulkResults"
+      :retryable-count="bulkRetryItems.length"
+      :is-stopping="bulkStopRequested"
       @confirm="runBulkStatusUpdate"
+      @retry="retryBulkStatusUpdate"
+      @stop="stopBulkStatusUpdate"
       @close="closeBulkModal"
     />
   </NuxtLayout>
