@@ -211,6 +211,7 @@ const navigationGroups: AdminNavGroup[] = [
     defaultExpanded: false,
     items: [
       { name: 'Chart of Accounts', iconKey: 'BookOpenCheck', href: '/admin/accounting/chart-of-accounts' },
+      { name: 'Transactions', iconKey: 'ArrowRightLeft', href: '/admin/accounting/transactions' },
       { name: 'Suppliers', iconKey: 'Building2', href: '/admin/accounting/suppliers' }
     ]
   },

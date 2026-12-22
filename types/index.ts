@@ -23,6 +23,7 @@ export * from './system-builder';
 export * from './attribute';
 export * from './supplier';
 export * from './chartOfAccount';
+export * from './transaction';
 export * from './review';
 export * from './productQuestion';
 export * from './priceWatch';

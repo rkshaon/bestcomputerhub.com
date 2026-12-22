@@ -98,7 +98,6 @@ function isActionColumn(col: UiTableColumn<T>): boolean {
     key === 'operation' ||
     key.endsWith('_actions') ||
     key.endsWith('_action') ||
-    key.includes('action') ||
     label === 'actions' ||
     label === 'action' ||
     label === 'operations'
