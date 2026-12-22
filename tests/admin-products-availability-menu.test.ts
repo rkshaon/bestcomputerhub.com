@@ -51,8 +51,13 @@ test('products page availability handler PATCHes only the availability flags wit
   assert.match(source, /product\.is_out_of_stock = previous\.is_out_of_stock;\s*product\.is_upcoming = previous\.is_upcoming;/);
   assert.match(source, /handleApiError\(err, 'Failed to update product availability\.'\);/);
 
-  // A row that stops matching the Upcoming filter leaves the list.
-  assert.match(source, /if \(isUpcomingFilter\.value && !flags\.is_upcoming\) \{\s*await fetchProductsPage\(\);/);
+  // A row that stops matching the Upcoming, Out of Stock or In Stock filter
+  // leaves the list: each filter has its own condition, and any one of them
+  // triggers a refetch.
+  assert.match(source, /isUpcomingFilter\.value && !flags\.is_upcoming/);
+  assert.match(source, /isOutOfStockFilter\.value && !flags\.is_out_of_stock/);
+  assert.match(source, /isInStockFilter\.value && flags\.is_out_of_stock/);
+  assert.match(source, /isInStockFilter\.value && flags\.is_out_of_stock\)\s*\) \{\s*await fetchProductsPage\(\);/);
 
   // Per-row busy state drives the menu trigger.
   assert.match(source, /:toggling="togglingAvailabilityId === product\.id"/);
