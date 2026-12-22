@@ -183,6 +183,27 @@ export interface TopSellingProductsReport {
   products: TopSellingProduct[];
 }
 
+export interface RestockInsightPeriod {
+  days: number;
+  start_date: string;
+  end_date: string;
+}
+
+/** A rule-based (velocity vs. stock-on-hand) flag, not an AI prediction. */
+export interface RestockInsightProduct {
+  product_name: string;
+  slug: string;
+  sold_units: number;
+  current_stock: number;
+  days_of_cover: number;
+}
+
+export interface RestockInsightReport {
+  period?: RestockInsightPeriod;
+  cover_days: number;
+  products: RestockInsightProduct[];
+}
+
 export interface ProductBulkCategoriesItem {
   product_id: number;
   product_slug: string;
