@@ -16,12 +16,18 @@ import {
   X
 } from 'lucide-vue-next';
 import { useSalesService } from '@/composables/useSalesService';
+import { useAdminPermissions } from '@/composables/useAdminPermissions';
+import { useRowSelection } from '@/composables/useRowSelection';
+import { toastSuccess, extractErrorMessage } from '@/composables/useToast';
 import { formatCurrency, cn, formatDate } from '@/utils';
+import { resolveOrderStatusPath } from '@/utils/order';
 import type { Order, OrderStatusOption } from '@/types/order';
 import KanbanBoard from '@/components/admin/orders/KanbanBoard.vue';
 import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
 import { orderStatusStyle } from '@/utils/adminStatus';
 import OrderStatistics from '@/components/admin/orders/OrderStatistics.vue';
+import OrderBulkStatusBar from '@/components/admin/orders/OrderBulkStatusBar.vue';
+import OrderBulkStatusConfirmModal from '@/components/admin/orders/OrderBulkStatusConfirmModal.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
@@ -34,7 +40,7 @@ definePageMeta({
 
 useSeoMeta({ title: 'Order Fulfilment', robots: 'noindex, nofollow' });
 
-const tableColumns: UiTableColumn<Order>[] = [
+const baseTableColumns: UiTableColumn<Order>[] = [
   { key: 'orderInfo', label: 'Order Info', headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 whitespace-nowrap' },
   { key: 'customer', label: 'Customer', headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 whitespace-nowrap' },
   { key: 'status', label: 'Status', headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 whitespace-nowrap' },
@@ -43,9 +49,22 @@ const tableColumns: UiTableColumn<Order>[] = [
   { key: 'createdAt', label: 'Date', headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 whitespace-nowrap' },
   { key: 'actions', label: 'Actions', align: 'right', headerClass: 'px-6 py-4 text-right whitespace-nowrap', cellClass: 'px-6 py-4 text-right whitespace-nowrap' },
 ];
+const selectColumn: UiTableColumn<Order> = {
+  key: 'select',
+  label: '',
+  headerClass: 'px-4 py-4 w-10',
+  cellClass: 'px-4 py-4 w-10'
+};
 
 const route = useRoute();
 const router = useRouter();
+
+const { canEditInModule } = useAdminPermissions();
+const canEditOrders = computed(() => canEditInModule('orders'));
+
+const tableColumns = computed<UiTableColumn<Order>[]>(() =>
+  canEditOrders.value ? [selectColumn, ...baseTableColumns] : baseTableColumns
+);
 
 const salesService = useSalesService();
 const orders = ref<Order[]>([]);
@@ -118,6 +137,133 @@ const fetchStatuses = async () => {
   }
 };
 
+// BULK STATUS SELECTION & UPDATE (current page only; see issue #569/#820:
+// the backend has no bulk endpoint, so each order is walked one status
+// at a time through the existing single-order update-status call).
+const {
+  selectedIds: selectedOrderIds,
+  isAllSelected: isAllOrdersSelected,
+  isSomeSelected: isSomeOrdersSelected,
+  toggleSelectAll: toggleSelectAllOrders,
+  toggleSelect: toggleSelectOrder,
+  clearSelection: clearOrderSelection
+} = useRowSelection(orders);
+
+const bulkTargetStatus = ref('');
+const isBulkModalOpen = ref(false);
+const bulkPhase = ref<'confirm' | 'processing' | 'done'>('confirm');
+const bulkProgress = ref({ completed: 0, total: 0 });
+const bulkResults = ref<{ succeeded: number; failed: Array<{ orderNumber: string; error: string }> } | null>(null);
+const isBulkApplying = computed(() => isBulkModalOpen.value && bulkPhase.value === 'processing');
+
+const selectedOrders = computed(() => {
+  const idSet = new Set(selectedOrderIds.value);
+  return orders.value.filter(o => idSet.has(String(o.id)));
+});
+
+// Only offer target statuses every selected order can actually reach, so a
+// mixed selection never silently drops an order from the bulk action.
+const bulkTargetOptions = computed<OrderStatusOption[]>(() => {
+  if (selectedOrders.value.length === 0 || statuses.value.length === 0) return [];
+
+  let reachable: Set<string> | null = null;
+  for (const order of selectedOrders.value) {
+    const orderReachable = new Set(
+      statuses.value
+        .filter(status => {
+          const path = resolveOrderStatusPath({
+            currentStatus: order.status,
+            targetStatus: status.value,
+            transitions: transitions.value
+          });
+          return path !== null && path.length > 0;
+        })
+        .map(status => status.value.toUpperCase())
+    );
+    if (reachable === null) {
+      reachable = orderReachable;
+    } else {
+      const previous: Set<string> = reachable;
+      reachable = new Set([...previous].filter(s => orderReachable.has(s)));
+    }
+    if (reachable.size === 0) break;
+  }
+
+  const reachableSet = reachable ?? new Set<string>();
+  return statuses.value.filter(status => reachableSet.has(status.value.toUpperCase()));
+});
+
+const bulkMaxSteps = computed(() => {
+  if (!bulkTargetStatus.value) return 0;
+  return selectedOrders.value.reduce((max, order) => {
+    const path = resolveOrderStatusPath({
+      currentStatus: order.status,
+      targetStatus: bulkTargetStatus.value,
+      transitions: transitions.value
+    });
+    return Math.max(max, path?.length ?? 0);
+  }, 0);
+});
+
+const bulkTargetLabel = computed(
+  () => bulkTargetOptions.value.find(o => o.value.toUpperCase() === bulkTargetStatus.value.toUpperCase())?.label
+    ?? bulkTargetStatus.value
+);
+
+const openBulkConfirm = () => {
+  if (!bulkTargetStatus.value || selectedOrders.value.length === 0) return;
+  bulkResults.value = null;
+  bulkPhase.value = 'confirm';
+  isBulkModalOpen.value = true;
+};
+
+const runBulkStatusUpdate = async () => {
+  const target = bulkTargetStatus.value;
+  const jobs = selectedOrders.value.map(order => ({
+    order,
+    path: resolveOrderStatusPath({ currentStatus: order.status, targetStatus: target, transitions: transitions.value }) ?? []
+  }));
+
+  bulkProgress.value = { completed: 0, total: jobs.reduce((sum, job) => sum + job.path.length, 0) || jobs.length };
+  bulkPhase.value = 'processing';
+
+  const failed: Array<{ orderNumber: string; error: string }> = [];
+  let succeeded = 0;
+
+  for (const job of jobs) {
+    if (job.path.length === 0) {
+      failed.push({ orderNumber: job.order.orderNumber, error: 'No valid path to the target status.' });
+      continue;
+    }
+    try {
+      for (const step of job.path) {
+        await salesService.updateStatus(job.order.id, step);
+        bulkProgress.value.completed += 1;
+      }
+      succeeded += 1;
+    } catch (err: any) {
+      failed.push({ orderNumber: job.order.orderNumber, error: extractErrorMessage(err, 'Status update failed.') });
+    }
+  }
+
+  bulkResults.value = { succeeded, failed };
+  bulkPhase.value = 'done';
+  if (succeeded > 0) {
+    toastSuccess(`${succeeded} ${succeeded === 1 ? 'order' : 'orders'} updated to ${bulkTargetLabel.value}.`);
+  }
+};
+
+const closeBulkModal = () => {
+  if (bulkPhase.value === 'processing') return;
+  isBulkModalOpen.value = false;
+  if (bulkPhase.value === 'done') {
+    clearOrderSelection();
+    bulkTargetStatus.value = '';
+    fetchOrders();
+    statsRef.value?.refresh();
+  }
+};
+
 // Reset page index to 1 when filters or itemsPerPage change
 watch([debouncedSearchQuery, statusFilter, itemsPerPage], () => {
   if (currentPage.value !== 1) {
@@ -171,6 +317,21 @@ watch(() => route.query, (newQuery) => {
   const newPageSize = newQuery.pageSize ? parseInt(String(newQuery.pageSize)) || 10 : 10;
   if (itemsPerPage.value !== newPageSize) {
     itemsPerPage.value = newPageSize;
+  }
+});
+
+// Selection only ever refers to rows on the current page, so it can't
+// survive a page, filter or view change without pointing at stale ids.
+watch([currentPage, statusFilter, debouncedSearchQuery, itemsPerPage, viewMode], () => {
+  clearOrderSelection();
+  bulkTargetStatus.value = '';
+});
+
+// If the selection changes such that the chosen target is no longer a
+// common reachable status, drop it rather than leave a stale choice.
+watch(bulkTargetOptions, (options) => {
+  if (bulkTargetStatus.value && !options.some(o => o.value.toUpperCase() === bulkTargetStatus.value.toUpperCase())) {
+    bulkTargetStatus.value = '';
   }
 });
 
@@ -234,6 +395,39 @@ const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all';
 
       <!-- Table View -->
       <UiTable v-if="viewMode === 'table'" :columns="tableColumns" :data="orders" :loading="isLoading" key-field="id" @row-click="navigateToOrder" row-class="cursor-pointer">
+        <template v-if="canEditOrders && selectedOrderIds.length > 0" #header>
+          <OrderBulkStatusBar
+            v-model:target="bulkTargetStatus"
+            :selected-count="selectedOrderIds.length"
+            :target-options="bulkTargetOptions"
+            :is-applying="isBulkApplying"
+            @apply="openBulkConfirm"
+            @clear="clearOrderSelection"
+          />
+        </template>
+
+        <template #header-select>
+          <input
+            type="checkbox"
+            :checked="isAllOrdersSelected"
+            :ref="(el) => { if (el) (el as HTMLInputElement).indeterminate = isSomeOrdersSelected; }"
+            @click.stop
+            @change="toggleSelectAllOrders"
+            aria-label="Select all orders on this page"
+            class="h-4 w-4 rounded border-input cursor-pointer"
+          />
+        </template>
+        <template #cell-select="{ item: order }">
+          <input
+            type="checkbox"
+            :checked="selectedOrderIds.includes(String(order.id))"
+            @click.stop
+            @change="toggleSelectOrder(order.id)"
+            :aria-label="`Select order ${order.orderNumber}`"
+            class="h-4 w-4 rounded border-input cursor-pointer"
+          />
+        </template>
+
         <template #cell-orderInfo="{ item: order }">
           <div class="flex flex-col"><span class="font-mono text-xs font-bold tracking-tighter">{{ order.orderNumber }}</span></div>
         </template>
@@ -263,5 +457,17 @@ const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all';
       <!-- Kanban View -->
       <KanbanBoard v-else :orders="orders" :statuses="statuses" :transitions="transitions || {}" :update-status="salesService.updateStatus" @status-updated="fetchOrders" />
     </div>
+
+    <OrderBulkStatusConfirmModal
+      :is-open="isBulkModalOpen"
+      :phase="bulkPhase"
+      :target-label="bulkTargetLabel"
+      :selected-count="selectedOrderIds.length"
+      :max-steps="bulkMaxSteps"
+      :progress="bulkProgress"
+      :results="bulkResults"
+      @confirm="runBulkStatusUpdate"
+      @close="closeBulkModal"
+    />
   </NuxtLayout>
 </template>
