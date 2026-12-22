@@ -2205,9 +2205,9 @@ Components are classified using four standard metadata properties:
 ### `<ProductFormModal>`
 - **Exact File Location**: `/features/admin/products/components/ProductFormModal.vue`
 - **Component Type**: Form component / Admin Modal
-- **Scope**: Admin
+- **Scope**: Admin; also opened from the storefront category page by authorised staff
 - **Purpose**: Modal dialog form for creating and editing catalog product records.
-- **Routes/Pages Used**: Admin Products Page (`/admin/products/`).
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`), and the storefront category page (`/product-category/{slug}/`) in create mode for an Owner/Staff user with `product_api.add_product`, lazy-loaded via `defineAsyncComponent` so ordinary visitors never download it. Optional prop `initialCategories: Array<{ id, name }>` preselects categories when the create form opens (the category page passes its own category; names show without waiting for the category list); ignored in edit mode, and the admin page passes none.
 - **Main Responsibilities**:
   - Encapsulate Product Create and Edit form UI, inputs, categories picker, Out of Stock and Upcoming toggles, and RichText editors (Short Description, Full Description, Specifications).
   - Manage form state initialization, pre-population, and field validation.

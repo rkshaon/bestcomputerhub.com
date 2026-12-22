@@ -1,8 +1,8 @@
 <!-- File: /pages/product-category/[...slug].vue -->
 <script setup lang="ts">
 import { decodeHtmlEntities } from '@/utils';
-import { ref, computed, reactive, onMounted, watch, nextTick, toRef } from 'vue';
-import { SlidersHorizontal, Search, ChevronRight, ChevronDown, Home, ArrowLeft, Menu, Loader2, Edit2, Save } from 'lucide-vue-next';
+import { ref, computed, reactive, onMounted, watch, nextTick, toRef, defineAsyncComponent } from 'vue';
+import { SlidersHorizontal, Search, ChevronRight, ChevronDown, Home, ArrowLeft, Menu, Loader2, Edit2, Save, Plus } from 'lucide-vue-next';
 import { useRoute, useRouter } from 'vue-router';
 import { refDebounced, useDebounceFn } from '@vueuse/core';
 import { useProductService } from '@/composables/useProductService';
@@ -37,7 +37,7 @@ const categoryService = useCategoryService();
 const brandService = useBrandService();
 const attributeService = useAttributeService();
 const authStore = useAuthStore();
-const { hasPermission, canEditInModule } = useAdminPermissions();
+const { hasPermission, canEditInModule, canCreateInModule } = useAdminPermissions();
 const { toastSuccess, handleApiError } = useToast();
 
 const isOwnerOrStaff = computed(() => {
@@ -55,6 +55,34 @@ const canEditCategoryFromStorefront = computed(() => {
     canEditInModule('categories') ||
     canEditInModule('/admin/categories')
   );
+});
+
+// Add a product from this category page. Same rule as the admin Products
+// page's "Add Product" (`product_api.add_product`), limited to Owner/Staff
+// like the other storefront admin actions here. The backend create endpoint
+// remains the enforcement boundary; this only decides what is shown.
+const canAddProductFromStorefront = computed(() => {
+  if (!isOwnerOrStaff.value) return false;
+  return hasPermission('product_api.add_product') || canCreateInModule('/admin/products');
+});
+
+// The admin product form is loaded only once an authorised user opens it,
+// so ordinary visitors never download it.
+const ProductFormModal = defineAsyncComponent(
+  () => import('@/features/admin/products/components/ProductFormModal.vue')
+);
+const isAddProductOpen = ref(false);
+const hasOpenedAddProduct = ref(false);
+
+const openAddProduct = () => {
+  if (!canAddProductFromStorefront.value || !activeCategory.value?.id) return;
+  hasOpenedAddProduct.value = true;
+  isAddProductOpen.value = true;
+};
+
+const addProductInitialCategories = computed(() => {
+  const current = activeCategory.value;
+  return current?.id ? [{ id: current.id, name: decodeHtmlEntities(current.name || '') }] : [];
 });
 
 // Inline editing state
@@ -1096,6 +1124,13 @@ const handlePageChange = (newPage: number) => {
 
 const products = computed(() => loadedProducts.value);
 
+// After a product is added from this page, reload the list. The fetch is
+// de-duplicated by its parameters, so clear the remembered ones first.
+const handleProductAdded = async () => {
+  lastFetchedParams = '';
+  await fetchProducts();
+};
+
 const { trackViewItemList } = useAnalytics();
 const listId = computed(() => `category:${categorySlug.value}`);
 watch(loadedProducts, (list) => trackViewItemList(listId.value, pageTitle.value, list), { immediate: true });
@@ -1122,7 +1157,7 @@ const resetFilters = () => {
         <!-- Category Title & Info -->
         <div class="w-full space-y-1.5 sm:space-y-2">
           <!-- Category Short Description Title Heading / Editor & Actions -->
-          <div v-if="category?.short_description_title || canEditCategoryFromStorefront || canRemoveFromMenu" class="relative group/edit flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+          <div v-if="category?.short_description_title || canEditCategoryFromStorefront || canRemoveFromMenu || canAddProductFromStorefront" class="relative group/edit flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
             <div class="min-w-0 flex-1">
               <template v-if="editingField === 'short_description_title'">
                 <div class="flex items-center gap-2">
@@ -1164,6 +1199,20 @@ const resetFilters = () => {
                   </button>
                 </h1>
               </template>
+            </div>
+
+            <!-- Add Product Action for Authorized Owner/Staff -->
+            <div v-if="canAddProductFromStorefront" class="shrink-0 flex items-center">
+              <UiButton
+                variant="primary"
+                class="gap-2 px-4 py-2.5 rounded-xl text-xs font-bold"
+                title="Add a product to this category"
+                aria-label="Add a product to this category"
+                @click="openAddProduct"
+              >
+                <Plus class="w-4 h-4 shrink-0" />
+                <span>Add Product</span>
+              </UiButton>
             </div>
 
             <!-- Remove from Menu Action for Authorized Owner/Staff -->
@@ -1569,6 +1618,17 @@ const resetFilters = () => {
         </div>
       </div>
     </UiAdminModal>
+
+    <!-- Add Product (Owner/Staff with product_api.add_product): the admin
+         product form in create mode, with this category preselected. -->
+    <ProductFormModal
+      v-if="canAddProductFromStorefront && hasOpenedAddProduct"
+      :is-open="isAddProductOpen"
+      mode="create"
+      :initial-categories="addProductInitialCategories"
+      @close="isAddProductOpen = false"
+      @saved="handleProductAdded"
+    />
   </div>
 </template>
 
