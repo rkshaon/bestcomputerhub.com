@@ -44,7 +44,7 @@ const loadSubcategories = async () => {
   }
   isLoadingSubcategories.value = true;
   try {
-    const children = await categoryService.getCategoryChildrenBatch([id], { force: true });
+    const children = await categoryService.getCategoryChildrenBatch([id], { force: true, throwOnError: true });
     if (request !== subcategoriesRequest) return;
     subcategories.value = children.filter(c => String(c.parentCategoryId) === String(id));
   } catch {
