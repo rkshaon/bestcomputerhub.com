@@ -133,10 +133,10 @@ The backend already has a real, fully DRF-exposed double-entry accounting system
 **Buildable now — the backend endpoint already exists for each:**
 
 14. **Chart of Accounts admin page**
-    - Status: Planned
+    - Status: Done
     - Scope: Medium
-    - Notes: `GET/POST/PATCH/DELETE /api/v1/chart-of-accounts/` (single segment, not `/api/v1/accounts/chart-of-accounts/` — see `utility-inventory.md`'s `useSupplierService` entry) — hierarchical accounts (`parent`), typed (Asset/Liability/Equity/Revenue/Expense), auto-generated codes, opening balance/date.
-    - PR: — · Completed: —
+    - Notes: `GET/POST/PATCH/DELETE /api/v1/chart-of-accounts/` — hierarchical accounts (`parent`), typed (Asset/Liability/Equity/Revenue/Expense), auto-generated codes. `account_type`/`parent` are create-only in the UI (the API never returns the parent's id, only a display string, so Edit can't reliably prefill a picker). Opening balance/date and the `set-opening-balance` action are deferred (see `component-inventory.md`). Found and filed a pre-existing backend bug along the way: a child account created under a parent with a null `code` gets a literal `"None-01"` code (`KrystalSoftwareBangladesh/Ecommerce-Backend#828`).
+    - PR: #582 · Completed: 2026-12-22
 
 15. **Transactions (Journal Entries) admin page**
     - Status: Planned

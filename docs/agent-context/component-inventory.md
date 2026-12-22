@@ -3201,6 +3201,18 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<ChartOfAccountFilterBar>`, `<ChartOfAccountTable>`, `<ChartOfAccountFormModal>`, `<AccountParentPicker>` & `<ChartOfAccountDeleteModal>`
+- **Exact File Location**: `/features/admin/chart-of-accounts/components/`
+- **Component Type**: Admin CRUD list (filter bar, table, create/edit modal, delete modal — same four-part pattern as Attributes/Suppliers) plus a searchable parent picker
+- **Scope**: Admin
+- **Purpose**: Second page of the Accounting module (admin panel roadmap Tier 4, item 14). Full CRUD over `account_api` (`/api/v1/chart-of-accounts/`): name, account type (Asset/Liability/Equity/Revenue/Expense), parent account, description, active flag. Feeds Transactions (item 15) and Purchases (item 16), which post against these accounts.
+- **Routes/Pages Used**: `/admin/accounting/chart-of-accounts/` (`pages/admin/accounting/chart-of-accounts/index.vue`). URL-driven modal (`?modal=create|edit|delete&id=`) via `useAdminModalState`. Permission-gated through `useAdminPermissions` (`account_api.view_chartofaccount`/`.add_chartofaccount`/`.change_chartofaccount`/`.delete_chartofaccount`).
+- **`<AccountParentPicker>`**: Searchable infinite-scroll dropdown (`useInfinitePagination` + `<UiInfiniteScroll>`) filtered to the chosen `account_type` (the backend rejects a parent of a different type); same structural pattern as `<CategoryParentPicker>`. Used only in Create — see below.
+- **What It Explicitly Does Not Own**: Changing `account_type` or `parent` after creation. The detail/list serializers return `parent` as a display string ("CODE - Name"), never the parent's id, so there is no reliable way to prefill a picker with the current parent in Edit mode; Edit instead shows type and parent as read-only text and only name/description/active are editable. Also does not expose opening balance/date or the `set-opening-balance` action (deferred — needs a contra-account concept not yet designed in the UI).
+- **Known Architectural Risks**: A chart-of-account record created directly in the database (not through this form or any `ChartOfAccount.save()` call) can have a null `code`; a child created under such a parent gets a literal `"None-01"`-style code because the backend's `generate_next_code` does not guard against a null parent code. Pre-existing backend data-quality issue, not a frontend bug — the table shows `—` for a null code rather than hiding the row.
+
+---
+
 
 ## 5. Architectural Inferences & Source Code Authority
 
