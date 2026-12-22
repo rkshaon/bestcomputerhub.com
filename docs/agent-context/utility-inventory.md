@@ -598,6 +598,15 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `fetchAllPages`
+- **File Location**: `/utils/fetchAllPages.ts`
+- **Category**: Pure utility
+- **Scope**: Pickers that must offer every row of a page-numbered list endpoint (admin email campaign form's contact lists and templates, the email log's campaign filter)
+- **Purpose**: Requests page 1, 2, ... (100 rows each) and follows `next` until it is empty, so options beyond the first page are not lost. Stops after 50 pages as a safety limit. A failing page rejects; the caller decides how to show it.
+- **Parameters & Return Value**: `fetchAllPages<T>(fetchPage: (page, pageSize) => Promise<{ results?: T[]; next?: string | null }>, pageSize?: number, maxPages?: number): Promise<T[]>`
+
+---
+
 ### `getSafeRedirectTarget`
 - **File Location**: `/utils/redirect.ts`
 - **Category**: Pure / Security utility

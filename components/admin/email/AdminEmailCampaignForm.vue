@@ -7,6 +7,7 @@ import { useEmailService } from '@/composables/useEmailService';
 import { useCustomerService } from '@/composables/useCustomerService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
+import { fetchAllPages } from '@/utils/fetchAllPages';
 import type { CustomerItem, EmailAudienceType, EmailCampaign, EmailContactList, EmailTemplate } from '@/types';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiButton from '@/components/ui/Button.vue';
@@ -64,14 +65,14 @@ watch(
     selectedLists.value = c?.contact_lists ? [...c.contact_lists] : [];
     if (canUseLists.value) {
       try {
-        contactLists.value = (await emailService.getEmailContactLists({ page_size: 100 })).results ?? [];
+        contactLists.value = await fetchAllPages((page, size) => emailService.getEmailContactLists({ page, page_size: size }));
       } catch {
         contactLists.value = [];
       }
     }
     if (canUseTemplates.value && !templates.value.length) {
       try {
-        templates.value = (await emailService.getEmailTemplates({ page_size: 100 })).results ?? [];
+        templates.value = await fetchAllPages((page, size) => emailService.getEmailTemplates({ page, page_size: size }));
       } catch {
         templates.value = [];
       }
