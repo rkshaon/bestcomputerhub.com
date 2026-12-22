@@ -469,11 +469,11 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
-### `mapOrderDetail`, `mapOrderSummary`, `toMoney`, `calculateDeliveredRevenuePercentage`, `formatDeliveredRevenuePercentage`, `normalizeComparisonGrowth`, `normalizeOrderStatus`, `normalizePaymentStatus`, `getOrderStatusBadgeMeta` & `getAvailableOrderStatusOptions`
+### `mapOrderDetail`, `mapOrderSummary`, `toMoney`, `calculateDeliveredRevenuePercentage`, `formatDeliveredRevenuePercentage`, `normalizeComparisonGrowth`, `normalizeOrderStatus`, `normalizePaymentStatus`, `getOrderStatusBadgeMeta`, `getAvailableOrderStatusOptions` & `resolveOrderStatusPath`
 - **File Location**: `/utils/order.ts`
 - **Category**: Normalizer / Mapper
-- **Scope**: Storefront & Admin orders (Checkout success screen, `/my-account/` order history, `/my-account/orders/[id]/`, `/admin/`, `/admin/orders/[id]`)
-- **Purpose**: Converts the backend storefront order contract (`BackendOrderDetail`, `BackendOrderSummary` in `/types/checkout.ts`, documented in `ZayrahLife-Backend/docs/checkout-api.md`) into the frontend `Order` model: `invoice_number` → `orderNumber`, backend `pricing.*` → `subtotal` / `shippingCharge` / `totalAmount`, address and method snapshots, and upper-case statuses (`OUT_OF_DELIVERY`) → lower-case `OrderStatus` (`out_of_delivery`). `getAvailableOrderStatusOptions` resolves valid next order status options from `GET /api/v1/sales/statuses/` (`statuses` and `transitions`) case-insensitively while preserving uppercase backend `value` strings. `getOrderStatusBadgeMeta` resolves readable labels and semantic `<UiBadge>` variants for all known and fallback order statuses. Also provides safe delivered revenue percentage calculation (`calculateDeliveredRevenuePercentage`), formatting (`formatDeliveredRevenuePercentage`), and comparison growth normalization (`normalizeComparisonGrowth`) for the Admin Sales Performance report.
+- **Scope**: Storefront & Admin orders (Checkout success screen, `/my-account/` order history, `/my-account/orders/[id]/`, `/admin/`, `/admin/orders/[id]`, `/admin/orders` bulk status action)
+- **Purpose**: Converts the backend storefront order contract (`BackendOrderDetail`, `BackendOrderSummary` in `/types/checkout.ts`, documented in `ZayrahLife-Backend/docs/checkout-api.md`) into the frontend `Order` model: `invoice_number` → `orderNumber`, backend `pricing.*` → `subtotal` / `shippingCharge` / `totalAmount`, address and method snapshots, and upper-case statuses (`OUT_OF_DELIVERY`) → lower-case `OrderStatus` (`out_of_delivery`). `getAvailableOrderStatusOptions` resolves valid next order status options from `GET /api/v1/sales/statuses/` (`statuses` and `transitions`) case-insensitively while preserving uppercase backend `value` strings. `resolveOrderStatusPath` does the same BFS over the `transitions` graph but to an arbitrary (possibly several-steps-away) target, since the backend's `update-status` endpoint only ever accepts one step at a time (issue #569/#820 — no bulk or skip-ahead endpoint exists): the Admin Orders bulk status action walks each selected order through every status the path returns, in order. `getOrderStatusBadgeMeta` resolves readable labels and semantic `<UiBadge>` variants for all known and fallback order statuses. Also provides safe delivered revenue percentage calculation (`calculateDeliveredRevenuePercentage`), formatting (`formatDeliveredRevenuePercentage`), and comparison growth normalization (`normalizeComparisonGrowth`) for the Admin Sales Performance report.
 - **Parameters & Return Value**:
   - `mapOrderDetail(raw: BackendOrderDetail): Order` — full order with items, address snapshot, pricing and `allowedNextStatuses`. Accepts the customer order API (`shipping_address`, `shipping_method`, `customer.type`/`status`) and the admin sale API (`shipping_address_snapshot`, `shipping_method_snapshot`, `customer.customer_type`/`is_active`); an empty snapshot (`{}`) maps to `null`. Also sets `channel`, `paymentMethodCode` and `billingAddress` (from `billing_address` or `billing_address_snapshot`; `null` when the order stored none, which `<OrderDetailView>` shows as "Same as shipping address" when a shipping address exists). Tests: `/tests/order-detail-mapper.test.ts`.
   - `mapOrderSummary(raw: BackendOrderSummary): Order` — list row; `items` is empty and `itemCount` carries `item_count`.
@@ -484,6 +484,7 @@ When selecting or implementing helper functions, agents must respect these struc
   - `normalizeOrderStatus(status)`, `normalizePaymentStatus(status)` — lower-case the backend enums.
   - `getOrderStatusBadgeMeta(status)` — returns `{ key, label, variant }` for `<UiBadge>`, formatting unexpected statuses gracefully.
   - `getAvailableOrderStatusOptions(params)` — returns `OrderStatusOption[]` with uppercase `value` strings for the current order state.
+  - `resolveOrderStatusPath({ currentStatus, targetStatus, transitions }): string[] | null` — shortest sequence of uppercase single-step statuses from `currentStatus` to `targetStatus` (excludes `currentStatus`, ends with `targetStatus`); `[]` when already there, `null` when unreachable. Tests: `/tests/order-status.test.ts`.
 - **Example Usage**:
   ```ts
   import { mapOrderDetail } from '@/utils/order';
@@ -491,12 +492,12 @@ When selecting or implementing helper functions, agents must respect these struc
   const data = await apiClient.request<BackendOrderDetail>(`/api/v1/orders/${id}/`);
   const order = mapOrderDetail(data);
   ```
-- **Files or Features Currently Using It**: `useCheckoutService`, `useOrderService`, `useSalesService`, `AdminOrderActions`, `/pages/admin/index.vue`.
+- **Files or Features Currently Using It**: `useCheckoutService`, `useOrderService`, `useSalesService`, `AdminOrderActions`, `/pages/admin/index.vue`, `/pages/admin/orders/index.vue` (`resolveOrderStatusPath`, bulk status action).
 - **Side Effects**: None (Pure functions).
 - **Accesses Browser State**: No.
 - **Performs Network Work**: No.
 - **Related Utilities**: `formatCurrency` (display), `useCheckoutService`, `useOrderService`, `useSalesService`.
-- **What It Explicitly Does Not Do**: Does not calculate or re-derive any total, discount or charge; every number is copied from the backend. Does not fabricate product images (items carry an empty `images` array since the order contract has none).
+- **What It Explicitly Does Not Do**: Does not calculate or re-derive any total, discount or charge; every number is copied from the backend. Does not fabricate product images (items carry an empty `images` array since the order contract has none). `resolveOrderStatusPath` does not call the backend itself and does not validate that the path is still correct by the time each step actually runs (a concurrent change can still make a later step fail, which the bulk action reports per-order).
 - **Reusability Level**: High within the order domain.
 
 ---
@@ -809,6 +810,30 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Edge Cases & Behavior**:
   - Automatically resets to page 1 when `search` or `extraParams` reactive values change (debounced by `debounceMs`).
   - Deduplicates incoming items using `dedupeKey` to prevent duplicate key rendering warnings in Vue lists.
+
+---
+
+### `useRowSelection`
+- **File Location**: `/composables/useRowSelection.ts`
+- **Category**: Composable / Admin list selection
+- **Scope**: Admin (checkbox row selection for tabular list pages)
+- **Purpose**: Generic checkbox row selection over the current page/list only (no cross-page "select all"). Ids kept as strings; `isAllSelected`/`isSomeSelected` follow whichever items are currently in the passed `Ref<T[]>`, so selection auto-recomputes as that list changes (new page, filter, refetch).
+- **Parameters & Return Value**:
+  - `useRowSelection<T extends { id: string | number }>(items: Ref<T[]>)` →
+    - `selectedIds: Ref<string[]>`
+    - `isAllSelected: ComputedRef<boolean>`, `isSomeSelected: ComputedRef<boolean>` (for a header checkbox's `indeterminate` state)
+    - `toggleSelectAll()`, `toggleSelect(id)`, `clearSelection()`
+- **Example Usage**:
+  ```ts
+  const { selectedIds, isAllSelected, toggleSelectAll, toggleSelect, clearSelection } = useRowSelection(orders);
+  ```
+- **Files or Features Currently Using It**: `/pages/admin/orders/index.vue` (bulk order status action).
+- **Side Effects**: None.
+- **Accesses Browser State**: No.
+- **Performs Network Work**: No.
+- **Related Utilities**: `features/admin/categories/composables/useCategorySelection.ts` — a bespoke, pre-existing equivalent for the Categories page, left as-is rather than migrated.
+- **What It Explicitly Does Not Do**: Does not persist selection across a page, filter or view-mode change (the owning page must clear it on those, since the ids would otherwise point at rows no longer shown); does not support "select all across every page."
+- **Reusability Level**: High — reach for this instead of a page-local copy for any new admin list page needing row checkboxes.
 
 ---
 
