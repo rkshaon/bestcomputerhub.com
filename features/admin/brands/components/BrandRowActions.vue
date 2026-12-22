@@ -2,6 +2,11 @@
 <script setup lang="ts">
 import { Eye, Edit2, Trash2 } from 'lucide-vue-next';
 
+defineProps<{
+  canEdit: boolean;
+  canDelete: boolean;
+}>();
+
 defineEmits<{
   (e: 'view'): void;
   (e: 'edit'): void;
@@ -20,18 +25,20 @@ defineEmits<{
     >
       <Eye class="w-3.5 h-3.5" />
     </button>
-    <button 
+    <button
+      v-if="canEdit"
       type="button"
-      @click="$emit('edit')" 
+      @click="$emit('edit')"
       class="p-1.5 text-muted-foreground hover:text-yellow-500 hover:bg-muted rounded-md transition-all cursor-pointer"
       title="Edit Brand"
       aria-label="Edit brand record"
     >
       <Edit2 class="w-3.5 h-3.5" />
     </button>
-    <button 
+    <button
+      v-if="canDelete"
       type="button"
-      @click="$emit('delete')" 
+      @click="$emit('delete')"
       class="p-1.5 text-muted-foreground hover:text-destructive hover:bg-muted rounded-md transition-all cursor-pointer"
       title="Delete Brand"
       aria-label="Delete brand"
