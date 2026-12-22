@@ -220,13 +220,20 @@ const onCatDrop = async (e: DragEvent, targetCat: Category) => {
   await handleReorder(source, targetCat);
 };
 
+// Each call supersedes the previous one: a slower path response for a node
+// the admin has already left must not overwrite the current category, or
+// "Add subcategory" would attach the new category to the wrong parent.
+let breadcrumbRequest = 0;
+
 const loadBreadcrumb = async (id: string | null) => {
+  const request = ++breadcrumbRequest;
   if (!id) {
     breadcrumbPath.value = [];
     currentCategory.value = null;
     return;
   }
   const path = await categoryService.getCategoryPath({ id });
+  if (request !== breadcrumbRequest || id !== currentNodeId.value) return;
   breadcrumbPath.value = path;
   const last = path[path.length - 1];
   currentCategory.value = last
