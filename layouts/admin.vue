@@ -53,7 +53,8 @@ import {
   MessageCircleQuestion,
   Smartphone,
   Mails,
-  Building2
+  Building2,
+  BookOpenCheck
 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useUIStore } from '@/stores/ui';
@@ -141,7 +142,8 @@ const iconMap = {
   MessageCircleQuestion,
   Smartphone,
   Mails,
-  Building2
+  Building2,
+  BookOpenCheck
 };
 
 type IconKey = keyof typeof iconMap;
@@ -208,6 +210,7 @@ const navigationGroups: AdminNavGroup[] = [
     label: 'Accounting',
     defaultExpanded: false,
     items: [
+      { name: 'Chart of Accounts', iconKey: 'BookOpenCheck', href: '/admin/accounting/chart-of-accounts' },
       { name: 'Suppliers', iconKey: 'Building2', href: '/admin/accounting/suppliers' }
     ]
   },
