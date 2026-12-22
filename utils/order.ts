@@ -386,6 +386,50 @@ export function getAvailableOrderStatusOptions(params: {
   }));
 }
 
+/**
+ * Shortest sequence of single-step status changes from `currentStatus` to
+ * `targetStatus` over the `/api/v1/sales/statuses/` `transitions` graph.
+ * The backend only ever accepts one step at a time (issue #569/#820:
+ * there is no bulk or skip-ahead endpoint), so the Admin Orders bulk
+ * status action walks each selected order through every status this
+ * returns, in order, via repeated `POST .../update-status/` calls.
+ * Returns `[]` when already at the target, `null` when unreachable.
+ */
+export function resolveOrderStatusPath(params: {
+  currentStatus: string;
+  targetStatus: string;
+  transitions: Record<string, string[]>;
+}): string[] | null {
+  const current = String(params.currentStatus || '').trim().toUpperCase();
+  const target = String(params.targetStatus || '').trim().toUpperCase();
+  if (!current || !target) return null;
+  if (current === target) return [];
+
+  const graph: Record<string, string[]> = {};
+  for (const [key, values] of Object.entries(params.transitions || {})) {
+    graph[String(key).trim().toUpperCase()] = Array.isArray(values)
+      ? values.map((value) => String(value).trim().toUpperCase())
+      : [];
+  }
+
+  const queue: string[][] = [[current]];
+  const visited = new Set<string>([current]);
+
+  while (queue.length > 0) {
+    const path = queue.shift()!;
+    const node = path[path.length - 1]!;
+    for (const next of graph[node] || []) {
+      if (next === target) return [...path.slice(1), next];
+      if (!visited.has(next)) {
+        visited.add(next);
+        queue.push([...path, next]);
+      }
+    }
+  }
+
+  return null;
+}
+
 function normalizeDecimalString(value: unknown, fallback = '0.00'): string {
   if (typeof value === 'number') {
     return Number.isFinite(value) ? String(value) : fallback;
