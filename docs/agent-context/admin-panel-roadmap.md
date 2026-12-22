@@ -70,10 +70,10 @@ Highest priority: these mislead whoever uses the admin panel into thinking inven
 ### Tier 2 — Close parity gaps on features that are otherwise real
 
 5. **Brands: add permission gating**
-   - Status: Planned
+   - Status: Done
    - Scope: Small
-   - Notes: `/admin/brands` (and `BrandDeleteModal`) have zero `useAdminPermissions`/`canEditInModule` checks on Add/Edit/Delete, unlike every other CRUD list (Categories, Products, Orders, Roles, Shipping, CMS, Inventory). DRF still enforces it server-side, but the UI doesn't match the triple-gate model used everywhere else (AGENTS.md §6).
-   - PR: — · Completed: —
+   - Notes: `/admin/brands` had zero `useAdminPermissions`/`canEditInModule` checks on Add/Edit/Delete, unlike every other CRUD list. Fixed by reusing the already-defined `brands` permission module entry: gated header Add button + Access Restricted fallback, per-row/per-card Edit/Delete, modal `:is-open` bindings (so direct `?modal=edit&id=` navigation also respects permissions), and drag-and-drop reordering.
+   - PR: #580 · Completed: 2026-12-22
 
 6. **Reviews: bulk approve/reject**
    - Status: Planned
