@@ -3,15 +3,19 @@ import { ref, type Ref } from 'vue';
 import { useSalesService } from '@/composables/useSalesService';
 import { useProductService } from '@/composables/useProductService';
 import { useCustomerService } from '@/composables/useCustomerService';
+import { useAnalyticsService } from '@/composables/useAnalyticsService';
 import { extractErrorMessage } from '@/composables/useToast';
 import type {
   BrandSalesReport,
   CategorySalesReport,
+  CustomerOverview,
   NewCustomersReport,
+  RestockInsightReport,
   SalesPerformanceReport,
   SalesPerformanceLastOrder,
   RecentOrder,
-  TopSellingProductsReport
+  TopSellingProductsReport,
+  TrafficReport
 } from '@/types';
 
 interface DashboardReportsOptions {
@@ -30,6 +34,7 @@ export function useDashboardReports({ days, canViewSalesPerformance, canViewCust
   const salesService = useSalesService();
   const productService = useProductService();
   const customerService = useCustomerService();
+  const analyticsService = useAnalyticsService();
 
   const performanceData = ref<SalesPerformanceReport | null>(null);
   const isPerformanceLoading = ref(false);
@@ -62,12 +67,29 @@ export function useDashboardReports({ days, canViewSalesPerformance, canViewCust
   const todayOrdersSnapshot = ref<number>(0);
   const lastOrderSnapshot = ref<SalesPerformanceLastOrder | null>(null);
 
+  // Retention rate reuses the Customers page's own overview report
+  // (repeat_rate / repeat_customers) rather than a duplicate endpoint.
+  const customerOverview = ref<CustomerOverview | null>(null);
+  const isCustomerOverviewLoading = ref(false);
+  const customerOverviewError = ref<string | null>(null);
+
+  const restockInsightData = ref<RestockInsightReport | null>(null);
+  const isRestockInsightLoading = ref(false);
+  const restockInsightError = ref<string | null>(null);
+
+  const trafficData = ref<TrafficReport | null>(null);
+  const isTrafficLoading = ref(false);
+  const trafficError = ref<string | null>(null);
+
   let performanceRequestSeq = 0;
   let categoryRequestSeq = 0;
   let brandRequestSeq = 0;
   let topSellingRequestSeq = 0;
   let newCustomersRequestSeq = 0;
   let recentOrdersRequestSeq = 0;
+  let customerOverviewRequestSeq = 0;
+  let restockInsightRequestSeq = 0;
+  let trafficRequestSeq = 0;
 
   const fetchPerformance = async () => {
     if (!canViewSalesPerformance.value) return;
@@ -220,6 +242,65 @@ export function useDashboardReports({ days, canViewSalesPerformance, canViewCust
     }
   };
 
+  const fetchCustomerOverview = async () => {
+    if (!canViewCustomerReport.value) return;
+    const requestId = ++customerOverviewRequestSeq;
+    isCustomerOverviewLoading.value = true;
+    customerOverviewError.value = null;
+    try {
+      const data = await customerService.getCustomersOverview();
+      if (requestId !== customerOverviewRequestSeq) return;
+      customerOverview.value = data;
+    } catch (err: any) {
+      if (requestId !== customerOverviewRequestSeq) return;
+      customerOverviewError.value = extractErrorMessage(err, 'Failed to load the customer overview.');
+    } finally {
+      if (requestId === customerOverviewRequestSeq) {
+        isCustomerOverviewLoading.value = false;
+      }
+    }
+  };
+
+  const fetchRestockInsight = async () => {
+    if (!canViewSalesPerformance.value) return;
+    const requestId = ++restockInsightRequestSeq;
+    const requestedDays = days.value;
+    isRestockInsightLoading.value = true;
+    restockInsightError.value = null;
+    try {
+      const data = await productService.getRestockInsight(requestedDays);
+      if (requestId !== restockInsightRequestSeq) return;
+      restockInsightData.value = data;
+    } catch (err: any) {
+      if (requestId !== restockInsightRequestSeq) return;
+      restockInsightError.value = extractErrorMessage(err, 'Failed to load restock insight.');
+    } finally {
+      if (requestId === restockInsightRequestSeq) {
+        isRestockInsightLoading.value = false;
+      }
+    }
+  };
+
+  const fetchTrafficReport = async () => {
+    if (!canViewSalesPerformance.value) return;
+    const requestId = ++trafficRequestSeq;
+    const requestedDays = days.value;
+    isTrafficLoading.value = true;
+    trafficError.value = null;
+    try {
+      const data = await analyticsService.getTrafficReport(requestedDays);
+      if (requestId !== trafficRequestSeq) return;
+      trafficData.value = data;
+    } catch (err: any) {
+      if (requestId !== trafficRequestSeq) return;
+      trafficError.value = extractErrorMessage(err, 'Failed to load the GA4 traffic report.');
+    } finally {
+      if (requestId === trafficRequestSeq) {
+        isTrafficLoading.value = false;
+      }
+    }
+  };
+
   const fetchRecentOrders = async () => {
     if (!canViewSalesPerformance.value) return;
     const requestId = ++recentOrdersRequestSeq;
@@ -265,6 +346,15 @@ export function useDashboardReports({ days, canViewSalesPerformance, canViewCust
     newCustomersData,
     isNewCustomersLoading,
     newCustomersError,
+    customerOverview,
+    isCustomerOverviewLoading,
+    customerOverviewError,
+    restockInsightData,
+    isRestockInsightLoading,
+    restockInsightError,
+    trafficData,
+    isTrafficLoading,
+    trafficError,
     recentOrders,
     isRecentOrdersLoading,
     recentOrdersError,
@@ -276,6 +366,9 @@ export function useDashboardReports({ days, canViewSalesPerformance, canViewCust
     fetchBrandSales,
     fetchTopSellingProducts,
     fetchNewCustomersReport,
+    fetchCustomerOverview,
+    fetchRestockInsight,
+    fetchTrafficReport,
     fetchRecentOrders,
     fetchDashboardReports
   };
