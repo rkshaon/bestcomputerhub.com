@@ -7,6 +7,7 @@ import { useEmailService } from '@/composables/useEmailService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
 import { cn } from '@/utils';
+import { fetchAllPages } from '@/utils/fetchAllPages';
 import { EMAIL_TYPE_OPTIONS, parseEmailType } from '@/utils/emailLog';
 import { smsStatusClass } from '@/utils/smsLog';
 import { DEFAULT_SUMMARY_PERIOD, parseSummaryPeriod } from '@/utils/smsCampaign';
@@ -81,8 +82,8 @@ const campaignOptions = ref<Array<{ id: number; name: string }>>([]);
 const loadCampaignOptions = async () => {
   if (!hasPermission('email_api.view_emailcampaign')) return;
   try {
-    const res = await emailService.getEmailCampaigns({ page_size: 100 });
-    campaignOptions.value = res.results.map((campaign) => ({ id: campaign.id, name: campaign.name }));
+    const campaigns = await fetchAllPages((page, size) => emailService.getEmailCampaigns({ page, page_size: size }));
+    campaignOptions.value = campaigns.map((campaign) => ({ id: campaign.id, name: campaign.name }));
   } catch {
     campaignOptions.value = [];
   }
