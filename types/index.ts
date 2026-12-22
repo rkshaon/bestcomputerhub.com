@@ -22,6 +22,7 @@ export * from './cms';
 export * from './system-builder';
 export * from './attribute';
 export * from './supplier';
+export * from './chartOfAccount';
 export * from './review';
 export * from './productQuestion';
 export * from './priceWatch';

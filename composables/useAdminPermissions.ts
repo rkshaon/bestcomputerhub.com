@@ -171,6 +171,16 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     editPermission: ['supplier_api.change_supplier', 'change_supplier'],
     deletePermission: ['supplier_api.delete_supplier', 'delete_supplier']
   },
+  accountingChartOfAccounts: {
+    key: 'accountingChartOfAccounts',
+    route: '/admin/accounting/chart-of-accounts',
+    name: 'Chart of Accounts',
+    iconKey: 'BookOpenCheck',
+    viewPermission: ['account_api.view_chartofaccount', 'view_chartofaccount'],
+    createPermission: ['account_api.add_chartofaccount', 'add_chartofaccount'],
+    editPermission: ['account_api.change_chartofaccount', 'change_chartofaccount'],
+    deletePermission: ['account_api.delete_chartofaccount', 'delete_chartofaccount']
+  },
   systemBuilders: {
     key: 'systemBuilders',
     route: '/admin/smart-builder/builders',
