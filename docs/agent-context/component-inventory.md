@@ -411,7 +411,7 @@ Components are classified using four standard metadata properties:
 - **Related Composables/Services**: None.
 - **Responsive Responsibility**: Outer `overflow-x-auto` wrapper prevents table layout overflow on narrow mobile screens.
 - **Reusability Level**: High
-- **Important Behavior to Preserve**: Encapsulated table styling and semantic design tokens (`bg-card`, `border-border`).
+- **Important Behavior to Preserve**: Encapsulated table styling and semantic design tokens (`bg-card`, `border-border`). The auto-collapsing "actions" overflow menu (`isActionColumn()`) matches a column only by an exact key/label of `actions`/`action`/`operations`/`operation`, or a key ending in `_actions`/`_action` — never a loose substring match. (Fixed during the Transactions admin page build: a column keyed `transaction_type` was being misdetected as an actions column because `'transaction_type'.includes('action')` is true, silently replacing its cell content with the overflow-menu button. Any future column key must avoid relying on `.includes('action')`-style matching.)
 - **Known Architectural Risks**: None.
 
 ---
@@ -3210,6 +3210,20 @@ Components are classified using four standard metadata properties:
 - **`<AccountParentPicker>`**: Searchable infinite-scroll dropdown (`useInfinitePagination` + `<UiInfiniteScroll>`) filtered to the chosen `account_type` (the backend rejects a parent of a different type); same structural pattern as `<CategoryParentPicker>`. Used only in Create — see below.
 - **What It Explicitly Does Not Own**: Changing `account_type` or `parent` after creation. The detail/list serializers return `parent` as a display string ("CODE - Name"), never the parent's id, so there is no reliable way to prefill a picker with the current parent in Edit mode; Edit instead shows type and parent as read-only text and only name/description/active are editable. Also does not expose opening balance/date or the `set-opening-balance` action (deferred — needs a contra-account concept not yet designed in the UI).
 - **Known Architectural Risks**: A chart-of-account record created directly in the database (not through this form or any `ChartOfAccount.save()` call) can have a null `code`; a child created under such a parent gets a literal `"None-01"`-style code because the backend's `generate_next_code` does not guard against a null parent code. Pre-existing backend data-quality issue, not a frontend bug — the table shows `—` for a null code rather than hiding the row.
+
+---
+
+### `<TransactionFilterBar>`, `<TransactionTable>`, `<TransactionFormModal>`, `<TransactionViewModal>`, `<TransactionAccountPicker>` & `<TransactionDeleteModal>`
+- **Exact File Location**: `/features/admin/transactions/components/`
+- **Component Type**: Admin CRUD list (filter bar, table, create/edit modal, delete modal) plus a dedicated view modal and a non-type-filtered account picker
+- **Scope**: Admin
+- **Purpose**: Third page of the Accounting module (admin panel roadmap Tier 4, item 15). Full lifecycle over `transaction_api` (`/api/v1/transactions/`): manual double-entry journal entries — date, type (Journal/Payment/Receipt/Investment/Owner Withdrawal/Purchase/Sale/Adjustment/Opening Balance/Transfer), reference, description, and a dynamic set of ≥2 debit/credit lines against the Chart of Accounts. Posts (`POST /api/v1/transactions/{id}/post/`) move a transaction from Draft to Posted; only Draft transactions can be edited, deleted or posted (backend-enforced via `transaction_api/services.py`).
+- **Routes/Pages Used**: `/admin/accounting/transactions/` (`pages/admin/accounting/transactions/index.vue`). URL-driven modal (`?modal=create|edit|view|delete&id=`) via `useAdminModalState`. Permission-gated through `useAdminPermissions` (`transaction_api.view_accountingtransaction`/`.add_accountingtransaction`/`.change_accountingtransaction`/`.delete_accountingtransaction`) — **cosmetic only** until `KrystalSoftwareBangladesh/Ecommerce-Backend#827` is fixed (the ViewSet currently uses bare `IsAuthenticated`, not `ModelPermissionAccess`).
+- **`<TransactionFormModal>`**: Dynamic line editor (add/remove rows, min 2) with a live client-side balance check (total debit == total credit) that blocks submit before it ever reaches the API — the backend's own balance/line validation errors are genericized into a plain "Unable to create/update transaction." detail (`KrystalSoftwareBangladesh/Ecommerce-Backend#829`), so this client check is the primary UX guard, not just a nicety. Unlike Chart of Accounts, the account on each line is the full nested object (id/code/name/account_type) on every read, so Edit prefills real account ids with no reverse-lookup needed.
+- **`<TransactionAccountPicker>`**: Same searchable `useInfinitePagination` pattern as `<AccountParentPicker>`, but with no `account_type` filter (any account type is a valid journal line) and no "none" option (every line needs a real account).
+- **`<TransactionViewModal>`**: Full line breakdown with the Post action (Draft only); also used as the destination for the table's row-level Post icon button, so posting always goes through a confirmation-bearing view rather than a silent inline action.
+- **What It Explicitly Does Not Own**: Nothing significant deferred — the full nested account object on every line removed the need for any Chart-of-Accounts-style create-only field restriction.
+- **Known Architectural Risks**: Some real accounts have a null `code` (same pre-existing backend data-quality issue as Chart of Accounts); the table and view modal show `—` rather than the literal string `"null"`.
 
 ---
 

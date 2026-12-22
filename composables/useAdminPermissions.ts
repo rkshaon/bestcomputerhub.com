@@ -181,6 +181,16 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     editPermission: ['account_api.change_chartofaccount', 'change_chartofaccount'],
     deletePermission: ['account_api.delete_chartofaccount', 'delete_chartofaccount']
   },
+  accountingTransactions: {
+    key: 'accountingTransactions',
+    route: '/admin/accounting/transactions',
+    name: 'Transactions',
+    iconKey: 'ArrowRightLeft',
+    viewPermission: ['transaction_api.view_accountingtransaction', 'view_accountingtransaction'],
+    createPermission: ['transaction_api.add_accountingtransaction', 'add_accountingtransaction'],
+    editPermission: ['transaction_api.change_accountingtransaction', 'change_accountingtransaction'],
+    deletePermission: ['transaction_api.delete_accountingtransaction', 'delete_accountingtransaction']
+  },
   systemBuilders: {
     key: 'systemBuilders',
     route: '/admin/smart-builder/builders',

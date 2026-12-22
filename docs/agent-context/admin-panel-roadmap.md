@@ -139,10 +139,10 @@ The backend already has a real, fully DRF-exposed double-entry accounting system
     - PR: #582 · Completed: 2026-12-22
 
 15. **Transactions (Journal Entries) admin page**
-    - Status: Planned
+    - Status: Done
     - Scope: Medium–Large
-    - Notes: `GET/POST/PATCH/DELETE /api/v1/transactions/` (single segment, not doubled) (+ `POST .../{id}/post/`, `GET .../statuses/`, `.../types/`). List/filter by type/status/date, create a manual multi-line journal entry (backend enforces ≥2 lines, single-sided per line, balanced totals, active-account check), post a draft. Posted transactions are immutable — no edit/delete UI once posted, matching the backend's own rejection of those calls.
-    - PR: — · Completed: —
+    - Notes: `GET/POST/PATCH/DELETE /api/v1/transactions/` (+ `POST .../{id}/post/`). List/filter by type/status/search, create a manual multi-line journal entry with a dynamic line editor and a live client-side balance check (total debit == total credit) before submit, view the full line breakdown, post a draft. Only draft transactions can be edited/deleted/posted (backend-enforced); posted transactions are immutable in the UI too. Found and filed a backend bug along the way: create/update genericize all validation errors (unbalanced lines, inactive account, etc.) into a generic "Unable to ... transaction." message (`KrystalSoftwareBangladesh/Ecommerce-Backend#829`).
+    - PR: #585 · Completed: 2026-12-22
 
 16. **Purchases admin page**
     - Status: Planned
