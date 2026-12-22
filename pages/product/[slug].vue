@@ -931,8 +931,9 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
     <!-- Product Loaded Content -->
     <div v-else class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 xl:gap-8 items-start">
-        <!-- Product details: gallery, info and tabs (scrolls with the page) -->
-        <div class="lg:col-span-8 xl:col-span-9 min-w-0">
+        <!-- Product details: gallery, info and tabs (scrolls with the page).
+             Same white card as the Related products panel beside it. -->
+        <div class="lg:col-span-8 xl:col-span-9 min-w-0 bg-card border rounded-2xl p-3 sm:p-5 lg:p-6">
           <div class="grid grid-cols-1 xl:grid-cols-2 gap-8 xl:gap-10">
             <!-- Gallery / Image View -->
             <div class="space-y-3 sm:space-y-4">
