@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BULK_DELETE_MAX_IDS,
+  blockersFromPreview,
+  extractDeleteBlockReasons,
   describeBulkDeleteBlock,
   describeDeleteReason,
   describeSkipped,
@@ -52,4 +54,36 @@ test('the result message covers deleted, skipped and missing', () => {
     summarizeBulkDelete({ deleted_count: 0, skipped_count: 2, not_found: [4, 5] }),
     'No categories were deleted. 2 could not be deleted. 2 no longer exist.'
   );
+});
+
+test('a dry run of one blocked category lists all of its reasons', () => {
+  assert.deepEqual(
+    blockersFromPreview({ skipped: [{ id: 1, name: 'A', reasons: { products: 'x', subcategories: 'y', suppliers: 'z' } }] }),
+    ['Has active products', 'Has active subcategories', 'Has active suppliers']
+  );
+});
+
+test('a dry run with nothing skipped, or no answer, has no blockers', () => {
+  assert.deepEqual(blockersFromPreview({ skipped: [] }), []);
+  assert.deepEqual(blockersFromPreview(null), []);
+});
+
+test('a refused delete yields every reason, not only the first message', () => {
+  const err = { data: { success: false, message: 'first', errors: { products: 'p', blog_posts: ['b'], builder_steps: 's' } } };
+  assert.deepEqual(extractDeleteBlockReasons(err), [
+    'Has active products',
+    'Has active blog posts',
+    'Used by a System Builder step'
+  ]);
+});
+
+test('the featured refusal keeps the backend sentence', () => {
+  const err = { data: { errors: { detail: 'This category is currently featured. Remove it first.' } } };
+  assert.deepEqual(extractDeleteBlockReasons(err), ['This category is currently featured. Remove it first.']);
+});
+
+test('errors that are not delete-rule refusals give no reasons', () => {
+  assert.deepEqual(extractDeleteBlockReasons(null), []);
+  assert.deepEqual(extractDeleteBlockReasons({ data: { message: 'x' } }), []);
+  assert.deepEqual(extractDeleteBlockReasons({ data: { errors: ['x'] } }), []);
 });
