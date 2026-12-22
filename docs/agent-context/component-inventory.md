@@ -3147,7 +3147,7 @@ Components are classified using four standard metadata properties:
 - **Scope**: Admin
 - **Purpose**: Polls the admin live-visitor count every 30s while the calling component is mounted.
 - **Routes/Pages Used**: Admin Analytics (`/admin/analytics/` only).
-- **Main Responsibilities**: Fetch on mount, re-fetch every 30s via `setInterval`, clear the interval on unmount; expose `count`/`isLoading`/`error`/`fetchLiveVisitors` for a manual retry.
+- **Main Responsibilities**: Fetch on mount, re-fetch every 30s via `setInterval`, clear the interval on unmount; stop polling after a 404 (the server has no live-visitor endpoint yet) and show a plain "not available on this server yet" message, resuming if a manual retry succeeds; expose `count`/`isLoading`/`error`/`fetchLiveVisitors` for a manual retry.
 - **What It Explicitly Does Not Own**: The heartbeat that produces the count (storefront-side, see `useVisitorPresence`).
 - **State Owned**: `count`, `isLoading`, `error`.
 - **Calls API**: Yes (through `useAnalyticsService`).
@@ -3165,7 +3165,7 @@ Components are classified using four standard metadata properties:
 - **Scope**: Storefront
 - **Purpose**: Feeds the admin "Live Visitors" count with a real, anonymous presence signal from the storefront, mirroring how `plugins/tag-manager.ts` wires `trackPageView`.
 - **Routes/Pages Used**: Every tracked storefront route (excludes `/admin/*` via `isTrackedPath()` reuse from `/utils/analytics.ts`).
-- **Main Responsibilities**: Generate a `sessionStorage`-scoped anonymous session id (not a persistent cookie, cleared when the tab closes — no PII, aggregate count only, so no cookie-consent gate is needed), POST a heartbeat on first tracked navigation and every ~25s after.
+- **Main Responsibilities**: Generate a `sessionStorage`-scoped anonymous session id (not a persistent cookie, cleared when the tab closes — no PII, aggregate count only, so no cookie-consent gate is needed), POST a heartbeat on first tracked navigation and every ~25s after. The heartbeat stops for the rest of the page session after the first 404 (no analytics endpoint on that server yet); other failures keep it going.
 - **What It Explicitly Does Not Own**: Reading the resulting count back (owned by `useLiveVisitors`/the admin Analytics page).
 - **State Owned**: The `sessionStorage` session id (client-side only).
 - **Calls API**: Yes (through `useAnalyticsService().recordHeartbeat`).

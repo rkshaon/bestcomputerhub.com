@@ -557,6 +557,17 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `getErrorStatus` / `isEndpointMissing`
+- **File Location**: `/utils/apiErrors.ts`
+- **Category**: Pure utility
+- **Scope**: Background polling that must not hammer an endpoint the server does not have (`/composables/useVisitorPresence.ts`, `/composables/useLiveVisitors.ts`)
+- **Purpose**: `getErrorStatus` reads the HTTP status off an API client error whichever shape it has (`status`, `statusCode`, `response.status`), or `null`. `isEndpointMissing` is true only for a 404, so a poll can stop after the first "no such endpoint" answer (for example the frontend deployed before its backend) while network errors and 5xx keep retrying as before.
+- **Parameters & Return Value**:
+  - `getErrorStatus(err: unknown): number | null`
+  - `isEndpointMissing(err: unknown): boolean`
+
+---
+
 ### `getSafeRedirectTarget`
 - **File Location**: `/utils/redirect.ts`
 - **Category**: Pure / Security utility
