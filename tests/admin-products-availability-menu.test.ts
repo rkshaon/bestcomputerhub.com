@@ -13,7 +13,7 @@ test('ProductAvailabilityMenu is a three-status setter with exact flag combinati
   // Exactly one state at a time: each status maps to one flag combination.
   assert.match(source, /\{ label: 'In Stock', flags: \{ is_out_of_stock: false, is_upcoming: false \} \}/);
   assert.match(source, /\{ label: 'Out of Stock', flags: \{ is_out_of_stock: true, is_upcoming: false \} \}/);
-  assert.match(source, /\{ label: 'Coming Soon', flags: \{ is_upcoming: true, is_out_of_stock: false \} \}/);
+  assert.match(source, /\{ label: 'Upcoming', flags: \{ is_upcoming: true, is_out_of_stock: false \} \}/);
 
   // Emits the flags to PATCH and never emits a no-op for the current status.
   assert.match(source, /\(e: 'change', flags: ProductAvailabilityFlags\): void;/);
@@ -51,8 +51,13 @@ test('products page availability handler PATCHes only the availability flags wit
   assert.match(source, /product\.is_out_of_stock = previous\.is_out_of_stock;\s*product\.is_upcoming = previous\.is_upcoming;/);
   assert.match(source, /handleApiError\(err, 'Failed to update product availability\.'\);/);
 
-  // A row that stops matching the Upcoming filter leaves the list.
-  assert.match(source, /if \(isUpcomingFilter\.value && !flags\.is_upcoming\) \{\s*await fetchProductsPage\(\);/);
+  // A row that stops matching the Upcoming, Out of Stock or In Stock filter
+  // leaves the list: each filter has its own condition, and any one of them
+  // triggers a refetch.
+  assert.match(source, /isUpcomingFilter\.value && !flags\.is_upcoming/);
+  assert.match(source, /isOutOfStockFilter\.value && !flags\.is_out_of_stock/);
+  assert.match(source, /isInStockFilter\.value && flags\.is_out_of_stock/);
+  assert.match(source, /isInStockFilter\.value && flags\.is_out_of_stock\)\s*\) \{\s*await fetchProductsPage\(\);/);
 
   // Per-row busy state drives the menu trigger.
   assert.match(source, /:toggling="togglingAvailabilityId === product\.id"/);
