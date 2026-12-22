@@ -159,37 +159,43 @@ The backend already has a real, fully DRF-exposed double-entry accounting system
 **Blocked on backend — file an issue in `KrystalSoftwareBangladesh/Ecommerce-Backend` before building the frontend side:**
 
 18. **No reporting endpoints at all (trial balance / general ledger / P&L / balance sheet)**
-    - Status: Planned (backend issue not yet filed)
+    - Status: Filed
     - Scope: Large (backend), Medium (frontend once endpoints exist)
     - Notes: The single biggest gap — today an account's balance can only be derived by listing every transaction line and summing client-side, which AGENTS.md §5 forbids (backend must own every calculation). File a backend issue requesting trial balance, per-account general ledger (date-ranged), P&L and balance sheet endpoints before building any frontend report view.
-    - Backend issue: — · PR: — · Completed: —
+    - Backend issue: KrystalSoftwareBangladesh/Ecommerce-Backend#821 · PR: — · Completed: —
 
 19. **No accounts-payable workflow (bill settlement, due dates, aging)**
-    - Status: Planned (backend issue not yet filed)
+    - Status: Filed
     - Scope: Medium–Large
     - Notes: `Purchase` posts the full liability at confirmation with no "pay this bill" action, due date, or partial-payment/aging tracking — unlike sales, which has a distinct COD-collection step.
-    - Backend issue: — · PR: — · Completed: —
+    - Backend issue: KrystalSoftwareBangladesh/Ecommerce-Backend#822 · PR: — · Completed: —
 
 20. **No transaction reversal/void action**
-    - Status: Planned (backend issue not yet filed)
+    - Status: Filed
     - Scope: Small–Medium
     - Notes: Posted transactions are correctly immutable, but there's no dedicated "reverse this transaction" endpoint linked back to what it corrects — a correction today requires manually building an unlinked offsetting entry.
-    - Backend issue: — · PR: — · Completed: —
+    - Backend issue: KrystalSoftwareBangladesh/Ecommerce-Backend#823 · PR: — · Completed: —
 
 21. **No tax line in the ledger**
-    - Status: Planned (backend issue not yet filed)
+    - Status: Filed
     - Scope: Medium
     - Notes: Sale/purchase transactions post subtotal and shipping lines but no separate tax account line, so VAT/sales tax can't be tracked through the chart of accounts even though `Purchase` already has a `tax_amount` field.
-    - Backend issue: — · PR: — · Completed: —
+    - Backend issue: KrystalSoftwareBangladesh/Ecommerce-Backend#824 · PR: — · Completed: —
 
 22. **No fiscal period close / lock date**
-    - Status: Planned (backend issue not yet filed)
+    - Status: Filed
     - Scope: Medium
     - Notes: No period/lock-date field anywhere, so nothing prevents posting into an already-closed period; no year-end close process exists.
-    - Backend issue: — · PR: — · Completed: —
+    - Backend issue: KrystalSoftwareBangladesh/Ecommerce-Backend#825 · PR: — · Completed: —
 
 23. **No bank/cash reconciliation**
-    - Status: Planned (backend issue not yet filed)
+    - Status: Filed
     - Scope: Large
     - Notes: Cash and bank accounts are plain `ChartOfAccount` rows with no reconciliation/statement-matching model.
-    - Backend issue: — · PR: — · Completed: —
+    - Backend issue: KrystalSoftwareBangladesh/Ecommerce-Backend#826 · PR: — · Completed: —
+
+24. **Transactions and Purchases endpoints have no model-level permission gating (security gap)**
+    - Status: Filed
+    - Scope: Small (backend)
+    - Notes: Found while extracting the API contracts for items 15/16 — `transaction_api` and `purchase_api` both gate every action with bare `IsAuthenticated` instead of `ModelPermissionAccess`, unlike Suppliers, Chart of Accounts and every other audited endpoint. Any authenticated user can currently create/post/delete journal entries and confirm/cancel purchases regardless of role. Should land before item 15/16's frontend pages gate their UI with `useAdminPermissions`, since that gating would otherwise have no backend enforcement behind it.
+    - Backend issue: KrystalSoftwareBangladesh/Ecommerce-Backend#827 · PR: — · Completed: —
