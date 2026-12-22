@@ -151,10 +151,10 @@ The backend already has a real, fully DRF-exposed double-entry accounting system
     - PR: — · Completed: —
 
 17. **Suppliers admin page**
-    - Status: Planned
+    - Status: Done
     - Scope: Small–Medium
-    - Notes: `GET/POST/PATCH/DELETE /api/v1/suppliers/suppliers/`. Standard CRUD list, needed before Purchases is usable end-to-end.
-    - PR: — · Completed: —
+    - Notes: `GET/POST/PATCH/DELETE /api/v1/suppliers/` (single segment, not doubled — see `utility-inventory.md`'s `useSupplierService` entry). Standard CRUD list at `/admin/accounting/suppliers/`, needed before Purchases is usable end-to-end. Does not yet expose the backend's `categories` M2M field (deferred).
+    - PR: #(fill in on merge) · Completed: 2026-12-22
 
 **Blocked on backend — file an issue in `KrystalSoftwareBangladesh/Ecommerce-Backend` before building the frontend side:**
 

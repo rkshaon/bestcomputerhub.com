@@ -3190,6 +3190,17 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<SupplierFilterBar>`, `<SupplierTable>`, `<SupplierFormModal>` & `<SupplierDeleteModal>`
+- **Exact File Location**: `/features/admin/suppliers/components/`
+- **Component Type**: Admin CRUD list (filter bar, table, create/edit modal, delete modal — same four-part pattern as Attributes)
+- **Scope**: Admin
+- **Purpose**: First page of the Accounting module (admin panel roadmap Tier 4, item 17 — `docs/agent-context/admin-panel-roadmap.md`). Full CRUD over `supplier_api` (`/api/v1/suppliers/`): name, contact person, phone, email, address, notes, payment terms (Cash on Delivery / Credit / Prepaid), and credit days (15/30/45, only shown and required when payment terms is Credit). Feeds the Purchases page (item 16) via a supplier picker.
+- **Routes/Pages Used**: `/admin/accounting/suppliers/` (`pages/admin/accounting/suppliers/index.vue`). URL-driven modal (`?modal=create|edit|delete&id=`) via `useAdminModalState`. Permission-gated through `useAdminPermissions` (`supplier_api.view_supplier`/`.add_supplier`/`.change_supplier`/`.delete_supplier`).
+- **What It Explicitly Does Not Own**: The backend's `categories` (product category) M2M field on `Supplier` is not yet exposed in this form — deliberately deferred (not a data-integrity gap, just not built this pass). Delete soft-deletes (sets `is_active=false`) rather than removing the row, per the backend.
+- **Known Architectural Risks**: None.
+
+---
+
 
 ## 5. Architectural Inferences & Source Code Authority
 
