@@ -5,6 +5,7 @@ import { decodeHtmlEntities } from '@/utils';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-vue-next';
 import { formatCurrency } from '@/utils';
 import { UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
+import { UPCOMING_CART_NOTE } from '@/utils/cartTotals';
 import { useUIStore } from '@/stores/ui';
 import { useCartStore } from '@/stores/cart';
 
@@ -140,6 +141,9 @@ const handleCheckout = () => {
             <span>Total</span>
             <span>{{ formatCurrency(cartStore.totalPrice) }}</span>
           </div>
+          <p v-if="cartStore.hasUpcomingItems" class="text-[11px] leading-relaxed text-muted-foreground">
+            {{ UPCOMING_CART_NOTE }}
+          </p>
         </div>
         
         <UiButton 
