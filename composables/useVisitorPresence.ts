@@ -1,5 +1,6 @@
 // File: /composables/useVisitorPresence.ts
 import { useAnalyticsService } from '@/composables/useAnalyticsService';
+import { isEndpointMissing } from '@/utils/apiErrors';
 
 const SESSION_STORAGE_KEY = 'analytics_visitor_session_id';
 const HEARTBEAT_INTERVAL_MS = 25_000;
@@ -28,6 +29,11 @@ function getOrCreateSessionId(): string {
  * every ~25s. No persistent identifier and no PII -- an aggregate count
  * only -- so this needs no cookie-consent gate, unlike GA4 tracking.
  *
+ * If the server answers 404 (the API in front of the site has no analytics
+ * endpoint yet), presence stops for the rest of the page session instead of
+ * pinging a missing endpoint every ~25s from every visitor's browser. Any
+ * other failure keeps the heartbeat going.
+ *
  * Call once, client-side only, and only on tracked (non-admin) routes --
  * see plugins/visitor-presence.ts, which mirrors how trackPageView is
  * wired in plugins/tag-manager.ts.
@@ -38,12 +44,17 @@ export function startVisitorPresence(): void {
   if (!sessionId) return;
 
   const { recordHeartbeat } = useAnalyticsService();
+  let timer: number | null = null;
   const send = () => {
-    recordHeartbeat(sessionId).catch(() => {
+    recordHeartbeat(sessionId).catch((err) => {
       // Never surface an error to a visitor for a background ping.
+      if (isEndpointMissing(err) && timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
     });
   };
 
   send();
-  window.setInterval(send, HEARTBEAT_INTERVAL_MS);
+  timer = window.setInterval(send, HEARTBEAT_INTERVAL_MS);
 }
