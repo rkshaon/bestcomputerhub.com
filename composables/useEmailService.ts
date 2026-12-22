@@ -191,12 +191,17 @@ export const useEmailService = () => {
     apiClient.request<void>(`${EMAIL_DO_NOT_MESSAGE_ENDPOINT}${id}/`, { method: 'DELETE' });
 
   // --- Public one-click unsubscribe (no auth; AllowAny on the backend) ---
+  // Both requests are `isPublic`: the link is opened by anyone, including a
+  // signed-in visitor, and the token is the only credential. Without it the
+  // visitor's own Authorization header is sent, so an invalid or expired link
+  // (or an expired access token) comes back as a 401 and the client signs them
+  // out and redirects to login instead of showing the error.
   /** The address a token names, for the storefront confirmation page to show before the user confirms. Changes nothing. */
   const getEmailUnsubscribeStatus = (token: string): Promise<EmailUnsubscribeResponse> =>
-    apiClient.request<EmailUnsubscribeResponse>(EMAIL_UNSUBSCRIBE_ENDPOINT, { method: 'GET', params: { token } });
+    apiClient.request<EmailUnsubscribeResponse>(EMAIL_UNSUBSCRIBE_ENDPOINT, { method: 'GET', params: { token }, isPublic: true });
   /** Unsubscribe the token's address: the shared opt-out flag for a matching customer, or a do-not-email entry otherwise. */
   const confirmEmailUnsubscribe = (token: string): Promise<EmailUnsubscribeResponse> =>
-    apiClient.request<EmailUnsubscribeResponse>(EMAIL_UNSUBSCRIBE_ENDPOINT, { method: 'POST', body: { token } });
+    apiClient.request<EmailUnsubscribeResponse>(EMAIL_UNSUBSCRIBE_ENDPOINT, { method: 'POST', body: { token }, isPublic: true });
 
   return {
     getEmailLogs,
