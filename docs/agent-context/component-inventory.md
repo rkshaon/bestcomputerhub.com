@@ -3165,7 +3165,7 @@ Components are classified using four standard metadata properties:
 - **Scope**: Storefront
 - **Purpose**: Feeds the admin "Live Visitors" count with a real, anonymous presence signal from the storefront, mirroring how `plugins/tag-manager.ts` wires `trackPageView`.
 - **Routes/Pages Used**: Every tracked storefront route (excludes `/admin/*` via `isTrackedPath()` reuse from `/utils/analytics.ts`).
-- **Main Responsibilities**: Generate a `sessionStorage`-scoped anonymous session id (not a persistent cookie, cleared when the tab closes — no PII, aggregate count only, so no cookie-consent gate is needed), POST a heartbeat on first tracked navigation and every ~25s after. The heartbeat stops for the rest of the page session after the first 404 (no analytics endpoint on that server yet); other failures keep it going.
+- **Main Responsibilities**: Generate a `sessionStorage`-scoped anonymous session id (not a persistent cookie, cleared when the tab closes — no PII, aggregate count only, so no cookie-consent gate is needed), POST a heartbeat on first tracked navigation and every ~25s after. The heartbeat stops for the rest of the page session after the first 404 (no analytics endpoint on that server yet); other failures keep it going. A hidden (background) tab sends nothing (`shouldSendHeartbeat` in `/utils/visitorPresence.ts`), and a tab that becomes visible again pings once immediately.
 - **What It Explicitly Does Not Own**: Reading the resulting count back (owned by `useLiveVisitors`/the admin Analytics page).
 - **State Owned**: The `sessionStorage` session id (client-side only).
 - **Calls API**: Yes (through `useAnalyticsService().recordHeartbeat`).
