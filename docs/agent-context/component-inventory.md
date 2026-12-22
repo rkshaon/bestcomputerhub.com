@@ -2687,9 +2687,20 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/categories/components/CategoryBulkActionBar.vue`
 - **Component Type**: Admin bulk action bar (presentational)
 - **Scope**: Admin
-- **Purpose**: Shows how many categories are selected with "Mark as Menu", "Remove from Menu" and clear-selection buttons.
-- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`), grid view (`variant="card"`, default) and the list view table header (`variant="bar"`). Props: `selectedCount`, `isUpdating`, `variant`. Emits `bulk-menu-update` (boolean) and `clear`.
-- **What It Explicitly Does Not Own**: The selection state and the bulk update call.
+- **Purpose**: Shows how many categories are selected with "Mark as Menu", "Remove from Menu", "Delete" (only when `canDelete`) and clear-selection buttons.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`), grid view (`variant="card"`, default), the list view table header (`variant="bar"`) and `<CategoryDrillDown>`. Props: `selectedCount`, `isUpdating`, `variant`, `canDelete` (default `false`; the page passes `canDeleteCategory`). Emits `bulk-menu-update` (boolean), `bulk-delete` and `clear`.
+- **What It Explicitly Does Not Own**: The selection state, the bulk update call and the delete flow (see `<CategoryBulkDeleteModal>`).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CategoryBulkDeleteModal>`
+- **Exact File Location**: `/features/admin/categories/components/CategoryBulkDeleteModal.vue`
+- **Component Type**: Admin confirmation modal (presentational)
+- **Scope**: Admin
+- **Purpose**: Previews a bulk category delete before anything is deleted: how many of the selected categories can be deleted, the names that will be, and for each one that cannot, every blocking reason (featured, subcategories, products, blog posts, suppliers, System Builder steps). The confirm button reads "Delete N categories" and is disabled while previewing or when none can be deleted.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`), opened by the bulk bar's Delete button. Props: `isOpen`, `selectedCount`, `isPreviewing`, `isDeleting`, `preview` (`BulkDeleteResult | null`, the backend's dry run), `errorMessage?`. Emits `close`, `confirm`.
+- **What It Explicitly Does Not Own**: The delete rule (the backend owns it and answers the dry run), the API calls, the selection and the refresh after deleting; the page does those. It does not delete anything itself.
 - **Known Architectural Risks**: None.
 
 ---
