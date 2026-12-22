@@ -502,6 +502,16 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `cartTotalPrice`, `hasUpcomingItems`, `applyFreshAvailability`, `UPCOMING_CART_NOTE`
+- **File Location**: `/utils/cartTotals.ts`
+- **Category**: Pure logic (no Vue, no API client)
+- **Scope**: Storefront cart (`/stores/cart.ts`, `<CartDrawer>`, `/pages/cart.vue`)
+- **Purpose**: Keeps an upcoming product's price out of the cart. `cartTotalPrice(items)` sums price times quantity over the lines that can be ordered; an upcoming line adds nothing. `hasUpcomingItems(items)` is true when any line is upcoming (the screens then show `UPCOMING_CART_NOTE`). `applyFreshAvailability(saved, fresh)` returns a guest cart's saved product copy updated with the backend's current `is_upcoming`, `is_out_of_stock` and price; when the product is now upcoming the stored price is dropped (set to 0), so it is no longer kept in the browser.
+- **Files or Features Currently Using It**: `useCartStore` (`totalPrice`, `hasUpcomingItems`, `refreshGuestCartAvailability`), `<CartDrawer>`, the Cart page. Tests: `/tests/cart-totals.test.ts`.
+- **What It Explicitly Does Not Do**: Does not call the API (the store loads the fresh product) and does not decide what is upcoming (the backend flag does). A logged-in cart needs no refresh: the backend already hides an upcoming price in the cart response.
+
+---
+
 ### `runBulkStatusJobs`, `describeBulkBlock`, `needsPaymentDetailsToConfirm`, `BULK_STATUS_MAX_ORDERS`
 - **File Location**: `/utils/orderBulk.ts`
 - **Category**: Pure logic (no Vue, no API client)

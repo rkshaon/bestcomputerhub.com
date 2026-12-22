@@ -877,7 +877,7 @@ Components are classified using four standard metadata properties:
 - **Main Responsibilities**:
   - Render active cart item list with product thumbnails, titles, prices, and quantities.
   - Provide quantity increment/decrement controls and item removal triggers.
-  - Calculate order subtotal and free shipping progress bar.
+  - Show the order subtotal and total from `cartStore.totalPrice` (upcoming items are left out; a note explains it when the cart holds one) and the free shipping progress bar.
   - Render empty cart state with "Start Shopping" CTA.
   - Provide CTA button to proceed to `/checkout/`.
 - **What It Explicitly Does Not Own**: Cart state storage (managed authoritatively by `useCartStore`).
@@ -886,7 +886,7 @@ Components are classified using four standard metadata properties:
 - **Related Composables/Services**: `useCartStore`, `useUIStore`, `formatCurrency`, `decodeHtmlEntities`.
 - **Responsive Responsibility**: Right slide-over drawer constrained to max width `max-w-md w-full` with fixed backdrop.
 - **Reusability Level**: High
-- **Important Behavior to Preserve**: Direct synchronization with `uiStore.isCartOpen` and `cartStore.items`.
+- **Important Behavior to Preserve**: Direct synchronization with `uiStore.isCartOpen` and `cartStore.items`. An upcoming item's price is never shown or totalled (line shows "Price to be announced"; `cartStore.totalPrice` excludes it; `UPCOMING_CART_NOTE` is shown when `cartStore.hasUpcomingItems`).
 - **Known Architectural Risks**: None.
 
 ---
