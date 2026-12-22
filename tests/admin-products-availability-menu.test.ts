@@ -13,7 +13,7 @@ test('ProductAvailabilityMenu is a three-status setter with exact flag combinati
   // Exactly one state at a time: each status maps to one flag combination.
   assert.match(source, /\{ label: 'In Stock', flags: \{ is_out_of_stock: false, is_upcoming: false \} \}/);
   assert.match(source, /\{ label: 'Out of Stock', flags: \{ is_out_of_stock: true, is_upcoming: false \} \}/);
-  assert.match(source, /\{ label: 'Coming Soon', flags: \{ is_upcoming: true, is_out_of_stock: false \} \}/);
+  assert.match(source, /\{ label: 'Upcoming', flags: \{ is_upcoming: true, is_out_of_stock: false \} \}/);
 
   // Emits the flags to PATCH and never emits a no-op for the current status.
   assert.match(source, /\(e: 'change', flags: ProductAvailabilityFlags\): void;/);
