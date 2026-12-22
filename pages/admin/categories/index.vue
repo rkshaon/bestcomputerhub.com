@@ -41,7 +41,7 @@ import { refDebounced } from '@vueuse/core';
 import type { Category, CategorySummaryResponse, CategoryFilters } from '@/types';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import { toastSuccess, toastError, toastInfo, handleApiError, extractErrorMessage } from '@/composables/useToast';
-import { describeBulkDeleteBlock, summarizeBulkDelete, type BulkDeleteResult } from '@/utils/categoryBulkDelete';
+import { describeBulkDeleteBlock, summarizeBulkDelete, blockersFromPreview, extractDeleteBlockReasons, type BulkDeleteResult } from '@/utils/categoryBulkDelete';
 import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
 import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
 import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
@@ -303,6 +303,34 @@ const isDeleting = ref(false);
 const categoryToDelete = computed<Category | null>(() => {
   return categoryModalState.activeEntity.value || selectedCategory.value || null;
 });
+
+// Why the open category cannot be deleted, so every reason is shown at once.
+// The backend owns the rule: a dry run on open, and the refusal itself as a
+// fallback. If the dry run cannot be loaded the modal behaves as before.
+const deleteBlockers = ref<string[]>([]);
+const isCheckingDelete = ref(false);
+let deleteCheckToken = 0;
+
+watch(
+  () => [categoryModalState.isDelete.value, categoryToDelete.value?.id] as const,
+  async ([isOpen, id]) => {
+    const token = ++deleteCheckToken;
+    deleteBlockers.value = [];
+    isCheckingDelete.value = false;
+    if (!isOpen || !id || !canDeleteCategory.value) return;
+
+    isCheckingDelete.value = true;
+    try {
+      const preview = await categoryService.bulkDeleteCategories([id], true);
+      if (token === deleteCheckToken) deleteBlockers.value = blockersFromPreview(preview);
+    } catch {
+      // Preview unavailable: leave the delete enabled, the backend still enforces the rule.
+    } finally {
+      if (token === deleteCheckToken) isCheckingDelete.value = false;
+    }
+  },
+  { immediate: true }
+);
 
 watch(() => categoryModalState.isDelete.value, (isOpen) => {
   if (isOpen && !canDeleteCategory.value) {
@@ -746,7 +774,13 @@ const executeDeleteCategory = async () => {
       currentPage.value = Math.max(1, totalPages.value);
     }
   } catch (err: any) {
-    handleApiError(err, 'Could not delete the category. Please try again.');
+    const reasons = extractDeleteBlockReasons(err);
+    if (reasons.length) {
+      // Refused after the preview (something changed): show every reason in the modal.
+      deleteBlockers.value = reasons;
+    } else {
+      handleApiError(err, 'Could not delete the category. Please try again.');
+    }
   } finally {
     isDeleting.value = false;
   }
@@ -1307,6 +1341,8 @@ watch(viewMode, () => {
       :category="categoryToDelete"
       :is-resolving="categoryModalState.isResolving.value"
       :is-deleting="isDeleting"
+      :blockers="deleteBlockers"
+      :is-checking="isCheckingDelete"
       @close="categoryModalState.closeModal()"
       @confirm="executeDeleteCategory"
     />
