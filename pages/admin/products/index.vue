@@ -97,10 +97,25 @@ const debouncedSearchQuery = refDebounced(searchQuery, 300);
 const selectedCategoryIds = ref<string[]>(parseCategoryIdsFromQuery(route.query.categories || route.query.category));
 const isZeroFilter = ref<boolean>(route.query.is_zero === 'true');
 const isOutOfStockFilter = ref<boolean>(route.query.is_out_of_stock === 'true');
+const isInStockFilter = ref<boolean>(route.query.is_in_stock === 'true' && route.query.is_out_of_stock !== 'true');
 const isUpcomingFilter = ref<boolean>(route.query.is_upcoming === 'true');
 
+// Out of Stock and In Stock are opposite ends of the same backend flag
+// (is_out_of_stock); keep them mutually exclusive so toggling one never
+// leaves both pressed and silently zeroing out the result set.
+watch(isOutOfStockFilter, (pressed) => {
+  if (pressed) isInStockFilter.value = false;
+});
+watch(isInStockFilter, (pressed) => {
+  if (pressed) isOutOfStockFilter.value = false;
+});
+
 const isZeroParam = computed<boolean | undefined>(() => (isZeroFilter.value ? true : undefined));
-const isOutOfStockParam = computed<boolean | undefined>(() => (isOutOfStockFilter.value ? true : undefined));
+const isOutOfStockParam = computed<boolean | undefined>(() => {
+  if (isOutOfStockFilter.value) return true;
+  if (isInStockFilter.value) return false;
+  return undefined;
+});
 const isUpcomingParam = computed<boolean | undefined>(() => (isUpcomingFilter.value ? true : undefined));
 
 const currentPage = ref(route.query.page ? parseInt(String(route.query.page)) || 1 : 1);
@@ -237,10 +252,11 @@ const clearAllFilters = () => {
   selectedCategoryIds.value = [];
   isZeroFilter.value = false;
   isOutOfStockFilter.value = false;
+  isInStockFilter.value = false;
   isUpcomingFilter.value = false;
 };
 
-const hasActiveFilters = computed(() => !!searchQuery.value || selectedCategoryIds.value.length > 0 || isZeroFilter.value || isOutOfStockFilter.value || isUpcomingFilter.value);
+const hasActiveFilters = computed(() => !!searchQuery.value || selectedCategoryIds.value.length > 0 || isZeroFilter.value || isOutOfStockFilter.value || isInStockFilter.value || isUpcomingFilter.value);
 
 const knownCategoryNames = ref<Record<string, string>>({});
 
@@ -396,6 +412,7 @@ const updateRouteAndFetch = () => {
       category: undefined,
       is_zero: isZeroFilter.value ? 'true' : undefined,
       is_out_of_stock: isOutOfStockFilter.value ? 'true' : undefined,
+      is_in_stock: isInStockFilter.value ? 'true' : undefined,
       is_upcoming: isUpcomingFilter.value ? 'true' : undefined
     }
   });
@@ -428,7 +445,7 @@ watch(viewMode, async (newMode) => {
 });
 
 // Reset pagination to page 1 whenever filters change in list mode and keep URL query synced
-watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), isZeroFilter, isOutOfStockFilter, isUpcomingFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), isZeroFilter, isOutOfStockFilter, isInStockFilter, isUpcomingFilter, itemsPerPage], () => {
   if (viewMode.value === 'list') {
     if (currentPage.value !== 1) {
       currentPage.value = 1;
@@ -490,8 +507,12 @@ const changeAvailability = async (
       ? 'coming soon'
       : flags.is_out_of_stock ? 'out of stock' : 'in stock';
     toastSuccess(`"${decodeHtmlEntities(product.name)}" marked ${statusLabel}.`);
-    // A row that no longer matches the Upcoming or Out of Stock filter must leave the list.
-    if ((isUpcomingFilter.value && !flags.is_upcoming) || (isOutOfStockFilter.value && !flags.is_out_of_stock)) {
+    // A row that no longer matches the Upcoming, Out of Stock or In Stock filter must leave the list.
+    if (
+      (isUpcomingFilter.value && !flags.is_upcoming)
+      || (isOutOfStockFilter.value && !flags.is_out_of_stock)
+      || (isInStockFilter.value && flags.is_out_of_stock)
+    ) {
       await fetchProductsPage();
     }
   } catch (err: any) {
@@ -593,6 +614,7 @@ onMounted(async () => {
         v-model:view-mode="viewMode"
         v-model:is-zero="isZeroFilter"
         v-model:is-out-of-stock="isOutOfStockFilter"
+        v-model:is-in-stock="isInStockFilter"
         v-model:is-upcoming="isUpcomingFilter"
         v-model:items-per-page="itemsPerPage"
         :has-active-filters="hasActiveFilters"
