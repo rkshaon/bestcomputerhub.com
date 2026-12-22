@@ -30,6 +30,12 @@ const mapSupplierPayload = (payload: SupplierPayload | UpdateSupplierPayload): R
   return body;
 };
 
+/** The backend filter is an exact choice match on the uppercase value, like the write path. */
+const mapSupplierQuery = (params: SupplierQueryParams): SupplierQueryParams => ({
+  ...params,
+  payment_type: params.payment_type ? (String(params.payment_type).toUpperCase() as SupplierQueryParams['payment_type']) : params.payment_type
+});
+
 const normalizePage = (data: { count?: number; next?: string | null; previous?: string | null; results?: any[] } | null | undefined): PaginatedSuppliersResponse => ({
   count: Number.isFinite(data?.count) ? Number(data?.count) : 0,
   next: data?.next ?? null,
@@ -60,7 +66,7 @@ export const useSupplierService = () => {
     run('Failed to retrieve suppliers.', async () => {
       const data = await apiClient.request<any>(SUPPLIERS_ENDPOINT, {
         method: 'GET',
-        params: buildQuery({ ...params })
+        params: buildQuery(mapSupplierQuery(params))
       });
       return normalizePage(data);
     });
