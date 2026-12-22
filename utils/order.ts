@@ -318,7 +318,8 @@ export function mapOrderSummary(raw: BackendOrderSummary): Order {
     taxTotal: 0,
     totalAmount: toMoney(raw.total_amount),
     status: normalizeOrderStatus(raw.status),
-    paymentStatus: normalizePaymentStatus(raw.payment_status)
+    paymentStatus: normalizePaymentStatus(raw.payment_status),
+    channel: raw.channel || undefined
   };
 }
 

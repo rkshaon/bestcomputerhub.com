@@ -12,6 +12,8 @@ export interface OrderBulkStatusProgress {
 export interface OrderBulkStatusResults {
   succeeded: number;
   failed: Array<{ orderNumber: string; error: string }>;
+  /** Orders skipped because the run was stopped. */
+  notProcessed: number;
 }
 
 const props = defineProps<{
@@ -22,11 +24,16 @@ const props = defineProps<{
   maxSteps: number;
   progress: OrderBulkStatusProgress;
   results: OrderBulkStatusResults | null;
+  /** Failed and not-processed orders that a retry could still update. */
+  retryableCount: number;
+  isStopping: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: 'confirm'): void;
   (e: 'close'): void;
+  (e: 'stop'): void;
+  (e: 'retry'): void;
 }>();
 
 const progressPercent = computed(() => {
@@ -58,7 +65,8 @@ const progressPercent = computed(() => {
             <span class="font-bold text-foreground">{{ targetLabel }}</span>.
             Orders not already one step away will be walked through every
             required status in between (up to {{ maxSteps }} {{ maxSteps === 1 ? 'step' : 'steps' }} each),
-            since the backend only allows one status change at a time. This cannot be undone.
+            since the backend only allows one status change at a time. This cannot be undone,
+            but you can stop a run, and retry any orders that fail.
           </p>
         </div>
         <div class="flex items-center justify-end gap-3 pt-2">
@@ -88,6 +96,19 @@ const progressPercent = computed(() => {
             :style="{ width: `${progressPercent}%` }"
           />
         </div>
+        <div class="flex items-center justify-between gap-3 pt-1">
+          <p class="text-[11px] text-muted-foreground">
+            {{ isStopping ? 'Stopping after the order in progress…' : 'Stopping finishes the order in progress and skips the rest.' }}
+          </p>
+          <UiButton
+            variant="outline"
+            class="rounded-xl h-9 px-4 text-xs font-bold shrink-0"
+            :disabled="isStopping"
+            @click="emit('stop')"
+          >
+            Stop
+          </UiButton>
+        </div>
       </template>
 
       <!-- Done -->
@@ -107,6 +128,9 @@ const progressPercent = computed(() => {
             <template v-if="results?.failed.length">
               {{ results.failed.length }} {{ results.failed.length === 1 ? 'order' : 'orders' }} could not be updated.
             </template>
+            <template v-if="results?.notProcessed">
+              Stopped early: {{ results.notProcessed }} {{ results.notProcessed === 1 ? 'order was' : 'orders were' }} not processed.
+            </template>
           </p>
         </div>
 
@@ -124,7 +148,15 @@ const progressPercent = computed(() => {
           </div>
         </div>
 
-        <div class="flex items-center justify-end pt-2">
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <UiButton
+            v-if="retryableCount > 0"
+            variant="outline"
+            class="rounded-xl h-10 px-5 text-xs font-bold"
+            @click="emit('retry')"
+          >
+            Retry {{ retryableCount }} {{ retryableCount === 1 ? 'order' : 'orders' }}
+          </UiButton>
           <UiButton class="rounded-xl h-10 px-5 text-xs font-bold" @click="emit('close')">
             Done
           </UiButton>
