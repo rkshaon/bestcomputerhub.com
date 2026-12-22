@@ -17,7 +17,7 @@ test('follows next so rows beyond the first page are returned', async () => {
   const { calls, fetchPage } = makeSource(250, 100);
   const rows = await fetchAllPages(fetchPage);
   assert.equal(rows.length, 250);
-  assert.equal(rows[249].id, 250);
+  assert.equal(rows[249]?.id, 250);
   assert.deepEqual(calls, [1, 2, 3]);
 });
 
