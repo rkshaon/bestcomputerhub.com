@@ -49,6 +49,27 @@ export function describeBulkDeleteBlock(selectedCount: number): string {
   return '';
 }
 
+// Every reason one category cannot be deleted, from a dry run of that one
+// category. Empty when the backend says it can be deleted.
+export function blockersFromPreview(result: Pick<BulkDeleteResult, 'skipped'> | null | undefined): string[] {
+  const skipped = result?.skipped?.[0];
+  return skipped ? describeSkipped(skipped) : [];
+}
+
+// Every reason from a refused delete (HTTP 400 `{ errors: { products: '...' } }`),
+// so the user sees all of them and not only the first message. An empty list
+// means the error is not a delete-rule refusal.
+export function extractDeleteBlockReasons(err: any): string[] {
+  const data = err?.data || err?.response?.data;
+  const errors = data?.errors;
+  if (!errors || typeof errors !== 'object' || Array.isArray(errors)) return [];
+
+  return Object.entries(errors).map(([key, value]) => {
+    const message = Array.isArray(value) ? String(value[0] ?? '') : String(value ?? '');
+    return key === 'detail' ? message : describeDeleteReason(key, message);
+  }).filter(Boolean);
+}
+
 function plural(count: number): string {
   return count === 1 ? 'category' : 'categories';
 }
