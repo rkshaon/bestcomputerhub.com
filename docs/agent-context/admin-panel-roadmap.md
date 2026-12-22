@@ -135,19 +135,19 @@ The backend already has a real, fully DRF-exposed double-entry accounting system
 14. **Chart of Accounts admin page**
     - Status: Planned
     - Scope: Medium
-    - Notes: `GET/POST/PATCH/DELETE /api/v1/accounts/chart-of-accounts/` — hierarchical accounts (`parent`), typed (Asset/Liability/Equity/Revenue/Expense), auto-generated codes, opening balance/date.
+    - Notes: `GET/POST/PATCH/DELETE /api/v1/chart-of-accounts/` (single segment, not `/api/v1/accounts/chart-of-accounts/` — see `utility-inventory.md`'s `useSupplierService` entry) — hierarchical accounts (`parent`), typed (Asset/Liability/Equity/Revenue/Expense), auto-generated codes, opening balance/date.
     - PR: — · Completed: —
 
 15. **Transactions (Journal Entries) admin page**
     - Status: Planned
     - Scope: Medium–Large
-    - Notes: `GET/POST/PATCH/DELETE /api/v1/transactions/transactions/` (+ `POST .../{id}/post/`, `GET .../statuses/`, `.../types/`). List/filter by type/status/date, create a manual multi-line journal entry (backend enforces ≥2 lines, single-sided per line, balanced totals, active-account check), post a draft. Posted transactions are immutable — no edit/delete UI once posted, matching the backend's own rejection of those calls.
+    - Notes: `GET/POST/PATCH/DELETE /api/v1/transactions/` (single segment, not doubled) (+ `POST .../{id}/post/`, `GET .../statuses/`, `.../types/`). List/filter by type/status/date, create a manual multi-line journal entry (backend enforces ≥2 lines, single-sided per line, balanced totals, active-account check), post a draft. Posted transactions are immutable — no edit/delete UI once posted, matching the backend's own rejection of those calls.
     - PR: — · Completed: —
 
 16. **Purchases admin page**
     - Status: Planned
     - Scope: Medium
-    - Notes: `GET/POST/PATCH/DELETE /api/v1/purchases/purchases/`. Confirming a purchase auto-posts a transaction (Dr Inventory / Cr the chosen account); cancelling posts a reversing adjustment — the UI should surface that, not just a bare status field.
+    - Notes: `GET/POST/PATCH/DELETE /api/v1/purchases/` (single segment, not doubled). Confirming a purchase auto-posts a transaction (Dr Inventory / Cr the chosen account); cancelling posts a reversing adjustment — the UI should surface that, not just a bare status field.
     - PR: — · Completed: —
 
 17. **Suppliers admin page**
