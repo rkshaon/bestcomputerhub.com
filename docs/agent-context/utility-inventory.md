@@ -512,6 +512,16 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `describeDeleteReason`, `describeSkipped`, `describeBulkDeleteBlock`, `summarizeBulkDelete`, `BULK_DELETE_MAX_IDS`
+- **File Location**: `/utils/categoryBulkDelete.ts`
+- **Category**: Pure logic (no Vue, no API client)
+- **Scope**: Admin Categories bulk delete (`/pages/admin/categories/index.vue`, `<CategoryBulkDeleteModal>`)
+- **Purpose**: Wording and limits for deleting several categories at once. The backend owns the delete rule and returns `{ deleted, skipped (with reasons), not_found, counts }`; this file only words it. `describeDeleteReason(key, backendMessage?)` gives a short label for a blocking reason (`featured`, `subcategories`, `products`, `blog_posts`, `suppliers`, `builder_steps`), falling back to the backend message and then the key for an unknown one. `describeSkipped(item)` lists all of a category's labels. `describeBulkDeleteBlock(count)` returns why a selection cannot be sent (more than `BULK_DELETE_MAX_IDS` = 100) or `''`. `summarizeBulkDelete(result)` builds the message shown after deleting. Also exports the `BulkDeleteResult` types.
+- **Files or Features Currently Using It**: Admin Categories page, `<CategoryBulkDeleteModal>`, `useCategoryService().bulkDeleteCategories`. Tests: `/tests/category-bulk-delete.test.ts`.
+- **What It Explicitly Does Not Do**: Does not decide whether a category can be deleted and does not call the API.
+
+---
+
 ### `buildSectionContentBlock`, `getRichTextBlockValue`, `normalizeCmsPath`, `resolveOriginFromUrl`, `isValidNavigationTargetUrl`, `normalizeInternalNavigationPath`, `resolveNavigationLink`, `sanitizeCmsHtml` & `normalizeCmsRichTextHtml`
 - **File Location**: `/utils/cms.ts`
 - **Category**: Mapper / Security & Pure utility
