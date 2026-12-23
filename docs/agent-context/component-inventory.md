@@ -1022,16 +1022,34 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/components/home/QuickLinks.vue`
 - **Component Type**: Domain / Home presentation
 - **Scope**: Storefront
-- **Purpose**: Grid section displaying store value propositions (Free Shipping, 24/7 Support, Warranty, Secure Checkout).
+- **Purpose**: Grid section displaying quick-access tiles (Repair Hub, Tools, Servicing Center, Raise a Complain, Help Center, AI Mode).
 - **Routes/Pages Used**: Homepage (`/`), Product details footer.
-- **Main Responsibilities**: Display value proposition cards with icons and descriptive text.
-- **What It Explicitly Does Not Own**: Store configuration.
+- **Main Responsibilities**: Display quick-access cards with icons and descriptive text. Accepts optional `heading`/`items` props (`HomeQuickLinkItem[]` from `/utils/homeCmsContent.ts`) so `pages/index.vue` can pass admin-authored CMS `features` section data; falls back to its own hardcoded 6-item array when no items are given. A free-text CMS `icon` key is resolved through a small allow-list (`ICON_MAP`) to one of this component's existing Lucide icons, defaulting to a generic icon for an unrecognized key. A CMS item's `url` is validated and classified through `resolveNavigationLink` (`/utils/cms.ts`) before use: an internal path renders as a `NuxtLink`, an external `http(s)` URL as an `<a target="_blank" rel="noopener noreferrer">`, and anything invalid (an unparseable value, a `javascript:` scheme, etc.) renders no link at all; the hardcoded defaults remain non-navigational.
+- **What It Explicitly Does Not Own**: Store configuration; fetching the CMS page (the parent page does that).
 - **State Owned**: None.
 - **Calls API**: No
-- **Related Composables/Services**: None.
-- **Responsive Responsibility**: 2-to-4 column responsive grid (`grid-cols-2 lg:grid-cols-4`).
+- **Related Composables/Services**: `/utils/homeCmsContent.ts` (`HomeQuickLinkItem` type); `resolveNavigationLink` (`/utils/cms.ts`).
+- **Responsive Responsibility**: 2-to-6 column responsive grid (`grid-cols-2 sm:grid-cols-3 lg:grid-cols-6`).
 - **Reusability Level**: Medium
-- **Important Behavior to Preserve**: Standard icon and title pairing.
+- **Important Behavior to Preserve**: Standard icon and title pairing; never invent a navigation destination for a CMS item with no valid `url`.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<HomeAnnouncementMarquee>`
+- **Exact File Location**: `/components/home/HomeAnnouncementMarquee.vue`
+- **Component Type**: Domain / Home presentation
+- **Scope**: Storefront
+- **Purpose**: Scrolling announcement strip above the homepage Quick Links.
+- **Routes/Pages Used**: Homepage (`/`).
+- **Main Responsibilities**: Render a looping marquee of short messages. Accepts an optional `messages?: string[]` prop (from the CMS `announcement_marquee` section via `/utils/homeCmsContent.ts`); falls back to its own two hardcoded messages when the prop is absent/empty. Whatever list is used is rendered twice back-to-back so the CSS `translateX(-50%)` loop stays seamless regardless of message count.
+- **What It Explicitly Does Not Own**: Fetching the CMS page.
+- **State Owned**: None.
+- **Calls API**: No
+- **Related Composables/Services**: `/utils/homeCmsContent.ts` (`HomeCmsContent.marqueeMessages`).
+- **Responsive Responsibility**: Full-width, single row.
+- **Reusability Level**: Low (homepage-specific).
+- **Important Behavior to Preserve**: The list-duplication technique for the loop animation; respects `prefers-reduced-motion`.
 - **Known Architectural Risks**: None.
 
 ---
