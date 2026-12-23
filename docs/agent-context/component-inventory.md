@@ -1022,7 +1022,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/components/home/QuickLinks.vue`
 - **Component Type**: Domain / Home presentation
 - **Scope**: Storefront
-- **Purpose**: Grid section displaying store value propositions (Free Shipping, 24/7 Support, Warranty, Secure Checkout).
+- **Purpose**: Grid section displaying quick-access tiles (Repair Hub, Tools, Servicing Center, Raise a Complain, Help Center, AI Mode).
 - **Routes/Pages Used**: Homepage (`/`), Product details footer.
 - **Main Responsibilities**: Display value proposition cards with icons and descriptive text. Accepts optional `heading`/`items` props (`HomeQuickLinkItem[]` from `/utils/homeCmsContent.ts`) so `pages/index.vue` can pass admin-authored CMS `features` section data (issue #641); falls back to its own hardcoded 6-item array when no items are given. A free-text CMS `icon` key is resolved through a small allow-list (`ICON_MAP`) to one of this component's existing Lucide icons, defaulting to a generic icon for an unrecognized key. A tile renders as a `NuxtLink` (via `resolveComponent('NuxtLink')`, same pattern as `UiButton`) only when the CMS item provides a `url`; the hardcoded defaults remain non-navigational.
 - **What It Explicitly Does Not Own**: Store configuration; fetching the CMS page (the parent page does that).
