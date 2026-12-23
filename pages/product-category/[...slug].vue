@@ -985,7 +985,9 @@ const fetchCategoryPriceRange = async () => {
 
 const loadedProducts = ref<Product[]>([]);
 const isProductsLoading = ref(false);
-const currentPage = ref(1);
+// Page changes must reach the route (#171): read the starting page from the
+// URL, same convention as the admin list pages (route.query.page -> parseInt -> 1).
+const currentPage = ref(route.query.page ? parseInt(String(route.query.page)) || 1 : 1);
 const totalPages = ref(1);
 const totalCount = ref(0);
 const pageSize = ref(16);
@@ -1082,8 +1084,15 @@ watch(() => category.value?.id, async (newId, oldId) => {
       fetchCategoryBrands(),
       fetchCategoryPriceRange()
     ]);
-    
-    isResolvingCategory.value = false;
+
+    // fetchCategoryPriceRange() just set filters.minPrice/maxPrice from the
+    // category's own range, which debouncedMinPrice/debouncedMaxPrice (300ms)
+    // only see as a "change" after this flag already cleared. Left at the
+    // Promise.all boundary, that race let every category load fire the
+    // filters watcher below as if the user had changed something, wrongly
+    // resetting the page and overwriting an incoming ?page= from the URL
+    // (#171). Hold the guard past the debounce window it needs to cover.
+    setTimeout(() => { isResolvingCategory.value = false; }, 350);
   }
   fetchProducts();
   fetchAttributeFacets();
@@ -1102,9 +1111,10 @@ watch(
   () => {
     if (isResolvingCategory.value) return;
     currentPage.value = 1;
+    const { page: _droppedPage, ...queryWithoutPage } = route.query;
     router.replace({
       query: mergeAttributeSelectionsIntoQuery(
-        { ...route.query, ordering: filters.sort },
+        { ...queryWithoutPage, ordering: filters.sort },
         appliedAttributeSelections.value
       ) as typeof route.query
     });
@@ -1116,6 +1126,10 @@ watch(
 const handlePageChange = (newPage: number) => {
   if (newPage < 1 || newPage > totalPages.value || newPage === currentPage.value) return;
   currentPage.value = newPage;
+  const query: Record<string, any> = { ...route.query };
+  if (newPage > 1) query.page = String(newPage);
+  else delete query.page;
+  router.replace({ query });
   fetchProducts();
   if (typeof window !== 'undefined') {
     window.scrollTo({ top: 300, behavior: 'smooth' });
