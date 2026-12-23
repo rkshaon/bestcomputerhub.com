@@ -158,6 +158,11 @@ export default defineNuxtConfig({
     // The CMS pages themselves are published under different slugs, so the old,
     // previously sitemap-indexed URLs redirect there rather than 404.
     '/return-refund-after-sales-policy/': { redirect: { to: '/return-refund-policy/', statusCode: 301 } },
-    '/digital-commerce-guidelines/': { redirect: { to: '/digital-ecom-2021/', statusCode: 301 } }
+    '/digital-commerce-guidelines/': { redirect: { to: '/digital-ecom-2021/', statusCode: 301 } },
+    // The homepage's admin-editable CMS content lives on its own page
+    // (reserved slug, issue #641), which pages/[slug].vue would otherwise
+    // also serve at this single-segment URL; redirect it to the homepage
+    // it actually belongs to instead of serving the same content twice.
+    '/home-content/': { redirect: { to: '/', statusCode: 301 } }
   }
 })

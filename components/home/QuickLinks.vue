@@ -1,24 +1,33 @@
 <!-- File: /components/home/QuickLinks.vue -->
 <script setup lang="ts">
-import { 
-  Wrench, 
-  Sliders, 
-  Settings, 
+import { computed, resolveComponent } from 'vue';
+import {
+  Wrench,
+  Sliders,
+  Settings,
   AlertCircle,
-  Headphones, 
-  Sparkles 
+  Headphones,
+  Sparkles,
+  type LucideIcon
 } from 'lucide-vue-next';
+import type { HomeQuickLinkItem } from '@/utils/homeCmsContent';
 
-interface QuickLinkItem {
+const props = defineProps<{
+  heading?: string | null;
+  items?: HomeQuickLinkItem[] | null;
+}>();
+
+interface DisplayQuickLink {
   id: string;
   title: string;
   description: string;
-  icon: any;
+  icon: LucideIcon;
   badge?: string;
   badgeVariant?: 'destructive' | 'primary' | 'amber';
+  url?: string;
 }
 
-const quickLinks: QuickLinkItem[] = [
+const DEFAULT_QUICK_LINKS: DisplayQuickLink[] = [
   {
     id: 'repair-hub',
     title: 'Repair Hub',
@@ -58,14 +67,60 @@ const quickLinks: QuickLinkItem[] = [
     badgeVariant: 'amber',
   },
 ];
+
+// Admin-authored icon is a free-text key (CmsSectionConfigFields.vue); map it
+// through a fixed allow-list of the icons this tile grid already uses, rather
+// than resolving an arbitrary Lucide component name. An unrecognized or empty
+// key falls back to a generic icon instead of rendering nothing.
+const ICON_MAP: Record<string, LucideIcon> = {
+  wrench: Wrench,
+  repair: Wrench,
+  sliders: Sliders,
+  tools: Sliders,
+  settings: Settings,
+  service: Settings,
+  'alert-circle': AlertCircle,
+  alert: AlertCircle,
+  complaint: AlertCircle,
+  headphones: Headphones,
+  support: Headphones,
+  help: Headphones,
+  sparkles: Sparkles,
+  ai: Sparkles,
+};
+const DEFAULT_ICON: LucideIcon = Settings;
+
+const resolveIcon = (key: string): LucideIcon => ICON_MAP[key.trim().toLowerCase()] || DEFAULT_ICON;
+
+const displayItems = computed<DisplayQuickLink[]>(() => {
+  if (props.items && props.items.length > 0) {
+    return props.items.map((item, index) => ({
+      id: `cms-quick-link-${index}`,
+      title: item.title,
+      description: item.description,
+      icon: resolveIcon(item.icon),
+      badge: item.badge || undefined,
+      badgeVariant: item.badge ? 'primary' : undefined,
+      url: item.url || undefined,
+    }));
+  }
+  return DEFAULT_QUICK_LINKS;
+});
+
+const tileComponent = (item: DisplayQuickLink) => (item.url ? resolveComponent('NuxtLink') : 'div');
 </script>
 
 <template>
   <section class="container mx-auto px-4" aria-label="Quick Access Navigation">
+    <h2 v-if="heading" class="text-[20px] font-display font-bold tracking-tight text-foreground mb-3">
+      {{ heading }}
+    </h2>
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-      <div
-        v-for="item in quickLinks"
+      <component
+        :is="tileComponent(item)"
+        v-for="item in displayItems"
         :key="item.id"
+        :to="item.url"
         class="group relative flex flex-col justify-between p-4 rounded-2xl bg-card border border-border/60 hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300 select-none"
       >
         <div>
@@ -94,7 +149,7 @@ const quickLinks: QuickLinkItem[] = [
             {{ item.description }}
           </p>
         </div>
-      </div>
+      </component>
     </div>
   </section>
 </template>
