@@ -711,13 +711,33 @@ export const useCmsService = () => {
     errorMsg.value = null;
     try {
       const normalizedSlug = normalizePublicCmsSlug(slug);
-      const encodedSlug = encodeURIComponent(normalizedSlug);
 
-      const fetchPage = () =>
-        apiClient.request<PublicCmsPage>(`/api/v1/cms/pages/${encodedSlug}/`, {
-          method: 'GET',
-          isPublic: true
-        });
+      // /api/v1/cms/pages/<slug>/ is the authenticated admin management
+      // endpoint (drafts are not publicly readable there); anonymous
+      // visitors must go through the public, AllowAny endpoint instead.
+      // Until that endpoint's `slug` query param ships, it silently
+      // ignores an unrecognized param and returns its full page list
+      // instead of 404ing or matching one page — never treat that list
+      // as a resolved page (it would make every slug, real or not,
+      // "succeed" with empty content).
+      const fetchPage = async () => {
+        const response = await apiClient.request<PublicCmsPage | PublicCmsPage[]>(
+          '/api/v1/cms/public/pages/',
+          {
+            method: 'GET',
+            query: { slug: normalizedSlug },
+            isPublic: true
+          }
+        );
+        if (Array.isArray(response)) {
+          const err = new Error(
+            `CMS public page endpoint does not yet support slug lookup (slug: ${normalizedSlug})`
+          ) as Error & { statusCode: number };
+          err.statusCode = 503;
+          throw err;
+        }
+        return response;
+      };
 
       // Keep the 1-hour in-memory cache strictly client-side to prevent cross-request SSR leakage
       if (import.meta.client) {
