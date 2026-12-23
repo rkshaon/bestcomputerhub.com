@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { Sparkles, ArrowRight, Zap, ShoppingCart, Filter } from 'lucide-vue-next';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
-import { getProductAvailability, UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
+import { getProductAvailability } from '@/utils/productAvailability';
 import { useProductService } from '@/composables/useProductService';
 import { useCartStore } from '@/stores/cart';
 
@@ -104,7 +104,7 @@ const addToCart = (product: any) => {
               <div class="flex flex-col">
                 <span class="text-xs text-muted-foreground font-bold uppercase tracking-tighter">Investment</span>
                 <span v-if="getProductAvailability(product).priceVisible" class="text-xl font-bold text-foreground">{{ formatCurrency(product.price) }}</span>
-                <span v-else class="text-base font-bold text-muted-foreground">{{ UPCOMING_PRICE_LABEL }}</span>
+                <span v-else class="text-base font-bold text-muted-foreground">{{ getProductAvailability(product).priceLabel }}</span>
               </div>
               
               <div class="flex items-center gap-2">

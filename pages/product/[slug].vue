@@ -30,11 +30,7 @@ import {
   Images
 } from 'lucide-vue-next';
 import { formatCurrency, cn, decodeHtmlEntities } from '@/utils';
-import {
-  getProductAvailability,
-  UPCOMING_PRICE_LABEL,
-  OUT_OF_STOCK_PRICE_LABEL
-} from '@/utils/productAvailability';
+import { getProductAvailability } from '@/utils/productAvailability';
 import { useCartStore } from '@/stores/cart';
 import { useUIStore } from '@/stores/ui';
 import { useProductService } from '@/composables/useProductService';
@@ -623,17 +619,10 @@ const availability = computed(() =>
     : null
 );
 
-// Price display rule for this page (issue #536): an upcoming product's
-// price is never shown ("Price to be announced"), and an out-of-stock
-// product's price is not shown on this page either ("Price unavailable")
-// — hiding out-of-stock prices is a product-page rule only; other
-// surfaces still render them. Null when the price shows normally.
-const pricePlaceholderLabel = computed(() => {
-  if (!product.value) return null;
-  if (product.value.is_upcoming) return UPCOMING_PRICE_LABEL;
-  if (product.value.is_out_of_stock) return OUT_OF_STOCK_PRICE_LABEL;
-  return null;
-});
+// Price display placeholder ("Price to be announced" / "Price unavailable"),
+// shared with every other catalog surface via getProductAvailability. Null
+// when the price shows normally.
+const pricePlaceholderLabel = computed(() => availability.value?.priceLabel ?? null);
 
 // Storefront Product Editing state & permission-checks
 const authStore = useAuthStore();
