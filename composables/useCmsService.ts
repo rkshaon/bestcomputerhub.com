@@ -711,11 +711,14 @@ export const useCmsService = () => {
     errorMsg.value = null;
     try {
       const normalizedSlug = normalizePublicCmsSlug(slug);
-      const encodedSlug = encodeURIComponent(normalizedSlug);
 
+      // /api/v1/cms/pages/<slug>/ is the authenticated admin management
+      // endpoint (drafts are not publicly readable there); anonymous
+      // visitors must go through the public, AllowAny endpoint instead.
       const fetchPage = () =>
-        apiClient.request<PublicCmsPage>(`/api/v1/cms/pages/${encodedSlug}/`, {
+        apiClient.request<PublicCmsPage>('/api/v1/cms/public/pages/', {
           method: 'GET',
+          query: { slug: normalizedSlug },
           isPublic: true
         });
 
