@@ -5,25 +5,27 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { getProductAvailability, OUT_OF_STOCK_PRICE_LABEL } from '../utils/productAvailability';
 
-test('out-of-stock price hiding is a product-page rule only; the shared helper keeps prices visible', () => {
+test('out-of-stock price hiding is now a global rule, like upcoming (revisited from issue #536)', () => {
   assert.equal(OUT_OF_STOCK_PRICE_LABEL, 'Price unavailable');
 
-  // Other surfaces (cards, offers, search) must keep rendering out-of-stock
-  // prices — only the product details page hides them (issue #536), so the
-  // shared helper must NOT change its price-visible rule.
+  // Every catalog/browsing surface (cards, offers, search, related products,
+  // the product details page) shares this helper, so hiding the price here
+  // hides it everywhere those surfaces render it. Cart, Cart Drawer and a
+  // System Builder step's already-selected product do not read priceVisible
+  // from this helper and are deliberately unaffected (see the helper's
+  // module doc comment).
   const outOfStock = getProductAvailability({ is_upcoming: false, is_out_of_stock: true });
   assert.equal(outOfStock.badge, 'Out of Stock');
-  assert.equal(outOfStock.priceVisible, true, 'Only the product page hides out-of-stock prices');
+  assert.equal(outOfStock.priceVisible, false, 'Every catalog surface must hide an out-of-stock price');
+  assert.equal(outOfStock.priceLabel, OUT_OF_STOCK_PRICE_LABEL);
 });
 
-test('product details page replaces every product price with a placeholder when out of stock', () => {
+test('product details page sources its price placeholder from the shared helper', () => {
   const pageSource = readFileSync(resolve('pages/product/[slug].vue'), 'utf8');
 
-  // The page-level rule: upcoming keeps its own placeholder and wins;
-  // out of stock gets "Price unavailable"; null means the price shows.
-  assert.match(pageSource, /const pricePlaceholderLabel = computed\(\(\) => \{/);
-  assert.match(pageSource, /if \(product\.value\.is_upcoming\) return UPCOMING_PRICE_LABEL;/);
-  assert.match(pageSource, /if \(product\.value\.is_out_of_stock\) return OUT_OF_STOCK_PRICE_LABEL;/);
+  // The page no longer duplicates the upcoming/out-of-stock precedence
+  // itself; it just reads availability.priceLabel from getProductAvailability.
+  assert.match(pageSource, /const pricePlaceholderLabel = computed\(\(\) => availability\.value\?\.priceLabel \?\? null\);/);
 
   // Main price block (selling price, strikethrough original and the SAVE %
   // chip, and the inline staff price edit) renders only when no placeholder

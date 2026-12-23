@@ -104,7 +104,7 @@ test('ProductCard.vue compiles cleanly and renders independent links for image, 
   const compiledRenderFn = new Function('Vue', compiledTemplateFn.code)(VueRuntime);
 
   const { formatCurrency, decodeHtmlEntities } = await import('../utils/index');
-  const { getProductAvailability, UPCOMING_PRICE_LABEL } = await import('../utils/productAvailability');
+  const { getProductAvailability } = await import('../utils/productAvailability');
   const { Star, ShoppingCart, Package } = await import('lucide-vue-next');
 
   const sampleProduct = {
@@ -138,7 +138,6 @@ test('ProductCard.vue compiles cleanly and renders independent links for image, 
           }
         },
         availability: getProductAvailability(props.product),
-        UPCOMING_PRICE_LABEL,
         formatCurrency,
         decodeHtmlEntities,
         Star,
@@ -207,7 +206,7 @@ test('ProductCard.vue pins price and action row to card bottom across descriptio
   const VueRuntime = await import('vue');
   const compiledRenderFn = new Function('Vue', compiledTemplateFn.code)(VueRuntime);
   const { formatCurrency, decodeHtmlEntities } = await import('../utils/index');
-  const { getProductAvailability, UPCOMING_PRICE_LABEL } = await import('../utils/productAvailability');
+  const { getProductAvailability } = await import('../utils/productAvailability');
   const { Star, ShoppingCart, Package } = await import('lucide-vue-next');
 
   const renderCard = async (productOverrides: Record<string, unknown>, showDescription: boolean) => {
@@ -235,7 +234,6 @@ test('ProductCard.vue pins price and action row to card bottom across descriptio
           handleSelect: () => {},
           cartStore: { addToCart: () => {} },
           availability: getProductAvailability(product),
-          UPCOMING_PRICE_LABEL,
           formatCurrency,
           decodeHtmlEntities,
           Star,
@@ -284,5 +282,75 @@ test('ProductCard.vue pins price and action row to card bottom across descriptio
   assert.match(longDescWithDiscountHtml, /<div class="mt-auto flex items-end justify-between gap-1"><a[^>]*><span[^>]*>Tk 11,000<\/span><span[^>]*>Tk 9,500<\/span><\/a><button/);
   assert.ok(!sectionSource.includes('hidden sm:block'), 'ProductSection must not override ProductCard flex layout with sm:block');
   assert.ok(sectionSource.includes('hidden sm:flex'), 'ProductSection should preserve flex layout on desktop cards');
+});
+
+test('ProductCard.vue hides the price and shows the placeholder for an out-of-stock product', async () => {
+  const filePath = path.resolve(process.cwd(), 'components/commerce/ProductCard.vue');
+  const source = await fs.readFile(filePath, 'utf8');
+  const { descriptor } = parse(source, { filename: filePath });
+  const compiledScript = compileScript(descriptor, { id: 'product-card-oos-test', inlineTemplate: false });
+  const compiledTemplateFn = compileTemplate({
+    source: descriptor.template!.content,
+    filename: filePath,
+    id: 'product-card-oos-test',
+    compilerOptions: { mode: 'function', bindingMetadata: compiledScript.bindings }
+  });
+
+  const VueRuntime = await import('vue');
+  const compiledRenderFn = new Function('Vue', compiledTemplateFn.code)(VueRuntime);
+  const { formatCurrency, decodeHtmlEntities } = await import('../utils/index');
+  const { getProductAvailability, OUT_OF_STOCK_PRICE_LABEL } = await import('../utils/productAvailability');
+  const { Star, ShoppingCart, Package } = await import('lucide-vue-next');
+
+  const product = {
+    id: '303',
+    name: 'Tecno Spark Go 2024 Smartphone',
+    slug: 'tecno-spark-go-2024-smartphone',
+    brand: 'Tecno',
+    rating: 0,
+    price: 10230,
+    images: ['https://example.com/spark-go.webp'],
+    isNew: false,
+    onSale: false,
+    is_out_of_stock: true,
+    is_upcoming: false,
+    short_description: ''
+  };
+
+  const TestHost = defineComponent({
+    props: ['product', 'showDescription'],
+    setup(props) {
+      return {
+        productUrl: `/product/${props.product.slug}/`,
+        handleSelect: () => {},
+        cartStore: { addToCart: () => {} },
+        availability: getProductAvailability(props.product),
+        formatCurrency,
+        decodeHtmlEntities,
+        Star,
+        ShoppingCart,
+        Package
+      };
+    },
+    render: compiledRenderFn
+  });
+
+  const app = createSSRApp(TestHost, { product, showDescription: false });
+  app.component('NuxtLink', defineComponent({
+    props: ['to', 'ariaLabel'],
+    setup(props, { slots }) {
+      return () => h('a', { href: props.to, 'aria-label': props.ariaLabel }, slots.default?.());
+    }
+  }));
+  app.component('UiButton', defineComponent({
+    props: ['size', 'variant', 'title', 'ariaLabel', 'disabled'],
+    setup(props, { slots }) {
+      return () => h('button', { type: 'button', disabled: props.disabled, title: props.title, 'aria-label': props.ariaLabel }, slots.default?.());
+    }
+  }));
+
+  const html = await renderToString(app);
+  assert.ok(!html.includes('Tk 10,230'), 'Out-of-stock price must not render');
+  assert.ok(html.includes(OUT_OF_STOCK_PRICE_LABEL), 'Out-of-stock placeholder must render instead');
 });
 
