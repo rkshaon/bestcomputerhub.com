@@ -1,7 +1,7 @@
 // File: /types/cms.ts
 import type { PaginatedResponse } from './api';
 
-export type SectionTypeKey = 'hero_banner' | 'rich_text' | 'product_collection' | 'faq' | 'image_gallery' | 'cta' | 'brand_collection';
+export type SectionTypeKey = 'hero_banner' | 'rich_text' | 'product_collection' | 'faq' | 'image_gallery' | 'cta' | 'brand_collection' | 'features' | 'announcement_marquee';
 
 export interface CmsContentBlock {
   type: SectionTypeKey;
@@ -62,6 +62,7 @@ export interface CmsPageDetail extends CmsPage {
   sections?: PageSectionItem[];
   seo_title?: string;
   seo_description?: string;
+  seo_noindex?: boolean;
   latest_revision_id?: number | string;
 }
 
@@ -212,6 +213,7 @@ export interface CreatePagePayload {
   template_key?: PageTemplateKey;
   seo_title?: string;
   seo_description?: string;
+  seo_noindex?: boolean;
   sections?: CreatePageSectionPayload[];
 }
 
@@ -220,6 +222,7 @@ export interface UpdatePagePayload {
   slug?: string;
   seo_title?: string;
   seo_description?: string;
+  seo_noindex?: boolean;
   sections?: CreatePageSectionPayload[];
   base_revision_id?: number | string;
 }

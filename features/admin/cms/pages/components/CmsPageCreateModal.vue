@@ -106,6 +106,11 @@ defineExpose({ scrollToTop });
           ></textarea>
         </div>
 
+        <div class="flex items-center h-10">
+          <input id="create_page_noindex" v-model="form.seo_noindex" type="checkbox" class="rounded border-input text-primary focus:ring-primary/20 w-4 h-4 mr-2" />
+          <label for="create_page_noindex" class="text-xs font-semibold text-foreground select-none cursor-pointer">Noindex (hide from search engines)</label>
+        </div>
+
         <!-- Page-Specific Content Sections Builder -->
         <div class="space-y-3 pt-3 border-t border-border">
           <div class="flex items-center justify-between">

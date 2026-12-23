@@ -211,6 +211,39 @@ defineProps<{
         </div>
       </template>
 
+      <!-- 8. features -->
+      <template v-else-if="getSectionType(sec) === 'features'">
+        <div class="p-5 bg-card rounded-xl border border-border/80 space-y-3">
+          <h4 v-if="getSectionBlockValue(sec).heading" class="font-bold text-sm text-foreground">
+            {{ getSectionBlockValue(sec).heading }}
+          </h4>
+          <div v-if="!getSectionBlockValue(sec).items || getSectionBlockValue(sec).items.length === 0" class="text-xs text-muted-foreground italic py-1">
+            No items yet.
+          </div>
+          <div v-else class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div v-for="(item, itemIdx) in getSectionBlockValue(sec).items" :key="itemIdx" class="p-3 rounded-xl border border-border/60 bg-muted/20 space-y-1 relative">
+              <span v-if="item.badge" class="absolute top-2 right-2 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary uppercase">{{ item.badge }}</span>
+              <p class="text-xs font-bold text-foreground pr-10">{{ item.title || 'Untitled' }}</p>
+              <p v-if="item.description" class="text-[11px] text-muted-foreground leading-relaxed">{{ item.description }}</p>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- 9. announcement_marquee -->
+      <template v-else-if="getSectionType(sec) === 'announcement_marquee'">
+        <div class="p-5 bg-card rounded-xl border border-border/80 space-y-2">
+          <div v-if="!getSectionBlockValue(sec).messages || getSectionBlockValue(sec).messages.length === 0" class="text-xs text-muted-foreground italic py-1">
+            No messages yet.
+          </div>
+          <ul v-else class="space-y-1.5">
+            <li v-for="(message, msgIdx) in getSectionBlockValue(sec).messages" :key="msgIdx" class="text-xs text-foreground bg-muted/30 rounded-lg px-3 py-1.5">
+              {{ message }}
+            </li>
+          </ul>
+        </div>
+      </template>
+
       <!-- Fallback for unknown section type -->
       <template v-else>
         <div class="p-4 bg-muted/20 rounded-xl border border-border">

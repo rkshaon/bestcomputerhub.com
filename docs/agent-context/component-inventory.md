@@ -1965,7 +1965,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/cms/pages/components/CmsPageCreateModal.vue`
 - **Component Type**: Domain / Feature component
 - **Scope**: Admin
-- **Purpose**: Create-page modal with metadata fields and a visual content sections builder.
+- **Purpose**: Create-page modal with metadata fields (including a `seo_noindex` checkbox) and a visual content sections builder.
 - **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
 - **Main Responsibilities**: Edit the `form` prop in place, list the pending `sections`, emit `submit`, `close`, `add-section`, `edit-section`, `duplicate-section`, `remove-section` and `move-section`; expose `scrollToTop()` for validation errors.
 - **What It Explicitly Does Not Own**: Validation, submission, section state (see `useCreatePageSections`).
@@ -1981,7 +1981,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/cms/pages/components/CmsPageEditModal.vue`
 - **Component Type**: Domain / Feature component
 - **Scope**: Admin
-- **Purpose**: Edit-page modal with metadata, status/publish controls and the page's content sections list.
+- **Purpose**: Edit-page modal with metadata (including a `seo_noindex` checkbox), status/publish controls and the page's content sections list.
 - **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
 - **Main Responsibilities**: Edit the `form` prop in place; emit `submit`, `close`, `publish`, `unpublish`, `add-section`, `edit-section`, `duplicate-section`, `delete-section` and `move-section`.
 - **What It Explicitly Does Not Own**: API calls, permission checks, section persistence (see `useCmsPageComposition`).
@@ -2014,7 +2014,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/cms/pages/components/CmsSectionPreviewCard.vue`
 - **Component Type**: Domain / Feature component
 - **Scope**: Admin
-- **Purpose**: Admin preview of one saved page section (hero banner, rich text, product/brand collection, FAQ, image gallery, CTA, JSON fallback).
+- **Purpose**: Admin preview of one saved page section (hero banner, rich text, product/brand collection, FAQ, image gallery, CTA, features, announcement marquee, JSON fallback).
 - **Routes/Pages Used**: Admin CMS Pages view modal.
 - **Main Responsibilities**: Render the numbered header, type badge, inactive badge and a per-type preview from props `sec` and `idx`.
 - **What It Explicitly Does Not Own**: Sanitising storefront output (it renders admin-authored rich text with `v-html`, as before).

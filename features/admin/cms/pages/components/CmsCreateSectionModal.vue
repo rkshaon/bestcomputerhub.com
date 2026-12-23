@@ -43,6 +43,8 @@ defineEmits<{
           <option value="faq">FAQ</option>
           <option value="image_gallery">Image Gallery</option>
           <option value="cta">CTA</option>
+          <option value="features">Features</option>
+          <option value="announcement_marquee">Announcement Marquee</option>
         </select>
       </div>
 
