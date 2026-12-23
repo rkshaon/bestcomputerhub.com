@@ -26,12 +26,13 @@ test('returns every field null for a missing page', () => {
   assert.equal(result.marqueeMessages, null);
 });
 
-test('extracts the rich_text overview body', () => {
+test('extracts the rich_text overview body and alignment', () => {
   const page = makePage([
-    { name: 'Overview', source: 'page', content: [{ type: 'rich_text', value: { body: '<p>Hello</p>', alignment: 'left' } }] }
+    { name: 'Overview', source: 'page', content: [{ type: 'rich_text', value: { body: '<p>Hello</p>', alignment: 'center' } }] }
   ]);
   const result = extractHomeCmsContent(page);
   assert.equal(result.overviewHtml, '<p>Hello</p>');
+  assert.equal(result.overviewAlignment, 'center');
 });
 
 test('extracts features items with badge and url, dropping items with no title', () => {
