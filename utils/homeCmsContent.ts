@@ -2,8 +2,9 @@
 // Pulls the storefront homepage's admin-editable content out of its
 // dedicated CMS page (reserved slug, see pages/index.vue), falling back
 // per-piece to the homepage's own built-in defaults when a section is
-// missing or the page itself isn't there (issue #641).
+// missing or the page itself isn't there.
 import type { PublicCmsPage, PublicPageSection } from '@/types/cms';
+import { getRichTextBlockValue } from '@/utils/cms';
 
 export interface HomeQuickLinkItem {
   icon: string;
@@ -15,6 +16,7 @@ export interface HomeQuickLinkItem {
 
 export interface HomeCmsContent {
   overviewHtml: string | null;
+  overviewAlignment: string | null;
   quickLinksHeading: string | null;
   quickLinks: HomeQuickLinkItem[] | null;
   marqueeMessages: string[] | null;
@@ -32,6 +34,7 @@ function isSectionVisible(sec: PublicPageSection | null | undefined): sec is Pub
 export function extractHomeCmsContent(page: PublicCmsPage | null | undefined): HomeCmsContent {
   const result: HomeCmsContent = {
     overviewHtml: null,
+    overviewAlignment: null,
     quickLinksHeading: null,
     quickLinks: null,
     marqueeMessages: null
@@ -48,8 +51,12 @@ export function extractHomeCmsContent(page: PublicCmsPage | null | undefined): H
       const value = (block.value || {}) as Record<string, any>;
 
       if (block.type === 'rich_text' && result.overviewHtml === null) {
-        const body = typeof value.body === 'string' ? value.body.trim() : '';
-        if (body) result.overviewHtml = body;
+        const { body, alignment } = getRichTextBlockValue(value);
+        const trimmedBody = body.trim();
+        if (trimmedBody) {
+          result.overviewHtml = trimmedBody;
+          result.overviewAlignment = alignment || null;
+        }
         continue;
       }
 

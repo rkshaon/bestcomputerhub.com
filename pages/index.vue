@@ -4,22 +4,18 @@ import { ref, computed, onMounted } from 'vue';
 import { useProductService } from '@/composables/useProductService';
 import { useBrandService } from '@/composables/useBrandService';
 import { useCmsService } from '@/composables/useCmsService';
-import { resolveOriginFromUrl, sanitizeCmsHtml } from '@/utils/cms';
 import { extractHomeCmsContent } from '@/utils/homeCmsContent';
+import CmsRichTextSection from '@/components/cms/CmsRichTextSection.vue';
 import type { Brand, Product } from '@/types';
 import type { PublicCmsPage } from '@/types/cms';
 
-// Reserved slug for the homepage's admin-editable CMS content (issue #641).
-// Marked seo_noindex in the CMS so it is never indexed or sitemapped under
-// its own /home-content/ URL — its content belongs to "/", not to that path
-// (routeRules redirects /home-content/ there, see nuxt.config.ts).
+// Reserved slug; its content belongs to "/" (routeRules redirects
+// /home-content/ there, see nuxt.config.ts).
 const HOME_CMS_SLUG = 'home-content';
 
 const cmsService = useCmsService();
-const runtimeConfig = useRuntimeConfig();
 
-// Never let the homepage fail because this content page is absent, archived,
-// or the API errors: every consumer below falls back to the built-in content.
+// Any failure (page absent, archived, API error) falls back to the built-in content below.
 const { data: homeCmsPage } = await useAsyncData<PublicCmsPage | null>(
   'home-cms-content',
   () => cmsService.getPublicPageBySlug(HOME_CMS_SLUG).catch(() => null)
@@ -27,17 +23,10 @@ const { data: homeCmsPage } = await useAsyncData<PublicCmsPage | null>(
 
 const homeCmsContent = computed(() => extractHomeCmsContent(homeCmsPage.value));
 
-const mediaOrigin = computed(() => {
-  const publicCfg = runtimeConfig.public as Record<string, any>;
-  return resolveOriginFromUrl(publicCfg?.mediaBase || publicCfg?.apiBase);
-});
-
 const DEFAULT_SEO_TITLE = 'Best Computer Hub | Branded Gaming, Laptop, Networking Shop in Bangladesh';
 const DEFAULT_SEO_DESCRIPTION = 'Best Computer Hub selling Branded Gaming PC, Laptop, Networking Products, Gadgets shop in Bangladesh with best after sell services.';
 
-// Only the title/description are ever sourced from the CMS page. Canonical
-// stays pinned to the site root and this page's own seo_noindex is never
-// applied here — both are independent of how the content page is marked.
+// Canonical and noindex are never sourced from the CMS page; only title/description are.
 const seoTitle = computed(() => homeCmsPage.value?.seo_title?.trim() || DEFAULT_SEO_TITLE);
 const seoDescription = computed(() => homeCmsPage.value?.seo_description?.trim() || DEFAULT_SEO_DESCRIPTION);
 
@@ -128,17 +117,9 @@ const homepageRichText = `
   <p>Since its beginning, Best Computer Hub has always placed customer satisfaction at the heart of everything we do. We give every customer our full attention and priority, whether they are making a purchase or simply making an inquiry.We deliver genuine products at competitive prices, along with dependable after-sales support and outstanding <a href="https://bestcomputerhub.com/">customer service</a>. Thanks to our strong nationwide coverage, we provide fast delivery across all 64 districts of <a href="https://bestcomputerhub.com/">Bangladesh</a>.We are proud to introduce Bangladesh’s first computer home service and are steadily expanding our presence to more cities across the country.</p>
 `;
 
-// The CMS overview section supplies its own heading inside the rich-text
-// body (rich_text has no separate heading field); the hardcoded "Best
-// Computer Hub - Trusted Retail Store..." heading below is only shown
-// alongside the built-in fallback body, never alongside CMS content.
-const overviewHtml = computed(() => {
-  if (homeCmsContent.value.overviewHtml) {
-    return sanitizeCmsHtml(homeCmsContent.value.overviewHtml, { mediaOrigin: mediaOrigin.value });
-  }
-  return homepageRichText;
-});
-const showOverviewHeading = computed(() => !homeCmsContent.value.overviewHtml);
+// The CMS overview body supplies its own heading (rich_text has no separate
+// heading field); the hardcoded heading below only ever accompanies the
+// built-in fallback body.
 </script>
 
 <template>
@@ -180,14 +161,21 @@ const showOverviewHeading = computed(() => !homeCmsContent.value.overviewHtml);
 
     <!-- Storefront Overview & SEO Rich Text -->
     <section class="container mx-auto px-4" aria-label="Best Computer Hub Overview">
-      <div class="bg-card border border-border/80 rounded-2xl p-6 sm:p-8 lg:p-10 shadow-2xs space-y-6">
-        <h2 v-if="showOverviewHeading" class="text-[26px] font-display font-black tracking-tight text-foreground transition-all text-center">
-          Best Computer Hub - Trusted Retail Store in Bangladesh
-        </h2>
-        <div
-          class="text-xs sm:text-sm text-muted-foreground leading-relaxed space-y-4 [&_strong]:text-foreground [&_strong]:font-semibold [&_h2]:font-display [&_h2]:font-black [&_h2]:text-foreground [&_h2]:text-2xl [&_h2]:tracking-tight [&_h4]:font-display [&_h4]:font-bold [&_h4]:text-foreground [&_h4]:text-base sm:[&_h4]:text-lg [&_h4]:tracking-tight [&_h4]:pt-5 [&_h4]:border-t [&_h4]:border-border/60 first:[&_h4]:border-0 first:[&_h4]:pt-0 [&_h4]:mt-6 [&_h4]:mb-2.5 [&_a]:text-primary [&_a]:font-medium [&_a]:underline underline-offset-2 hover:[&_a]:text-primary-hover hover:[&_a]:underline [&_a]:transition-colors [&_p]:leading-relaxed [&_p]:mb-3"
-          v-html="overviewHtml"
+      <div class="bg-card border border-border/80 rounded-2xl p-6 sm:p-8 lg:p-10 shadow-2xs">
+        <CmsRichTextSection
+          v-if="homeCmsContent.overviewHtml"
+          :body="homeCmsContent.overviewHtml"
+          :alignment="homeCmsContent.overviewAlignment || 'left'"
         />
+        <template v-else>
+          <h2 class="text-[26px] font-display font-black tracking-tight text-foreground transition-all text-center mb-6">
+            Best Computer Hub - Trusted Retail Store in Bangladesh
+          </h2>
+          <div
+            class="text-xs sm:text-sm text-muted-foreground leading-relaxed space-y-4 [&_strong]:text-foreground [&_strong]:font-semibold [&_h4]:font-display [&_h4]:font-bold [&_h4]:text-foreground [&_h4]:text-base sm:[&_h4]:text-lg [&_h4]:tracking-tight [&_h4]:pt-5 [&_h4]:border-t [&_h4]:border-border/60 first:[&_h4]:border-0 first:[&_h4]:pt-0 [&_h4]:mt-6 [&_h4]:mb-2.5 [&_a]:text-primary [&_a]:font-medium [&_a]:underline underline-offset-2 hover:[&_a]:text-primary-hover hover:[&_a]:underline [&_a]:transition-colors [&_p]:leading-relaxed [&_p]:mb-3"
+            v-html="homepageRichText"
+          />
+        </template>
       </div>
     </section>
   </div>
