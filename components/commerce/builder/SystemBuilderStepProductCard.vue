@@ -4,7 +4,7 @@ import { computed } from 'vue';
 import { Star, Package, Check, ExternalLink } from 'lucide-vue-next';
 import type { Product } from '@/types';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
-import { getProductAvailability, UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
+import { getProductAvailability } from '@/utils/productAvailability';
 
 const props = defineProps<{
   product: Product;
@@ -66,7 +66,7 @@ const availability = computed(() => getProductAvailability(props.product));
       </div>
 
       <p class="text-base font-bold text-foreground mt-auto">
-        {{ availability.priceVisible ? formatCurrency(product.current_selling_price ?? product.price) : UPCOMING_PRICE_LABEL }}
+        {{ availability.priceVisible ? formatCurrency(product.current_selling_price ?? product.price) : availability.priceLabel }}
       </p>
 
       <div class="flex items-center gap-2 mt-1">
