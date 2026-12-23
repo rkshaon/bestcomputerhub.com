@@ -634,7 +634,7 @@ When selecting or implementing helper functions, agents must respect these struc
 ### `extractHomeCmsContent`
 - **File Location**: `/utils/homeCmsContent.ts`
 - **Category**: Pure / CMS extraction utility
-- **Scope**: Homepage CMS wiring (`/pages/index.vue`, issue #641)
+- **Scope**: Homepage CMS wiring (`/pages/index.vue`)
 - **Purpose**: Pulls the homepage's admin-editable content out of the dedicated `home-content` `PublicCmsPage` (a `seo_noindex` CmsPage, never the sitewide SEO target): the first `rich_text` section's body (`overviewHtml`), the first `features` section (`quickLinksHeading`/`quickLinks`, mapped to a clean `HomeQuickLinkItem[]`, dropping items with no title), and the first `announcement_marquee` section's messages (`marqueeMessages`, dropping blanks). Mirrors the archived/inactive section filtering already used by `pages/[slug].vue`'s rich-text extraction. Returns all-`null` fields for a missing/sectionless page so every consumer can fall back to its own hardcoded default — the homepage must never fail or render blank because this page is absent, unpublished, or mid-edit.
 - **Parameters & Return Value**:
   - `extractHomeCmsContent(page: PublicCmsPage | null | undefined): HomeCmsContent` where `HomeCmsContent = { overviewHtml: string | null; quickLinksHeading: string | null; quickLinks: HomeQuickLinkItem[] | null; marqueeMessages: string[] | null }`.
