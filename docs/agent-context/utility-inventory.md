@@ -99,20 +99,21 @@ When selecting or implementing helper functions, agents must respect these struc
 - **File Location**: `/utils/productAvailability.ts`
 - **Category**: Domain presentation helper (pure)
 - **Scope**: Shared (Storefront, Builder & Admin-facing components)
-- **Purpose**: Single source of truth for a product's availability/price presentation across every surface — badge label, buy-control label and disabled state, and whether a price may be rendered at all. Wraps the backend-authoritative `is_upcoming` (price must never be displayed, not purchasable — "Coming Soon") and `is_out_of_stock` (manual stop-selling override — "Out of Stock") flags. When both are set, out-of-stock wins the badge/label (matching the backend's error precedence) while the price stays hidden.
+- **Purpose**: Single source of truth for a product's availability/price presentation on every catalog/browsing surface — badge label, buy-control label and disabled state, and whether a price may be rendered at all. Wraps the backend-authoritative `is_upcoming` (price must never be displayed, not purchasable — "Coming Soon") and `is_out_of_stock` (manual stop-selling override — "Out of Stock") flags. Both flags hide the price identically (revisited from an earlier product-page-only out-of-stock rule, issue #536 — see `docs/agent-context/ecommerce-domain.md` section 9). When both are set, out-of-stock wins the badge/buy-label (matching the backend's error precedence) while upcoming wins the price placeholder text; the price stays hidden either way.
 - **Parameters & Return Value**:
   - `product: { is_upcoming?: boolean; is_out_of_stock?: boolean }`, optional `buyLabel` (default `'Buy Now'`).
-  - Returns `{ badge: string | null, buyLabel: string, buyDisabled: boolean, priceVisible: boolean }`.
-  - `UPCOMING_PRICE_LABEL` (`'Price to be announced'`) is the placeholder rendered instead of a hidden upcoming price (global rule).
-  - `OUT_OF_STOCK_PRICE_LABEL` (`'Price unavailable'`) is the placeholder the **product details page only** renders instead of an out-of-stock product's price — the helper keeps `priceVisible: true` for out-of-stock products, so other surfaces still show their prices.
-- **Files or Features Currently Using It**: `<ProductCard>`, `<RelatedProductCard>`, `<RelatedProductRow>`, `<ProductStickyBuyBar>`, `<HeaderSearchOverlay>`, `pages/offers.vue`, `pages/new-arrivals.vue`, `pages/product/[slug].vue` (uses both labels via its `pricePlaceholderLabel` rule), `pages/cart.vue`, `<CartDrawer>`, `stores/cart.ts` (`addToCart` defense-in-depth guard), the System Builder step card/panel/wizard.
+  - Returns `{ badge: string | null, buyLabel: string, buyDisabled: boolean, priceVisible: boolean, priceLabel: string | null }`.
+  - `priceLabel` is `UPCOMING_PRICE_LABEL` or `OUT_OF_STOCK_PRICE_LABEL` when `priceVisible` is false, else `null` — callers should render it instead of duplicating the upcoming/out-of-stock precedence themselves.
+  - `UPCOMING_PRICE_LABEL` (`'Price to be announced'`) and `OUT_OF_STOCK_PRICE_LABEL` (`'Price unavailable'`) are also exported standalone for direct use (e.g. cart surfaces that intentionally don't call this helper — see below).
+- **Files or Features Currently Using It (catalog/browsing surfaces — follow `priceVisible`/`priceLabel`)**: `<ProductCard>`, `<RelatedProductCard>`, `<RelatedProductRow>`, `<ProductStickyBuyBar>`, `<HeaderSearchOverlay>`, `pages/offers.vue`, `pages/new-arrivals.vue`, `pages/product/[slug].vue` (its `pricePlaceholderLabel` computed just delegates to `availability.priceLabel`), the System Builder step's selectable grid (`<SystemBuilderStepProductCard>`).
+- **Surfaces deliberately NOT following this rule**: `pages/cart.vue`, `<CartDrawer>`, and a System Builder step's *already-selected* product in `<SystemBuilderStepPanel>` show the price the customer already committed to even if the item later becomes out-of-stock or upcoming, so a later checkout rejection stays legible; these check `is_upcoming` directly rather than calling this helper for price display. `stores/cart.ts`'s `addToCart` guard still uses `getProductAvailability(...).buyDisabled` (enforcement, not display, so it is unaffected by this distinction).
 - **Side Effects**: None (Pure function).
 - **Accesses Browser State**: No.
 - **Performs Network Work**: No.
-- **Related Utilities**: `formatCurrency` (numeric display only, never for upcoming products); the admin's `getAvailabilityStatus` in `features/admin/products/utils/productDisplay.ts` returns the three-state badge (Upcoming / Out of Stock / In Stock) with badge CSS classes.
+- **Related Utilities**: `formatCurrency` (numeric display only, never for upcoming/out-of-stock products); the admin's `getAvailabilityStatus` in `features/admin/products/utils/productDisplay.ts` returns the three-state badge (Upcoming / Out of Stock / In Stock) with badge CSS classes.
 - **What It Explicitly Does Not Do**: No enforcement (the backend refuses cart-add/checkout), no price formatting, no cart state.
-- **Reusability Level**: High — use it instead of ad-hoc `is_upcoming`/`is_out_of_stock` checks in product surfaces.
-- **Edge Cases & Behavior**: `undefined` flags are treated as `false` (safe for partial fixtures); `priceVisible` is derived from `is_upcoming` alone, so a product that is both upcoming and out of stock still never shows a price.
+- **Reusability Level**: High — use it instead of ad-hoc `is_upcoming`/`is_out_of_stock` checks in catalog/browsing product surfaces.
+- **Edge Cases & Behavior**: `undefined` flags are treated as `false` (safe for partial fixtures); `priceVisible` is false when either flag is set, so a product that is both upcoming and out of stock still never shows a price.
 
 ---
 

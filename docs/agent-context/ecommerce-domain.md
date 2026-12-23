@@ -516,20 +516,37 @@ A missing backend price must not silently become a fake fallback price.
 
 For `is_upcoming` products (section 10) the backend deliberately sends
 `current_selling_price: null` to storefront consumers: the price must not
-be displayed at all, so storefront surfaces render the "Price to be
-announced" placeholder (`UPCOMING_PRICE_LABEL`) instead of any number —
-including `0`, `formatCurrency`'s `NaN` fallback and strikethrough
+be displayed at all, so every catalog/browsing surface renders the "Price
+to be announced" placeholder (`UPCOMING_PRICE_LABEL`) instead of any
+number — including `0`, `formatCurrency`'s `NaN` fallback and strikethrough
 "original price" lines. Admin surfaces, which the backend serves to
 product editors, keep showing the real price.
 
-On the product details page only (`/product/{slug}/`), the price of an
-`is_out_of_stock` product is also not displayed: the page renders the
-"Price unavailable" placeholder (`OUT_OF_STOCK_PRICE_LABEL`) in place of
-every price it would otherwise show (main price block, strikethrough
-original, SAVE % chip, price-history timeline, inline staff price edit and
-the sticky buy bar's price). This is a display rule for that page alone —
-other surfaces still render out-of-stock prices, and structured data keeps
-its `Offer` (price with `OutOfStock` availability).
+The price of an `is_out_of_stock` product is likewise not displayed on any
+catalog/browsing surface: product cards (home, category, brand, shop-now),
+the product details page, related products, header search results, offers
+and new arrivals, and a System Builder step's selectable grid all render
+the "Price unavailable" placeholder (`OUT_OF_STOCK_PRICE_LABEL`) in place
+of every price they would otherwise show (on the product details page:
+main price block, strikethrough original, SAVE % chip, price-history
+timeline, inline staff price edit and the sticky buy bar's price).
+Structured data keeps its `Offer` (price with `OutOfStock` availability) —
+that is schema for crawlers, not a storefront display surface.
+
+This was revisited from an earlier rule (issue #536) that hid the
+out-of-stock price on the product details page only, leaving every list/card
+showing a price the detail page refused to show for the same product — on
+reflection, confusing rather than useful, and inconsistent with the
+`is_upcoming` rule being global. Decided: both flags now hide the price
+identically, everywhere a catalog/browsing surface would otherwise show one.
+
+This price-hiding rule does **not** extend to a surface showing an item the
+customer already committed to at a known price: the cart, the cart drawer,
+and a System Builder step's *already-selected* product keep showing that
+price even if the item later goes out of stock (or, in principle, upcoming)
+while sitting there — so a later checkout rejection stays legible instead of
+silently losing its price. See `utils/productAvailability.ts`'s module doc
+comment for the exact surface list on each side of this boundary.
 
 Price formatting belongs to frontend presentation utilities.
 
@@ -555,21 +572,22 @@ in depth only. There is no separate numeric `stock` field on `Product` — do no
 
 `Product.is_upcoming` (boolean) is the backend-authoritative "announced but not for sale yet"
 flag. An upcoming product is listed and viewable like any other product, but its price must never
-be displayed on the storefront (the backend suppresses it from the API for non-editors) and it
-cannot be purchased: cart-add and checkout are rejected server-side with "…is not available for
-purchase yet." Storefront surfaces show a "Coming Soon" badge and the `UPCOMING_PRICE_LABEL`
-placeholder instead of a price, with the buy control disabled; structured data gets no `Offer`.
-System Builder step listings never contain upcoming products (the backend excludes them), so the
-builder surfaces only carry defensive guards. When both flags are set, `is_out_of_stock` wins the
-badge and error message (matching backend precedence) while the price stays hidden.
+be displayed on a catalog/browsing surface (the backend suppresses it from the API for
+non-editors) and it cannot be purchased: cart-add and checkout are rejected server-side with "…is
+not available for purchase yet." Those surfaces show a "Coming Soon" badge and the
+`UPCOMING_PRICE_LABEL` placeholder instead of a price, with the buy control disabled; structured
+data gets no `Offer`. System Builder step listings never contain upcoming products (the backend
+excludes them), so the builder's selectable-grid surface only carries a defensive guard. When both
+flags are set, `is_out_of_stock` wins the badge and error message (matching backend precedence)
+while `is_upcoming` wins the price placeholder text; the price stays hidden either way.
 
 Both flags are shaped for presentation by `utils/productAvailability.ts`
 (`getProductAvailability`); use it instead of ad-hoc flag checks so badge, buy label and
-price-visibility rules stay identical across surfaces. Note that
-`priceVisible` in that helper reflects the global rule (upcoming only): the
-product-details-page rule that hides an out-of-stock price
-(`OUT_OF_STOCK_PRICE_LABEL`, "Price unavailable") lives on that page (and
-its sticky buy bar), not in the shared helper.
+price-visibility rules stay identical across every catalog/browsing surface. It returns
+`priceVisible` (false for either flag) and `priceLabel` (the placeholder to render instead,
+following the precedence above). The cart, cart drawer and a System Builder step's
+already-selected product are a deliberate exception to this rule (see above) and do not read
+`priceVisible` from this helper for their own price display.
 
 ---
 
