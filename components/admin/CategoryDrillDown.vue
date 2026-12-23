@@ -30,17 +30,20 @@ const props = withDefaults(defineProps<{
   searchQuery?: string;
   selectedCategoryIds?: string[];
   isBulkUpdatingMenu?: boolean;
+  canBulkDelete?: boolean;
 }>(), {
   togglingMenuSlug: null,
   processingFeaturedCategoryId: null,
   searchQuery: '',
   selectedCategoryIds: () => [],
   isBulkUpdatingMenu: false,
+  canBulkDelete: false,
 });
 
 const emit = defineEmits<{
   (e: 'toggle-select', id: string | number): void;
   (e: 'bulk-menu-update', showInMenu: boolean): void;
+  (e: 'bulk-delete'): void;
   (e: 'clear-selection'): void;
   (e: 'toggle-menu', cat: Category): void;
   (e: 'toggle-featured', cat: Category): void;
@@ -217,13 +220,20 @@ const onCatDrop = async (e: DragEvent, targetCat: Category) => {
   await handleReorder(source, targetCat);
 };
 
+// Each call supersedes the previous one: a slower path response for a node
+// the admin has already left must not overwrite the current category, or
+// "Add subcategory" would attach the new category to the wrong parent.
+let breadcrumbRequest = 0;
+
 const loadBreadcrumb = async (id: string | null) => {
+  const request = ++breadcrumbRequest;
   if (!id) {
     breadcrumbPath.value = [];
     currentCategory.value = null;
     return;
   }
   const path = await categoryService.getCategoryPath({ id });
+  if (request !== breadcrumbRequest || id !== currentNodeId.value) return;
   breadcrumbPath.value = path;
   const last = path[path.length - 1];
   currentCategory.value = last
@@ -403,7 +413,9 @@ defineExpose({
       v-if="selectedCategoryIds.length > 0"
       :selected-count="selectedCategoryIds.length"
       :is-updating="isBulkUpdatingMenu"
+      :can-delete="canBulkDelete"
       @bulk-menu-update="(v) => emit('bulk-menu-update', v)"
+      @bulk-delete="emit('bulk-delete')"
       @clear="emit('clear-selection')"
     />
 

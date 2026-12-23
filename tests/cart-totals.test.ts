@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  applyFreshAvailability,
+  cartTotalPrice,
+  hasUpcomingItems
+} from '../utils/cartTotals.ts';
+
+const line = (price: number, quantity: number, extra: Record<string, unknown> = {}) => ({
+  product: { price, current_selling_price: price, ...extra },
+  quantity
+});
+
+test('the total sums price times quantity', () => {
+  assert.equal(cartTotalPrice([line(100, 2), line(50, 1)]), 250);
+});
+
+test('an upcoming line adds nothing to the total', () => {
+  assert.equal(cartTotalPrice([line(100, 2), line(9999, 3, { is_upcoming: true })]), 200);
+});
+
+test('a cart of only upcoming items totals zero', () => {
+  assert.equal(cartTotalPrice([line(500, 1, { is_upcoming: true })]), 0);
+});
+
+test('missing or broken prices and quantities count as zero', () => {
+  assert.equal(cartTotalPrice([{ product: null, quantity: 2 }, { product: { price: NaN }, quantity: 1 }, line(10, 0)]), 0);
+  assert.equal(cartTotalPrice(null), 0);
+  assert.equal(cartTotalPrice(undefined), 0);
+});
+
+test('hasUpcomingItems sees an upcoming line', () => {
+  assert.equal(hasUpcomingItems([line(1, 1)]), false);
+  assert.equal(hasUpcomingItems([line(1, 1), line(2, 1, { is_upcoming: true })]), true);
+  assert.equal(hasUpcomingItems(null), false);
+});
+
+test('a product that became upcoming loses its saved price and is flagged', () => {
+  const saved = { id: 7, name: 'GPU', price: 90000, current_selling_price: 90000, is_upcoming: false };
+  const next = applyFreshAvailability(saved, { is_upcoming: true, price: 0 });
+  assert.equal(next.is_upcoming, true);
+  assert.equal(next.price, 0);
+  assert.equal(next.current_selling_price, 0);
+  assert.equal(next.name, 'GPU');
+  assert.equal(cartTotalPrice([{ product: next, quantity: 1 }]), 0);
+});
+
+test('a product that is no longer upcoming gets its current price', () => {
+  const saved = { id: 7, price: 0, current_selling_price: 0, is_upcoming: true };
+  const next = applyFreshAvailability(saved, { is_upcoming: false, price: 1200, current_selling_price: 1200 });
+  assert.equal(next.is_upcoming, false);
+  assert.equal(next.price, 1200);
+});
+
+test('a price change and the out-of-stock flag are picked up', () => {
+  const saved = { id: 7, price: 100, current_selling_price: 100, is_out_of_stock: false };
+  const next = applyFreshAvailability(saved, { is_upcoming: false, is_out_of_stock: true, current_selling_price: 80 });
+  assert.equal(next.price, 80);
+  assert.equal(next.is_out_of_stock, true);
+});
+
+test('an unusable fresh price keeps the saved one', () => {
+  const saved = { id: 7, price: 100, current_selling_price: 100 };
+  const next = applyFreshAvailability(saved, { is_upcoming: false, price: undefined, current_selling_price: undefined });
+  assert.equal(next.price, 100);
+});

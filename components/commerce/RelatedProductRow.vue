@@ -4,7 +4,7 @@ import { computed } from 'vue';
 import { ShoppingCart, Package } from 'lucide-vue-next';
 import type { Product } from '@/types';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
-import { getProductAvailability, UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
+import { getProductAvailability } from '@/utils/productAvailability';
 import { useCartStore } from '@/stores/cart';
 import UiButton from '@/components/ui/Button.vue';
 
@@ -52,7 +52,7 @@ const regularPrice = computed(() => {
       <div class="flex items-center justify-between gap-2 mt-1">
         <div class="flex flex-wrap items-baseline gap-x-1.5 min-w-0">
           <span v-if="availability.priceVisible" class="font-display font-bold text-xs sm:text-sm text-primary">{{ formatCurrency(product.price) }}</span>
-          <span v-else class="font-display font-bold text-[10px] sm:text-xs text-muted-foreground">{{ UPCOMING_PRICE_LABEL }}</span>
+          <span v-else class="font-display font-bold text-[10px] sm:text-xs text-muted-foreground">{{ availability.priceLabel }}</span>
           <span v-if="availability.priceVisible && regularPrice !== null" class="text-[10px] text-muted-foreground line-through">
             {{ formatCurrency(regularPrice) }}
           </span>

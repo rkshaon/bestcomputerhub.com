@@ -6,7 +6,7 @@ import { refDebounced } from '@vueuse/core';
 import { Search, X, ArrowRight, AlertCircle, Loader2, Package } from 'lucide-vue-next';
 import { useProductService } from '@/composables/useProductService';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
-import { getProductAvailability, UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
+import { getProductAvailability } from '@/utils/productAvailability';
 import type { Category, Product } from '@/types';
 
 interface Props {
@@ -279,7 +279,7 @@ defineExpose({
               </p>
               <div class="flex items-center gap-2 mt-0.5">
                 <span v-if="getProductAvailability(product).priceVisible" class="text-xs font-extrabold text-header-primary">{{ formatCurrency(product.price) }}</span>
-                <span v-else class="text-[10px] font-semibold text-header-muted-foreground">{{ UPCOMING_PRICE_LABEL }}</span>
+                <span v-else class="text-[10px] font-semibold text-header-muted-foreground">{{ getProductAvailability(product).priceLabel }}</span>
                 <span v-if="product.brand" class="text-[10px] text-header-muted-foreground uppercase tracking-wider font-semibold truncate">
                   {{ decodeHtmlEntities(typeof product.brand === 'object' && product.brand !== null ? (product.brand.name || '') : String(product.brand || '')) }}
                 </span>

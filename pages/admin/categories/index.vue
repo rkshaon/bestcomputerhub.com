@@ -21,6 +21,7 @@ import CategoryViewModal from '@/features/admin/categories/components/CategoryVi
 import CategoryBulkImportModal from '@/features/admin/categories/components/CategoryBulkImportModal.vue';
 import CategoryFilterBar from '@/features/admin/categories/components/CategoryFilterBar.vue';
 import CategoryDeleteModal from '@/features/admin/categories/components/CategoryDeleteModal.vue';
+import CategoryBulkDeleteModal from '@/features/admin/categories/components/CategoryBulkDeleteModal.vue';
 import CategoryUnfeatureModal from '@/features/admin/categories/components/CategoryUnfeatureModal.vue';
 import CategoryStatCards from '@/features/admin/categories/components/CategoryStatCards.vue';
 import CategoryBulkActionBar from '@/features/admin/categories/components/CategoryBulkActionBar.vue';
@@ -40,6 +41,7 @@ import { refDebounced } from '@vueuse/core';
 import type { Category, CategorySummaryResponse, CategoryFilters } from '@/types';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import { toastSuccess, toastError, toastInfo, handleApiError, extractErrorMessage } from '@/composables/useToast';
+import { describeBulkDeleteBlock, summarizeBulkDelete, blockersFromPreview, extractDeleteBlockReasons, type BulkDeleteResult } from '@/utils/categoryBulkDelete';
 import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
 import AdminHeaderButton from '@/components/admin/ui/AdminHeaderButton.vue';
 import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
@@ -301,6 +303,34 @@ const isDeleting = ref(false);
 const categoryToDelete = computed<Category | null>(() => {
   return categoryModalState.activeEntity.value || selectedCategory.value || null;
 });
+
+// Why the open category cannot be deleted, so every reason is shown at once.
+// The backend owns the rule: a dry run on open, and the refusal itself as a
+// fallback. If the dry run cannot be loaded the modal behaves as before.
+const deleteBlockers = ref<string[]>([]);
+const isCheckingDelete = ref(false);
+let deleteCheckToken = 0;
+
+watch(
+  () => [categoryModalState.isDelete.value, categoryToDelete.value?.id] as const,
+  async ([isOpen, id]) => {
+    const token = ++deleteCheckToken;
+    deleteBlockers.value = [];
+    isCheckingDelete.value = false;
+    if (!isOpen || !id || !canDeleteCategory.value) return;
+
+    isCheckingDelete.value = true;
+    try {
+      const preview = await categoryService.bulkDeleteCategories([id], true);
+      if (token === deleteCheckToken) deleteBlockers.value = blockersFromPreview(preview);
+    } catch {
+      // Preview unavailable: leave the delete enabled, the backend still enforces the rule.
+    } finally {
+      if (token === deleteCheckToken) isCheckingDelete.value = false;
+    }
+  },
+  { immediate: true }
+);
 
 watch(() => categoryModalState.isDelete.value, (isOpen) => {
   if (isOpen && !canDeleteCategory.value) {
@@ -744,7 +774,13 @@ const executeDeleteCategory = async () => {
       currentPage.value = Math.max(1, totalPages.value);
     }
   } catch (err: any) {
-    handleApiError(err, 'Could not delete the category. Please try again.');
+    const reasons = extractDeleteBlockReasons(err);
+    if (reasons.length) {
+      // Refused after the preview (something changed): show every reason in the modal.
+      deleteBlockers.value = reasons;
+    } else {
+      handleApiError(err, 'Could not delete the category. Please try again.');
+    }
   } finally {
     isDeleting.value = false;
   }
@@ -893,6 +929,80 @@ const handleBulkMenuUpdate = async (showInMenu: boolean) => {
   }
 };
 
+// BULK DELETE (preview first, then delete what the backend allows)
+const isBulkDeleteOpen = ref(false);
+const isBulkDeletePreviewing = ref(false);
+const isBulkDeleting = ref(false);
+const bulkDeletePreview = ref<BulkDeleteResult | null>(null);
+const bulkDeleteError = ref('');
+const bulkDeleteCount = ref(0);
+
+const openBulkDelete = async () => {
+  if (!canDeleteCategory.value) {
+    toastError('You do not have permission to delete categories.');
+    return;
+  }
+  const targetIds = [...selectedCategoryIds.value];
+  if (!targetIds.length) return;
+
+  const blocked = describeBulkDeleteBlock(targetIds.length);
+  if (blocked) {
+    toastError(blocked);
+    return;
+  }
+
+  bulkDeleteCount.value = targetIds.length;
+  bulkDeletePreview.value = null;
+  bulkDeleteError.value = '';
+  isBulkDeleteOpen.value = true;
+  isBulkDeletePreviewing.value = true;
+
+  try {
+    bulkDeletePreview.value = await categoryService.bulkDeleteCategories(targetIds, true);
+  } catch (err: any) {
+    bulkDeleteError.value = extractErrorMessage(err, 'Could not check the selected categories. Please try again.');
+  } finally {
+    isBulkDeletePreviewing.value = false;
+  }
+};
+
+const closeBulkDelete = () => {
+  if (isBulkDeleting.value) return;
+  isBulkDeleteOpen.value = false;
+};
+
+const executeBulkDelete = async () => {
+  if (isBulkDeleting.value || !canDeleteCategory.value) return;
+  const targetIds = [...selectedCategoryIds.value];
+  if (!targetIds.length) return;
+
+  isBulkDeleting.value = true;
+  try {
+    const result = await categoryService.bulkDeleteCategories(targetIds, false);
+    const message = summarizeBulkDelete(result);
+    if (result.skipped_count || result.not_found.length) {
+      toastInfo(message);
+    } else {
+      toastSuccess(message);
+    }
+
+    isBulkDeleteOpen.value = false;
+    clearSelection();
+    await fetchAllCategoriesRawList();
+    if (treeRef.value?.refreshRoots) {
+      await treeRef.value.refreshRoots();
+    }
+    if (currentPage.value > totalPages.value) {
+      currentPage.value = Math.max(1, totalPages.value);
+    }
+    await fetchCategorySummary();
+  } catch (err: any) {
+    handleApiError(err, 'Could not delete the selected categories. Please try again.');
+  } finally {
+    isBulkDeleting.value = false;
+  }
+};
+
 watch(viewMode, () => {
   clearSelection();
 });
@@ -970,7 +1080,9 @@ watch(viewMode, () => {
         v-if="selectedCategoryIds.length > 0"
         :selected-count="selectedCategoryIds.length"
         :is-updating="isBulkUpdatingMenu"
+        :can-delete="canDeleteCategory"
         @bulk-menu-update="handleBulkMenuUpdate"
+        @bulk-delete="openBulkDelete"
         @clear="clearSelection"
       />
 
@@ -1050,8 +1162,10 @@ watch(viewMode, () => {
       :search-query="searchQuery"
       :selected-category-ids="selectedCategoryIds"
       :is-bulk-updating-menu="isBulkUpdatingMenu"
+      :can-bulk-delete="canDeleteCategory"
       @toggle-select="toggleSelectCategory"
       @bulk-menu-update="handleBulkMenuUpdate"
+      @bulk-delete="openBulkDelete"
       @clear-selection="clearSelection"
       @toggle-menu="toggleCategoryMenu"
       @toggle-featured="handleToggleFeatured"
@@ -1083,7 +1197,9 @@ watch(viewMode, () => {
           variant="bar"
           :selected-count="selectedCategoryIds.length"
           :is-updating="isBulkUpdatingMenu"
+          :can-delete="canDeleteCategory"
           @bulk-menu-update="handleBulkMenuUpdate"
+          @bulk-delete="openBulkDelete"
           @clear="clearSelection"
         />
       </template>
@@ -1207,12 +1323,26 @@ watch(viewMode, () => {
       @imported="fetchAllCategoriesRawList"
     />
 
+    <!-- Bulk Delete Preview Modal -->
+    <CategoryBulkDeleteModal
+      :is-open="isBulkDeleteOpen"
+      :selected-count="bulkDeleteCount"
+      :is-previewing="isBulkDeletePreviewing"
+      :is-deleting="isBulkDeleting"
+      :preview="bulkDeletePreview"
+      :error-message="bulkDeleteError"
+      @close="closeBulkDelete"
+      @confirm="executeBulkDelete"
+    />
+
     <!-- Delete Confirmation Modal -->
     <CategoryDeleteModal
       :is-open="categoryModalState.isDelete.value && (!!categoryToDelete || categoryModalState.isResolving.value)"
       :category="categoryToDelete"
       :is-resolving="categoryModalState.isResolving.value"
       :is-deleting="isDeleting"
+      :blockers="deleteBlockers"
+      :is-checking="isCheckingDelete"
       @close="categoryModalState.closeModal()"
       @confirm="executeDeleteCategory"
     />

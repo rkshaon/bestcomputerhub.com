@@ -877,7 +877,7 @@ Components are classified using four standard metadata properties:
 - **Main Responsibilities**:
   - Render active cart item list with product thumbnails, titles, prices, and quantities.
   - Provide quantity increment/decrement controls and item removal triggers.
-  - Calculate order subtotal and free shipping progress bar.
+  - Show the order subtotal and total from `cartStore.totalPrice` (upcoming items are left out; a note explains it when the cart holds one) and the free shipping progress bar.
   - Render empty cart state with "Start Shopping" CTA.
   - Provide CTA button to proceed to `/checkout/`.
 - **What It Explicitly Does Not Own**: Cart state storage (managed authoritatively by `useCartStore`).
@@ -886,7 +886,7 @@ Components are classified using four standard metadata properties:
 - **Related Composables/Services**: `useCartStore`, `useUIStore`, `formatCurrency`, `decodeHtmlEntities`.
 - **Responsive Responsibility**: Right slide-over drawer constrained to max width `max-w-md w-full` with fixed backdrop.
 - **Reusability Level**: High
-- **Important Behavior to Preserve**: Direct synchronization with `uiStore.isCartOpen` and `cartStore.items`.
+- **Important Behavior to Preserve**: Direct synchronization with `uiStore.isCartOpen` and `cartStore.items`. An upcoming item's price is never shown or totalled (line shows "Price to be announced"; `cartStore.totalPrice` excludes it; `UPCOMING_CART_NOTE` is shown when `cartStore.hasUpcomingItems`).
 - **Known Architectural Risks**: None.
 
 ---
@@ -2205,9 +2205,9 @@ Components are classified using four standard metadata properties:
 ### `<ProductFormModal>`
 - **Exact File Location**: `/features/admin/products/components/ProductFormModal.vue`
 - **Component Type**: Form component / Admin Modal
-- **Scope**: Admin
+- **Scope**: Admin; also opened from the storefront category page by authorised staff
 - **Purpose**: Modal dialog form for creating and editing catalog product records.
-- **Routes/Pages Used**: Admin Products Page (`/admin/products/`).
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`), and the storefront category page (`/product-category/{slug}/`) in create mode for an Owner/Staff user with `product_api.add_product`, lazy-loaded via `defineAsyncComponent` so ordinary visitors never download it. Optional prop `initialCategories: Array<{ id, name }>` preselects categories when the create form opens (the category page passes its own category; names show without waiting for the category list); ignored in edit mode, and the admin page passes none.
 - **Main Responsibilities**:
   - Encapsulate Product Create and Edit form UI, inputs, categories picker, Out of Stock and Upcoming toggles, and RichText editors (Short Description, Full Description, Specifications).
   - Manage form state initialization, pre-population, and field validation.
@@ -2663,10 +2663,10 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Admin confirmation modals (presentational, no API calls)
 - **Scope**: Admin
 - **Purpose**: Ask the admin to confirm deleting a category, or removing it from the featured list.
-- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`) and Admin Featured Categories Page (`/admin/categories/featured/`, unfeature only). Delete props: `isOpen`, `category`, `isResolving`, `isDeleting`. Unfeature props: `isOpen`, `category` (anything with a `name`), `isProcessing`. Both emit `close` and `confirm`.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`) and Admin Featured Categories Page (`/admin/categories/featured/`, unfeature only). Delete props: `isOpen`, `category`, `isResolving`, `isDeleting`, `blockers?` (every reason the backend says the category cannot be deleted; when not empty they are listed and Delete is disabled), `isChecking?` (the dry run is loading; Delete is disabled). Unfeature props: `isOpen`, `category` (anything with a `name`), `isProcessing`. Both emit `close` and `confirm`.
 - **Main Responsibilities**: Show the message, the resolving state (delete) and the busy state, and disable the buttons while busy.
 - **What It Explicitly Does Not Own**: The delete and unfeature calls, the open/closed state and the URL modal state; the page keeps them.
-- **Important Behavior to Preserve**: The markup and messages are those of the former inline modals.
+- **Important Behavior to Preserve**: The markup and messages are those of the former inline modals. The page fills `blockers` from a dry run (`bulkDeleteCategories([id], true)`) when the modal opens, and from the refused delete's error as a fallback; if the dry run cannot be loaded the modal behaves as before and the backend still enforces the rule.
 - **Known Architectural Risks**: None.
 
 ---
@@ -2687,9 +2687,20 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/categories/components/CategoryBulkActionBar.vue`
 - **Component Type**: Admin bulk action bar (presentational)
 - **Scope**: Admin
-- **Purpose**: Shows how many categories are selected with "Mark as Menu", "Remove from Menu" and clear-selection buttons.
-- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`), grid view (`variant="card"`, default) and the list view table header (`variant="bar"`). Props: `selectedCount`, `isUpdating`, `variant`. Emits `bulk-menu-update` (boolean) and `clear`.
-- **What It Explicitly Does Not Own**: The selection state and the bulk update call.
+- **Purpose**: Shows how many categories are selected with "Mark as Menu", "Remove from Menu", "Delete" (only when `canDelete`) and clear-selection buttons.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`), grid view (`variant="card"`, default), the list view table header (`variant="bar"`) and `<CategoryDrillDown>`. Props: `selectedCount`, `isUpdating`, `variant`, `canDelete` (default `false`; the page passes `canDeleteCategory`). Emits `bulk-menu-update` (boolean), `bulk-delete` and `clear`.
+- **What It Explicitly Does Not Own**: The selection state, the bulk update call and the delete flow (see `<CategoryBulkDeleteModal>`).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CategoryBulkDeleteModal>`
+- **Exact File Location**: `/features/admin/categories/components/CategoryBulkDeleteModal.vue`
+- **Component Type**: Admin confirmation modal (presentational)
+- **Scope**: Admin
+- **Purpose**: Previews a bulk category delete before anything is deleted: how many of the selected categories can be deleted, the names that will be, and for each one that cannot, every blocking reason (featured, subcategories, products, blog posts, suppliers, System Builder steps). The confirm button reads "Delete N categories" and is disabled while previewing or when none can be deleted.
+- **Routes/Pages Used**: Admin Categories Page (`/admin/categories/`), opened by the bulk bar's Delete button. Props: `isOpen`, `selectedCount`, `isPreviewing`, `isDeleting`, `preview` (`BulkDeleteResult | null`, the backend's dry run), `errorMessage?`. Emits `close`, `confirm`.
+- **What It Explicitly Does Not Own**: The delete rule (the backend owns it and answers the dry run), the API calls, the selection and the refresh after deleting; the page does those. It does not delete anything itself.
 - **Known Architectural Risks**: None.
 
 ---

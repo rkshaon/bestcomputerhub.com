@@ -5,6 +5,7 @@ import { useCartStore } from '@/stores/cart';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
 import { UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
+import { UPCOMING_CART_NOTE } from '@/utils/cartTotals';
 
 useSeoMeta({
   title: 'Shopping Cart',
@@ -17,6 +18,7 @@ const productService = useProductService();
 // Sent once per visit, as soon as the (possibly still loading) cart has items.
 let hasTrackedViewCart = false;
 onMounted(() => {
+  void cartStore.refreshGuestCartAvailability();
   watch(
     () => cartStore.items,
     (items) => {
@@ -140,6 +142,9 @@ const updateQty = (id: string, delta: number) => {
                 <span>Total</span>
                 <span class="text-primary text-xl">{{ formatCurrency(cartStore.totalPrice) }}</span>
               </div>
+              <p v-if="cartStore.hasUpcomingItems" class="text-xs leading-relaxed text-muted-foreground">
+                {{ UPCOMING_CART_NOTE }}
+              </p>
             </div>
 
             <UiButton to="/checkout" class="w-full rounded-full h-12 font-bold shadow-lg shadow-primary/20 flex items-center justify-center gap-2">

@@ -29,12 +29,19 @@ interface Props {
   mode?: 'create' | 'edit';
   product?: Product | null;
   isResolving?: boolean;
+  /**
+   * Categories already selected when the create form opens (for example the
+   * category page it is opened from). They can still be removed or extended.
+   * Ignored in edit mode.
+   */
+  initialCategories?: Array<{ id: number | string; name: string }>;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   mode: 'create',
   product: null,
   isResolving: false,
+  initialCategories: () => [],
 });
 
 const emit = defineEmits<{
@@ -147,7 +154,9 @@ const clearModalCategorySelection = () => {
 
 const getModalCategoryNameById = (id: number): string => {
   const found = modalCategoryPagination.items.value.find(c => Number(c.id) === id);
-  return found ? found.name : `Category #${id}`;
+  if (found) return found.name;
+  const initial = props.initialCategories.find(c => Number(c.id) === id);
+  return initial ? initial.name : `Category #${id}`;
 };
 
 // Form comparison tracking for PATCH
@@ -278,7 +287,9 @@ const initForm = () => {
   if (props.mode === 'create') {
     modalProductName.value = '';
     modalCurrentSellingPrice.value = '';
-    modalSelectedCategoryIds.value = [];
+    modalSelectedCategoryIds.value = props.initialCategories
+      .map(c => Number(c.id))
+      .filter(id => Number.isFinite(id));
     modalShortDescription.value = '';
     modalDescription.value = '';
     modalSpecifications.value = '';

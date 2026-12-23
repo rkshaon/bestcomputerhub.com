@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parse, compileTemplate } from '@vue/compiler-sfc';
-import { getProductAvailability, UPCOMING_PRICE_LABEL } from '../utils/productAvailability';
+import { getProductAvailability, UPCOMING_PRICE_LABEL, OUT_OF_STOCK_PRICE_LABEL } from '../utils/productAvailability';
 
 test('getProductAvailability gates price, badge and buy control on is_upcoming / is_out_of_stock', () => {
   const upcoming = getProductAvailability({ is_upcoming: true, is_out_of_stock: false });
@@ -12,25 +12,31 @@ test('getProductAvailability gates price, badge and buy control on is_upcoming /
   assert.equal(upcoming.buyLabel, 'Coming Soon');
   assert.equal(upcoming.buyDisabled, true);
   assert.equal(upcoming.priceVisible, false, 'An upcoming product must never show a price');
+  assert.equal(upcoming.priceLabel, UPCOMING_PRICE_LABEL);
 
   const outOfStock = getProductAvailability({ is_upcoming: false, is_out_of_stock: true });
   assert.equal(outOfStock.badge, 'Out of Stock');
   assert.equal(outOfStock.buyDisabled, true);
-  assert.equal(outOfStock.priceVisible, true);
+  assert.equal(outOfStock.priceVisible, false, 'An out-of-stock product must never show a price either');
+  assert.equal(outOfStock.priceLabel, OUT_OF_STOCK_PRICE_LABEL);
 
   // Out of stock wins the badge when both flags are set (backend error
-  // precedence), but the price stays hidden either way.
+  // precedence), but upcoming wins the price placeholder text; the price
+  // stays hidden either way.
   const both = getProductAvailability({ is_upcoming: true, is_out_of_stock: true });
   assert.equal(both.badge, 'Out of Stock');
   assert.equal(both.priceVisible, false);
+  assert.equal(both.priceLabel, UPCOMING_PRICE_LABEL);
 
   const buyable = getProductAvailability({ is_upcoming: false, is_out_of_stock: false }, 'Add More to Cart');
   assert.equal(buyable.badge, null);
   assert.equal(buyable.buyLabel, 'Add More to Cart');
   assert.equal(buyable.buyDisabled, false);
   assert.equal(buyable.priceVisible, true);
+  assert.equal(buyable.priceLabel, null);
 
   assert.equal(UPCOMING_PRICE_LABEL, 'Price to be announced');
+  assert.equal(OUT_OF_STOCK_PRICE_LABEL, 'Price unavailable');
 });
 
 test('useProductService.getProductsList handles is_upcoming three-state boolean parameter without dropping false', async () => {
@@ -164,9 +170,9 @@ test('storefront never advertises or renders the price of an upcoming product', 
   const jsonLdSource = readFileSync(resolve('utils/productJsonLd.ts'), 'utf8');
   assert.match(jsonLdSource, /if \(!product\.is_upcoming && Number\.isFinite\(price\) && price > 0\) \{/);
 
-  // Product card shows the placeholder instead of a price and disables the buy control
+  // Product card shows the shared placeholder instead of a price and disables the buy control
   const cardSource = readFileSync(resolve('components/commerce/ProductCard.vue'), 'utf8');
-  assert.match(cardSource, /UPCOMING_PRICE_LABEL/);
+  assert.match(cardSource, /\{\{ availability\.priceLabel \}\}/);
   assert.match(cardSource, /:disabled="availability\.buyDisabled"/);
 
   // Cart add rejects an unavailable product client-side as defense in depth

@@ -5,7 +5,7 @@ import { Star, ShoppingCart, Package } from 'lucide-vue-next';
 import type { Product } from '@/types';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
 import { productImageAttrs } from '@/utils/productImageSrcset';
-import { getProductAvailability, UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
+import { getProductAvailability } from '@/utils/productAvailability';
 import { useCartStore } from '@/stores/cart';
 
 const props = defineProps<{
@@ -76,7 +76,7 @@ const availability = computed(() => getProductAvailability(props.product));
             {{ formatCurrency(product.price) }}
           </span>
           <span v-else class="font-display font-bold text-[10px] sm:text-xs text-muted-foreground truncate">
-            {{ UPCOMING_PRICE_LABEL }}
+            {{ availability.priceLabel }}
           </span>
         </div>
         

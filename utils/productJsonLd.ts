@@ -13,9 +13,10 @@ export interface ProductJsonLdOptions {
  * schema.org `Product` for search engines (rich results). Only fields with a
  * real value are included: an `Offer` needs a positive price, and
  * `aggregateRating` only appears when the product has reviews. An upcoming
- * product advertises no price, so it gets no `Offer` at all; otherwise
- * availability mirrors `is_out_of_stock`: `OutOfStock` when flagged,
- * `InStock` otherwise.
+ * product advertises no price, so it gets no `Offer` at all. The public
+ * payload carries no stock figure, so `availability` is only asserted when it
+ * is known: `OutOfStock` when `is_out_of_stock` is set, and omitted otherwise
+ * (never a guessed `InStock`).
  */
 export const buildProductJsonLd = (product: Product, options: ProductJsonLdOptions): Record<string, unknown> => {
   const brandName = typeof product.brand === 'string' ? product.brand : product.brand?.name;
@@ -35,14 +36,15 @@ export const buildProductJsonLd = (product: Product, options: ProductJsonLdOptio
   if (product.sku) data.sku = product.sku;
   if (brandName) data.brand = { '@type': 'Brand', name: decodeHtmlEntities(brandName) };
   if (!product.is_upcoming && Number.isFinite(price) && price > 0) {
-    data.offers = {
+    const offer: Record<string, unknown> = {
       '@type': 'Offer',
       url: options.url,
       priceCurrency: 'BDT',
-      price: price.toFixed(2),
-      availability: product.is_out_of_stock ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
-      itemCondition: 'https://schema.org/NewCondition'
+      price: price.toFixed(2)
     };
+    if (product.is_out_of_stock) offer.availability = 'https://schema.org/OutOfStock';
+    offer.itemCondition = 'https://schema.org/NewCondition';
+    data.offers = offer;
   }
   if (reviewCount > 0 && rating > 0) {
     data.aggregateRating = {

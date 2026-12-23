@@ -1298,6 +1298,6 @@ Meta and social descriptions on product, category and brand pages go through `me
 Product pages (`/product/{slug}`) emit a schema.org `Product` JSON-LD script built by `buildProductJsonLd` (`/utils/productJsonLd.ts`) and injected with `useHead` from `/pages/product/[slug].vue`.
 
 - **Included only when real**: name, plain-text description (HTML stripped, 500 characters), images (absolute URLs, default first), SKU, brand, an `Offer` (price in `BDT`, product URL, `NewCondition`) and an `aggregateRating`. An `Offer` needs a positive price; `aggregateRating` only appears when the product has reviews. A missing field is left out, never faked.
-- **Availability**: mirrors the page, where an active product reads "Available" (stock is not always tracked), so the offer is `InStock`.
+- **Availability**: only emitted when known. The public product payload carries no stock figure, so the offer says `OutOfStock` when `is_out_of_stock` is set and has no `availability` otherwise; `InStock` is never guessed. An upcoming product has no `Offer` at all.
 - **Not emitted** for an unavailable (inactive or deleted) product.
 - Verify with Google's Rich Results Test after a deploy.

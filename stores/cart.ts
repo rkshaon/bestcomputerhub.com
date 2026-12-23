@@ -2,12 +2,20 @@
 import { defineStore } from 'pinia';
 import type { Product, CartItem } from '@/types';
 import { useCartService } from '@/composables/useCartService';
+import { useProductService } from '@/composables/useProductService';
 import { useToast } from '@/composables/useToast';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { getProductAvailability } from '@/utils/productAvailability';
+import { applyFreshAvailability, cartTotalPrice, hasUpcomingItems } from '@/utils/cartTotals';
 import { useAuthStore } from '@/stores/auth';
 
 const GUEST_CART_STORAGE_KEY = 'techcore_guest_cart';
+
+// A guest cart keeps a saved copy of each product. It is refreshed from the
+// backend at most this often, and never twice at the same time.
+const GUEST_REFRESH_INTERVAL_MS = 60_000;
+let lastGuestRefreshAt = 0;
+let guestRefreshInFlight = false;
 
 export const useCartStore = defineStore('cart', {
   state: () => {
@@ -46,14 +54,10 @@ export const useCartStore = defineStore('cart', {
       const list = Array.isArray(state.items) ? state.items : [];
       return list.reduce((sum, item) => sum + (Number(item?.quantity) || 0), 0);
     },
-    totalPrice: (state) => {
-      const list = Array.isArray(state.items) ? state.items : [];
-      return list.reduce((sum, item) => {
-        const p = item?.product;
-        const price = Number(p?.current_selling_price ?? p?.price ?? 0);
-        return sum + (price * (Number(item?.quantity) || 0));
-      }, 0);
-    },
+    // Lines that can be ordered only: an upcoming product's price is never
+    // part of a total (and so never revealed by one).
+    totalPrice: (state) => cartTotalPrice(state.items),
+    hasUpcomingItems: (state) => hasUpcomingItems(state.items),
   },
   actions: {
     _isLoggedIn() {
@@ -125,6 +129,45 @@ export const useCartStore = defineStore('cart', {
         }
       } else {
         this._loadGuestCart();
+        // Not awaited: the cart shows at once and corrects itself.
+        void this.refreshGuestCartAvailability();
+      }
+    },
+
+    // Replaces each guest-cart product's saved availability and price with the
+    // backend's current answer, so a product that became upcoming (or changed
+    // price) after it was added is not shown, or totalled, with its old data.
+    // A product that cannot be loaded is left as it is.
+    async refreshGuestCartAvailability(force = false) {
+      if (this._isLoggedIn()) return;
+      if (typeof window === 'undefined' && !import.meta.client) return;
+      if (guestRefreshInFlight || !this.items.length) return;
+      if (!force && Date.now() - lastGuestRefreshAt < GUEST_REFRESH_INTERVAL_MS) return;
+
+      guestRefreshInFlight = true;
+      lastGuestRefreshAt = Date.now();
+      try {
+        const productService = useProductService();
+        const keyOf = (item: CartItem) => String(item.product?.id ?? item.productId ?? '');
+        const ids = [...new Set(this.items.map(keyOf).filter(Boolean))];
+        const results = await Promise.allSettled(ids.map(id => productService.getProductDetails(id)));
+
+        const fresh = new Map<string, Product>();
+        results.forEach((result, index) => {
+          const id = ids[index];
+          if (id && result.status === 'fulfilled' && result.value) fresh.set(id, result.value);
+        });
+        if (!fresh.size) return;
+
+        this.items = this.items.map((item) => {
+          const current = fresh.get(keyOf(item));
+          return current ? { ...item, product: applyFreshAvailability(item.product, current) } : item;
+        });
+        this._saveGuestCart();
+      } catch (err) {
+        console.error('Failed to refresh guest cart availability', err);
+      } finally {
+        guestRefreshInFlight = false;
       }
     },
 

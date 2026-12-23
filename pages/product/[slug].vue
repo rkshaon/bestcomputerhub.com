@@ -30,11 +30,7 @@ import {
   Images
 } from 'lucide-vue-next';
 import { formatCurrency, cn, decodeHtmlEntities } from '@/utils';
-import {
-  getProductAvailability,
-  UPCOMING_PRICE_LABEL,
-  OUT_OF_STOCK_PRICE_LABEL
-} from '@/utils/productAvailability';
+import { getProductAvailability } from '@/utils/productAvailability';
 import { useCartStore } from '@/stores/cart';
 import { useUIStore } from '@/stores/ui';
 import { useProductService } from '@/composables/useProductService';
@@ -176,13 +172,47 @@ const PRODUCT_TABS = [
   { key: 'faqs', label: 'FAQs' }
 ] as const;
 type ProductTab = (typeof PRODUCT_TABS)[number]['key'];
-const activeTab = ref<ProductTab>('description');
+// Description, Specification, Reviews and FAQs are all rendered on the page at once
+// (like startech.com.bd's product pages); the tab bar just jumps to a section, and
+// activeTab tracks whichever section is currently in view so the matching tab stays
+// highlighted as the user scrolls, the same way startech's does.
+const activeTab = ref<ProductTab>(
+  route.hash === '#reviews' ? 'reviews' : route.hash === '#faqs' ? 'faqs' : 'description'
+);
 
-// `#reviews` (e.g. the post-login return from "Sign in to Review") opens the Reviews tab;
-// `#faqs` opens the FAQs tab.
+const scrollToTab = (key: ProductTab) => {
+  activeTab.value = key;
+  document.getElementById(key)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+
+// `#reviews` (e.g. the post-login return from "Sign in to Review") scrolls to the
+// Reviews section; `#faqs` scrolls to the FAQs section.
+let tabSpyObserver: IntersectionObserver | null = null;
 onMounted(() => {
-  if (route.hash === '#reviews') activeTab.value = 'reviews';
-  else if (route.hash === '#faqs') activeTab.value = 'faqs';
+  if (route.hash === '#reviews' || route.hash === '#faqs') {
+    nextTick(() => {
+      document.getElementById(route.hash.slice(1))?.scrollIntoView({ block: 'start' });
+    });
+  }
+
+  const sections = PRODUCT_TABS
+    .map((tab) => document.getElementById(tab.key))
+    .filter((el): el is HTMLElement => el !== null);
+
+  tabSpyObserver = new IntersectionObserver(
+    (entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting);
+      if (visible.length === 0) return;
+      const topMost = visible.reduce((a, b) => (a.boundingClientRect.top < b.boundingClientRect.top ? a : b));
+      activeTab.value = topMost.target.id as ProductTab;
+    },
+    { rootMargin: '-120px 0px -70% 0px', threshold: 0 }
+  );
+  sections.forEach((el) => tabSpyObserver?.observe(el));
+});
+
+onUnmounted(() => {
+  tabSpyObserver?.disconnect();
 });
 
 const selectedImage = ref<string>('');
@@ -589,17 +619,10 @@ const availability = computed(() =>
     : null
 );
 
-// Price display rule for this page (issue #536): an upcoming product's
-// price is never shown ("Price to be announced"), and an out-of-stock
-// product's price is not shown on this page either ("Price unavailable")
-// — hiding out-of-stock prices is a product-page rule only; other
-// surfaces still render them. Null when the price shows normally.
-const pricePlaceholderLabel = computed(() => {
-  if (!product.value) return null;
-  if (product.value.is_upcoming) return UPCOMING_PRICE_LABEL;
-  if (product.value.is_out_of_stock) return OUT_OF_STOCK_PRICE_LABEL;
-  return null;
-});
+// Price display placeholder ("Price to be announced" / "Price unavailable"),
+// shared with every other catalog surface via getProductAvailability. Null
+// when the price shows normally.
+const pricePlaceholderLabel = computed(() => availability.value?.priceLabel ?? null);
 
 // Storefront Product Editing state & permission-checks
 const authStore = useAuthStore();
@@ -931,8 +954,9 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
     <!-- Product Loaded Content -->
     <div v-else class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 xl:gap-8 items-start">
-        <!-- Product details: gallery, info and tabs (scrolls with the page) -->
-        <div class="lg:col-span-8 xl:col-span-9 min-w-0">
+        <!-- Product details: gallery, info and tabs (scrolls with the page).
+             Same white card as the Related products panel beside it. -->
+        <div class="lg:col-span-8 xl:col-span-9 min-w-0 bg-card border rounded-2xl p-3 sm:p-5 lg:p-6">
           <div class="grid grid-cols-1 xl:grid-cols-2 gap-8 xl:gap-10">
             <!-- Gallery / Image View -->
             <div class="space-y-3 sm:space-y-4">
@@ -1272,13 +1296,12 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
 
           <!-- Details Tabs -->
           <main class="pt-6 sm:pt-8 lg:pt-10 border-t mt-4 sm:mt-6 lg:mt-8">
-            <!-- Tabs Navigation -->
-            <span id="faqs" class="block scroll-mt-28" aria-hidden="true"></span>
-            <div id="reviews" class="flex border-b scroll-mt-28 overflow-x-auto custom-submenu-scrollbar">
-              <button 
-                v-for="tab in PRODUCT_TABS" 
+            <!-- Tabs Navigation: jumps to the section below; activeTab tracks scroll position -->
+            <div class="flex border-b scroll-mt-28 overflow-x-auto custom-submenu-scrollbar">
+              <button
+                v-for="tab in PRODUCT_TABS"
                 :key="tab.key"
-                @click="activeTab = tab.key"
+                @click="scrollToTab(tab.key)"
                 :class="cn(
                   'px-4 sm:px-5 lg:px-6 py-2.5 sm:py-3 lg:py-4 text-xs sm:text-sm font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all relative shrink-0 cursor-pointer',
                   activeTab === tab.key ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
@@ -1291,8 +1314,9 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
 
             <!-- Tab Content -->
             <div class="py-4 sm:py-6 lg:py-8 animate-in fade-in slide-in-from-left-4 duration-500">
-              <!-- Description Tab -->
-              <div v-if="activeTab === 'description'" class="space-y-6 sm:space-y-8">
+              <!-- Description Section -->
+              <div id="description" class="space-y-6 sm:space-y-8 scroll-mt-28">
+                <h3 class="text-[20px] font-display font-bold">Description</h3>
                 <div class="flex items-center justify-between border-b pb-2 mb-4" v-if="canEditProductFromStorefront">
                   <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Description Control</span>
                   <button 
@@ -1329,8 +1353,9 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                 </div>
               </div>
 
-              <!-- Specification Tab -->
-              <div v-if="activeTab === 'specification'" class="space-y-4 sm:space-y-6">
+              <!-- Specification Section -->
+              <div id="specification" class="space-y-4 sm:space-y-6 scroll-mt-28 mt-8 sm:mt-10">
+                <h3 class="text-[20px] font-display font-bold">Specification</h3>
                 <div class="flex items-center justify-between border-b pb-2 mb-4" v-if="canEditProductFromStorefront">
                   <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Specifications Control</span>
                   <button 
@@ -1417,16 +1442,18 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                 </div>
               </div>
 
-              <!-- Reviews Tab -->
+              <!-- Reviews Section -->
               <CommerceProductReviews
-                v-if="activeTab === 'reviews'"
+                id="reviews"
+                class="block scroll-mt-28 mt-8 sm:mt-10"
                 :product-id="product.id"
                 :product-name="decodeHtmlEntities(product.name)"
               />
 
-              <!-- FAQs Tab -->
+              <!-- FAQs Section -->
               <CommerceProductQuestions
-                v-if="activeTab === 'faqs'"
+                id="faqs"
+                class="block scroll-mt-28 mt-8 sm:mt-10"
                 :product-id="product.id"
                 :product-name="decodeHtmlEntities(product.name)"
               />

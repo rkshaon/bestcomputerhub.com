@@ -5,6 +5,7 @@ import { useProductService } from './useProductService';
 import { extractErrorMessage } from './useToast';
 import { previewCategorySlug } from '@/utils/categorySlug';
 import { isMockModeEnabled } from '@/utils/mockMode';
+import type { BulkDeleteResult } from '@/utils/categoryBulkDelete';
 import type { Category, PaginatedResponse, CategoryFilters, PaginatedCategoriesResponse, CategoryImportResponse, CategorySummaryResponse, BulkMenuUpdateResponse, CategoryPathItem, CategoryPathResponse, CategoryPriceRange, CategoryCounts, FeaturedCategory, FeaturedCategoriesReorderRequest, FeaturedCategoriesReorderResponse } from '@/types';
 
 const CATEGORIES_STORAGE_KEY = 'techcore_mock_categories_registry';
@@ -752,6 +753,46 @@ export const useCategoryService = () => {
     }
   };
 
+  // Delete several categories under the backend's single-delete rule. With
+  // `dryRun` nothing is deleted and the answer previews what would happen.
+  const bulkDeleteCategories = async (
+    ids: (string | number)[],
+    dryRun = false
+  ): Promise<BulkDeleteResult> => {
+    const parsedIds = ids.map(id => Number(id));
+
+    if (checkMockMode()) {
+      await new Promise(resolve => setTimeout(resolve, 300));
+      const categoriesList = getMockCategories();
+      const selected = new Set(ids.map(String));
+      const deleted: { id: number; name: string }[] = [];
+      const skipped: { id: number; name: string; reasons: Record<string, string> }[] = [];
+      categoriesList.filter(c => selected.has(String(c.id))).forEach(cat => {
+        const hasOtherChild = categoriesList.some(c => c.parentCategoryId === cat.id && !selected.has(String(c.id)));
+        if (hasOtherChild) {
+          skipped.push({ id: Number(cat.id), name: cat.name, reasons: { subcategories: 'Has active subcategories' } });
+        } else {
+          deleted.push({ id: Number(cat.id), name: cat.name });
+        }
+      });
+      if (!dryRun) {
+        const gone = new Set(deleted.map(d => String(d.id)));
+        saveMockCategories(categoriesList.filter(c => !gone.has(String(c.id))));
+      }
+      return { dry_run: dryRun, deleted, skipped, not_found: [], deleted_count: deleted.length, skipped_count: skipped.length };
+    }
+
+    try {
+      return await apiClient.request<BulkDeleteResult>('/api/v1/categories/bulk-delete/', {
+        method: 'POST',
+        body: { ids: parsedIds, dry_run: dryRun }
+      });
+    } catch (err: any) {
+      errorMsg.value = extractErrorMessage(err, 'Failed to delete the selected categories.');
+      throw err;
+    }
+  };
+
   const importCategoriesFromCSV = async (file: File): Promise<CategoryImportResponse> => {
     isLoading.value = true;
     errorMsg.value = null;
@@ -1221,7 +1262,7 @@ export const useCategoryService = () => {
 
   const getCategoryChildrenBatch = async (
     parentIds: (string | number)[],
-    options: { force?: boolean; is_menu?: boolean } = {}
+    options: { force?: boolean; is_menu?: boolean; throwOnError?: boolean } = {}
   ): Promise<Category[]> => {
     if (!parentIds.length) return [];
 
@@ -1393,6 +1434,9 @@ export const useCategoryService = () => {
       return combinedResult;
     } catch (err: any) {
       console.warn('Failed to load category children batch:', err.message || err);
+      // Callers that cannot show stale or empty children as if they were real (the category view modal)
+      // opt in to the failure; everyone else keeps the quiet cached fallback below.
+      if (options.throwOnError) throw err;
       const fallbackResult: Category[] = [];
       parentIdStrings.forEach(pId => {
         fallbackResult.push(...getChildrenForParent(pId, isMenuOpt));
@@ -1861,6 +1905,7 @@ export const useCategoryService = () => {
     markAsMenu,
     removeFromMenu,
     bulkUpdateMenu,
+    bulkDeleteCategories,
     importCategoriesFromCSV,
     importCategoriesFromJSON,
     importCategoriesFromXLSX,

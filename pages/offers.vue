@@ -3,7 +3,7 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { Tag, Clock, ArrowRight, Zap, Percent, ShoppingCart } from 'lucide-vue-next';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
-import { getProductAvailability, UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
+import { getProductAvailability } from '@/utils/productAvailability';
 import { useProductService } from '@/composables/useProductService';
 import { useCartStore } from '@/stores/cart';
 
@@ -147,7 +147,7 @@ onMounted(() => {
                 <span class="text-2xl font-bold text-foreground">{{ formatCurrency(product.price) }}</span>
                 <span class="text-sm text-muted-foreground line-through decoration-primary/30">{{ formatCurrency(product.originalPrice!) }}</span>
               </template>
-              <span v-else class="text-lg font-bold text-muted-foreground">{{ UPCOMING_PRICE_LABEL }}</span>
+              <span v-else class="text-lg font-bold text-muted-foreground">{{ getProductAvailability(product).priceLabel }}</span>
             </div>
 
             <div class="flex-grow">

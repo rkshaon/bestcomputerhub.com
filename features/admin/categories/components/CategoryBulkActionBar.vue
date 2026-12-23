@@ -1,18 +1,21 @@
 <!-- File: /features/admin/categories/components/CategoryBulkActionBar.vue -->
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Loader2, Menu, X } from 'lucide-vue-next';
+import { Loader2, Menu, Trash2, X } from 'lucide-vue-next';
 
 const props = withDefaults(defineProps<{
   selectedCount: number;
   isUpdating: boolean;
   variant?: 'card' | 'bar';
+  canDelete?: boolean;
 }>(), {
-  variant: 'card'
+  variant: 'card',
+  canDelete: false
 });
 
 const emit = defineEmits<{
   (e: 'bulk-menu-update', showInMenu: boolean): void;
+  (e: 'bulk-delete'): void;
   (e: 'clear'): void;
 }>();
 
@@ -52,6 +55,18 @@ const rootClass = computed(() => props.variant === 'card'
         <Loader2 v-if="isUpdating" class="w-3.5 h-3.5 animate-spin" />
         <Menu v-else class="w-3.5 h-3.5" />
         <span>Remove from Menu</span>
+      </UiButton>
+
+      <UiButton
+        v-if="canDelete"
+        size="sm"
+        variant="outline"
+        class="h-8 px-3 text-xs gap-1.5 font-bold border-destructive/30 text-destructive hover:bg-destructive/10 cursor-pointer"
+        :disabled="isUpdating"
+        @click="emit('bulk-delete')"
+      >
+        <Trash2 class="w-3.5 h-3.5" />
+        <span>Delete</span>
       </UiButton>
 
       <button
