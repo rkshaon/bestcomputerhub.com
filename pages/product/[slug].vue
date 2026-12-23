@@ -176,13 +176,47 @@ const PRODUCT_TABS = [
   { key: 'faqs', label: 'FAQs' }
 ] as const;
 type ProductTab = (typeof PRODUCT_TABS)[number]['key'];
-const activeTab = ref<ProductTab>('description');
+// Description, Specification, Reviews and FAQs are all rendered on the page at once
+// (like startech.com.bd's product pages); the tab bar just jumps to a section, and
+// activeTab tracks whichever section is currently in view so the matching tab stays
+// highlighted as the user scrolls, the same way startech's does.
+const activeTab = ref<ProductTab>(
+  route.hash === '#reviews' ? 'reviews' : route.hash === '#faqs' ? 'faqs' : 'description'
+);
 
-// `#reviews` (e.g. the post-login return from "Sign in to Review") opens the Reviews tab;
-// `#faqs` opens the FAQs tab.
+const scrollToTab = (key: ProductTab) => {
+  activeTab.value = key;
+  document.getElementById(key)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+
+// `#reviews` (e.g. the post-login return from "Sign in to Review") scrolls to the
+// Reviews section; `#faqs` scrolls to the FAQs section.
+let tabSpyObserver: IntersectionObserver | null = null;
 onMounted(() => {
-  if (route.hash === '#reviews') activeTab.value = 'reviews';
-  else if (route.hash === '#faqs') activeTab.value = 'faqs';
+  if (route.hash === '#reviews' || route.hash === '#faqs') {
+    nextTick(() => {
+      document.getElementById(route.hash.slice(1))?.scrollIntoView({ block: 'start' });
+    });
+  }
+
+  const sections = PRODUCT_TABS
+    .map((tab) => document.getElementById(tab.key))
+    .filter((el): el is HTMLElement => el !== null);
+
+  tabSpyObserver = new IntersectionObserver(
+    (entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting);
+      if (visible.length === 0) return;
+      const topMost = visible.reduce((a, b) => (a.boundingClientRect.top < b.boundingClientRect.top ? a : b));
+      activeTab.value = topMost.target.id as ProductTab;
+    },
+    { rootMargin: '-120px 0px -70% 0px', threshold: 0 }
+  );
+  sections.forEach((el) => tabSpyObserver?.observe(el));
+});
+
+onUnmounted(() => {
+  tabSpyObserver?.disconnect();
 });
 
 const selectedImage = ref<string>('');
@@ -1273,13 +1307,12 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
 
           <!-- Details Tabs -->
           <main class="pt-6 sm:pt-8 lg:pt-10 border-t mt-4 sm:mt-6 lg:mt-8">
-            <!-- Tabs Navigation -->
-            <span id="faqs" class="block scroll-mt-28" aria-hidden="true"></span>
-            <div id="reviews" class="flex border-b scroll-mt-28 overflow-x-auto custom-submenu-scrollbar">
-              <button 
-                v-for="tab in PRODUCT_TABS" 
+            <!-- Tabs Navigation: jumps to the section below; activeTab tracks scroll position -->
+            <div class="flex border-b scroll-mt-28 overflow-x-auto custom-submenu-scrollbar">
+              <button
+                v-for="tab in PRODUCT_TABS"
                 :key="tab.key"
-                @click="activeTab = tab.key"
+                @click="scrollToTab(tab.key)"
                 :class="cn(
                   'px-4 sm:px-5 lg:px-6 py-2.5 sm:py-3 lg:py-4 text-xs sm:text-sm font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] transition-all relative shrink-0 cursor-pointer',
                   activeTab === tab.key ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
@@ -1292,8 +1325,9 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
 
             <!-- Tab Content -->
             <div class="py-4 sm:py-6 lg:py-8 animate-in fade-in slide-in-from-left-4 duration-500">
-              <!-- Description Tab -->
-              <div v-if="activeTab === 'description'" class="space-y-6 sm:space-y-8">
+              <!-- Description Section -->
+              <div id="description" class="space-y-6 sm:space-y-8 scroll-mt-28">
+                <h3 class="text-[20px] font-display font-bold">Description</h3>
                 <div class="flex items-center justify-between border-b pb-2 mb-4" v-if="canEditProductFromStorefront">
                   <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Description Control</span>
                   <button 
@@ -1330,8 +1364,9 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                 </div>
               </div>
 
-              <!-- Specification Tab -->
-              <div v-if="activeTab === 'specification'" class="space-y-4 sm:space-y-6">
+              <!-- Specification Section -->
+              <div id="specification" class="space-y-4 sm:space-y-6 scroll-mt-28 mt-8 sm:mt-10">
+                <h3 class="text-[20px] font-display font-bold">Specification</h3>
                 <div class="flex items-center justify-between border-b pb-2 mb-4" v-if="canEditProductFromStorefront">
                   <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Specifications Control</span>
                   <button 
@@ -1418,16 +1453,18 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                 </div>
               </div>
 
-              <!-- Reviews Tab -->
+              <!-- Reviews Section -->
               <CommerceProductReviews
-                v-if="activeTab === 'reviews'"
+                id="reviews"
+                class="block scroll-mt-28 mt-8 sm:mt-10"
                 :product-id="product.id"
                 :product-name="decodeHtmlEntities(product.name)"
               />
 
-              <!-- FAQs Tab -->
+              <!-- FAQs Section -->
               <CommerceProductQuestions
-                v-if="activeTab === 'faqs'"
+                id="faqs"
+                class="block scroll-mt-28 mt-8 sm:mt-10"
                 :product-id="product.id"
                 :product-name="decodeHtmlEntities(product.name)"
               />
