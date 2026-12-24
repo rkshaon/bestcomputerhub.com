@@ -81,6 +81,8 @@ export interface Product {
   is_active?: boolean;
   is_out_of_stock: boolean;
   is_upcoming: boolean;
+  /** Short free text such as "1 Year"; empty when the product has none. */
+  warranty?: string;
   specifications: string | Record<string, any>;
   /** Structured attributes grouped per attribute (product detail only). */
   attributes?: ProductAttribute[];
@@ -108,6 +110,8 @@ export interface CreateProductPayload {
   is_out_of_stock?: boolean;
   is_upcoming?: boolean;
   brand?: number | null;
+  /** Max 100 characters; an empty string clears it. */
+  warranty?: string;
 }
 
 export interface UpdateProductPayload {
@@ -122,6 +126,8 @@ export interface UpdateProductPayload {
   is_out_of_stock?: boolean;
   is_upcoming?: boolean;
   brand?: number | null;
+  /** Max 100 characters; an empty string clears it. */
+  warranty?: string;
 }
 
 export interface ProductFilters {

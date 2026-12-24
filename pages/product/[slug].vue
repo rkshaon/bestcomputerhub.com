@@ -51,6 +51,7 @@ import ProductImageGallery from '@/components/admin/ProductImageGallery.vue';
 import ProductAvailabilityMenu, {
   type ProductAvailabilityFlags
 } from '@/features/admin/products/components/ProductAvailabilityMenu.vue';
+import ProductWarrantyChip from '@/features/admin/products/components/ProductWarrantyChip.vue';
 import ProductBrandMenu from '@/features/admin/products/components/ProductBrandMenu.vue';
 import UiButton from '@/components/ui/Button.vue';
 import ProductStickyBuyBar from '@/components/product/ProductStickyBuyBar.vue';
@@ -931,6 +932,33 @@ const changeBrand = async (brand: Brand | null) => {
   }
 };
 
+// Inline warranty edit (issue #674): short free text, same triple gate and
+// strict minimal PATCH as the brand edit above.
+const isWarrantySaving = ref(false);
+
+const changeWarranty = async (value: string) => {
+  if (!canEditProductFromStorefront.value || isWarrantySaving.value) return;
+
+  const targetProduct = product.value;
+  if (!targetProduct) return;
+
+  const targetIdentifier = targetProduct.id ?? targetProduct.slug ?? slug.value;
+  if (!targetIdentifier) return;
+
+  isWarrantySaving.value = true;
+  try {
+    const updated = await productService.updateProduct(String(targetIdentifier), { warranty: value });
+    toastSuccess('Product updated successfully.');
+    if (product.value) {
+      product.value.warranty = typeof updated?.warranty === 'string' ? updated.warranty : value;
+    }
+  } catch (err: any) {
+    handleApiError(err, 'Failed to update product warranty.');
+  } finally {
+    isWarrantySaving.value = false;
+  }
+};
+
 const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'description' | 'specifications') => {
   const container = event.currentTarget as HTMLElement | null;
   const relatedTarget = event.relatedTarget as HTMLElement | null;
@@ -1167,6 +1195,14 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                       {{ product.sku || `ID-${product.id}` }}
                     </span>
                   </div>
+
+                  <!-- Warranty Chip (hidden when empty, except for authorized editors) -->
+                  <ProductWarrantyChip
+                    :warranty="product.warranty ?? ''"
+                    :editable="canEditProductFromStorefront"
+                    :saving="isWarrantySaving"
+                    @save="changeWarranty"
+                  />
                 </div>
 
                 <!-- Short Description / Editor -->
