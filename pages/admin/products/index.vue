@@ -16,7 +16,7 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import { toastSuccess, toastError, handleApiError, extractErrorMessage } from '@/composables/useToast';
 import { decodeHtmlEntities } from '@/utils';
-import type { Product, Category, Brand, ProductCategoryRef, PaginatedResponse } from '@/types';
+import type { Product, ProductOverview, Category, Brand, ProductCategoryRef, PaginatedResponse } from '@/types';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
@@ -27,6 +27,8 @@ import ProductCategoryFilter from '@/features/admin/products/components/ProductC
 import ProductBrandFilter from '@/features/admin/products/components/ProductBrandFilter.vue';
 import AdminActiveFilters, { type ActiveFilterChip } from '@/components/admin/ui/AdminActiveFilters.vue';
 import ProductGridCard from '@/features/admin/products/components/ProductGridCard.vue';
+import ProductOverviewCards, { type ProductOverviewCardKey } from '@/features/admin/products/components/ProductOverviewCards.vue';
+import { activeProductCard, PRODUCT_CARD_FILTERS } from '@/utils/productOverview';
 import ProductNameCell from '@/features/admin/products/components/ProductNameCell.vue';
 import ProductCategoryCell from '@/features/admin/products/components/ProductCategoryCell.vue';
 import ProductPriceCell from '@/features/admin/products/components/ProductPriceCell.vue';
@@ -401,7 +403,53 @@ const activeCategoriesButtonLabel = computed(() => {
 });
 
 // Refresh active view based on current viewMode
+// Catalog summary cards: whole catalog, independent of the list filters.
+const overview = ref<ProductOverview | null>(null);
+const isLoadingOverview = ref(false);
+const overviewError = ref<string | null>(null);
+
+const fetchOverview = async () => {
+  if (!canViewProduct.value) return;
+  isLoadingOverview.value = true;
+  overviewError.value = null;
+  try {
+    overview.value = await productService.getProductsOverview();
+  } catch (err) {
+    overviewError.value = extractErrorMessage(err, 'The products overview could not be loaded.');
+  } finally {
+    isLoadingOverview.value = false;
+  }
+};
+
+const activeOverviewCard = computed(() => activeProductCard({
+  isZero: isZeroFilter.value,
+  isOutOfStock: isOutOfStockFilter.value,
+  isInStock: isInStockFilter.value,
+  isUpcoming: isUpcomingFilter.value
+}));
+
+const selectOverviewCard = (key: ProductOverviewCardKey) => {
+  if (key === 'waiting') {
+    const o = overview.value;
+    navigateTo((o?.pending_reviews ?? 0) > 0 || o?.unanswered_questions == null ? '/admin/reviews' : '/admin/product-questions');
+    return;
+  }
+  if (key === 'attention' || key === 'bestSeller') return;
+
+  const filter = PRODUCT_CARD_FILTERS[key];
+  const turnOn = filter !== null && activeOverviewCard.value !== key;
+  isZeroFilter.value = false;
+  isOutOfStockFilter.value = false;
+  isInStockFilter.value = false;
+  isUpcomingFilter.value = false;
+  if (turnOn && filter === 'isZero') isZeroFilter.value = true;
+  if (turnOn && filter === 'isOutOfStock') isOutOfStockFilter.value = true;
+  if (turnOn && filter === 'isInStock') isInStockFilter.value = true;
+  if (turnOn && filter === 'isUpcoming') isUpcomingFilter.value = true;
+};
+
 const refreshActiveView = async () => {
+  fetchOverview();
   if (viewMode.value === 'grid') {
     await refreshGridPagination();
   } else {
@@ -605,6 +653,7 @@ const changeAvailability = async (
       ? 'upcoming'
       : flags.is_out_of_stock ? 'out of stock' : 'in stock';
     toastSuccess(`"${decodeHtmlEntities(product.name)}" marked ${statusLabel}.`);
+    fetchOverview();
     // A row that no longer matches the Upcoming, Out of Stock or In Stock filter must leave the list.
     if (
       (isUpcomingFilter.value && !flags.is_upcoming)
@@ -676,6 +725,7 @@ const executeDeleteProduct = async () => {
 };
 
 onMounted(async () => {
+  fetchOverview();
   if (viewMode.value === 'grid') {
     await fetchGridFirstPage();
   } else {
@@ -709,6 +759,16 @@ onMounted(async () => {
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">
+      <ProductOverviewCards
+        v-if="canViewProduct"
+        :overview="overview"
+        :is-loading="isLoadingOverview"
+        :error="overviewError"
+        :active="activeOverviewCard"
+        @retry="fetchOverview"
+        @select="selectOverviewCard"
+      />
+
       <!-- Filter Row -->
       <ProductFilterBar
         v-model:search="searchQuery"
