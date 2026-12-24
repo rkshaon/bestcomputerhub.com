@@ -211,6 +211,7 @@ export const mapProductResponse = (p: any): Product => {
     is_active: p.is_active !== undefined ? Boolean(p.is_active) : true,
     is_out_of_stock: Boolean(p.is_out_of_stock),
     is_upcoming: Boolean(p.is_upcoming),
+    warranty: typeof p.warranty === 'string' ? p.warranty : '',
     specifications: p.specifications ?? {},
     attributes: Array.isArray(p.attributes) ? p.attributes : undefined,
     features: Array.isArray(p.features) ? p.features : [],
