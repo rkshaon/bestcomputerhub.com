@@ -16,7 +16,7 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import { toastSuccess, toastError, handleApiError, extractErrorMessage } from '@/composables/useToast';
 import { decodeHtmlEntities } from '@/utils';
-import type { Product, ProductOverview, ProductBulkBrandResult, Category, Brand, ProductCategoryRef, PaginatedResponse } from '@/types';
+import type { Product, ProductOverview, ProductBulkBrandResult, ProductBulkWarrantyResult, Category, Brand, ProductCategoryRef, PaginatedResponse } from '@/types';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
@@ -28,8 +28,10 @@ import ProductBrandFilter from '@/features/admin/products/components/ProductBran
 import AdminActiveFilters, { type ActiveFilterChip } from '@/components/admin/ui/AdminActiveFilters.vue';
 import ProductBulkBrandBar from '@/features/admin/products/components/ProductBulkBrandBar.vue';
 import ProductBulkBrandModal from '@/features/admin/products/components/ProductBulkBrandModal.vue';
+import ProductBulkWarrantyModal from '@/features/admin/products/components/ProductBulkWarrantyModal.vue';
 import { useRowSelection } from '@/composables/useRowSelection';
 import { MAX_BULK_BRAND_PRODUCTS, canSelectMoreForBulkBrand, describeBulkBrandResult } from '@/utils/productBulkBrand';
+import { describeBulkWarrantyResult } from '@/utils/productBulkWarranty';
 import ProductGridCard from '@/features/admin/products/components/ProductGridCard.vue';
 import ProductOverviewCards, { type ProductOverviewCardKey } from '@/features/admin/products/components/ProductOverviewCards.vue';
 import { activeProductCard, PRODUCT_CARD_FILTERS } from '@/utils/productOverview';
@@ -518,6 +520,62 @@ const applyBulkBrand = async () => {
   }
 };
 
+// Bulk warranty change: same selection, preview-then-apply flow as the brand.
+const isBulkWarrantyOpen = ref(false);
+const bulkWarrantyPreview = ref<ProductBulkWarrantyResult | null>(null);
+const bulkWarrantyTarget = ref('');
+const isBulkWarrantyPreviewing = ref(false);
+const isBulkWarrantyApplying = ref(false);
+const bulkWarrantyError = ref<string | null>(null);
+
+const openBulkWarranty = () => {
+  bulkWarrantyPreview.value = null;
+  bulkWarrantyError.value = null;
+  isBulkWarrantyOpen.value = true;
+};
+
+const closeBulkWarranty = () => {
+  if (isBulkWarrantyApplying.value) return;
+  isBulkWarrantyOpen.value = false;
+};
+
+// Step 1: dry run, nothing is written until the admin confirms.
+const previewBulkWarranty = async (warranty: string) => {
+  if (isBulkWarrantyPreviewing.value) return;
+  isBulkWarrantyPreviewing.value = true;
+  bulkWarrantyError.value = null;
+  try {
+    bulkWarrantyTarget.value = warranty;
+    bulkWarrantyPreview.value = await productService.bulkUpdateProductWarranty(
+      selectedProductIds.value, warranty, true
+    );
+  } catch (err) {
+    bulkWarrantyError.value = extractErrorMessage(err, 'The warranty change could not be previewed.');
+  } finally {
+    isBulkWarrantyPreviewing.value = false;
+  }
+};
+
+// Step 2: apply (all-or-nothing on the server).
+const applyBulkWarranty = async () => {
+  if (isBulkWarrantyApplying.value) return;
+  isBulkWarrantyApplying.value = true;
+  bulkWarrantyError.value = null;
+  try {
+    const result = await productService.bulkUpdateProductWarranty(
+      selectedProductIds.value, bulkWarrantyTarget.value, false
+    );
+    toastSuccess(describeBulkWarrantyResult(result));
+    isBulkWarrantyOpen.value = false;
+    clearProductSelection();
+    await refreshActiveView();
+  } catch (err) {
+    bulkWarrantyError.value = extractErrorMessage(err, 'The warranty could not be changed. Nothing was changed.');
+  } finally {
+    isBulkWarrantyApplying.value = false;
+  }
+};
+
 // Catalog summary cards: whole catalog, independent of the list filters.
 const overview = ref<ProductOverview | null>(null);
 const isLoadingOverview = ref(false);
@@ -970,6 +1028,7 @@ onMounted(async () => {
           variant="card"
           :selected-count="selectedProductIds.length"
           @change-brand="openBulkBrand"
+          @change-warranty="openBulkWarranty"
           @clear="clearProductSelection"
         />
 
@@ -1045,6 +1104,7 @@ onMounted(async () => {
           variant="bar"
           :selected-count="selectedProductIds.length"
           @change-brand="openBulkBrand"
+          @change-warranty="openBulkWarranty"
           @clear="clearProductSelection"
         />
       </template>
@@ -1175,6 +1235,19 @@ onMounted(async () => {
       @choose="chooseBulkBrand"
       @back="bulkBrandPreview = null; bulkBrandError = null"
       @apply="applyBulkBrand"
+    />
+
+    <ProductBulkWarrantyModal
+      :is-open="isBulkWarrantyOpen"
+      :selected-count="selectedProductIds.length"
+      :preview="bulkWarrantyPreview"
+      :is-previewing="isBulkWarrantyPreviewing"
+      :is-applying="isBulkWarrantyApplying"
+      :error="bulkWarrantyError"
+      @close="closeBulkWarranty"
+      @preview="previewBulkWarranty"
+      @back="bulkWarrantyPreview = null; bulkWarrantyError = null"
+      @apply="applyBulkWarranty"
     />
 
     <ProductDeleteModal
