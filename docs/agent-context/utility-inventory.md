@@ -478,8 +478,8 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Parameters & Return Value**:
   - `PRODUCT_CARD_FILTERS`: which list filter each clickable card switches on (`total` maps to none).
   - `activeProductCard(state)`: the card whose filter is the only one on, else `null`.
-  - `describeAttention(overview)`: "3 no image · 2 no brand", or "All products complete".
-  - `buildProductAttentionItems(overview)`: dashboard attention items (no image, no category, no brand, zero price, pending reviews, unanswered questions); zero or `null` counts are left out. The first three are separate items; each links to `/admin/products` already filtered (`?no_image=true`, `?no_category=true`, `?brands=0`, `?is_zero=true`). Another source adds its items in the same `AttentionItem` shape.
+  - `describeAttention(overview)`: "3 no image · 2 no brand · 7700 no warranty", or "All products complete" (`no_warranty` is reported on its own and is not part of the card total).
+  - `buildProductAttentionItems(overview)`: dashboard attention items (no image, no category, no brand, no warranty, zero price, pending reviews, unanswered questions); zero or `null` counts are left out. The first three are separate items; each links to `/admin/products` already filtered (`?no_image=true`, `?no_category=true`, `?brands=0`, `?is_zero=true`). Another source adds its items in the same `AttentionItem` shape.
 - **Files or Features Currently Using It**: `<ProductOverviewCards>`, `/pages/admin/products/index.vue`, `useDashboardAttention`. Tests: `/tests/product-overview.test.ts`.
 - **Side Effects**: None (pure functions).
 - **Accesses Browser State**: No.

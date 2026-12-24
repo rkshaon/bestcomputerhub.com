@@ -34,12 +34,15 @@ export function activeProductCard(state: ProductFilterState): ProductCardKey | n
   return on.length === 1 ? (on[0] as ProductCardKey) : null;
 }
 
-/** "no image · no category · no brand" for the parts that are not zero. */
-export function describeAttention(overview: Pick<ProductOverview, 'no_image' | 'no_category' | 'no_brand'>): string {
+/** "no image · no category · no brand · no warranty" for the parts that are not zero. */
+export function describeAttention(overview: Pick<ProductOverview, 'no_image' | 'no_category' | 'no_brand' | 'no_warranty'>): string {
   const parts: string[] = [];
   if (overview.no_image > 0) parts.push(`${overview.no_image} no image`);
   if (overview.no_category > 0) parts.push(`${overview.no_category} no category`);
   if (overview.no_brand > 0) parts.push(`${overview.no_brand} no brand`);
+  // Treated as 0 until the backend that adds the field is deployed.
+  const noWarranty = overview.no_warranty ?? 0;
+  if (noWarranty > 0) parts.push(`${noWarranty} no warranty`);
   return parts.length ? parts.join(' · ') : 'All products complete';
 }
 
@@ -93,6 +96,17 @@ export function buildProductAttentionItems(overview: ProductOverview | null | un
       count: overview.no_brand,
       hint: 'No brand assigned',
       to: '/admin/products?brands=0',
+      tone: 'warning'
+    });
+  }
+  const noWarranty = overview.no_warranty ?? 0;
+  if (noWarranty > 0) {
+    items.push({
+      key: 'products-no-warranty',
+      label: 'Products with no warranty',
+      count: noWarranty,
+      hint: 'No warranty text set',
+      to: '/admin/products?no_warranty=true',
       tone: 'warning'
     });
   }

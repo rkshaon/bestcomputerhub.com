@@ -260,6 +260,8 @@ export interface ProductOverview {
   no_image: number;
   no_category: number;
   no_brand: number;
+  /** Empty warranty; reported on its own, not part of needs_attention. */
+  no_warranty: number;
   pending_reviews: number | null;
   unanswered_questions: number | null;
   best_seller_30d: ProductOverviewBestSeller | null;
