@@ -64,14 +64,16 @@ const newPageForm = ref<CreatePagePayload>({
   slug: '',
   template_key: 'blank',
   seo_title: '',
-  seo_description: ''
+  seo_description: '',
+  seo_noindex: false
 });
 
 const editPageForm = ref<UpdatePagePayload>({
   title: '',
   slug: '',
   seo_title: '',
-  seo_description: ''
+  seo_description: '',
+  seo_noindex: false
 });
 
 const modalState = useAdminModalState<CmsPageDetail>({
@@ -104,7 +106,8 @@ watch(selectedPage, (page) => {
         title: page.title || '',
         slug: page.slug || '',
         seo_title: page.seo_title || '',
-        seo_description: page.seo_description || ''
+        seo_description: page.seo_description || '',
+        seo_noindex: page.seo_noindex || false
       };
       formError.value = null;
     }
@@ -204,7 +207,8 @@ watch(() => modalState.isCreate.value, (isCr) => {
       slug: '',
       template_key: 'blank',
       seo_title: '',
-      seo_description: ''
+      seo_description: '',
+      seo_noindex: false
     };
     createSections.value = [];
     formError.value = null;
@@ -238,7 +242,8 @@ const handleCreatePage = async () => {
       title: newPageForm.value.title,
       slug: newPageForm.value.slug,
       seo_title: newPageForm.value.seo_title,
-      seo_description: newPageForm.value.seo_description
+      seo_description: newPageForm.value.seo_description,
+      seo_noindex: newPageForm.value.seo_noindex
     };
 
     if (createSections.value.length > 0) {

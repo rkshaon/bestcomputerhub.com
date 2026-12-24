@@ -9,6 +9,7 @@ import {
   AlertCircle,
   ShoppingCart,
   Layers,
+  Tag,
   Link2
 } from 'lucide-vue-next';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
@@ -377,6 +378,16 @@ const formatDate = (dateStr?: string | null): string => {
               <p v-else class="text-xs text-muted-foreground italic mt-1">No categories assigned.</p>
             </div>
             <div class="p-4 bg-muted/20 border border-border rounded-xl space-y-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Brand</span>
+              <div v-if="product.brandObj?.name" class="flex items-center gap-1.5 mt-1">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-primary/10 text-primary border border-primary/20 rounded-lg text-xs font-medium">
+                  <Tag class="w-3 h-3" />
+                  <span>{{ decodeHtmlEntities(product.brandObj.name) }}</span>
+                </span>
+              </div>
+              <p v-else class="text-xs text-muted-foreground italic mt-1">No brand assigned.</p>
+            </div>
+            <div class="p-4 bg-muted/20 border border-border rounded-xl space-y-2 sm:col-span-2">
               <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Category Origin</span>
               <div v-if="product.origin" class="p-2.5 bg-muted/30 border border-border rounded-xl text-xs inline-block mt-1 w-full">
                 <div class="flex items-center gap-3">

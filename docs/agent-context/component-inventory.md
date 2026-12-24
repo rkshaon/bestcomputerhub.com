@@ -1022,16 +1022,34 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/components/home/QuickLinks.vue`
 - **Component Type**: Domain / Home presentation
 - **Scope**: Storefront
-- **Purpose**: Grid section displaying store value propositions (Free Shipping, 24/7 Support, Warranty, Secure Checkout).
+- **Purpose**: Grid section displaying quick-access tiles (Repair Hub, Tools, Servicing Center, Raise a Complain, Help Center, AI Mode).
 - **Routes/Pages Used**: Homepage (`/`), Product details footer.
-- **Main Responsibilities**: Display value proposition cards with icons and descriptive text.
-- **What It Explicitly Does Not Own**: Store configuration.
+- **Main Responsibilities**: Display quick-access cards with icons and descriptive text. Accepts optional `heading`/`items` props (`HomeQuickLinkItem[]` from `/utils/homeCmsContent.ts`) so `pages/index.vue` can pass admin-authored CMS `features` section data; falls back to its own hardcoded 6-item array when no items are given. A free-text CMS `icon` key is resolved through a small allow-list (`ICON_MAP`) to one of this component's existing Lucide icons, defaulting to a generic icon for an unrecognized key. A CMS item's `url` is validated and classified through `resolveNavigationLink` (`/utils/cms.ts`) before use: an internal path renders as a `NuxtLink`, an external `http(s)` URL as an `<a target="_blank" rel="noopener noreferrer">`, and anything invalid (an unparseable value, a `javascript:` scheme, etc.) renders no link at all; the hardcoded defaults remain non-navigational.
+- **What It Explicitly Does Not Own**: Store configuration; fetching the CMS page (the parent page does that).
 - **State Owned**: None.
 - **Calls API**: No
-- **Related Composables/Services**: None.
-- **Responsive Responsibility**: 2-to-4 column responsive grid (`grid-cols-2 lg:grid-cols-4`).
+- **Related Composables/Services**: `/utils/homeCmsContent.ts` (`HomeQuickLinkItem` type); `resolveNavigationLink` (`/utils/cms.ts`).
+- **Responsive Responsibility**: 2-to-6 column responsive grid (`grid-cols-2 sm:grid-cols-3 lg:grid-cols-6`).
 - **Reusability Level**: Medium
-- **Important Behavior to Preserve**: Standard icon and title pairing.
+- **Important Behavior to Preserve**: Standard icon and title pairing; never invent a navigation destination for a CMS item with no valid `url`.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<HomeAnnouncementMarquee>`
+- **Exact File Location**: `/components/home/HomeAnnouncementMarquee.vue`
+- **Component Type**: Domain / Home presentation
+- **Scope**: Storefront
+- **Purpose**: Scrolling announcement strip above the homepage Quick Links.
+- **Routes/Pages Used**: Homepage (`/`).
+- **Main Responsibilities**: Render a looping marquee of short messages. Accepts an optional `messages?: string[]` prop (from the CMS `announcement_marquee` section via `/utils/homeCmsContent.ts`); falls back to its own two hardcoded messages when the prop is absent/empty. Whatever list is used is rendered twice back-to-back so the CSS `translateX(-50%)` loop stays seamless regardless of message count.
+- **What It Explicitly Does Not Own**: Fetching the CMS page.
+- **State Owned**: None.
+- **Calls API**: No
+- **Related Composables/Services**: `/utils/homeCmsContent.ts` (`HomeCmsContent.marqueeMessages`).
+- **Responsive Responsibility**: Full-width, single row.
+- **Reusability Level**: Low (homepage-specific).
+- **Important Behavior to Preserve**: The list-duplication technique for the loop animation; respects `prefers-reduced-motion`.
 - **Known Architectural Risks**: None.
 
 ---
@@ -1140,6 +1158,7 @@ Components are classified using four standard metadata properties:
 - **Scope**: Storefront
 - **Purpose**: Pure presentational renderer for public CMS `rich_text` sections. Sanitizes backend-expanded Wagtail Rich Text HTML and displays it with configurable alignment and standardized typography.
 - **Routes/Pages Used**: Storefront dynamic CMS pages (`/pages/[slug].vue`).
+  - The homepage (`/pages/index.vue`) no longer uses it: it sanitizes the CMS overview itself and renders it inside the same class constants as its built-in overview, so CMS text looks identical to the built-in text.
 - **Main Responsibilities**:
   - Accept `body: string` and optional `alignment: 'left' | 'center' | 'right' | string`.
   - Isomorphic HTML sanitization via `sanitizeCmsHtml` (`isomorphic-dompurify` with strict tag/attribute allowlists, SVG/MathML exclusion, and `data:`/`javascript:` rejection) to neutralize unsafe markup consistently in both SSR and client environments.
@@ -1260,7 +1279,7 @@ Components are classified using four standard metadata properties:
 - **Scope**: Admin
 - **`<AdminFilterPopover>`**: a "Filters" button with an active-count badge (`activeCount`) that opens a panel for the less-used filters (default slot). Closes on outside click or Escape; the slot stays mounted so ids persist.
 - **`<AdminActiveFilters>`**: removable chips (`chips: { key, label }[]`, emits `remove(key)`) plus one "Clear all" (`clear`). Renders nothing when `chips` is empty.
-- Both are display only: the page owns the filter state. First used by `/admin/customers`.
+- Both are display only: the page owns the filter state. First used by `/admin/customers`. `<AdminActiveFilters>` alone (no `<AdminFilterPopover>`) is also used by `/admin/products` for its brand filter's selected-brand pills.
 
 ### `<AdminCustomersOverviewCard>`
 - **Exact File Location**: `/components/admin/customers/AdminCustomersOverviewCard.vue`
@@ -1965,7 +1984,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/cms/pages/components/CmsPageCreateModal.vue`
 - **Component Type**: Domain / Feature component
 - **Scope**: Admin
-- **Purpose**: Create-page modal with metadata fields and a visual content sections builder.
+- **Purpose**: Create-page modal with metadata fields (including a `seo_noindex` checkbox) and a visual content sections builder.
 - **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
 - **Main Responsibilities**: Edit the `form` prop in place, list the pending `sections`, emit `submit`, `close`, `add-section`, `edit-section`, `duplicate-section`, `remove-section` and `move-section`; expose `scrollToTop()` for validation errors.
 - **What It Explicitly Does Not Own**: Validation, submission, section state (see `useCreatePageSections`).
@@ -1981,7 +2000,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/cms/pages/components/CmsPageEditModal.vue`
 - **Component Type**: Domain / Feature component
 - **Scope**: Admin
-- **Purpose**: Edit-page modal with metadata, status/publish controls and the page's content sections list.
+- **Purpose**: Edit-page modal with metadata (including a `seo_noindex` checkbox), status/publish controls and the page's content sections list.
 - **Routes/Pages Used**: Admin CMS Pages (`/admin/cms/pages/`).
 - **Main Responsibilities**: Edit the `form` prop in place; emit `submit`, `close`, `publish`, `unpublish`, `add-section`, `edit-section`, `duplicate-section`, `delete-section` and `move-section`.
 - **What It Explicitly Does Not Own**: API calls, permission checks, section persistence (see `useCmsPageComposition`).
@@ -2014,7 +2033,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/cms/pages/components/CmsSectionPreviewCard.vue`
 - **Component Type**: Domain / Feature component
 - **Scope**: Admin
-- **Purpose**: Admin preview of one saved page section (hero banner, rich text, product/brand collection, FAQ, image gallery, CTA, JSON fallback).
+- **Purpose**: Admin preview of one saved page section (hero banner, rich text, product/brand collection, FAQ, image gallery, CTA, features, announcement marquee, JSON fallback).
 - **Routes/Pages Used**: Admin CMS Pages view modal.
 - **Main Responsibilities**: Render the numbered header, type badge, inactive badge and a per-type preview from props `sec` and `idx`.
 - **What It Explicitly Does Not Own**: Sanitising storefront output (it renders admin-authored rich text with `v-html`, as before).
@@ -2209,14 +2228,14 @@ Components are classified using four standard metadata properties:
 - **Purpose**: Modal dialog form for creating and editing catalog product records.
 - **Routes/Pages Used**: Admin Products Page (`/admin/products/`), and the storefront category page (`/product-category/{slug}/`) in create mode for an Owner/Staff user with `product_api.add_product`, lazy-loaded via `defineAsyncComponent` so ordinary visitors never download it. Optional prop `initialCategories: Array<{ id, name }>` preselects categories when the create form opens (the category page passes its own category; names show without waiting for the category list); ignored in edit mode, and the admin page passes none.
 - **Main Responsibilities**:
-  - Encapsulate Product Create and Edit form UI, inputs, categories picker, Out of Stock and Upcoming toggles, and RichText editors (Short Description, Full Description, Specifications).
+  - Encapsulate Product Create and Edit form UI, inputs, categories picker, a single-select nullable brand picker, Out of Stock and Upcoming toggles, and RichText editors (Short Description, Full Description, Specifications).
   - Manage form state initialization, pre-population, and field validation.
-  - Formulate minimal PATCH update payloads by comparing modified fields against original values (`isHtmlEquivalent`), including `is_out_of_stock` and `is_upcoming`.
+  - Formulate minimal PATCH update payloads by comparing modified fields against original values (`isHtmlEquivalent`), including `is_out_of_stock`, `is_upcoming` and `brand` (sent as explicit `null` when cleared, since PATCH only includes changed fields).
   - Hold structured attributes through `<ProductAttributesEditor>` and send `attribute_value_ids` (the full replacement set) on create when non-empty, and on edit only when the sorted id set changed.
   - Dispatch create (`productService.createProduct`) and update (`productService.updateProduct`) API mutations.
 - **What It Explicitly Does Not Own**: URL query parameter resolution or active product resolution (handled by parent page's `useAdminModalState`).
-- **State Owned**: Form field refs, field validation errors, original form values baseline, category dropdown pagination state, submission loading state.
-- **Calls API**: Yes (`productService.createProduct`, `productService.updateProduct`, `categoryService.getCategoriesList`).
+- **State Owned**: Form field refs, field validation errors, original form values baseline, category and brand dropdown pagination state, submission loading state.
+- **Calls API**: Yes (`productService.createProduct`, `productService.updateProduct`, `categoryService.getCategoriesList`, `brandService.getBrandsPaginatedList`).
 - **Related Composables/Services**: `useProductService`, `useCategoryService`, `useAdminPermissions`, `useInfinitePagination`, `useToast`.
 - **Responsive Responsibility**: Max-width desktop sizing (`max-w-xl` or `max-w-3xl`), scrollable modal body (`max-h-[70vh]`), responsive grid controls.
 - **Reusability Level**: High
@@ -2243,13 +2262,13 @@ Components are classified using four standard metadata properties:
 
 ---
 
-### `<ProductFilterBar>` and `<ProductCategoryFilter>`
-- **Exact File Location**: `/features/admin/products/components/ProductFilterBar.vue`, `/features/admin/products/components/ProductCategoryFilter.vue`
+### `<ProductFilterBar>`, `<ProductCategoryFilter>` and `<ProductBrandFilter>`
+- **Exact File Location**: `/features/admin/products/components/ProductFilterBar.vue`, `/features/admin/products/components/ProductCategoryFilter.vue`, `/features/admin/products/components/ProductBrandFilter.vue`
 - **Component Type**: Admin filter components (presentational)
 - **Scope**: Admin
-- **Purpose**: The products filter row (search, grid/list toggle, ZERO price, Out of Stock, In Stock and Upcoming toggles, clear, items per page) with a `category-filter` slot, and the category multi-select popover (search, infinite list, outside-click and Escape dismissal, focus handling) that fills it. Out of Stock and In Stock are opposite ends of the same backend `is_out_of_stock` flag; the parent page keeps them mutually exclusive.
-- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). `<ProductFilterBar>` takes `v-model:search`, `v-model:view-mode`, `v-model:is-zero`, `v-model:is-out-of-stock`, `v-model:is-in-stock`, `v-model:is-upcoming`, `v-model:items-per-page` and `hasActiveFilters`, and emits `clear`. `<ProductCategoryFilter>` takes `v-model:search`, `selectedCategoryIds`, `buttonLabel`, `categories`, `isLoading`, `hasMore`, `isFetchingNext`, `error`, emits `open`, `toggle`, `clear`, `load-more`, and exposes `close(restoreFocus?)`.
-- **What It Explicitly Does Not Own**: Fetching categories, the button label and URL sync (the page owns them).
+- **Purpose**: The products filter row (search, grid/list toggle, ZERO price, Out of Stock, In Stock and Upcoming toggles, clear, items per page) with a `category-filter` slot and a `brand-filter` slot, and the two structurally-identical multi-select popovers (search, infinite list, outside-click and Escape dismissal, focus handling) that fill them. Out of Stock and In Stock are opposite ends of the same backend `is_out_of_stock` flag; the parent page keeps them mutually exclusive.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). `<ProductFilterBar>` takes `v-model:search`, `v-model:view-mode`, `v-model:is-zero`, `v-model:is-out-of-stock`, `v-model:is-in-stock`, `v-model:is-upcoming`, `v-model:items-per-page` and `hasActiveFilters`, and emits `clear`. `<ProductCategoryFilter>` takes `v-model:search`, `selectedCategoryIds`, `buttonLabel`, `categories`, `isLoading`, `hasMore`, `isFetchingNext`, `error`, emits `open`, `toggle`, `clear`, `load-more`, and exposes `close(restoreFocus?)`. `<ProductBrandFilter>` is the same contract with `selectedBrandIds`/`brands` in place of `selectedCategoryIds`/`categories`; selected brands are also shown as removable pills via `<AdminActiveFilters>` rendered by the page just below `<ProductFilterBar>` (Category keeps its own trigger-button badge only, no pills, per an explicit decision not to retrofit it). Each brand row also shows its `product_count` (falling back to the mock-only `productCount`) and the list carries one extra pseudo-row, sentinel id `"0"`, for "No brand" — toggled and stored in `selectedBrandIds` exactly like a real brand id, resolved to the label "No brand" by the page's `brandNameById` rather than a brand lookup.
+- **What It Explicitly Does Not Own**: Fetching categories/brands, the button labels and URL sync (the page owns them).
 - **Known Architectural Risks**: None.
 
 ---
@@ -2274,6 +2293,19 @@ Components are classified using four standard metadata properties:
 - **What It Explicitly Does Not Own**: The PATCH itself and success/error feedback (the consuming page owns them: `changeAvailability` on the products table mirrors `/admin/inventory/`'s optimistic toggle; the product page follows its inline-editing flow — minimal PATCH, shared toasts, response applied to the live product object).
 - **State Owned**: Popover open state (closes on outside click, Escape and selection).
 - **Calls API**: No
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductBrandMenu>`
+- **Exact File Location**: `/features/admin/products/components/ProductBrandMenu.vue`
+- **Component Type**: Storefront chip component (interactive searchable picker)
+- **Scope**: Storefront (issue #659)
+- **Purpose**: The interactive brand control for the Storefront Product Page's "Brand" chip — same trigger+popover shell as `ProductAvailabilityMenu.vue` (badge + chevron, closes on outside click/Escape/selection), but the option list is a searchable, paginated set rather than a fixed handful of statuses: it reuses the `useBrandService().getBrandsPaginatedList` + `useInfinitePagination<Brand>` + `UiInfiniteScroll` pattern already used by `ProductFormModal.vue`'s brand picker, with the same "No brand" row. Emits `change(brand)` with the full selected `Brand` (or `null`) rather than just an id — the write endpoint returns `brand` as a bare numeric id, not a nested object, so the caller needs the already-known name/slug from the list to update its local state correctly instead of trusting the PATCH response's shape.
+- **Routes/Pages Used**: Storefront Product Page (`/product/{slug}/`) brand chip only, gated on the page's triple-gated `canEditProductFromStorefront` (authenticated + Owner/Staff + `product_api.change_product`/`canEditInModule`); everyone else gets the pre-existing read-only chip (Zero Exposure). The page's `changeBrand` handler also refuses without the permission, and the backend `PATCH` is the enforcement boundary. Props `product`, `toggling`; emits `change`.
+- **What It Explicitly Does Not Own**: The PATCH itself and success/error feedback (the product page's `changeBrand` owns them — minimal `{ brand: id | null }` PATCH, shared toasts, optimistic `brandObj`/`brand` update from the chosen `Brand`). `ProductFormModal.vue` keeps its own separate, already-shipped brand picker markup rather than sharing this component — different trigger chrome (modal box vs. compact chip), left untouched to avoid risk to that existing admin flow.
+- **State Owned**: Popover open/search state and its own brand pagination (independent of the admin form's).
+- **Calls API**: Yes — read-only (`getBrandsPaginatedList`).
 - **Known Architectural Risks**: None.
 
 ---
@@ -3375,7 +3407,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/components/admin/ProductDetailsModal.vue`
 - **Component Type**: Admin modal section (read-only, permission-gated)
 - **Scope**: Admin (issue #544)
-- **Purpose**: Inside the product view modal (`/admin/products?modal=view&id=…`), a "Competitor Prices" section gated on `price_watch_api.view_competitorproductlink` (same check as the Price Insights page) shows each linked competitor's latest status/price/fetch age at a glance, fetched via `usePriceWatchService().getProductPrices(product.id)` **only while the modal is open for that product** (demand-driven; nothing fetched on the Products list or on page load). A link out to `/admin/price-insights/?productId=<id>` opens the full comparison table, history, and link CRUD — this panel never duplicates those actions (no create/edit/delete/refresh here).
+- **Purpose**: Inside the product view modal (`/admin/products?modal=view&id=…`), a "Competitor Prices" section gated on `price_watch_api.view_competitorproductlink` (same check as the Price Insights page) shows each linked competitor's latest status/price/fetch age at a glance, fetched via `usePriceWatchService().getProductPrices(product.id)` **only while the modal is open for that product** (demand-driven; nothing fetched on the Products list or on page load). A link out to `/admin/price-insights/?productId=<id>` opens the full comparison table, history, and link CRUD — this panel never duplicates those actions (no create/edit/delete/refresh here). The modal's Classifications Grid also shows a read-only "Brand" box (`product.brandObj?.name`, "No brand assigned." fallback) next to Assigned Categories — the same `product` object the Edit modal (`ProductFormModal.vue`) reads its brand picker's initial value from, both resolved via the identical `productService.getProductDetails()` call, so no endpoint change was needed to add it.
 - **Routes/Pages Used**: `/admin/products?modal=view&id=…`.
 - **Calls API**: Yes — read-only (`getProductPrices`).
 - **What It Explicitly Does Not Own**: Link management, refresh queuing, and price history (all stay on `/admin/price-insights/`).

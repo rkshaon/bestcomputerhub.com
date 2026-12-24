@@ -1,5 +1,22 @@
 <!-- File: /components/home/HomeAnnouncementMarquee.vue -->
 <script setup lang="ts">
+import { computed } from 'vue';
+
+const props = defineProps<{
+  messages?: string[] | null;
+}>();
+
+const DEFAULT_MESSAGES = [
+  "Welcome to Bangladeshi's Trusted Retail Store",
+  'We are open now!',
+];
+
+// Rendered twice back-to-back so the CSS animation (translateX(-50%)) loops
+// seamlessly, whatever the message count.
+const loopedMessages = computed(() => {
+  const messages = props.messages && props.messages.length > 0 ? props.messages : DEFAULT_MESSAGES;
+  return [...messages, ...messages];
+});
 </script>
 
 <template>
@@ -7,10 +24,7 @@
     <div class="bg-card border border-border/60 overflow-hidden rounded-sm flex items-center p-1">
       <div class="overflow-hidden relative w-full flex">
         <div class="animate-marquee whitespace-nowrap flex items-center gap-12 text-sm font-medium text-foreground py-1">
-          <span>Welcome to Bangladeshi's Trusted Retail Store</span>
-          <span>We are open now!</span>
-          <span>Welcome to Bangladeshi's Trusted Retail Store</span>
-          <span>We are open now!</span>
+          <span v-for="(message, index) in loopedMessages" :key="index">{{ message }}</span>
         </div>
       </div>
     </div>

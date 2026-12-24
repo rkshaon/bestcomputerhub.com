@@ -36,7 +36,9 @@ export const getSectionTypeLabel = (type: SectionTypeKey | string): string => {
     brand_collection: 'Brand Collection',
     faq: 'FAQ',
     image_gallery: 'Image Gallery',
-    cta: 'Call To Action'
+    cta: 'Call To Action',
+    features: 'Features',
+    announcement_marquee: 'Announcement Marquee'
   };
   return map[type] || type;
 };
@@ -73,6 +75,10 @@ export const getDefaultValueForType = (type: SectionTypeKey) => {
       return { images: [], columns: 3 };
     case 'cta':
       return { headline: 'Ready to upgrade?', description: 'Discover our collection.', button_text: 'Shop Now', button_url: '/shop-now/' };
+    case 'features':
+      return { heading: '', items: [{ icon: '', title: 'Sample Item', description: '', badge: '', url: '' }] };
+    case 'announcement_marquee':
+      return { messages: ['Sample announcement'] };
     default:
       return {};
   }

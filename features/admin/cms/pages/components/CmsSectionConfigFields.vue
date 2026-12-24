@@ -158,4 +158,42 @@ const richTextAlignment = defineModel<string>('richTextAlignment', { default: 'l
       </div>
     </div>
   </template>
+
+  <!-- features -->
+  <template v-else-if="sectionType === 'features'">
+    <div class="space-y-1.5">
+      <label class="text-xs font-bold text-foreground">Heading</label>
+      <input v-model="value.heading" type="text" class="w-full h-10 px-3 rounded-xl border border-input bg-background text-sm text-foreground" />
+    </div>
+    <div class="space-y-3 pt-2">
+      <div class="flex items-center justify-between">
+        <label class="text-xs font-bold text-foreground">Items *</label>
+        <UiButton type="button" size="sm" variant="outline" class="h-7 text-xs" @click="(value.items = value.items || []).push({ icon: '', title: '', description: '', badge: '', url: '' })">Add Item</UiButton>
+      </div>
+      <div v-for="(item, i) in (value.items || [])" :key="i" class="p-3 bg-muted/40 rounded-xl space-y-2 relative">
+        <div class="grid grid-cols-2 gap-2">
+          <input v-model="item.icon" type="text" placeholder="Icon key (e.g. wrench)" class="w-full h-9 px-3 rounded-lg border border-input bg-background text-xs" />
+          <input v-model="item.badge" type="text" placeholder="Badge (optional, e.g. New)" class="w-full h-9 px-3 rounded-lg border border-input bg-background text-xs" />
+        </div>
+        <input v-model="item.title" type="text" placeholder="Title..." class="w-full h-9 px-3 rounded-lg border border-input bg-background text-xs" />
+        <textarea v-model="item.description" rows="2" placeholder="Description..." class="w-full p-2.5 rounded-lg border border-input bg-background text-xs"></textarea>
+        <input v-model="item.url" type="text" placeholder="Link URL (optional)" class="w-full h-9 px-3 rounded-lg border border-input bg-background text-xs" />
+        <UiButton type="button" variant="ghost" size="sm" class="h-7 text-xs text-destructive hover:bg-destructive/10" @click="value.items.splice(i, 1)">Remove</UiButton>
+      </div>
+    </div>
+  </template>
+
+  <!-- announcement_marquee -->
+  <template v-else-if="sectionType === 'announcement_marquee'">
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <label class="text-xs font-bold text-foreground">Messages *</label>
+        <UiButton type="button" size="sm" variant="outline" class="h-7 text-xs" @click="(value.messages = value.messages || []).push('')">Add Message</UiButton>
+      </div>
+      <div v-for="(_, i) in (value.messages || [])" :key="i" class="flex items-center gap-2">
+        <input v-model="value.messages[i]" type="text" placeholder="Announcement text..." class="w-full h-9 px-3 rounded-lg border border-input bg-background text-xs" />
+        <UiButton type="button" variant="ghost" size="sm" class="h-7 text-xs text-destructive hover:bg-destructive/10 shrink-0" @click="value.messages.splice(i, 1)">Remove</UiButton>
+      </div>
+    </div>
+  </template>
 </template>

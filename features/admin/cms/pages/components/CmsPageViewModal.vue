@@ -60,9 +60,10 @@ defineEmits<{
       </div>
 
       <!-- SEO Metadata Info if available -->
-      <div v-if="page.seo_title || page.seo_description" class="p-3 bg-muted/10 rounded-xl border border-border/60 text-xs space-y-1">
+      <div v-if="page.seo_title || page.seo_description || page.seo_noindex" class="p-3 bg-muted/10 rounded-xl border border-border/60 text-xs space-y-1">
         <p v-if="page.seo_title" class="text-foreground text-[11px]"><strong class="text-muted-foreground font-semibold">SEO Title:</strong> {{ page.seo_title }}</p>
         <p v-if="page.seo_description" class="text-muted-foreground text-[11px]"><strong class="text-muted-foreground font-semibold">SEO Description:</strong> {{ page.seo_description }}</p>
+        <p v-if="page.seo_noindex" class="text-amber-600 dark:text-amber-400 text-[11px]"><strong class="font-semibold">Noindex:</strong> hidden from search engines</p>
       </div>
 
       <!-- Page Content Preview Header -->

@@ -66,6 +66,9 @@ const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
       <!-- Category Multi-Select Popover -->
       <slot name="category-filter" />
 
+      <!-- Brand Multi-Select Popover -->
+      <slot name="brand-filter" />
+
       <!-- Boolean Status Toggle Filters -->
       <div class="flex items-center gap-1.5">
         <AdminFilterToggle
