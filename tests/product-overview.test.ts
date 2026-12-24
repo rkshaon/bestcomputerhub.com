@@ -14,7 +14,7 @@ import type { ProductOverview } from '../types/product';
 function overview(patch: Partial<ProductOverview> = {}): ProductOverview {
   return {
     total: 100, new_last_30_days: 4, available: 80, out_of_stock: 10, upcoming: 10, zero_price: 0,
-    needs_attention: 0, no_image: 0, no_category: 0, no_brand: 0,
+    needs_attention: 0, no_image: 0, no_category: 0, no_brand: 0, no_warranty: 0,
     pending_reviews: null, unanswered_questions: null, best_seller_30d: null,
     ...patch
   };
@@ -40,8 +40,10 @@ test('total maps to no filter and the others to one each', () => {
 });
 
 test('describeAttention lists only the non-zero parts', () => {
-  assert.equal(describeAttention({ no_image: 3, no_category: 0, no_brand: 2 }), '3 no image · 2 no brand');
-  assert.equal(describeAttention({ no_image: 0, no_category: 0, no_brand: 0 }), 'All products complete');
+  assert.equal(describeAttention({ no_image: 3, no_category: 0, no_brand: 2, no_warranty: 0 }), '3 no image · 2 no brand');
+  assert.equal(describeAttention({ no_image: 0, no_category: 0, no_brand: 0, no_warranty: 0 }), 'All products complete');
+  assert.equal(describeAttention({ no_image: 1, no_category: 0, no_brand: 0, no_warranty: 7700 }), '1 no image · 7700 no warranty');
+  assert.equal(describeAttention({ no_image: 0, no_category: 0, no_brand: 0, no_warranty: 5 }), '5 no warranty');
 });
 
 test('attention items skip zero and not-permitted (null) counts', () => {
@@ -68,6 +70,24 @@ test('no image, no category and no brand are separate items that open the filter
       ['products-no-brand', 7, '/admin/products?brands=0']
     ]
   );
+});
+
+test('no warranty is its own dashboard item that opens the filtered list, after no brand', () => {
+  const items = buildProductAttentionItems(overview({ no_brand: 1, no_warranty: 7700, zero_price: 2 }));
+  assert.deepEqual(
+    items.map((i) => [i.key, i.count, i.to, i.tone]),
+    [
+      ['products-no-brand', 1, '/admin/products?brands=0', 'warning'],
+      ['products-no-warranty', 7700, '/admin/products?no_warranty=true', 'warning'],
+      ['products-zero-price', 2, '/admin/products?is_zero=true', 'danger']
+    ]
+  );
+});
+
+test('an overview from a backend without no_warranty shows nothing extra', () => {
+  const old = { ...overview({ no_image: 2 }) } as Partial<ProductOverview>;
+  delete old.no_warranty;
+  assert.deepEqual(buildProductAttentionItems(old as ProductOverview).map((i) => i.key), ['products-no-image']);
 });
 
 test('products page reads the no-image / no-category links and sends has_image / has_category', () => {
