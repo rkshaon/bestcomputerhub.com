@@ -375,6 +375,30 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/content-security/findings/{id}/review/` | POST | Security | `useContentSecurityService` |
 | `/api/v1/content-security/findings/{id}/resolve/` | POST | Security | `useContentSecurityService` |
 | `/api/v1/content-security/detection-rules/summary/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/suppliers/` | GET | Suppliers | `useSupplierService` |
+| `/api/v1/suppliers/` | POST | Suppliers | `useSupplierService` |
+| `/api/v1/suppliers/{id}/` | GET | Suppliers | `useSupplierService` |
+| `/api/v1/suppliers/{id}/` | PATCH | Suppliers | `useSupplierService` |
+| `/api/v1/suppliers/{id}/` | DELETE | Suppliers | `useSupplierService` |
+| `/api/v1/purchases/` | GET | Purchases | `usePurchaseService` |
+| `/api/v1/purchases/` | POST | Purchases | `usePurchaseService` |
+| `/api/v1/purchases/{id}/` | GET | Purchases | `usePurchaseService` |
+| `/api/v1/purchases/{id}/` | PATCH | Purchases | `usePurchaseService` |
+| `/api/v1/purchases/{id}/` | DELETE | Purchases | `usePurchaseService` |
+| `/api/v1/purchases/{id}/confirm/` | POST | Purchases | `usePurchaseService` |
+| `/api/v1/purchases/{id}/cancel/` | POST | Purchases | `usePurchaseService` |
+| `/api/v1/transactions/` | GET | Accounting | `useTransactionService` |
+| `/api/v1/transactions/` | POST | Accounting | `useTransactionService` |
+| `/api/v1/transactions/{id}/` | GET | Accounting | `useTransactionService` |
+| `/api/v1/transactions/{id}/` | PATCH | Accounting | `useTransactionService` |
+| `/api/v1/transactions/{id}/` | DELETE | Accounting | `useTransactionService` |
+| `/api/v1/transactions/{id}/post/` | POST | Accounting | `useTransactionService` |
+| `/api/v1/chart-of-accounts/` | GET | Accounting | `useChartOfAccountService` |
+| `/api/v1/chart-of-accounts/` | POST | Accounting | `useChartOfAccountService` |
+| `/api/v1/chart-of-accounts/{id}/` | GET | Accounting | `useChartOfAccountService` |
+| `/api/v1/chart-of-accounts/{id}/` | PATCH | Accounting | `useChartOfAccountService` |
+| `/api/v1/chart-of-accounts/{id}/` | DELETE | Accounting | `useChartOfAccountService` |
+| `/api/v1/product-variants/` | GET | Products | `useProductVariantService` |
 
 ## 3. Detailed Endpoint Contracts
 
@@ -1077,6 +1101,60 @@ Admin endpoints require authentication plus Django model permissions (a self-reg
 - **Permission**: none (anonymous; the composable sends `isPublic: true`)
 - **Query Parameters** (pages): `path` (full tree path, e.g. `/about-us/`) or `slug` (the page's own slug); `path` wins when both are sent. With neither, the published page list is returned. An unknown, unpublished or archived page returns `404`.
 - **Response Structure**: pages — `PublicCmsPage` (`id, title, slug, path, template_key, seo_*, og_*, canonical_url, sections`, with global sections resolved to their published content); navigation — nested `PublicCmsNavigationItem[]` (`{ id, label, slug, url, open_in_new_tab, children }`; invisible items and unpublished/archived page targets are omitted; `404` for an unknown or inactive key); sitemap — published, indexable pages (`{ id, title, slug, path, seo_noindex, lastmod }`). Responses are cached server-side and invalidated on publish/unpublish.
+
+### Domain: Purchasing & Accounting (`useSupplierService`, `usePurchaseService`, `useTransactionService`, `useChartOfAccountService`, `useProductVariantService`)
+
+All list endpoints are paginated (`{ count, next, previous, results }`); each composable normalises a missing page to an empty one.
+
+#### Suppliers (`useSupplierService`)
+- **Endpoints**: `/api/v1/suppliers/` (`GET`, `POST`), `/api/v1/suppliers/{id}/` (`GET`, `PATCH`, `DELETE`)
+- **Permission**: Django model permissions `supplier_api.view/add/change/delete_supplier`.
+- **Query Parameters** (`GET` list): `page`, `page_size`, `search` (name, phone, email), `payment_type` (the composable sends it uppercased: `COD`/`CREDIT`/`PREPAID`), `category` (category id), `ordering` (`name`, `created_at`, `payment_type`, `id`; default `name`).
+- **Body** (`POST`/`PATCH`): `name` (required, unique case-insensitively among active suppliers), `payment_type` (uppercased by the composable), `credit_days`, `contact_person`, `phone`, `email`, `address`, `notes`. `credit_days` is required and must be `15`, `30` or `45` when `payment_type` is `CREDIT`, and must be empty otherwise. The backend also accepts `categories` (list of category ids); the admin UI does not send it yet.
+- **Response Structure**: list items carry `id, name, contact_person, phone, email, payment_type, credit_days, categories` (category names); detail adds `address, notes, is_active, created_at, updated_at`. `payment_type` is lower-cased by the composable.
+- **Behaviour**: `DELETE` is a soft delete (`204`); deleted suppliers disappear from every read.
+- **Used By**: Suppliers admin page, Purchases form (supplier picker).
+
+#### Purchases (`usePurchaseService`)
+- **Endpoints**: `/api/v1/purchases/` (`GET`, `POST`), `/api/v1/purchases/{id}/` (`GET`, `PATCH`, `DELETE`), `/api/v1/purchases/{id}/confirm/` (`POST`), `/api/v1/purchases/{id}/cancel/` (`POST`, no body)
+- **Permission**: authentication only (`IsAuthenticated`); the backend does **not** yet require Django model permissions on this ViewSet, so any signed-in account can call it. Route guards in the admin are not a security boundary.
+- **Query Parameters** (`GET` list): `page`, `page_size`, `supplier` (id), `status` (`DRAFT`/`CONFIRMED`/`CANCELLED`), `purchase_date_min`, `purchase_date_max` (`YYYY-MM-DD`). `search` and `ordering` are declared on the frontend type but the backend registers no search or ordering filter, so they are ignored.
+- **Body** (`POST`/`PATCH`): `supplier` (id), `purchase_date`, `account_id` (optional; must be an active ASSET or LIABILITY account), `invoice_number` (optional; blank is replaced by `PUR-YYYYMMDD-<id>`), `discount_amount`, `tax_amount`, `notes`, `items: [{ product_variant_id, quantity, unit_cost }]` (at least one item; `quantity` > 0, `unit_cost` ≥ 0). `confirm` body: `{ account_id? }`, which replaces the purchase's account before confirming.
+- **Response Structure**: list item `{ id, supplier, account, purchase_date, invoice_number, status, total_amount, accounting_transaction }`; detail adds `subtotal_amount, discount_amount, tax_amount, notes, cancellation_transaction, items[]` (each `{ id, product_variant, quantity, unit_cost, line_total }`). `create`, `PATCH`, `confirm` and `cancel` return the detail shape.
+- **Behaviour**:
+  - A new purchase is always `DRAFT`. Only a draft can have its supplier, date, account, invoice number or items changed (a non-draft `PATCH` may change only `discount_amount`, `tax_amount` and `notes`, never `items`); sending `items` on a draft replaces all of them. Only a draft can be deleted (soft delete, `204`); otherwise `400`.
+  - `confirm` (draft only, needs at least one item, a total above zero and an active ASSET/LIABILITY account) posts a `PURCHASE` transaction (Dr Inventory Asset / Cr the chosen account) and adds a `PURCHASE` inventory movement of `+quantity` per item.
+  - `cancel` (confirmed only) posts a reversing `ADJUSTMENT` transaction and adds an `ADJUSTMENT` movement of `-quantity` per item; status becomes `CANCELLED`.
+  - Rule violations return `400` with field errors or `{ detail }`.
+- **Used By**: Purchases admin pages.
+
+#### Product Variants lookup (`useProductVariantService`)
+- **Endpoint**: `/api/v1/product-variants/`
+- **Method**: `GET` (read-only in the frontend)
+- **Permission**: `product_api.view_productvariant` (model permissions).
+- **Query Parameters**: `page`, `page_size`, `search` (SKU, color, size, product name), `product` (product id).
+- **Response Structure**: `PaginatedResponse<{ id, product (name string), name, sku, color, size, current_stock }>`; only active variants; `current_stock` is the sum of inventory movements.
+- **Used By**: Purchases item picker.
+
+#### Transactions (`useTransactionService`)
+- **Endpoints**: `/api/v1/transactions/` (`GET`, `POST`), `/api/v1/transactions/{id}/` (`GET`, `PATCH`, `DELETE`), `/api/v1/transactions/{id}/post/` (`POST`, no body)
+- **Permission**: authentication only (`IsAuthenticated`); no Django model permission check on this ViewSet today.
+- **Query Parameters** (`GET` list): `page`, `page_size`, `search` (transaction no, reference, description, line account code/name), `transaction_type`, `status` (`DRAFT`/`POSTED`), `account` (account id on any line), `transaction_date_min`, `transaction_date_max`, `ordering` (default `-transaction_datetime`; also `transaction_no`, `transaction_date`, `transaction_type`, `status`, `total_debit`, `id`).
+- **Body** (`POST`/`PATCH`): `transaction_date`, `transaction_type` (`JOURNAL`, `PAYMENT`, `RECEIPT`, `INVESTMENT`, `OWNER_WITHDRAWAL`, `PURCHASE`, `SALE`, `ADJUSTMENT`, `OPENING_BALANCE`, `TRANSFER`), `reference`, `description`, `lines: [{ account_id, description?, debit_amount, credit_amount }]`.
+- **Response Structure**: list item `{ id, transaction_no, transaction_date, transaction_datetime, transaction_type, reference, description, status, total_debit, total_credit, primary_debit_account, primary_credit_account, debit_line_count, credit_line_count }`; detail returns the same header with `lines[]` (`{ id, account, description, debit_amount, credit_amount }`).
+- **Behaviour**: a new entry is `DRAFT` with a generated `TRX-YYYYMMDD-<id>` number. Lines need at least two entries, active accounts, one side per line (debit or credit, not both, not zero), and equal non-zero totals. Only a draft can be edited (sending `lines` replaces them), posted or deleted; `post` makes it `POSTED` (immutable) and `DELETE` is a soft delete of drafts only. Failures return `400 { detail }` with a generic message.
+- **Used By**: Transactions admin pages.
+
+#### Chart of Accounts (`useChartOfAccountService`)
+- **Endpoints**: `/api/v1/chart-of-accounts/` (`GET`, `POST`), `/api/v1/chart-of-accounts/{id}/` (`GET`, `PATCH`, `DELETE`)
+- **Permission**: Django model permissions `account_api.view/add/change/delete_chartofaccount`.
+- **Query Parameters** (`GET` list): `page`, `page_size`, `search` (code, name, description), `account_type` (`ASSET`/`LIABILITY`/`EQUITY`/`REVENUE`/`EXPENSE`; comma-separated or repeated values allowed, unknown values ignored), `parent` (id), `is_active` (boolean), `ordering` (`code`, `name`, `created_at`, `id`; default `code`).
+- **Body** (`POST`): `name`, `account_type`, `description`, `parent` (id; must be active, same `account_type`, no cycles), `is_active`, and optional opening fields `opening_balance`, `opening_date`, `opening_contra_account_id` (create-only; they post an opening-balance transaction). `code` is generated and read-only. `PATCH` rejects the opening fields (use the `set-opening-balance` action, not yet used by the frontend).
+- **Response Structure**: `{ id, code, name, account_type, description, parent (display string "CODE - Name"), opening_balance, opening_date, is_active, created_at, updated_at }`.
+- **Behaviour**: `DELETE` is a soft delete (`204`).
+- **Used By**: Chart of Accounts admin page, Transactions lines and Purchases account picker.
+
+**Not documented (no frontend caller):** `/api/v1/inventory-movements/` (no composable calls it), `/api/v1/transactions/statuses/`, `/api/v1/transactions/types/`, `/api/v1/chart-of-accounts/{id}/set-opening-balance/`, and write methods on `/api/v1/product-variants/`.
 
 ## 4. Type Coverage Analysis
 - Most operations are strongly typed via interfaces in `/types/`.
