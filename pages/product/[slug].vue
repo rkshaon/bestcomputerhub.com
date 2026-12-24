@@ -39,7 +39,7 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAuthStore } from '@/stores/auth';
 import { useInfinitePagination } from '@/composables/useInfinitePagination';
 import { toastSuccess, toastError, handleApiError, extractErrorMessage } from '@/composables/useToast';
-import type { Product, ProductImage, Category, UpdateProductPayload } from '@/types';
+import type { Product, ProductImage, Category, UpdateProductPayload, Brand } from '@/types';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
@@ -51,6 +51,7 @@ import ProductImageGallery from '@/components/admin/ProductImageGallery.vue';
 import ProductAvailabilityMenu, {
   type ProductAvailabilityFlags
 } from '@/features/admin/products/components/ProductAvailabilityMenu.vue';
+import ProductBrandMenu from '@/features/admin/products/components/ProductBrandMenu.vue';
 import UiButton from '@/components/ui/Button.vue';
 import ProductStickyBuyBar from '@/components/product/ProductStickyBuyBar.vue';
 import { useAnalytics } from '@/composables/useAnalytics';
@@ -889,6 +890,47 @@ const changeAvailability = async (flags: ProductAvailabilityFlags) => {
   }
 };
 
+// Inline brand edit (issue #659): authorized editors change the product's
+// brand from the Brand chip, the same searchable picker pattern the admin
+// product form uses (ProductBrandMenu.vue). Triple-gated like every other
+// inline edit on this page, and refused in the handler too — the backend
+// PATCH is the enforcement boundary.
+const isBrandSaving = ref(false);
+
+const changeBrand = async (brand: Brand | null) => {
+  if (!canEditProductFromStorefront.value || isBrandSaving.value) return;
+
+  const targetProduct = product.value;
+  if (!targetProduct) return;
+
+  const targetIdentifier = targetProduct.id ?? targetProduct.slug ?? slug.value;
+  if (!targetIdentifier) return;
+
+  isBrandSaving.value = true;
+  try {
+    // Strict minimal PATCH: only the brand field. The write endpoint
+    // returns `brand` as a bare id rather than a nested object, so the
+    // optimistic update below is built from the already-known `brand`
+    // (picked from the same list the picker fetched) instead of the
+    // PATCH response.
+    await productService.updateProduct(String(targetIdentifier), {
+      brand: brand ? Number(brand.id) : null
+    });
+    toastSuccess('Product updated successfully.');
+
+    if (product.value) {
+      product.value.brandObj = brand
+        ? { id: Number(brand.id), name: brand.name, slug: brand.slug }
+        : null;
+      product.value.brand = product.value.brandObj ?? '';
+    }
+  } catch (err: any) {
+    handleApiError(err, 'Failed to update product brand.');
+  } finally {
+    isBrandSaving.value = false;
+  }
+};
+
 const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'description' | 'specifications') => {
   const container = event.currentTarget as HTMLElement | null;
   const relatedTarget = event.relatedTarget as HTMLElement | null;
@@ -1094,12 +1136,18 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                     </span>
                   </div>
 
-                  <!-- Brand Chip -->
-                  <div class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-card rounded-md border border-border text-xs">
+                  <!-- Brand Chip (editable picker for authorized editors) -->
+                  <ProductBrandMenu
+                    v-if="canEditProductFromStorefront"
+                    :product="product"
+                    :toggling="isBrandSaving"
+                    @change="changeBrand"
+                  />
+                  <div v-else class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-card rounded-md border border-border text-xs">
                     <span class="text-muted-foreground font-medium">Brand:</span>
-                    <NuxtLink 
-                      v-if="productBrandName && productBrandSlug" 
-                      :to="`/brand/${productBrandSlug}/`" 
+                    <NuxtLink
+                      v-if="productBrandName && productBrandSlug"
+                      :to="`/brand/${productBrandSlug}/`"
                       class="font-semibold text-primary hover:underline"
                     >
                       {{ decodeHtmlEntities(productBrandName) }}
