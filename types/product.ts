@@ -107,6 +107,7 @@ export interface CreateProductPayload {
   attribute_value_ids?: number[];
   is_out_of_stock?: boolean;
   is_upcoming?: boolean;
+  brand?: number | null;
 }
 
 export interface UpdateProductPayload {
@@ -120,6 +121,7 @@ export interface UpdateProductPayload {
   attribute_value_ids?: number[];
   is_out_of_stock?: boolean;
   is_upcoming?: boolean;
+  brand?: number | null;
 }
 
 export interface ProductFilters {
