@@ -10,12 +10,13 @@ import {
 } from 'lucide-vue-next';
 import { useProductService, mergeProductCategories } from '@/composables/useProductService';
 import { useCategoryService } from '@/composables/useCategoryService';
+import { useBrandService } from '@/composables/useBrandService';
 import { useInfinitePagination } from '@/composables/useInfinitePagination';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import { toastSuccess, toastError, handleApiError, extractErrorMessage } from '@/composables/useToast';
 import { decodeHtmlEntities } from '@/utils';
-import type { Product, Category, ProductCategoryRef, PaginatedResponse } from '@/types';
+import type { Product, Category, Brand, ProductCategoryRef, PaginatedResponse } from '@/types';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
@@ -23,6 +24,8 @@ import ProductDetailsModal from '@/components/admin/ProductDetailsModal.vue';
 import ProductFormModal from '@/features/admin/products/components/ProductFormModal.vue';
 import ProductFilterBar from '@/features/admin/products/components/ProductFilterBar.vue';
 import ProductCategoryFilter from '@/features/admin/products/components/ProductCategoryFilter.vue';
+import ProductBrandFilter from '@/features/admin/products/components/ProductBrandFilter.vue';
+import AdminActiveFilters, { type ActiveFilterChip } from '@/components/admin/ui/AdminActiveFilters.vue';
 import ProductGridCard from '@/features/admin/products/components/ProductGridCard.vue';
 import ProductNameCell from '@/features/admin/products/components/ProductNameCell.vue';
 import ProductCategoryCell from '@/features/admin/products/components/ProductCategoryCell.vue';
@@ -56,6 +59,7 @@ const tableColumns: UiTableColumn<Product>[] = [
 
 const productService = useProductService();
 const categoryService = useCategoryService();
+const brandService = useBrandService();
 const { canCreateInModule, canEditInModule, canDeleteInModule, canViewModule, hasPermission } = useAdminPermissions();
 
 const route = useRoute();
@@ -76,8 +80,9 @@ const isLoading = ref(false);
 const fetchError = ref<string | null>(null);
 const isDeleting = ref<string | null>(null);
 
-// Parse initial category IDs from URL query (?categories=1,5,8 or ?category=1)
-const parseCategoryIdsFromQuery = (queryVal: any): string[] => {
+// Parse initial comma-separated ids from a URL query value, e.g.
+// ?categories=1,5,8 or ?category=1 (shared by categories and brands).
+const parseIdsFromQuery = (queryVal: any): string[] => {
   if (!queryVal) return [];
   if (Array.isArray(queryVal)) {
     return queryVal
@@ -94,7 +99,8 @@ const parseCategoryIdsFromQuery = (queryVal: any): string[] => {
 
 const searchQuery = ref(route.query.search ? String(route.query.search) : '');
 const debouncedSearchQuery = refDebounced(searchQuery, 300);
-const selectedCategoryIds = ref<string[]>(parseCategoryIdsFromQuery(route.query.categories || route.query.category));
+const selectedCategoryIds = ref<string[]>(parseIdsFromQuery(route.query.categories || route.query.category));
+const selectedBrandIds = ref<string[]>(parseIdsFromQuery(route.query.brands));
 const isZeroFilter = ref<boolean>(route.query.is_zero === 'true');
 const isOutOfStockFilter = ref<boolean>(route.query.is_out_of_stock === 'true');
 const isInStockFilter = ref<boolean>(route.query.is_in_stock === 'true' && route.query.is_out_of_stock !== 'true');
@@ -145,8 +151,11 @@ const {
     if (viewMode.value !== 'grid') {
       return { results: [], count: 0, page: 1, pages: 1, next: null, previous: null };
     }
-    const categoriesParam = selectedCategoryIds.value.length > 0 
-      ? selectedCategoryIds.value.join(',') 
+    const categoriesParam = selectedCategoryIds.value.length > 0
+      ? selectedCategoryIds.value.join(',')
+      : undefined;
+    const brandsParam = selectedBrandIds.value.length > 0
+      ? selectedBrandIds.value.join(',')
       : undefined;
 
     const response = await productService.getProductsList({
@@ -154,6 +163,7 @@ const {
       page_size: 12,
       search: (params.search !== undefined ? params.search : debouncedSearchQuery.value).trim() || undefined,
       categories: categoriesParam,
+      brands: brandsParam,
       is_zero: isZeroParam.value,
       is_out_of_stock: isOutOfStockParam.value,
       is_upcoming: isUpcomingParam.value
@@ -168,6 +178,7 @@ const {
   search: searchQuery,
   extraParams: computed(() => ({
     categories: selectedCategoryIds.value.join(','),
+    brands: selectedBrandIds.value.join(','),
     is_zero: isZeroParam.value,
     is_out_of_stock: isOutOfStockParam.value,
     is_upcoming: isUpcomingParam.value
@@ -252,30 +263,97 @@ const clearCategorySelection = () => {
   selectedCategoryIds.value = [];
 };
 
+// Brand search and infinite-scrolling picker options for List filter
+const brandSearchQuery = ref('');
+const brandFilterRef = ref<{ close: (restoreFocus?: boolean) => void } | null>(null);
+
+const brandPagination = useInfinitePagination<Brand>({
+  fetcher: async (params) => {
+    return await brandService.getBrandsPaginatedList({
+      page: params.page,
+      page_size: 10,
+      search: params.search
+    });
+  },
+  search: brandSearchQuery,
+  pageSize: 10,
+  dedupeKey: (b) => String(b.id),
+  autoFetch: false
+});
+
+const onBrandDropdownOpen = () => {
+  if (brandPagination.items.value.length === 0) {
+    brandPagination.refresh();
+  }
+};
+
+const toggleBrandSelection = (brandId: string | number) => {
+  const idStr = String(brandId);
+  const index = selectedBrandIds.value.indexOf(idStr);
+  if (index > -1) {
+    selectedBrandIds.value.splice(index, 1);
+  } else {
+    selectedBrandIds.value.push(idStr);
+  }
+};
+
+const clearBrandSelection = () => {
+  selectedBrandIds.value = [];
+};
+
+const brandNameById = (brandId: string): string => {
+  const found = brandPagination.items.value.find(b => String(b.id) === brandId);
+  if (found?.name) return decodeHtmlEntities(found.name);
+  if (knownBrandNames.value[brandId]) return knownBrandNames.value[brandId];
+  return `Brand #${brandId}`;
+};
+
+const removeBrandFilter = (brandId: string) => {
+  const index = selectedBrandIds.value.indexOf(brandId);
+  if (index > -1) selectedBrandIds.value.splice(index, 1);
+};
+
+const brandFilterChips = computed<ActiveFilterChip[]>(() =>
+  selectedBrandIds.value.map((id) => ({ key: id, label: brandNameById(id) }))
+);
+
 const clearAllFilters = () => {
   searchQuery.value = '';
   selectedCategoryIds.value = [];
+  selectedBrandIds.value = [];
   isZeroFilter.value = false;
   isOutOfStockFilter.value = false;
   isInStockFilter.value = false;
   isUpcomingFilter.value = false;
 };
 
-const hasActiveFilters = computed(() => !!searchQuery.value || selectedCategoryIds.value.length > 0 || isZeroFilter.value || isOutOfStockFilter.value || isInStockFilter.value || isUpcomingFilter.value);
+const hasActiveFilters = computed(() => !!searchQuery.value || selectedCategoryIds.value.length > 0 || selectedBrandIds.value.length > 0 || isZeroFilter.value || isOutOfStockFilter.value || isInStockFilter.value || isUpcomingFilter.value);
 
 const knownCategoryNames = ref<Record<string, string>>({});
+const knownBrandNames = ref<Record<string, string>>({});
 
-const recordKnownCategoryNames = (products: Product[]) => {
+const recordKnownFilterNames = (products: Product[]) => {
   if (!Array.isArray(products) || products.length === 0) return;
-  let nextMap: Record<string, string> | null = null;
 
+  let nextCategoryMap: Record<string, string> | null = null;
   const registerCategory = (id: unknown, name: unknown) => {
     const idStr = String(id ?? '').trim();
     const decoded = decodeHtmlEntities(typeof name === 'string' ? name : String(name ?? '')).trim();
     if (!idStr || idStr === '0' || !decoded) return;
     if (knownCategoryNames.value[idStr] !== decoded) {
-      if (!nextMap) nextMap = { ...knownCategoryNames.value };
-      nextMap[idStr] = decoded;
+      if (!nextCategoryMap) nextCategoryMap = { ...knownCategoryNames.value };
+      nextCategoryMap[idStr] = decoded;
+    }
+  };
+
+  let nextBrandMap: Record<string, string> | null = null;
+  const registerBrand = (id: unknown, name: unknown) => {
+    const idStr = String(id ?? '').trim();
+    const decoded = decodeHtmlEntities(typeof name === 'string' ? name : String(name ?? '')).trim();
+    if (!idStr || idStr === '0' || !decoded) return;
+    if (knownBrandNames.value[idStr] !== decoded) {
+      if (!nextBrandMap) nextBrandMap = { ...knownBrandNames.value };
+      nextBrandMap[idStr] = decoded;
     }
   };
 
@@ -290,10 +368,16 @@ const recordKnownCategoryNames = (products: Product[]) => {
     if (product.origin && typeof product.origin === 'object') {
       registerCategory(product.origin.id, product.origin.name);
     }
+    if (product.brandObj && typeof product.brandObj === 'object') {
+      registerBrand(product.brandObj.id, product.brandObj.name);
+    }
   }
 
-  if (nextMap) {
-    knownCategoryNames.value = nextMap;
+  if (nextCategoryMap) {
+    knownCategoryNames.value = nextCategoryMap;
+  }
+  if (nextBrandMap) {
+    knownBrandNames.value = nextBrandMap;
   }
 };
 
@@ -350,11 +434,11 @@ const enrichProductsWithCategories = async (products: Product[]): Promise<Produc
       productIds.length > 0 ? { product_ids: productIds } : { slugs }
     );
     const merged = mergeProductCategories(products, categoryEntries);
-    recordKnownCategoryNames(merged);
+    recordKnownFilterNames(merged);
     return merged;
   } catch (err: any) {
     handleApiError(err, 'Unable to load product categories.');
-    recordKnownCategoryNames(products);
+    recordKnownFilterNames(products);
     return products;
   }
 };
@@ -368,8 +452,11 @@ const fetchProductsPage = async () => {
   fetchError.value = null;
 
   try {
-    const categoriesParam = selectedCategoryIds.value.length > 0 
-      ? selectedCategoryIds.value.join(',') 
+    const categoriesParam = selectedCategoryIds.value.length > 0
+      ? selectedCategoryIds.value.join(',')
+      : undefined;
+    const brandsParam = selectedBrandIds.value.length > 0
+      ? selectedBrandIds.value.join(',')
       : undefined;
 
     const response = await productService.getProductsList({
@@ -377,6 +464,7 @@ const fetchProductsPage = async () => {
       page_size: itemsPerPage.value,
       search: debouncedSearchQuery.value.trim() || undefined,
       categories: categoriesParam,
+      brands: brandsParam,
       is_zero: isZeroParam.value,
       is_out_of_stock: isOutOfStockParam.value,
       is_upcoming: isUpcomingParam.value
@@ -405,6 +493,9 @@ const updateRouteAndFetch = () => {
   const categoriesParam = selectedCategoryIds.value.length > 0
     ? selectedCategoryIds.value.join(',')
     : undefined;
+  const brandsParam = selectedBrandIds.value.length > 0
+    ? selectedBrandIds.value.join(',')
+    : undefined;
 
   router.replace({
     query: {
@@ -415,6 +506,7 @@ const updateRouteAndFetch = () => {
       search: debouncedSearchQuery.value.trim() || undefined,
       categories: categoriesParam,
       category: undefined,
+      brands: brandsParam,
       is_zero: isZeroFilter.value ? 'true' : undefined,
       is_out_of_stock: isOutOfStockFilter.value ? 'true' : undefined,
       is_in_stock: isInStockFilter.value ? 'true' : undefined,
@@ -450,7 +542,7 @@ watch(viewMode, async (newMode) => {
 });
 
 // Reset pagination to page 1 whenever filters change in list mode and keep URL query synced
-watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), isZeroFilter, isOutOfStockFilter, isInStockFilter, isUpcomingFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), () => selectedBrandIds.value.join(','), isZeroFilter, isOutOfStockFilter, isInStockFilter, isUpcomingFilter, itemsPerPage], () => {
   if (viewMode.value === 'list') {
     if (currentPage.value !== 1) {
       currentPage.value = 1;
@@ -591,6 +683,9 @@ onMounted(async () => {
   if (selectedCategoryIds.value.length > 0) {
     categoryPagination.refresh();
   }
+  if (selectedBrandIds.value.length > 0) {
+    brandPagination.refresh();
+  }
 });
 </script>
 
@@ -642,7 +737,28 @@ onMounted(async () => {
             @load-more="categoryPagination.loadNextPage"
           />
         </template>
+
+        <template #brand-filter>
+          <ProductBrandFilter
+            ref="brandFilterRef"
+            v-model:search="brandSearchQuery"
+            :selected-brand-ids="selectedBrandIds"
+            button-label="Brands"
+            :brands="brandPagination.items.value"
+            :is-loading="brandPagination.isLoading.value"
+            :has-more="brandPagination.hasMore.value"
+            :is-fetching-next="brandPagination.isFetchingNextPage.value"
+            :error="brandPagination.error.value"
+            @open="onBrandDropdownOpen"
+            @toggle="toggleBrandSelection"
+            @clear="clearBrandSelection"
+            @load-more="brandPagination.loadNextPage"
+          />
+        </template>
       </ProductFilterBar>
+
+      <!-- Selected brand filters as removable chips -->
+      <AdminActiveFilters :chips="brandFilterChips" @remove="removeBrandFilter" @clear="clearBrandSelection" />
 
       <!-- Error State Banner -->
       <div v-if="(viewMode === 'list' && fetchError) || (viewMode === 'grid' && gridError && gridProducts.length === 0)" class="p-4 rounded-2xl bg-destructive/10 border border-destructive/20 flex items-center justify-between gap-4 text-xs font-medium text-destructive">
