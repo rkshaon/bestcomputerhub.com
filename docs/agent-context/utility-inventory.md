@@ -486,6 +486,21 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `MAX_BULK_BRAND_PRODUCTS`, `canSelectMoreForBulkBrand`, `describeBulkBrandPreview` & `describeBulkBrandResult`
+- **File Location**: `/utils/productBulkBrand.ts`
+- **Category**: Formatter / Pure helpers
+- **Scope**: Admin products page bulk brand change (`<ProductBulkBrandModal>`)
+- **Purpose**: Helpers for `POST /api/v1/products/bulk-update-brand/`.
+- **Parameters & Return Value**:
+  - `MAX_BULK_BRAND_PRODUCTS` (100, the server limit) and `canSelectMoreForBulkBrand(count)`.
+  - `describeBulkBrandPreview(result)`: the confirmation sentence (changes, already-on-target, or "Nothing to change").
+  - `describeBulkBrandResult(result)`: the success toast text.
+- **Files or Features Currently Using It**: `/pages/admin/products/index.vue`, `<ProductBulkBrandBar>`, `<ProductBulkBrandModal>`. Tests: `/tests/product-bulk-brand.test.ts`.
+- **Side Effects**: None (pure functions).
+- **Accesses Browser State**: No.
+
+---
+
 ### `mapOrderDetail`, `mapOrderSummary`, `toMoney`, `calculateDeliveredRevenuePercentage`, `formatDeliveredRevenuePercentage`, `normalizeComparisonGrowth`, `normalizeOrderStatus`, `normalizePaymentStatus`, `getOrderStatusBadgeMeta`, `getAvailableOrderStatusOptions` & `resolveOrderStatusPath`
 - **File Location**: `/utils/order.ts`
 - **Category**: Normalizer / Mapper
