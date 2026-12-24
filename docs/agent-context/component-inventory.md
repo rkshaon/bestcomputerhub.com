@@ -2297,6 +2297,19 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<ProductBrandMenu>`
+- **Exact File Location**: `/features/admin/products/components/ProductBrandMenu.vue`
+- **Component Type**: Storefront chip component (interactive searchable picker)
+- **Scope**: Storefront (issue #659)
+- **Purpose**: The interactive brand control for the Storefront Product Page's "Brand" chip — same trigger+popover shell as `ProductAvailabilityMenu.vue` (badge + chevron, closes on outside click/Escape/selection), but the option list is a searchable, paginated set rather than a fixed handful of statuses: it reuses the `useBrandService().getBrandsPaginatedList` + `useInfinitePagination<Brand>` + `UiInfiniteScroll` pattern already used by `ProductFormModal.vue`'s brand picker, with the same "No brand" row. Emits `change(brand)` with the full selected `Brand` (or `null`) rather than just an id — the write endpoint returns `brand` as a bare numeric id, not a nested object, so the caller needs the already-known name/slug from the list to update its local state correctly instead of trusting the PATCH response's shape.
+- **Routes/Pages Used**: Storefront Product Page (`/product/{slug}/`) brand chip only, gated on the page's triple-gated `canEditProductFromStorefront` (authenticated + Owner/Staff + `product_api.change_product`/`canEditInModule`); everyone else gets the pre-existing read-only chip (Zero Exposure). The page's `changeBrand` handler also refuses without the permission, and the backend `PATCH` is the enforcement boundary. Props `product`, `toggling`; emits `change`.
+- **What It Explicitly Does Not Own**: The PATCH itself and success/error feedback (the product page's `changeBrand` owns them — minimal `{ brand: id | null }` PATCH, shared toasts, optimistic `brandObj`/`brand` update from the chosen `Brand`). `ProductFormModal.vue` keeps its own separate, already-shipped brand picker markup rather than sharing this component — different trigger chrome (modal box vs. compact chip), left untouched to avoid risk to that existing admin flow.
+- **State Owned**: Popover open/search state and its own brand pagination (independent of the admin form's).
+- **Calls API**: Yes — read-only (`getBrandsPaginatedList`).
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<ProductDeleteModal>`
 - **Exact File Location**: `/features/admin/products/components/ProductDeleteModal.vue`
 - **Component Type**: Admin confirmation modal (presentational)
