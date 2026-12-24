@@ -5,12 +5,12 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 296 |
-| GET | 127 |
-| POST | 98 |
-| PATCH | 36 |
-| DELETE | 32 |
-| PUT | 3 |
+| Total Unique Operations | 409 |
+| GET | 173 |
+| POST | 134 |
+| PATCH | 47 |
+| DELETE | 48 |
+| PUT | 7 |
 
 ## 1. API Architecture
 
@@ -306,6 +306,119 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/system-builder/builder-step-categories/{id}/` | PATCH | System Builder | `useSystemBuilderService` |
 | `/api/v1/system-builder/builder-step-categories/{id}/` | DELETE | System Builder | `useSystemBuilderService` |
 | `/api/v1/system-builder/builder-step-categories/{id}/reorder/` | POST | System Builder | `useSystemBuilderService` |
+| `/api/v1/cms/section-types/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/sections/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/sections/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/sections/{id}/` | PUT | CMS | `useCmsService` |
+| `/api/v1/cms/sections/{id}/` | DELETE | CMS | `useCmsService` |
+| `/api/v1/cms/pages/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/pages/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/` | PUT | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/` | DELETE | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/sections/` | GET | CMS | `useCmsService` (no matching backend route) |
+| `/api/v1/cms/pages/{id}/sections/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/sections/{sectionId}/` | PATCH | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/sections/{sectionId}/` | DELETE | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/sections/{sectionId}/duplicate/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/sections/reorder/` | PUT | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/revisions/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/revisions/{revisionId}/rollback/` | POST | CMS | `useCmsService` (no matching backend route) |
+| `/api/v1/cms/pages/{id}/publish/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/unpublish/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/archive/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/restore/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/preview/` | GET | CMS | `useCmsService` (no matching backend route) |
+| `/api/v1/cms/navigation/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/{id}/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/{id}/` | PATCH | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/{id}/` | DELETE | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/{menuId}/items/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/{menuId}/items/{itemId}/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/{menuId}/items/{itemId}/` | PATCH | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/{menuId}/items/{itemId}/` | DELETE | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/{menuId}/items/reorder/` | PUT | CMS | `useCmsService` |
+| `/api/v1/cms/media/images/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/media/images/` | POST | CMS | `useCmsService` (multipart) |
+| `/api/v1/cms/media/images/{id}/` | DELETE | CMS | `useCmsService` |
+| `/api/v1/cms/media/documents/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/media/documents/` | POST | CMS | `useCmsService` (multipart) |
+| `/api/v1/cms/media/documents/{id}/` | DELETE | CMS | `useCmsService` |
+| `/api/v1/cms/audit-logs/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/redirects/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/redirects/` | POST | CMS | `useCmsService` (no matching backend route) |
+| `/api/v1/cms/redirects/{id}/` | DELETE | CMS | `useCmsService` (no matching backend route) |
+| `/api/v1/cms/public/pages/` | GET | CMS | `useCmsService` (public; `path` or `slug`) |
+| `/api/v1/cms/public/navigation/{key}/` | GET | CMS | `useCmsService` (public) |
+| `/api/v1/cms/public/sitemap/` | GET | CMS | `useCmsService` (public) |
+| `/api/v1/content-security/redirect-rules/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/redirect-rules/` | POST | Security | `useContentSecurityService` |
+| `/api/v1/content-security/redirect-rules/{id}/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/redirect-rules/{id}/` | PATCH | Security | `useContentSecurityService` |
+| `/api/v1/content-security/redirect-rules/{id}/` | DELETE | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-tag-rules/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-tag-rules/` | POST | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-tag-rules/{id}/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-tag-rules/{id}/` | PATCH | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-tag-rules/{id}/` | DELETE | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-attribute-rules/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-attribute-rules/` | POST | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-attribute-rules/{id}/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-attribute-rules/{id}/` | PATCH | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-attribute-rules/{id}/` | DELETE | Security | `useContentSecurityService` |
+| `/api/v1/content-security/scans/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/scans/` | POST | Security | `useContentSecurityService` |
+| `/api/v1/content-security/scans/{id}/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/findings/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/findings/{id}/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/findings/{id}/review/` | POST | Security | `useContentSecurityService` |
+| `/api/v1/content-security/findings/{id}/resolve/` | POST | Security | `useContentSecurityService` |
+| `/api/v1/content-security/detection-rules/summary/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/suppliers/` | GET | Suppliers | `useSupplierService` |
+| `/api/v1/suppliers/` | POST | Suppliers | `useSupplierService` |
+| `/api/v1/suppliers/{id}/` | GET | Suppliers | `useSupplierService` |
+| `/api/v1/suppliers/{id}/` | PATCH | Suppliers | `useSupplierService` |
+| `/api/v1/suppliers/{id}/` | DELETE | Suppliers | `useSupplierService` |
+| `/api/v1/purchases/` | GET | Purchases | `usePurchaseService` |
+| `/api/v1/purchases/` | POST | Purchases | `usePurchaseService` |
+| `/api/v1/purchases/{id}/` | GET | Purchases | `usePurchaseService` |
+| `/api/v1/purchases/{id}/` | PATCH | Purchases | `usePurchaseService` |
+| `/api/v1/purchases/{id}/` | DELETE | Purchases | `usePurchaseService` |
+| `/api/v1/purchases/{id}/confirm/` | POST | Purchases | `usePurchaseService` |
+| `/api/v1/purchases/{id}/cancel/` | POST | Purchases | `usePurchaseService` |
+| `/api/v1/transactions/` | GET | Accounting | `useTransactionService` |
+| `/api/v1/transactions/` | POST | Accounting | `useTransactionService` |
+| `/api/v1/transactions/{id}/` | GET | Accounting | `useTransactionService` |
+| `/api/v1/transactions/{id}/` | PATCH | Accounting | `useTransactionService` |
+| `/api/v1/transactions/{id}/` | DELETE | Accounting | `useTransactionService` |
+| `/api/v1/transactions/{id}/post/` | POST | Accounting | `useTransactionService` |
+| `/api/v1/chart-of-accounts/` | GET | Accounting | `useChartOfAccountService` |
+| `/api/v1/chart-of-accounts/` | POST | Accounting | `useChartOfAccountService` |
+| `/api/v1/chart-of-accounts/{id}/` | GET | Accounting | `useChartOfAccountService` |
+| `/api/v1/chart-of-accounts/{id}/` | PATCH | Accounting | `useChartOfAccountService` |
+| `/api/v1/chart-of-accounts/{id}/` | DELETE | Accounting | `useChartOfAccountService` |
+| `/api/v1/product-variants/` | GET | Products | `useProductVariantService` |
+| `/api/v1/categories/bulk-delete/` | POST | Categories | `useCategoryService` (admin bulk delete with `dry_run` preview) |
+| `/api/v1/categories/featured/` | GET | Categories | `useCategoryService` |
+| `/api/v1/categories/featured/reorder/` | PATCH | Categories | `useCategoryService` |
+| `/api/v1/categories/{id}/feature/` | POST | Categories | `useCategoryService` |
+| `/api/v1/categories/{id}/unfeature/` | POST | Categories | `useCategoryService` |
+| `/api/v1/categories/{id}/featured-icon/` | POST | Categories | `useCategoryService` (multipart upload) |
+| `/api/v1/categories/{id}/featured-icon/` | DELETE | Categories | `useCategoryService` |
+| `/api/v1/categories/{slug}/reorder/` | POST | Categories | `useCategoryService` |
+| `/api/v1/categories/{id}/price-range/` | GET | Categories | `useCategoryService` (`{id}` may also be a slug) |
+| `/api/v1/analytics/heartbeat/` | POST | Analytics | `useAnalyticsService` (public, storefront visitor presence) |
+| `/api/v1/analytics/live-visitors/` | GET | Analytics | `useAnalyticsService` (needs `analytics_api.view_analytics_report`) |
+| `/api/v1/analytics/traffic/` | GET | Analytics | `useAnalyticsService` (GA4 report; needs `analytics_api.view_analytics_report`) |
+| `/api/v1/sales/pending-count/` | GET | Sales | `useSalesService` |
+| `/api/v1/sales/summary/` | GET | Sales | `useSalesService` (order counts per status) |
+| `/api/v1/sales/track/{invoice_number}/` | GET | Sales | `useSalesService` (public order tracking) |
+| `/api/v1/products/reports/restock-insight/` | GET | Products | `useProductService` (needs `product_api.view_product`) |
+| `/api/v1/product-images/{id}/optimize/` | POST | Products | `useProductService` |
+| `/api/v1/product-images/bulk-optimize/` | POST | Products | `useProductService` (`?ids=` query, no body) |
+| `/api/v1/product-images/recalculate-resolution/` | POST | Products | `useProductService` |
+| `/api/v1/phone-verifications/` | GET | Phone verification | `usePhoneVerificationHistory` (staff; needs `sms_api.view_phoneverification`) |
 
 ## 3. Detailed Endpoint Contracts
 
@@ -364,6 +477,28 @@ This document serves as the authoritative inventory of all API operations for th
 - **Method**: `GET`
 - **Query Parameters**: None
 - **Response Structure**: `{ success: boolean, data: RecentOrder[] }` where each `RecentOrder` contains `{ invoice_number: string, customer_name: string, items: Array<{ id: number | string, slug?: string | null, name: string }>, status: string, total: number | string }`
+
+#### Get Pending Orders Count
+- **Endpoint**: `/api/v1/sales/pending-count/`
+- **Method**: `GET`
+- **Permission**: `sale_api.view_sale`.
+- **Response Structure**: `{ success, data: { pending_orders } }` (active sales in `PENDING` status). The service returns `null` when the value is not a finite number.
+- **Used By**: `useSalesService.getPendingOrdersCount`
+
+#### Get Sales Summary
+- **Endpoint**: `/api/v1/sales/summary/`
+- **Method**: `GET`
+- **Permission**: `sale_api.view_sale`.
+- **Response Structure**: `{ success, data: Record<status, number> }`, one count per sale status (zero when none), computed over the same queryset and filters as the sales list.
+- **Used By**: `useSalesService.getSalesSummary`
+
+#### Track Order by Invoice Number (public)
+- **Endpoint**: `/api/v1/sales/track/{invoice_number}/`
+- **Method**: `GET`
+- **Permission**: public (`isPublic: true`; no token sent).
+- **Response Structure**: whitelist only: `invoice_number`, `sale_date`, `created_at`, `status`, `status_label`, `subtotal_amount`, `discount_amount`, `tax_amount`, `shipping_amount`, `total_amount`, `shipping_method_snapshot`, `items` (`product_name`, `variant_name`, `sku`, `quantity`, `unit_price`, `line_total`). Customer identity, addresses, notes and payment information are never returned.
+- **Errors**: `404` for an unknown or inactive invoice.
+- **Used By**: `useSalesService.trackOrderByInvoice` (maps the response to `TrackedOrder`)
 
 ### Domain: Competitor Price Watch (`usePriceWatchService`, admin only)
 
@@ -427,6 +562,38 @@ This document serves as the authoritative inventory of all API operations for th
 #### Product Warranty (field)
 - `Product.warranty` is short free text (max 100 characters, empty when none). It is returned on the product list and detail, and accepted on `POST /api/v1/products/` and `PATCH /api/v1/products/{id}/` (an empty string clears it; leaving it out keeps it).
 - **Used By**: the storefront warranty chip (inline edit sends `{ warranty }` only), the admin product form, the admin details modal, and the products "No Warranty" filter.
+
+#### Get Restock Insight Report
+- **Endpoint**: `/api/v1/products/reports/restock-insight/`
+- **Method**: `GET`
+- **Permission**: `product_api.view_product`.
+- **Query Parameters**: `days` (integer, default `90`, 1-365; sales window), `cover_days` (integer, default `7`, 1-90; days-of-cover threshold)
+- **Response Structure**: `{ success, data: { period: { days, start_date, end_date }, cover_days, products: [{ product_name, slug, sold_units, current_stock, days_of_cover }] } }`. A rule-based flag (sales velocity against stock on hand), not a prediction; products with no sales in the window are not listed.
+- **Used By**: `useProductService.getRestockInsight`
+
+#### Optimize Product Image
+- **Endpoint**: `/api/v1/product-images/{id}/optimize/`
+- **Method**: `POST` (no body)
+- **Permission**: Django model permission for `POST` on product images (`product_api.add_productimage`).
+- **Behaviour**: resizes the image so its largest dimension is at most 500px, keeping the aspect ratio.
+- **Response Structure**: `{ optimized, message?, original_dimensions, optimized_dimensions, original_size, optimized_size }`
+- **Used By**: `useProductService.optimizeProductImage`
+
+#### Bulk Optimize Product Images
+- **Endpoint**: `/api/v1/product-images/bulk-optimize/?ids=1&ids=2`
+- **Method**: `POST` (no body; ids go in the query string, repeated or comma-separated)
+- **Permission**: Django model permission for `POST` on product images (`product_api.add_productimage`).
+- **Validation**: at least one positive id, at most 100 distinct ids; otherwise `400 { ids: [message] }`. Images are processed independently.
+- **Response Structure**: `{ total, optimized, skipped, failed, not_found, results[] }`
+- **Used By**: `useProductService.bulkOptimizeProductImages`
+
+#### Recalculate Product Image Resolutions
+- **Endpoint**: `/api/v1/product-images/recalculate-resolution/`
+- **Method**: `POST` (no body)
+- **Permission**: `product_api.change_productimage`.
+- **Behaviour**: queues a background run that recomputes the stored width/height of every product image from its file; unreadable files count as failed and are left unchanged.
+- **Response Structure**: `202 { run_id, queued, batches }`
+- **Used By**: `useProductService.recalculateImageResolutions`
 
 ### Domain: Attributes (`useAttributeService`)
 
@@ -763,6 +930,75 @@ This document serves as the authoritative inventory of all API operations for th
 - **Response Structure**: `{Type}Rule`, `{Type}RuleDetail`
 - **Note**: backend verification required for full schema; these manage security heuristics for content filtering.
 
+#### Redirect, HTML Tag & HTML Attribute Rules
+- **Endpoints**: `/api/v1/content-security/{rule_type}/` (GET, POST), `/api/v1/content-security/{rule_type}/{id}/` (GET, PATCH, DELETE)
+- **Rule Types**: `redirect-rules`, `html-tag-rules`, `html-attribute-rules`
+- **Query Parameters** (list): `page`, `page_size`, `search`, `ordering`, `category`, `severity`, `is_enabled`, `is_active`. Backend search/ordering fields per type: redirect → `mechanism`, html-tag → `tag`, html-attribute → `pattern` (all also search `description`; ordering also accepts `created_at`, `id`). Type-specific filters: `mechanism_type` (redirect), `pattern_type` (html-attribute).
+- **Body** (create/update; update is `PATCH`):
+  - Common: `category`, `severity`, `is_enabled`, `description`.
+  - `redirect-rules`: `mechanism` (required, non-blank; a JavaScript expression such as `window.location`, or a meta `http-equiv` value such as `refresh`), `mechanism_type` (`JAVASCRIPT` default | `META_REFRESH`).
+  - `html-tag-rules`: `tag` (plain tag name; `<`/`>` stripped and lower-cased; must be alphanumeric, e.g. `script`).
+  - `html-attribute-rules`: `pattern` (required, non-blank), `pattern_type` (`ATTRIBUTE` default | `SCHEME`).
+  - `category`: `GAMBLING`, `ADULT`, `DRUG`, `MALWARE`, `SCAM`, `SPAM`, `PHISHING`, `REDIRECT`, `INJECTION`, `OBFUSCATION`, `HIDDEN_CONTENT`. `severity`: `INFO`, `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`.
+- **Response Structure**: list rows `{ id, category, severity, is_enabled, is_active, created_at }` plus the type fields above; detail adds `description`, `updated_at`, `created_by`, `updated_by`. `is_active` is read-only. Lists are paginated (`PaginatedRedirectRules`, `PaginatedHtmlTagRules`, `PaginatedHtmlAttributeRules`).
+- **Delete**: soft delete; responds `204`.
+- **Permission**: Django model permissions on the rule model (`content_security_api.view_*` / `add_*` / `change_*` / `delete_*`), so each rule type is gated independently.
+- **Used By**: Admin → Content Security → Detection Rules tabs.
+- **Frontend/backend mismatch (verified in code)**: the composable's create payloads send `pattern` (redirect) and `attribute` (html-attribute), whereas the backend fields are `mechanism` and `pattern`. `useContentSecurityService` does not yet map them, so these two forms do not match the backend contract above.
+
+#### Detection Rules Summary
+- **Endpoint**: `/api/v1/content-security/detection-rules/summary/`
+- **Method**: `GET`
+- **Permission**: Any authenticated user (`IsAuthenticated`).
+- **Response Structure**: `DetectionRulesSummary` — `{ keyword_rules, domain_rules, hidden_content_rules, obfuscation_rules, redirect_rules, html_attribute_rules, html_tag_rules, total }` (integers). Counts include disabled and deactivated rules, exclude soft-deleted ones, and ignore any list filters.
+- **Used By**: Count badges on the Detection Rules tabs.
+
+#### List Content Scans
+- **Endpoint**: `/api/v1/content-security/scans/`
+- **Method**: `GET`
+- **Query Parameters**: `page`, `page_size`, `search` (`field_name`, `content_type`), `content_type`, `status`, `ordering` (`risk_score`, `scanned_at`, `id`; default `-risk_score,-scanned_at`). Backend also accepts `object_id`, `field_name`, `scanner_version`, `risk_score_min`, `risk_score_max`, `scanned_after`, `scanned_before`.
+- **Response Structure**: `PaginatedContentScans`; rows `{ id, content_type, object_id, field_name, status, risk_score, finding_count, scanner_version, scanned_at }`. `status`: `CLEAN`, `LOW_RISK`, `REVIEW`, `HIGH_RISK`, `CRITICAL`.
+- **Permission**: Any authenticated user (`IsAuthenticated`).
+
+#### Run Content Scan
+- **Endpoint**: `/api/v1/content-security/scans/`
+- **Method**: `POST`
+- **Body**: `ContentScanRunRequest` — `scan_type` (`OBJECT` default | `CONTENT_TYPE` | `ALL`), `content_type` (`PRODUCT` | `CATEGORY`; the composable upper-cases it), `object_id`, `field_names` (non-empty list, optional).
+  - `OBJECT`: `content_type` + `object_id` required.
+  - `CONTENT_TYPE`: `content_type` required; `object_id` rejected.
+  - `ALL`: send only `scan_type`; `content_type`, `object_id` and `field_names` are rejected (the backend owns the list of content types).
+  - Unsupported fields for a scan type return `400` rather than being ignored.
+- **Response Structure** (`201`): `ContentScanRunResult` — `{ scanned_objects, scanned_fields, flagged_fields, total_findings, status_counts, scans }`. `scans` holds the results only for `OBJECT`; `CONTENT_TYPE` and `ALL` return counters with `scans: []` — read results back through the scan list.
+- **Permission**: `content_security_api.run_content_scan`.
+- **Behaviour**: The scanner only detects and reports; it never modifies, unpublishes or deactivates scanned content. Bulk runs execute inside the request.
+
+#### Get Content Scan Detail
+- **Endpoint**: `/api/v1/content-security/scans/{id}/`
+- **Method**: `GET`
+- **Response Structure**: `ContentScanDetail` — `{ id, content_type, object_id, object_label, field_name, status, risk_score, scanner_version, content_hash, scanned_at, created_at, updated_at, findings[] }`, where `findings` are finding-detail objects (below). `object_label` is empty once the object is gone.
+- **Permission**: Any authenticated user (`IsAuthenticated`).
+
+#### List Findings
+- **Endpoint**: `/api/v1/content-security/findings/`
+- **Method**: `GET`
+- **Query Parameters**: `page`, `page_size`, `search` (`matched_value`, `rule_value`, `message`), `scan`, `content_type`, `object_id`, `field_name`, `detector`, `category`, `severity`, `review_status`, `ordering` (`created_at`, `id`; default `scan,id`). Backend also accepts `status` (parent scan status) and `rule_id`.
+- **Response Structure**: `PaginatedContentScanFindings`; rows `{ id, scan, content_type, object_id, field_name, detector, category, severity, rule_value, matched_value, message, review_status, created_at }`. `detector`: `KEYWORD`, `DOMAIN`, `HTML_TAG`, `HTML_ATTRIBUTE`, `REDIRECT`, `HIDDEN_CONTENT`, `OBFUSCATION`. `review_status`: `PENDING`, `FALSE_POSITIVE`, `CONFIRMED`, `RESOLVED`.
+- **Permission**: Any authenticated user (`IsAuthenticated`).
+
+#### Get Finding Detail
+- **Endpoint**: `/api/v1/content-security/findings/{id}/`
+- **Method**: `GET`
+- **Response Structure**: `ContentScanFindingDetail` — list fields plus `rule_id_value`, `metadata`, `reviewed_by`, `reviewed_at`, `review_note`, `updated_at`.
+- **Permission**: Any authenticated user (`IsAuthenticated`).
+
+#### Review / Resolve Finding
+- **Endpoints**: `/api/v1/content-security/findings/{id}/review/`, `/api/v1/content-security/findings/{id}/resolve/`
+- **Method**: `POST`
+- **Body**: review → `{ review_status: 'FALSE_POSITIVE' | 'CONFIRMED', review_note?: string (max 2000) }`; resolve → `{ review_note?: string (max 2000) }`.
+- **Response Structure**: `ContentScanFindingDetail` (updated finding, `200`).
+- **Permission**: `content_security_api.review_content_scan_finding` (review), `content_security_api.resolve_content_scan_finding` (resolve).
+- **Workflow**: `PENDING → FALSE_POSITIVE` (terminal) or `PENDING → CONFIRMED → RESOLVED` (terminal). Any other transition returns `400` ("A finding cannot move from X to Y."). Reviewing never changes the parent scan's `risk_score` or `status`, and never changes the scanned content.
+
 ### Domain: System (`useRequestLogService`)
 
 #### List Request Logs
@@ -784,6 +1020,69 @@ This document serves as the authoritative inventory of all API operations for th
 - **Query Parameters**: `ids` (string), `is_menu` (boolean)
 - **Response Structure**: `CategoryChildrenApiItem[]` or `{ results: CategoryChildrenApiItem[] }`
 - **Normalization**: Maps backend item to frontend `Category` model.
+
+#### Get Root Categories
+- **Endpoint**: `/api/v1/categories/roots/`
+- **Method**: `GET`
+- **Permission**: public.
+- **Query Parameters**: `page` (integer), `page_size` (integer), `is_menu` (boolean; filters on storefront menu visibility). The backend also accepts `ids` and `slugs` (comma-separated).
+- **Used By**: `useCategoryService.getRootCategories`
+
+#### Bulk Delete Categories
+- **Endpoint**: `/api/v1/categories/bulk-delete/`
+- **Method**: `POST`
+- **Permission**: `category_api.delete_category`.
+- **Body**: `{ ids: number[] (1-100 positive ids), dry_run?: boolean (default false) }`
+- **Behaviour**: each category is checked against the single-delete rule on its own. A category that is featured, or still has active subcategories, products, blog posts, suppliers or System Builder step mappings, is skipped and reported with every reason; the rest are soft-deleted. Children are handled before parents, so a parent selected together with all of its deletable children is deleted too. With `dry_run: true` nothing is deleted and the response shows what would happen.
+- **Response Structure**: `BulkDeleteResult` = `{ dry_run, deleted: [{ id, name }], skipped: [{ id, name, reasons }], not_found: number[], deleted_count, skipped_count }`. `reasons` is an object keyed by `featured`, `products`, `blog_posts`, `subcategories`, `suppliers`, `builder_steps`.
+- **Used By**: `useCategoryService.bulkDeleteCategories`
+
+#### Get Category Price Range
+- **Endpoint**: `/api/v1/categories/{id}/price-range/` (`{id}` is a category id or slug)
+- **Method**: `GET`
+- **Permission**: public.
+- **Response Structure**: `CategoryPriceRange` = `{ category_id, min_price, max_price }`. The range covers the active products of the category and all its descendants; both prices are `null` when no product qualifies. Upcoming products are excluded.
+- **Used By**: `useCategoryService`
+
+#### Update Category Display Order
+- **Endpoint**: `/api/v1/categories/{slug}/reorder/` (id also accepted)
+- **Method**: `POST`
+- **Permission**: `category_api.change_category`.
+- **Body**: `{ display_order: number }` (integer, at least 1; a value above the number of siblings is clamped to the last position)
+- **Response Structure**: the updated category detail.
+- **Used By**: `useCategoryService.reorderCategory`
+
+#### Get Featured Categories
+- **Endpoint**: `/api/v1/categories/featured/`
+- **Method**: `GET`
+- **Permission**: public.
+- **Response Structure**: unpaginated array of `{ id, name, slug, featured_icon }`, only active featured categories, ordered by `featured_display_order`.
+- **Used By**: `useCategoryService`
+
+#### Reorder Featured Categories
+- **Endpoint**: `/api/v1/categories/featured/reorder/`
+- **Method**: `PATCH`
+- **Permission**: `category_api.change_category`.
+- **Body**: `{ category_ids: number[] }` (unique ids; must include every active featured category exactly once)
+- **Response Structure**: the reordered array of featured categories.
+- **Used By**: `useCategoryService.reorderFeaturedCategories`
+
+#### Feature / Unfeature a Category
+- **Endpoint**: `/api/v1/categories/{id}/feature/` and `/api/v1/categories/{id}/unfeature/`
+- **Method**: `POST` (no body)
+- **Permission**: `category_api.mark_category_as_featured` (feature) and `category_api.remove_category_from_featured` (unfeature).
+- **Behaviour**: a category must have a valid featured icon before it can be featured. Unfeaturing keeps the stored icon.
+- **Response Structure**: `{ id, name, slug, featured_icon }`
+- **Used By**: `useCategoryService.markCategoryAsFeatured`, `unfeatureCategory` (also exposed as `removeCategoryFromFeatured`)
+
+#### Upload / Remove Featured Icon
+- **Endpoint**: `/api/v1/categories/{id}/featured-icon/`
+- **Method**: `POST` (upload or replace) and `DELETE` (remove); both share this one route.
+- **Permission**: `category_api.change_category` for both methods.
+- **Body (POST)**: `multipart/form-data` with the file field `featured_icon`. The category does not need to be featured yet.
+- **Behaviour (DELETE)**: no body; the category must not currently be featured.
+- **Response Structure**: `{ id, name, slug, featured_icon }`
+- **Used By**: `useCategoryService.uploadFeaturedCategoryIcon`, `deleteFeaturedCategoryIcon`
 
 ### Domain: Blog (`useBlogService`)
 
@@ -851,6 +1150,174 @@ This document serves as the authoritative inventory of all API operations for th
 - **Response Structure**: `PaginatedBuilderStepsResponse` / `BuilderStepDetail`; `PaginatedBuilderStepCategoriesResponse` / `BuilderStepCategoryDetail`
 - **Permission**: Admin-only (`IsAuthenticated` + the matching `view_*`/`add_*`/`change_*`/`delete_*` codename per action; `reorder` requires `change_*`). Never called by the storefront — customers only ever see a builder's active steps and a step's eligible products through the public endpoints above.
 - **Bulk category mapping**: `POST /api/v1/system-builder/builder-step-categories/` takes `CreateBuilderStepCategoriesPayload` (`builder_step`, `categories: number[]`, optional `include_descendants`) and creates one mapping per category atomically, returning `BuilderStepCategoryDetail[]` in the order submitted. It does not accept `display_order` — reorder afterwards via the `reorder` action. The admin create form at `/admin/system-builder/step-categories` always uses this multi-select form, even for a single category.
+
+### Domain: CMS (`useCmsService`)
+
+Admin endpoints require authentication plus Django model permissions (a self-registered customer gets `403`); the `/public/` endpoints are anonymous. Lists use the standard `PaginatedResponse`. Write bodies that carry `base_revision_id` use it for optimistic concurrency against the page/section revision.
+
+> **Frontend/backend mismatches found while documenting** (the composable calls routes the backend does not serve):
+> - `GET /api/v1/cms/pages/{id}/sections/` — the route only accepts `POST`; read the composition from the page detail instead (`sections`).
+> - `POST /api/v1/cms/pages/{id}/revisions/{revisionId}/rollback/` — the backend rollback is `POST /api/v1/cms/pages/{id}/rollback/` with body `{ revision_id }`.
+> - `GET /api/v1/cms/pages/{id}/preview/` — no such route. Preview is `POST /api/v1/cms/pages/{id}/preview-token/` (body `{ revision_id? }`, returns `{ token, revision_id, expires_in }`), then the anonymous `GET /api/v1/cms/public/preview/{token}/`.
+> - `POST /api/v1/cms/redirects/` and `DELETE /api/v1/cms/redirects/{id}/` — redirects are read-only (`GET` list and `GET /redirects/resolve/?path=`); they are created automatically when a published page's slug changes.
+
+#### Section Types
+- **Endpoint**: `/api/v1/cms/section-types/`
+- **Method**: `GET`
+- **Permission**: authenticated only
+- **Response Structure**: unpaginated `Array<{ type, label, content }>` (the schema of each code-registered section type). The composable also accepts `{ results }`.
+
+#### Global Sections
+- **Endpoints**: `/api/v1/cms/sections/` (`GET` paginated, `POST`), `/api/v1/cms/sections/{id}/` (`PUT`, `DELETE`)
+- **Permissions**: `cms_api.view_cmssection`, `add_cmssection`, `change_cmssection`, `delete_cmssection`
+- **Query Parameters** (list): `page`, `page_size`; `archived=true` lists archived sections (archived ones are excluded by default).
+- **Body**: create `{ name, section_type, content }`; update `{ name?, content?, base_revision_id? }`. `content` is a one-item list of `{ type, value }` and `type` must equal `section_type`; `value` is validated against the section type's schema.
+- **Response Structure**: `CmsSection` detail (`201` on create, `200` on update, `204` on delete)
+- **Delete**: refused while the section is referenced by other content.
+
+#### Pages (list, create, detail, update, delete)
+- **Endpoints**: `/api/v1/cms/pages/` (`GET` paginated, `POST`), `/api/v1/cms/pages/{id}/` (`GET`, `PUT`, `DELETE`); `{id}` also accepts the page slug.
+- **Permissions**: `cms_api.view_cmspage`, `add_cmspage`, `change_cmspage`, `delete_cmspage` (reads included — drafts are returned)
+- **Query Parameters** (list): `page`, `page_size`, `search` (title, slug), `archived=true` (archived pages only; they are excluded by default). `DELETE` also accepts `acknowledge=true`.
+- **Body**: create `{ title, slug, parent?, template_key?, seo_title?, seo_description?, meta_keywords?, og_title?, og_description?, og_image?, canonical_url?, seo_noindex?, seo_nofollow?, sections? }` — send `template_key` or `sections`, not both. Update accepts the same fields except `parent` and `template_key`, plus `base_revision_id?`.
+- **Response Structure**: list `CmsPage[]` in `PaginatedResponse`; create/read/update return `CmsPageDetail` (`201` on create); `204` on delete.
+- **Delete**: guarded — the response lists dependencies (child pages, references) unless `acknowledge=true`; a page referenced by a navigation item can never be deleted.
+
+#### Page Sections
+- **Endpoints**: `POST /api/v1/cms/pages/{id}/sections/`, `PATCH|DELETE /api/v1/cms/pages/{id}/sections/{sectionId}/` (`GET` also exists on this row route), `POST .../sections/{sectionId}/duplicate/`, `PUT /api/v1/cms/pages/{id}/sections/reorder/`
+- **Permissions**: `cms_api.change_cmspage` (row `GET`: `view_cmspage`)
+- **Body**: add/update `{ name?, global_section?, content?, archived?, base_revision_id? }` — on add, exactly one of `global_section` or `content` is required (`400` otherwise). Reorder `{ order: number[], base_revision_id? }` (row ids in the new order). Row `DELETE` and `duplicate` take an optional `base_revision_id` query parameter.
+- **Response Structure**: `PageSectionItem` (`201` for add and duplicate); reorder returns `PageSectionItem[]`; delete `204`.
+
+#### Revisions and Rollback
+- **Endpoint**: `GET /api/v1/cms/pages/{id}/revisions/`; rollback is `POST /api/v1/cms/pages/{id}/rollback/` with `{ revision_id }` (see mismatch note above).
+- **Permissions**: revisions `view_cmspage`; rollback `publish_cms_page`
+- **Response Structure**: revisions `Array<{ id, created_at, user }>`; rollback returns `CmsPageDetail`. Rollback restores the old content as a new revision and publishes it.
+
+#### Page Lifecycle (publish, unpublish, archive, restore)
+- **Endpoints**: `POST /api/v1/cms/pages/{id}/publish/`, `/unpublish/`, `/archive/`, `/restore/`
+- **Permissions**: `publish_cms_page`, `unpublish_cms_page`, `archive_cms_page` (also required for restore)
+- **Body**: publish accepts `{ revision_id?, go_live_at?, expire_at? }` (`revision_id` cannot be combined with `go_live_at`/`expire_at`); the others take no body. The composable sends none.
+- **Response Structure**: `CmsPageDetail`
+
+#### Page Preview
+- **Endpoints**: `POST /api/v1/cms/pages/{id}/preview-token/` (`change_cmspage`) and `GET /api/v1/cms/public/preview/{token}/` (anonymous; the signed token carries the permission binding, response is `Cache-Control: no-store`)
+- **Body**: `{ revision_id? }`; `400` when the page has no revision to preview.
+- **Response Structure**: token `{ token, revision_id, expires_in }`; preview is the page with resolved sections (same shape as a public page).
+
+#### Navigation Menus and Items
+- **Endpoints**: `/api/v1/cms/navigation/` (`GET`, `POST`), `/api/v1/cms/navigation/{id}/` (`GET`, `PATCH`, `DELETE`), `/api/v1/cms/navigation/{menuId}/items/` (`POST`), `.../items/{itemId}/` (`GET`, `PATCH`, `DELETE`), `.../items/reorder/` (`PUT`)
+- **Permission**: `cms_api.manage_cms_navigation` for every operation
+- **Body**: menu `{ name, key }` (update: both optional; `is_active` is not writable). Item `{ label, link_type, parent?, page?, external_url?, is_visible?, open_in_new_tab? }`: `PAGE` requires `page` and a blank `external_url`; `EXTERNAL` requires `external_url` and no `page`. When changing `link_type` on update, send the new target and clear the old one in the same request. Reorder `{ parent?, order: number[] }` (item ids among one parent).
+- **Response Structure**: menu list `{ id, name, key, is_active }` (the composable accepts an array or `{ results }`); menu detail adds `created_at`, `updated_at`, `items`; items are `CmsNavigationItem`; reorder returns the reordered siblings array.
+- **Delete**: a menu `DELETE` is a soft delete with no restore. A page referenced by a navigation item cannot be deleted.
+
+#### Media (images and documents)
+- **Endpoints**: `/api/v1/cms/media/images/` and `/api/v1/cms/media/documents/` (`GET` paginated, `POST`), `.../{id}/` (`DELETE`; the backend also serves `GET`, `PUT`, `PATCH`)
+- **Permission**: `cms_api.manage_cms_media` for every operation
+- **Query Parameters** (list): `page`, `page_size`
+- **Body**: `multipart/form-data`. Image `{ image (file), title?, alt_text? }`; document `{ file, title? }`. The composable sends the document under the form key `document`, but the backend field is `file` — verify before relying on document upload. Limits (size, pixels, allowed extensions) come from the `/api/v1/cms/media-config/` singleton and are validated server-side (real image decode, extension/format match).
+- **Response Structure**: `CmsMediaImage` (`alt_text` maps to the Wagtail image description) / `CmsMediaDocument`; `201` on upload, `204` on delete.
+- **Delete**: `400` with a structured dependency list while the file is referenced from CMS content; there is no override.
+
+#### Audit Logs
+- **Endpoint**: `/api/v1/cms/audit-logs/`
+- **Method**: `GET`
+- **Permission**: `cms_api.view_cmspage`
+- **Query Parameters**: `page`, `page_size`; the backend also accepts `start_date`, `end_date` (ISO 8601; default window 90 days, clamped to 365), `action`, `content_type`.
+- **Response Structure**: `PaginatedResponse<CmsAuditLog>` (`{ actor, actor_id, action, model, object_id, object, timestamp, data }`), newest first.
+
+#### Redirects
+- **Endpoint**: `/api/v1/cms/redirects/`
+- **Method**: `GET`
+- **Permission**: `cms_api.view_cmspage`
+- **Response Structure**: `CmsRedirect[]` (paginated by the backend; the composable accepts an array or `{ results }`). Only slug-change redirects of CMS pages are listed. `GET /api/v1/cms/redirects/resolve/?path=` is anonymous (`400` without `path`, `404` when none).
+
+#### Public Pages, Navigation and Sitemap
+- **Endpoints**: `GET /api/v1/cms/public/pages/`, `GET /api/v1/cms/public/navigation/{key}/`, `GET /api/v1/cms/public/sitemap/`
+- **Permission**: none (anonymous; the composable sends `isPublic: true`)
+- **Query Parameters** (pages): `path` (full tree path, e.g. `/about-us/`) or `slug` (the page's own slug); `path` wins when both are sent. With neither, the published page list is returned. An unknown, unpublished or archived page returns `404`.
+- **Response Structure**: pages — `PublicCmsPage` (`id, title, slug, path, template_key, seo_*, og_*, canonical_url, sections`, with global sections resolved to their published content); navigation — nested `PublicCmsNavigationItem[]` (`{ id, label, slug, url, open_in_new_tab, children }`; invisible items and unpublished/archived page targets are omitted; `404` for an unknown or inactive key); sitemap — published, indexable pages (`{ id, title, slug, path, seo_noindex, lastmod }`). Responses are cached server-side and invalidated on publish/unpublish.
+
+### Domain: Purchasing & Accounting (`useSupplierService`, `usePurchaseService`, `useTransactionService`, `useChartOfAccountService`, `useProductVariantService`)
+
+All list endpoints are paginated (`{ count, next, previous, results }`); each composable normalises a missing page to an empty one.
+
+#### Suppliers (`useSupplierService`)
+- **Endpoints**: `/api/v1/suppliers/` (`GET`, `POST`), `/api/v1/suppliers/{id}/` (`GET`, `PATCH`, `DELETE`)
+- **Permission**: Django model permissions `supplier_api.view/add/change/delete_supplier`.
+- **Query Parameters** (`GET` list): `page`, `page_size`, `search` (name, phone, email), `payment_type` (the composable sends it uppercased: `COD`/`CREDIT`/`PREPAID`), `category` (category id), `ordering` (`name`, `created_at`, `payment_type`, `id`; default `name`).
+- **Body** (`POST`/`PATCH`): `name` (required, unique case-insensitively among active suppliers), `payment_type` (uppercased by the composable), `credit_days`, `contact_person`, `phone`, `email`, `address`, `notes`. `credit_days` is required and must be `15`, `30` or `45` when `payment_type` is `CREDIT`, and must be empty otherwise. The backend also accepts `categories` (list of category ids); the admin UI does not send it yet.
+- **Response Structure**: list items carry `id, name, contact_person, phone, email, payment_type, credit_days, categories` (category names); detail adds `address, notes, is_active, created_at, updated_at`. `payment_type` is lower-cased by the composable.
+- **Behaviour**: `DELETE` is a soft delete (`204`); deleted suppliers disappear from every read.
+- **Used By**: Suppliers admin page, Purchases form (supplier picker).
+
+#### Purchases (`usePurchaseService`)
+- **Endpoints**: `/api/v1/purchases/` (`GET`, `POST`), `/api/v1/purchases/{id}/` (`GET`, `PATCH`, `DELETE`), `/api/v1/purchases/{id}/confirm/` (`POST`), `/api/v1/purchases/{id}/cancel/` (`POST`, no body)
+- **Permission**: authentication only (`IsAuthenticated`); the backend does **not** yet require Django model permissions on this ViewSet, so any signed-in account can call it. Route guards in the admin are not a security boundary.
+- **Query Parameters** (`GET` list): `page`, `page_size`, `supplier` (id), `status` (`DRAFT`/`CONFIRMED`/`CANCELLED`), `purchase_date_min`, `purchase_date_max` (`YYYY-MM-DD`). `search` and `ordering` are declared on the frontend type but the backend registers no search or ordering filter, so they are ignored.
+- **Body** (`POST`/`PATCH`): `supplier` (id), `purchase_date`, `account_id` (optional; must be an active ASSET or LIABILITY account), `invoice_number` (optional; blank is replaced by `PUR-YYYYMMDD-<id>`), `discount_amount`, `tax_amount`, `notes`, `items: [{ product_variant_id, quantity, unit_cost }]` (at least one item; `quantity` > 0, `unit_cost` ≥ 0). `confirm` body: `{ account_id? }`, which replaces the purchase's account before confirming.
+- **Response Structure**: list item `{ id, supplier, account, purchase_date, invoice_number, status, total_amount, accounting_transaction }`; detail adds `subtotal_amount, discount_amount, tax_amount, notes, cancellation_transaction, items[]` (each `{ id, product_variant, quantity, unit_cost, line_total }`). `create`, `PATCH`, `confirm` and `cancel` return the detail shape.
+- **Behaviour**:
+  - A new purchase is always `DRAFT`. Only a draft can have its supplier, date, account, invoice number or items changed (a non-draft `PATCH` may change only `discount_amount`, `tax_amount` and `notes`, never `items`); sending `items` on a draft replaces all of them. Only a draft can be deleted (soft delete, `204`); otherwise `400`.
+  - `confirm` (draft only, needs at least one item, a total above zero and an active ASSET/LIABILITY account) posts a `PURCHASE` transaction (Dr Inventory Asset / Cr the chosen account) and adds a `PURCHASE` inventory movement of `+quantity` per item.
+  - `cancel` (confirmed only) posts a reversing `ADJUSTMENT` transaction and adds an `ADJUSTMENT` movement of `-quantity` per item; status becomes `CANCELLED`.
+  - Rule violations return `400` with field errors or `{ detail }`.
+- **Used By**: Purchases admin pages.
+
+#### Product Variants lookup (`useProductVariantService`)
+- **Endpoint**: `/api/v1/product-variants/`
+- **Method**: `GET` (read-only in the frontend)
+- **Permission**: `product_api.view_productvariant` (model permissions).
+- **Query Parameters**: `page`, `page_size`, `search` (SKU, color, size, product name), `product` (product id).
+- **Response Structure**: `PaginatedResponse<{ id, product (name string), name, sku, color, size, current_stock }>`; only active variants; `current_stock` is the sum of inventory movements.
+- **Used By**: Purchases item picker.
+
+#### Transactions (`useTransactionService`)
+- **Endpoints**: `/api/v1/transactions/` (`GET`, `POST`), `/api/v1/transactions/{id}/` (`GET`, `PATCH`, `DELETE`), `/api/v1/transactions/{id}/post/` (`POST`, no body)
+- **Permission**: authentication only (`IsAuthenticated`); no Django model permission check on this ViewSet today.
+- **Query Parameters** (`GET` list): `page`, `page_size`, `search` (transaction no, reference, description, line account code/name), `transaction_type`, `status` (`DRAFT`/`POSTED`), `account` (account id on any line), `transaction_date_min`, `transaction_date_max`, `ordering` (default `-transaction_datetime`; also `transaction_no`, `transaction_date`, `transaction_type`, `status`, `total_debit`, `id`).
+- **Body** (`POST`/`PATCH`): `transaction_date`, `transaction_type` (`JOURNAL`, `PAYMENT`, `RECEIPT`, `INVESTMENT`, `OWNER_WITHDRAWAL`, `PURCHASE`, `SALE`, `ADJUSTMENT`, `OPENING_BALANCE`, `TRANSFER`), `reference`, `description`, `lines: [{ account_id, description?, debit_amount, credit_amount }]`.
+- **Response Structure**: list item `{ id, transaction_no, transaction_date, transaction_datetime, transaction_type, reference, description, status, total_debit, total_credit, primary_debit_account, primary_credit_account, debit_line_count, credit_line_count }`; detail returns the same header with `lines[]` (`{ id, account, description, debit_amount, credit_amount }`).
+- **Behaviour**: a new entry is `DRAFT` with a generated `TRX-YYYYMMDD-<id>` number. Lines need at least two entries, active accounts, one side per line (debit or credit, not both, not zero), and equal non-zero totals. Only a draft can be edited (sending `lines` replaces them), posted or deleted; `post` makes it `POSTED` (immutable) and `DELETE` is a soft delete of drafts only. Failures return `400 { detail }` with a generic message.
+- **Used By**: Transactions admin pages.
+
+#### Chart of Accounts (`useChartOfAccountService`)
+- **Endpoints**: `/api/v1/chart-of-accounts/` (`GET`, `POST`), `/api/v1/chart-of-accounts/{id}/` (`GET`, `PATCH`, `DELETE`)
+- **Permission**: Django model permissions `account_api.view/add/change/delete_chartofaccount`.
+- **Query Parameters** (`GET` list): `page`, `page_size`, `search` (code, name, description), `account_type` (`ASSET`/`LIABILITY`/`EQUITY`/`REVENUE`/`EXPENSE`; comma-separated or repeated values allowed, unknown values ignored), `parent` (id), `is_active` (boolean), `ordering` (`code`, `name`, `created_at`, `id`; default `code`).
+- **Body** (`POST`): `name`, `account_type`, `description`, `parent` (id; must be active, same `account_type`, no cycles), `is_active`, and optional opening fields `opening_balance`, `opening_date`, `opening_contra_account_id` (create-only; they post an opening-balance transaction). `code` is generated and read-only. `PATCH` rejects the opening fields (use the `set-opening-balance` action, not yet used by the frontend).
+- **Response Structure**: `{ id, code, name, account_type, description, parent (display string "CODE - Name"), opening_balance, opening_date, is_active, created_at, updated_at }`.
+- **Behaviour**: `DELETE` is a soft delete (`204`).
+- **Used By**: Chart of Accounts admin page, Transactions lines and Purchases account picker.
+
+**Not documented (no frontend caller):** `/api/v1/inventory-movements/` (no composable calls it), `/api/v1/transactions/statuses/`, `/api/v1/transactions/types/`, `/api/v1/chart-of-accounts/{id}/set-opening-balance/`, and write methods on `/api/v1/product-variants/`.
+
+### Domain: Analytics (`useAnalyticsService`)
+
+#### Record Visitor Heartbeat
+- **Endpoint**: `/api/v1/analytics/heartbeat/`
+- **Method**: `POST`
+- **Permission**: public.
+- **Body**: `{ session_id: string }` (1-64 characters; a client-generated, non-persistent id, not tied to any account)
+- **Response Structure**: `204 No Content`. Failures are swallowed by the caller and never shown to a visitor.
+- **Used By**: `useVisitorPresence` through `useAnalyticsService.recordHeartbeat`
+
+#### Get Live Visitors
+- **Endpoint**: `/api/v1/analytics/live-visitors/`
+- **Method**: `GET`
+- **Permission**: `analytics_api.view_analytics_report`.
+- **Response Structure**: `{ success, data: { count, as_of } }` (distinct sessions with a heartbeat in the last 90 seconds). The service normalises it to `LiveVisitorsReport`.
+- **Used By**: `useAnalyticsService.getLiveVisitors`
+
+#### Get Traffic Report
+- **Endpoint**: `/api/v1/analytics/traffic/`
+- **Method**: `GET`
+- **Permission**: `analytics_api.view_analytics_report`.
+- **Query Parameters**: `days` (integer, default `30`, 1-365)
+- **Response Structure**: `{ success, data: { configured, error, period: { days, start_date, end_date }, total_sessions, conversion_rate, channels: [{ channel, sessions }], countries: [{ country, sessions }] } }`, read from Google Analytics 4.
+- **Not configured**: when GA4 is not set up (or the GA4 call failed) the backend answers `503` with `data.configured: false`. That body is real data, so the service reads it normally and any other error is rethrown.
+- **Used By**: `useAnalyticsService.getTrafficReport`
 
 ## 4. Type Coverage Analysis
 - Most operations are strongly typed via interfaces in `/types/`.
