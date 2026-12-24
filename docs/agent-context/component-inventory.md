@@ -383,7 +383,7 @@ Components are classified using four standard metadata properties:
 - **Scope**: Shared
 - **Purpose**: Styled search input box primitive with icon prefix and focus rings.
 - **Routes/Pages Used**: Admin table filter bars, Storefront listing search bars.
-- **Main Responsibilities**: Render search text input with icon prefix, bind `v-model` (`modelValue`).
+- **Main Responsibilities**: Render search text input with icon prefix, bind `v-model` (`modelValue`). Optional `autofocus` prop (default off) focuses the input once on mount, only on fine-pointer devices (no phone keyboard pop-up); `/admin/products` uses it.
 - **What It Explicitly Does Not Own**: Search query debouncing or API query execution.
 - **State Owned**: None (v-model pass-through).
 - **Calls API**: No
@@ -2946,6 +2946,99 @@ Components are classified using four standard metadata properties:
 - **Responsive Responsibility**: Compact centered doughnut with ranked legend below on mobile and desktop 4-column sidebar cards (`sm:flex-row lg:flex-col`), or customizable via `layoutClass` (e.g., side-by-side at `xl:` inside 6-column dashboard cards).
 - **Reusability Level**: High
 - **Important Behavior to Preserve**: Single doughnut chart with two client-side metrics, selective Chart.js registration, `<ClientOnly>` SSR boundary, zero division-by-zero risks, and live theme reactivity.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductOverviewCards>`
+- **Exact File Location**: `/features/admin/products/components/ProductOverviewCards.vue`
+- **Component Type**: Admin / Data-display
+- **Scope**: Admin
+- **Purpose**: Catalog summary cards of `/admin/products`, above the filters.
+- **Routes/Pages Used**: `/admin/products/`, for staff with `product_api.view_product`.
+- **Main Responsibilities**:
+  - Cards from `getProductsOverview`: Total (new in 30 days), Available, Out of Stock (manual flag), Upcoming, Zero Price, Needs Attention (no image / category / brand), Awaiting Response (pending reviews + unanswered questions) and Best Seller (30 days). The last two show only when the API returns them (the caller holds that app's view permission).
+  - Total, Available, Out of Stock, Upcoming and Zero Price map to list filters (`PRODUCT_CARD_FILTERS`); the page applies them through the `select` event. Loading skeleton and inline error with "Try again" (`retry`).
+- **What It Explicitly Does Not Own**: Fetching and filter state (the page), and the figures' rules (the backend). No stock figure is shown: stock is not real-time.
+- **State Owned**: None (props only).
+- **Calls API**: No
+- **Reusability Level**: Low (page-specific).
+- **Important Behavior to Preserve**: The figures cover the whole catalog and ignore the list's filters and search.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductWarrantyChip>`
+- **Exact File Location**: `/features/admin/products/components/ProductWarrantyChip.vue`
+- **Component Type**: Storefront / Metadata chip (with inline edit)
+- **Scope**: Storefront product page (editor controls for authorized staff)
+- **Purpose**: "Warranty: 1 Year" chip after the SKU chip. Visitors see it only when the product has a warranty; authorized editors always see it ("Add warranty" when empty) and edit the short text inline (Enter saves, Escape cancels, max 100 characters).
+- **Routes/Pages Used**: `/product/[slug]`.
+- **What It Explicitly Does Not Own**: The permission check and the PATCH (the page's `changeWarranty` does both).
+- **State Owned**: Draft text and edit mode.
+- **Calls API**: No
+- **Reusability Level**: Low (page-specific).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductBulkBrandBar>`
+- **Exact File Location**: `/features/admin/products/components/ProductBulkBrandBar.vue`
+- **Component Type**: Admin / Action bar
+- **Scope**: Admin
+- **Purpose**: Bulk action bar of `/admin/products`, shown while products are selected ("N products selected", "Change brand", "Change warranty", "Clear").
+- **Routes/Pages Used**: `/admin/products/` (table header slot, `variant="bar"`; above the grid, `variant="card"`), only for users with `product_api.change_product`.
+- **What It Explicitly Does Not Own**: The selection (`useRowSelection`, in the page) and the dialog.
+- **State Owned**: None (props and events).
+- **Calls API**: No
+- **Reusability Level**: Low (page-specific).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductBulkWarrantyModal>`
+- **Exact File Location**: `/features/admin/products/components/ProductBulkWarrantyModal.vue`
+- **Component Type**: Admin / Modal
+- **Scope**: Admin
+- **Purpose**: "Change warranty" dialog for the selected products. Step 1: type the warranty text (max 100) or "Clear warranty". Step 2: the dry-run preview ("N will be set to X, M already have it") with Back and Apply.
+- **Routes/Pages Used**: `/admin/products/`.
+- **Main Responsibilities**: Emit `preview` / `back` / `apply` / `close`; render the preview the page passes in; focus the input on open, Apply on the preview step, and return focus to the opener on close. Apply is disabled when nothing would change.
+- **What It Explicitly Does Not Own**: The bulk API calls, the selection and the refresh (the page does them; the change is all-or-nothing on the server).
+- **State Owned**: The typed text.
+- **Calls API**: No
+- **Reusability Level**: Low (page-specific).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductBulkBrandModal>`
+- **Exact File Location**: `/features/admin/products/components/ProductBulkBrandModal.vue`
+- **Component Type**: Admin / Modal
+- **Scope**: Admin
+- **Purpose**: "Change brand" dialog for the selected products. Step 1: a searchable, paginated brand list with a "No brand" option (clears the brand). Step 2: the dry-run preview ("N will be set to X, M already on it") with Back and Apply.
+- **Routes/Pages Used**: `/admin/products/`.
+- **Main Responsibilities**: Fetch brands (own `useInfinitePagination`), emit `choose` / `back` / `apply` / `close`; render the preview the page passes in. Apply is disabled when nothing would change.
+- **What It Explicitly Does Not Own**: The bulk API calls, the selection and the success refresh (the page does them; the change is all-or-nothing on the server).
+- **State Owned**: Brand search text.
+- **Calls API**: Brands list only (`getBrandsPaginatedList`).
+- **Reusability Level**: Low (page-specific).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardAttentionPanel>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardAttentionPanel.vue`
+- **Component Type**: Admin / Data-display
+- **Scope**: Admin
+- **Purpose**: "Needs attention" panel at the very top of the admin dashboard.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`), for staff with `product_api.view_product`.
+- **Main Responsibilities**: Render the attention items (each links to the products page already filtered; `/admin/products` reads `?no_image=true` and `?no_category=true` as its "No Image" / "No Category" toggles) (count, label, hint, link) from `useDashboardAttention`; loading placeholder, error with retry, and a "Nothing needs attention" state.
+- **What It Explicitly Does Not Own**: Fetching and building items (`useDashboardAttention`, `buildProductAttentionItems`). Add a new attention source there, not here.
+- **State Owned**: None (props only).
+- **Calls API**: No
+- **Related Composables/Services**: `useDashboardAttention`.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Items with a zero or not-permitted count are never listed.
 - **Known Architectural Risks**: None.
 
 ---

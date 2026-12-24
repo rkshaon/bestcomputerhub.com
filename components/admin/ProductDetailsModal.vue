@@ -388,6 +388,11 @@ const formatDate = (dateStr?: string | null): string => {
               <p v-else class="text-xs text-muted-foreground italic mt-1">No brand assigned.</p>
             </div>
             <div class="p-4 bg-muted/20 border border-border rounded-xl space-y-2 sm:col-span-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Warranty</span>
+              <p v-if="product.warranty" class="text-sm font-semibold text-foreground mt-1">{{ decodeHtmlEntities(product.warranty) }}</p>
+              <p v-else class="text-xs text-muted-foreground italic mt-1">No warranty set.</p>
+            </div>
+            <div class="p-4 bg-muted/20 border border-border rounded-xl space-y-2 sm:col-span-2">
               <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Category Origin</span>
               <div v-if="product.origin" class="p-2.5 bg-muted/30 border border-border rounded-xl text-xs inline-block mt-1 w-full">
                 <div class="flex items-center gap-3">

@@ -2,16 +2,27 @@
 <script setup lang="ts">
 import { Search } from 'lucide-vue-next';
 import { cn } from '@/utils';
-import { markRaw } from 'vue';
+import { markRaw, onMounted, ref } from 'vue';
 
 interface Props {
   modelValue: string;
   placeholder?: string;
   icon?: any;
+  /** Focus the input once on mount (fine-pointer devices only, so no phone keyboard pops up). */
+  autofocus?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  placeholder: 'Search operations...'
+  placeholder: 'Search operations...',
+  autofocus: false
+});
+
+const inputRef = ref<HTMLInputElement | null>(null);
+
+onMounted(() => {
+  if (props.autofocus && window.matchMedia('(pointer: fine)').matches) {
+    inputRef.value?.focus();
+  }
 });
 
 const displayIcon = computed(() => props.icon || Search);
@@ -25,6 +36,7 @@ defineEmits(['update:modelValue']);
       <component :is="displayIcon" class="w-4 h-4" />
     </div>
     <input 
+      ref="inputRef"
       :value="modelValue"
       type="text"
       :placeholder="placeholder"

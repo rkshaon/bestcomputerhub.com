@@ -5,6 +5,9 @@ import { products as initialProducts, categories, brands } from '@/mock/data';
 import { isMockModeEnabled } from '@/utils/mockMode';
 import type {
   Product,
+  ProductOverview,
+  ProductBulkBrandResult,
+  ProductBulkWarrantyResult,
   ProductBrandRef,
   ProductCategoryRef,
   ProductImage,
@@ -209,6 +212,7 @@ export const mapProductResponse = (p: any): Product => {
     is_active: p.is_active !== undefined ? Boolean(p.is_active) : true,
     is_out_of_stock: Boolean(p.is_out_of_stock),
     is_upcoming: Boolean(p.is_upcoming),
+    warranty: typeof p.warranty === 'string' ? p.warranty : '',
     specifications: p.specifications ?? {},
     attributes: Array.isArray(p.attributes) ? p.attributes : undefined,
     features: Array.isArray(p.features) ? p.features : [],
@@ -462,6 +466,17 @@ export const useProductService = () => {
       // Forward boolean is_out_of_stock filter strictly (preserve false; omit when undefined)
       if (typeof params.is_out_of_stock === 'boolean') {
         qParams.append('is_out_of_stock', String(params.is_out_of_stock));
+      }
+
+      // has_image / has_category: forward strictly (false lists products missing one)
+      if (typeof params.has_image === 'boolean') {
+        qParams.append('has_image', String(params.has_image));
+      }
+      if (typeof params.has_category === 'boolean') {
+        qParams.append('has_category', String(params.has_category));
+      }
+      if (typeof params.has_warranty === 'boolean') {
+        qParams.append('has_warranty', String(params.has_warranty));
       }
 
       // Forward boolean is_upcoming filter strictly (preserve false; omit when undefined)
@@ -832,6 +847,37 @@ export const useProductService = () => {
       products: Array.isArray(payload?.products) ? payload.products : []
     };
   };
+
+  // Bulk brand change: POST /api/v1/products/bulk-update-brand/ (needs
+  // product_api.change_product). `brandId` null clears the brand; `dryRun`
+  // previews without writing. All-or-nothing on the server.
+  const bulkUpdateProductBrand = (
+    productIds: Array<string | number>,
+    brandId: number | null,
+    dryRun = false
+  ): Promise<ProductBulkBrandResult> =>
+    apiClient.request<ProductBulkBrandResult>('/api/v1/products/bulk-update-brand/', {
+      method: 'POST',
+      body: { product_ids: productIds.map(Number), brand: brandId, dry_run: dryRun }
+    });
+
+  // Bulk warranty change: POST /api/v1/products/bulk-update-warranty/ (needs
+  // product_api.change_product). An empty `warranty` clears it; `dryRun`
+  // previews without writing. All-or-nothing on the server.
+  const bulkUpdateProductWarranty = (
+    productIds: Array<string | number>,
+    warranty: string,
+    dryRun = false
+  ): Promise<ProductBulkWarrantyResult> =>
+    apiClient.request<ProductBulkWarrantyResult>('/api/v1/products/bulk-update-warranty/', {
+      method: 'POST',
+      body: { product_ids: productIds.map(Number), warranty, dry_run: dryRun }
+    });
+
+  // Catalog figures for the products page and dashboard:
+  // GET /api/v1/products/reports/overview/ (needs product_api.view_product).
+  const getProductsOverview = (): Promise<ProductOverview> =>
+    apiClient.request<ProductOverview>('/api/v1/products/reports/overview/', { method: 'GET' });
 
   // Fetch restock insight report: GET /api/v1/products/reports/restock-insight/
   // A rule-based (velocity vs. stock-on-hand) flag, not an AI prediction.
@@ -1589,6 +1635,9 @@ export const useProductService = () => {
     getProductDetails,
     getTopSellingProducts,
     getRestockInsight,
+    getProductsOverview,
+    bulkUpdateProductBrand,
+    bulkUpdateProductWarranty,
     getAllProductImages,
     getProductImageSummary,
     getProductImages,

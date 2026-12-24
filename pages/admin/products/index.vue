@@ -16,7 +16,7 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import { toastSuccess, toastError, handleApiError, extractErrorMessage } from '@/composables/useToast';
 import { decodeHtmlEntities } from '@/utils';
-import type { Product, Category, Brand, ProductCategoryRef, PaginatedResponse } from '@/types';
+import type { Product, ProductOverview, ProductBulkBrandResult, ProductBulkWarrantyResult, Category, Brand, ProductCategoryRef, PaginatedResponse } from '@/types';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
@@ -26,7 +26,15 @@ import ProductFilterBar from '@/features/admin/products/components/ProductFilter
 import ProductCategoryFilter from '@/features/admin/products/components/ProductCategoryFilter.vue';
 import ProductBrandFilter from '@/features/admin/products/components/ProductBrandFilter.vue';
 import AdminActiveFilters, { type ActiveFilterChip } from '@/components/admin/ui/AdminActiveFilters.vue';
+import ProductBulkBrandBar from '@/features/admin/products/components/ProductBulkBrandBar.vue';
+import ProductBulkBrandModal from '@/features/admin/products/components/ProductBulkBrandModal.vue';
+import ProductBulkWarrantyModal from '@/features/admin/products/components/ProductBulkWarrantyModal.vue';
+import { useRowSelection } from '@/composables/useRowSelection';
+import { MAX_BULK_BRAND_PRODUCTS, canSelectMoreForBulkBrand, describeBulkBrandResult } from '@/utils/productBulkBrand';
+import { describeBulkWarrantyResult } from '@/utils/productBulkWarranty';
 import ProductGridCard from '@/features/admin/products/components/ProductGridCard.vue';
+import ProductOverviewCards, { type ProductOverviewCardKey } from '@/features/admin/products/components/ProductOverviewCards.vue';
+import { activeProductCard, PRODUCT_CARD_FILTERS } from '@/utils/productOverview';
 import ProductNameCell from '@/features/admin/products/components/ProductNameCell.vue';
 import ProductCategoryCell from '@/features/admin/products/components/ProductCategoryCell.vue';
 import ProductPriceCell from '@/features/admin/products/components/ProductPriceCell.vue';
@@ -48,7 +56,7 @@ definePageMeta({
   layout: false
 });
 
-const tableColumns: UiTableColumn<Product>[] = [
+const baseTableColumns: UiTableColumn<Product>[] = [
   { key: 'name', label: 'Product Details', wrap: true, width: '320px', headerClass: 'px-6 py-4 min-w-[260px] max-w-[400px]', cellClass: 'px-6 py-4 min-w-[260px] max-w-[400px]' },
   { key: 'sku', label: 'SKU', headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 whitespace-nowrap' },
   { key: 'category', label: 'Category', wrap: true, headerClass: 'px-6 py-4 whitespace-nowrap', cellClass: 'px-6 py-4 min-w-[180px] max-w-[300px] whitespace-normal' },
@@ -69,6 +77,12 @@ const canViewProduct = computed(() => hasPermission('product_api.view_product') 
 const canCreateProduct = computed(() => hasPermission('product_api.add_product') || canCreateInModule('/admin/products'));
 const canEditProduct = computed(() => hasPermission('product_api.change_product') || canEditInModule('/admin/products'));
 const canDeleteProduct = computed(() => hasPermission('product_api.delete_product') || canDeleteInModule('/admin/products'));
+// Bulk selection column, only for users who may edit products.
+const tableColumns = computed<UiTableColumn<Product>[]>(() => (
+  canEditProduct.value
+    ? [{ key: 'select', width: '48px', align: 'center', headerClass: 'px-4 py-4 w-12', cellClass: 'px-4 py-4 w-12' }, ...baseTableColumns]
+    : baseTableColumns
+));
 const canAddProductImage = computed(() => hasPermission('product_api.add_productimage'));
 const canDeleteProductImage = computed(() => hasPermission('product_api.add_productimage'));
 
@@ -105,6 +119,13 @@ const isZeroFilter = ref<boolean>(route.query.is_zero === 'true');
 const isOutOfStockFilter = ref<boolean>(route.query.is_out_of_stock === 'true');
 const isInStockFilter = ref<boolean>(route.query.is_in_stock === 'true' && route.query.is_out_of_stock !== 'true');
 const isUpcomingFilter = ref<boolean>(route.query.is_upcoming === 'true');
+// "No image" / "No category" send has_image=false / has_category=false (the dashboard links here).
+const noImageFilter = ref<boolean>(route.query.no_image === 'true');
+const noCategoryFilter = ref<boolean>(route.query.no_category === 'true');
+const noWarrantyFilter = ref<boolean>(route.query.no_warranty === 'true');
+const hasImageParam = computed<boolean | undefined>(() => (noImageFilter.value ? false : undefined));
+const hasCategoryParam = computed<boolean | undefined>(() => (noCategoryFilter.value ? false : undefined));
+const hasWarrantyParam = computed<boolean | undefined>(() => (noWarrantyFilter.value ? false : undefined));
 
 // Out of Stock and In Stock are opposite ends of the same backend flag
 // (is_out_of_stock); keep them mutually exclusive so toggling one never
@@ -166,7 +187,10 @@ const {
       brands: brandsParam,
       is_zero: isZeroParam.value,
       is_out_of_stock: isOutOfStockParam.value,
-      is_upcoming: isUpcomingParam.value
+      is_upcoming: isUpcomingParam.value,
+      has_image: hasImageParam.value,
+      has_category: hasCategoryParam.value,
+      has_warranty: hasWarrantyParam.value
     });
 
     if (response.results && response.results.length > 0) {
@@ -181,7 +205,10 @@ const {
     brands: selectedBrandIds.value.join(','),
     is_zero: isZeroParam.value,
     is_out_of_stock: isOutOfStockParam.value,
-    is_upcoming: isUpcomingParam.value
+    is_upcoming: isUpcomingParam.value,
+    has_image: hasImageParam.value,
+    has_category: hasCategoryParam.value,
+    has_warranty: hasWarrantyParam.value
   })),
   pageSize: 12,
   dedupeKey: (p) => String(p.id),
@@ -326,9 +353,12 @@ const clearAllFilters = () => {
   isOutOfStockFilter.value = false;
   isInStockFilter.value = false;
   isUpcomingFilter.value = false;
+  noImageFilter.value = false;
+  noCategoryFilter.value = false;
+  noWarrantyFilter.value = false;
 };
 
-const hasActiveFilters = computed(() => !!searchQuery.value || selectedCategoryIds.value.length > 0 || selectedBrandIds.value.length > 0 || isZeroFilter.value || isOutOfStockFilter.value || isInStockFilter.value || isUpcomingFilter.value);
+const hasActiveFilters = computed(() => !!searchQuery.value || selectedCategoryIds.value.length > 0 || selectedBrandIds.value.length > 0 || isZeroFilter.value || isOutOfStockFilter.value || isInStockFilter.value || isUpcomingFilter.value || noImageFilter.value || noCategoryFilter.value || noWarrantyFilter.value);
 
 const knownCategoryNames = ref<Record<string, string>>({});
 const knownBrandNames = ref<Record<string, string>>({});
@@ -401,7 +431,198 @@ const activeCategoriesButtonLabel = computed(() => {
 });
 
 // Refresh active view based on current viewMode
+// Bulk brand change: checkbox selection of the visible products (table or grid).
+const visibleProducts = computed<Product[]>(() => (viewMode.value === 'grid' ? gridProducts.value : productsList.value));
+const {
+  selectedIds: selectedProductIds,
+  isAllSelected: isAllProductsSelected,
+  isSomeSelected: isSomeProductsSelected,
+  toggleSelect: toggleProductSelect,
+  clearSelection: clearProductSelection
+} = useRowSelection<Product>(visibleProducts);
+
+const toggleProductSelection = (id: string | number) => {
+  const isSelected = selectedProductIds.value.includes(String(id));
+  if (!isSelected && !canSelectMoreForBulkBrand(selectedProductIds.value.length)) {
+    toastError(`You can change the brand of at most ${MAX_BULK_BRAND_PRODUCTS} products at once.`);
+    return;
+  }
+  toggleProductSelect(id);
+};
+
+const toggleSelectAllProducts = () => {
+  if (isAllProductsSelected.value) {
+    clearProductSelection();
+    return;
+  }
+  const room = MAX_BULK_BRAND_PRODUCTS - selectedProductIds.value.length;
+  const toAdd = visibleProducts.value
+    .map((p) => String(p.id))
+    .filter((id) => !selectedProductIds.value.includes(id));
+  selectedProductIds.value = [...selectedProductIds.value, ...toAdd.slice(0, Math.max(room, 0))];
+  if (toAdd.length > room) {
+    toastError(`Selection is limited to ${MAX_BULK_BRAND_PRODUCTS} products.`);
+  }
+};
+
+const isBulkBrandOpen = ref(false);
+const bulkBrandPreview = ref<ProductBulkBrandResult | null>(null);
+const bulkBrandTargetId = ref<number | null>(null);
+const isBulkBrandPreviewing = ref(false);
+const isBulkBrandApplying = ref(false);
+const bulkBrandError = ref<string | null>(null);
+
+const openBulkBrand = () => {
+  bulkBrandPreview.value = null;
+  bulkBrandError.value = null;
+  isBulkBrandOpen.value = true;
+};
+
+const closeBulkBrand = () => {
+  if (isBulkBrandApplying.value) return;
+  isBulkBrandOpen.value = false;
+};
+
+// Step 1: dry run, nothing is written until the admin confirms.
+const chooseBulkBrand = async (brand: Brand | null) => {
+  if (isBulkBrandPreviewing.value) return;
+  isBulkBrandPreviewing.value = true;
+  bulkBrandError.value = null;
+  try {
+    bulkBrandTargetId.value = brand ? Number(brand.id) : null;
+    bulkBrandPreview.value = await productService.bulkUpdateProductBrand(
+      selectedProductIds.value, bulkBrandTargetId.value, true
+    );
+  } catch (err) {
+    bulkBrandError.value = extractErrorMessage(err, 'The brand change could not be previewed.');
+  } finally {
+    isBulkBrandPreviewing.value = false;
+  }
+};
+
+// Step 2: apply (all-or-nothing on the server).
+const applyBulkBrand = async () => {
+  if (isBulkBrandApplying.value) return;
+  isBulkBrandApplying.value = true;
+  bulkBrandError.value = null;
+  try {
+    const result = await productService.bulkUpdateProductBrand(
+      selectedProductIds.value, bulkBrandTargetId.value, false
+    );
+    toastSuccess(describeBulkBrandResult(result));
+    isBulkBrandOpen.value = false;
+    clearProductSelection();
+    await refreshActiveView();
+  } catch (err) {
+    bulkBrandError.value = extractErrorMessage(err, 'The brand could not be changed. Nothing was changed.');
+  } finally {
+    isBulkBrandApplying.value = false;
+  }
+};
+
+// Bulk warranty change: same selection, preview-then-apply flow as the brand.
+const isBulkWarrantyOpen = ref(false);
+const bulkWarrantyPreview = ref<ProductBulkWarrantyResult | null>(null);
+const bulkWarrantyTarget = ref('');
+const isBulkWarrantyPreviewing = ref(false);
+const isBulkWarrantyApplying = ref(false);
+const bulkWarrantyError = ref<string | null>(null);
+
+const openBulkWarranty = () => {
+  bulkWarrantyPreview.value = null;
+  bulkWarrantyError.value = null;
+  isBulkWarrantyOpen.value = true;
+};
+
+const closeBulkWarranty = () => {
+  if (isBulkWarrantyApplying.value) return;
+  isBulkWarrantyOpen.value = false;
+};
+
+// Step 1: dry run, nothing is written until the admin confirms.
+const previewBulkWarranty = async (warranty: string) => {
+  if (isBulkWarrantyPreviewing.value) return;
+  isBulkWarrantyPreviewing.value = true;
+  bulkWarrantyError.value = null;
+  try {
+    bulkWarrantyTarget.value = warranty;
+    bulkWarrantyPreview.value = await productService.bulkUpdateProductWarranty(
+      selectedProductIds.value, warranty, true
+    );
+  } catch (err) {
+    bulkWarrantyError.value = extractErrorMessage(err, 'The warranty change could not be previewed.');
+  } finally {
+    isBulkWarrantyPreviewing.value = false;
+  }
+};
+
+// Step 2: apply (all-or-nothing on the server).
+const applyBulkWarranty = async () => {
+  if (isBulkWarrantyApplying.value) return;
+  isBulkWarrantyApplying.value = true;
+  bulkWarrantyError.value = null;
+  try {
+    const result = await productService.bulkUpdateProductWarranty(
+      selectedProductIds.value, bulkWarrantyTarget.value, false
+    );
+    toastSuccess(describeBulkWarrantyResult(result));
+    isBulkWarrantyOpen.value = false;
+    clearProductSelection();
+    await refreshActiveView();
+  } catch (err) {
+    bulkWarrantyError.value = extractErrorMessage(err, 'The warranty could not be changed. Nothing was changed.');
+  } finally {
+    isBulkWarrantyApplying.value = false;
+  }
+};
+
+// Catalog summary cards: whole catalog, independent of the list filters.
+const overview = ref<ProductOverview | null>(null);
+const isLoadingOverview = ref(false);
+const overviewError = ref<string | null>(null);
+
+const fetchOverview = async () => {
+  if (!canViewProduct.value) return;
+  isLoadingOverview.value = true;
+  overviewError.value = null;
+  try {
+    overview.value = await productService.getProductsOverview();
+  } catch (err) {
+    overviewError.value = extractErrorMessage(err, 'The products overview could not be loaded.');
+  } finally {
+    isLoadingOverview.value = false;
+  }
+};
+
+const activeOverviewCard = computed(() => activeProductCard({
+  isZero: isZeroFilter.value,
+  isOutOfStock: isOutOfStockFilter.value,
+  isInStock: isInStockFilter.value,
+  isUpcoming: isUpcomingFilter.value
+}));
+
+const selectOverviewCard = (key: ProductOverviewCardKey) => {
+  if (key === 'waiting') {
+    const o = overview.value;
+    navigateTo((o?.pending_reviews ?? 0) > 0 || o?.unanswered_questions == null ? '/admin/reviews' : '/admin/product-questions');
+    return;
+  }
+  if (key === 'attention' || key === 'bestSeller') return;
+
+  const filter = PRODUCT_CARD_FILTERS[key];
+  const turnOn = filter !== null && activeOverviewCard.value !== key;
+  isZeroFilter.value = false;
+  isOutOfStockFilter.value = false;
+  isInStockFilter.value = false;
+  isUpcomingFilter.value = false;
+  if (turnOn && filter === 'isZero') isZeroFilter.value = true;
+  if (turnOn && filter === 'isOutOfStock') isOutOfStockFilter.value = true;
+  if (turnOn && filter === 'isInStock') isInStockFilter.value = true;
+  if (turnOn && filter === 'isUpcoming') isUpcomingFilter.value = true;
+};
+
 const refreshActiveView = async () => {
+  fetchOverview();
   if (viewMode.value === 'grid') {
     await refreshGridPagination();
   } else {
@@ -468,7 +689,10 @@ const fetchProductsPage = async () => {
       brands: brandsParam,
       is_zero: isZeroParam.value,
       is_out_of_stock: isOutOfStockParam.value,
-      is_upcoming: isUpcomingParam.value
+      is_upcoming: isUpcomingParam.value,
+      has_image: hasImageParam.value,
+      has_category: hasCategoryParam.value,
+      has_warranty: hasWarrantyParam.value
     });
 
     const rawResults = response.results || [];
@@ -511,7 +735,10 @@ const updateRouteAndFetch = () => {
       is_zero: isZeroFilter.value ? 'true' : undefined,
       is_out_of_stock: isOutOfStockFilter.value ? 'true' : undefined,
       is_in_stock: isInStockFilter.value ? 'true' : undefined,
-      is_upcoming: isUpcomingFilter.value ? 'true' : undefined
+      is_upcoming: isUpcomingFilter.value ? 'true' : undefined,
+      no_image: noImageFilter.value ? 'true' : undefined,
+      no_category: noCategoryFilter.value ? 'true' : undefined,
+      no_warranty: noWarrantyFilter.value ? 'true' : undefined
     }
   });
   if (viewMode.value === 'list') {
@@ -521,6 +748,7 @@ const updateRouteAndFetch = () => {
 
 // View mode switcher listener with URL query sync and data reset
 watch(viewMode, async (newMode) => {
+  clearProductSelection();
   const query: Record<string, any> = { ...route.query };
   if (newMode === 'grid') {
     query.view = 'grid';
@@ -543,7 +771,8 @@ watch(viewMode, async (newMode) => {
 });
 
 // Reset pagination to page 1 whenever filters change in list mode and keep URL query synced
-watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), () => selectedBrandIds.value.join(','), isZeroFilter, isOutOfStockFilter, isInStockFilter, isUpcomingFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), () => selectedBrandIds.value.join(','), isZeroFilter, isOutOfStockFilter, isInStockFilter, isUpcomingFilter, noImageFilter, noCategoryFilter, noWarrantyFilter, itemsPerPage], () => {
+  clearProductSelection();
   if (viewMode.value === 'list') {
     if (currentPage.value !== 1) {
       currentPage.value = 1;
@@ -605,6 +834,7 @@ const changeAvailability = async (
       ? 'upcoming'
       : flags.is_out_of_stock ? 'out of stock' : 'in stock';
     toastSuccess(`"${decodeHtmlEntities(product.name)}" marked ${statusLabel}.`);
+    fetchOverview();
     // A row that no longer matches the Upcoming, Out of Stock or In Stock filter must leave the list.
     if (
       (isUpcomingFilter.value && !flags.is_upcoming)
@@ -676,6 +906,7 @@ const executeDeleteProduct = async () => {
 };
 
 onMounted(async () => {
+  fetchOverview();
   if (viewMode.value === 'grid') {
     await fetchGridFirstPage();
   } else {
@@ -709,6 +940,16 @@ onMounted(async () => {
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">
+      <ProductOverviewCards
+        v-if="canViewProduct"
+        :overview="overview"
+        :is-loading="isLoadingOverview"
+        :error="overviewError"
+        :active="activeOverviewCard"
+        @retry="fetchOverview"
+        @select="selectOverviewCard"
+      />
+
       <!-- Filter Row -->
       <ProductFilterBar
         v-model:search="searchQuery"
@@ -717,8 +958,12 @@ onMounted(async () => {
         v-model:is-out-of-stock="isOutOfStockFilter"
         v-model:is-in-stock="isInStockFilter"
         v-model:is-upcoming="isUpcomingFilter"
+        v-model:no-image="noImageFilter"
+        v-model:no-category="noCategoryFilter"
+        v-model:no-warranty="noWarrantyFilter"
         v-model:items-per-page="itemsPerPage"
         :has-active-filters="hasActiveFilters"
+        :autofocus-search="!route.query.modal"
         @clear="clearAllFilters"
       >
         <template #category-filter>
@@ -778,6 +1023,15 @@ onMounted(async () => {
 
       <!-- Grid View -->
       <div v-if="viewMode === 'grid'" class="space-y-6">
+        <ProductBulkBrandBar
+          v-if="canEditProduct && selectedProductIds.length > 0"
+          variant="card"
+          :selected-count="selectedProductIds.length"
+          @change-brand="openBulkBrand"
+          @change-warranty="openBulkWarranty"
+          @clear="clearProductSelection"
+        />
+
         <!-- Initial loading state for Grid View -->
         <div v-if="isGridLoading && gridProducts.length === 0" class="h-64 flex flex-col items-center justify-center gap-3 bg-card border border-border rounded-2xl">
           <Loader2 class="w-8 h-8 animate-spin text-primary" />
@@ -793,6 +1047,9 @@ onMounted(async () => {
             :can-view="canViewProduct"
             :can-edit="canEditProduct"
             :can-delete="canDeleteProduct"
+            :selectable="canEditProduct"
+            :selected="selectedProductIds.includes(String(product.id))"
+            @toggle-select="toggleProductSelection(product.id)"
             @image-error="handleImageError(product.id)"
             @view="modalState.openView(product.id)"
             @edit="modalState.openEdit(product.id)"
@@ -841,6 +1098,42 @@ onMounted(async () => {
         empty-text="No Products Found"
         empty-description="No items match your query or filter criteria. Try clearing search filters."
       >
+      <template #header>
+        <ProductBulkBrandBar
+          v-if="canEditProduct && selectedProductIds.length > 0"
+          variant="bar"
+          :selected-count="selectedProductIds.length"
+          @change-brand="openBulkBrand"
+          @change-warranty="openBulkWarranty"
+          @clear="clearProductSelection"
+        />
+      </template>
+
+      <template #header-select>
+        <div class="flex items-center justify-center" @click.stop>
+          <input
+            type="checkbox"
+            :checked="isAllProductsSelected"
+            :indeterminate="isSomeProductsSelected"
+            class="w-4 h-4 rounded border-border text-primary focus:ring-primary/20 cursor-pointer accent-primary"
+            aria-label="Select all products on this page"
+            @change="toggleSelectAllProducts"
+          />
+        </div>
+      </template>
+
+      <template #cell-select="{ item: product }">
+        <div class="flex items-center justify-center" @click.stop>
+          <input
+            type="checkbox"
+            :checked="selectedProductIds.includes(String(product.id))"
+            class="w-4 h-4 rounded border-border text-primary focus:ring-primary/20 cursor-pointer accent-primary"
+            :aria-label="`Select ${decodeHtmlEntities(product.name)}`"
+            @change="toggleProductSelection(product.id)"
+          />
+        </div>
+      </template>
+
       <!-- Product Details Column -->
       <template #cell-name="{ item: product }">
         <ProductNameCell
@@ -931,6 +1224,32 @@ onMounted(async () => {
     />
 
     <!-- Delete Confirmation Modal -->
+    <ProductBulkBrandModal
+      :is-open="isBulkBrandOpen"
+      :selected-count="selectedProductIds.length"
+      :preview="bulkBrandPreview"
+      :is-previewing="isBulkBrandPreviewing"
+      :is-applying="isBulkBrandApplying"
+      :error="bulkBrandError"
+      @close="closeBulkBrand"
+      @choose="chooseBulkBrand"
+      @back="bulkBrandPreview = null; bulkBrandError = null"
+      @apply="applyBulkBrand"
+    />
+
+    <ProductBulkWarrantyModal
+      :is-open="isBulkWarrantyOpen"
+      :selected-count="selectedProductIds.length"
+      :preview="bulkWarrantyPreview"
+      :is-previewing="isBulkWarrantyPreviewing"
+      :is-applying="isBulkWarrantyApplying"
+      :error="bulkWarrantyError"
+      @close="closeBulkWarranty"
+      @preview="previewBulkWarranty"
+      @back="bulkWarrantyPreview = null; bulkWarrantyError = null"
+      @apply="applyBulkWarranty"
+    />
+
     <ProductDeleteModal
       :is-open="modalState.isDelete.value && (!!modalState.activeEntity.value || modalState.isResolving.value)"
       :product="modalState.activeEntity.value"

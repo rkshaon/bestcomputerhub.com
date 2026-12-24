@@ -7,6 +7,8 @@ import AdminFilterToggle from '@/components/admin/ui/AdminFilterToggle.vue';
 
 defineProps<{
   hasActiveFilters: boolean;
+  /** Focus the search box on mount (off when a modal is opened from the URL). */
+  autofocusSearch?: boolean;
 }>();
 
 defineEmits<{
@@ -19,6 +21,9 @@ const isZeroFilter = defineModel<boolean>('isZero', { required: true });
 const isOutOfStockFilter = defineModel<boolean>('isOutOfStock', { required: true });
 const isInStockFilter = defineModel<boolean>('isInStock', { required: true });
 const isUpcomingFilter = defineModel<boolean>('isUpcoming', { required: true });
+const noImageFilter = defineModel<boolean>('noImage', { required: true });
+const noCategoryFilter = defineModel<boolean>('noCategory', { required: true });
+const noWarrantyFilter = defineModel<boolean>('noWarranty', { required: true });
 const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
 </script>
 
@@ -28,6 +33,7 @@ const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
       <UiSearchInput
         v-model="searchQuery"
         placeholder="Search products by name, SKU..."
+        :autofocus="autofocusSearch"
         class="w-full sm:w-72"
       />
 
@@ -98,6 +104,27 @@ const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
           label="Upcoming"
           title="Filter to upcoming products (price hidden) only"
           @click="isUpcomingFilter = !isUpcomingFilter"
+        />
+        <AdminFilterToggle
+          id="products-no-image-filter"
+          :pressed="noImageFilter"
+          label="No Image"
+          title="Filter to products with no active image"
+          @click="noImageFilter = !noImageFilter"
+        />
+        <AdminFilterToggle
+          id="products-no-category-filter"
+          :pressed="noCategoryFilter"
+          label="No Category"
+          title="Filter to products with no category"
+          @click="noCategoryFilter = !noCategoryFilter"
+        />
+        <AdminFilterToggle
+          id="products-no-warranty-filter"
+          :pressed="noWarrantyFilter"
+          label="No Warranty"
+          title="Filter to products with no warranty"
+          @click="noWarrantyFilter = !noWarrantyFilter"
         />
       </div>
     </div>

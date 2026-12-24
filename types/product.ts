@@ -81,6 +81,8 @@ export interface Product {
   is_active?: boolean;
   is_out_of_stock: boolean;
   is_upcoming: boolean;
+  /** Short free text such as "1 Year"; empty when the product has none. */
+  warranty?: string;
   specifications: string | Record<string, any>;
   /** Structured attributes grouped per attribute (product detail only). */
   attributes?: ProductAttribute[];
@@ -108,6 +110,8 @@ export interface CreateProductPayload {
   is_out_of_stock?: boolean;
   is_upcoming?: boolean;
   brand?: number | null;
+  /** Max 100 characters; an empty string clears it. */
+  warranty?: string;
 }
 
 export interface UpdateProductPayload {
@@ -122,6 +126,8 @@ export interface UpdateProductPayload {
   is_out_of_stock?: boolean;
   is_upcoming?: boolean;
   brand?: number | null;
+  /** Max 100 characters; an empty string clears it. */
+  warranty?: string;
 }
 
 export interface ProductFilters {
@@ -143,6 +149,10 @@ export interface ProductFilters {
   is_zero?: boolean;
   is_out_of_stock?: boolean;
   is_upcoming?: boolean;
+  /** `false` lists products with no active image / no category. */
+  has_image?: boolean;
+  has_category?: boolean;
+  has_warranty?: boolean;
   /** Attribute filters, sent as `attr_<attribute-slug>=<value-slug>,…`. */
   attributes?: AttributeSelections;
 }
@@ -222,3 +232,65 @@ export interface ProductBulkCategoriesQuery {
   slugs?: string[];
 }
 
+
+/**
+ * GET /api/v1/products/reports/overview/ — catalog figures over every active
+ * product (no stock-based figure). `pending_reviews`, `unanswered_questions`
+ * and `best_seller_30d` are null when the caller lacks the matching view
+ * permission (or, for the best seller, when nothing sold).
+ */
+export interface ProductOverviewBestSeller {
+  product_name: string;
+  slug: string;
+  sold_units: number;
+}
+
+export interface ProductOverview {
+  total: number;
+  new_last_30_days: number;
+  /** Not manually out of stock and not upcoming. */
+  available: number;
+  /** The manual is_out_of_stock flag only. */
+  out_of_stock: number;
+  upcoming: number;
+  /** Price 0, upcoming products excluded. */
+  zero_price: number;
+  /** Missing an active image, a category or a brand. */
+  needs_attention: number;
+  no_image: number;
+  no_category: number;
+  no_brand: number;
+  /** Empty warranty; reported on its own, not part of needs_attention. */
+  no_warranty: number;
+  pending_reviews: number | null;
+  unanswered_questions: number | null;
+  best_seller_30d: ProductOverviewBestSeller | null;
+}
+
+/**
+ * POST /api/v1/products/bulk-update-brand/ — set (or clear, `brand: null`) the
+ * brand of 1-100 products, all-or-nothing. With `dry_run` nothing is written
+ * and `updated` is 0.
+ */
+export interface ProductBulkBrandRef {
+  id: number;
+  name: string;
+}
+
+export interface ProductBulkBrandResult {
+  brand: ProductBulkBrandRef | null;
+  dry_run: boolean;
+  to_change: Array<{ id: number; name: string; current_brand: ProductBulkBrandRef | null }>;
+  unchanged: Array<{ id: number; name: string }>;
+  updated: number;
+}
+
+/** Result of `POST /api/v1/products/bulk-update-warranty/` (dry run or applied). */
+export interface ProductBulkWarrantyResult {
+  /** The target text; an empty string means the warranty is cleared. */
+  warranty: string;
+  dry_run: boolean;
+  to_change: Array<{ id: number; name: string; current_warranty: string }>;
+  unchanged: Array<{ id: number; name: string }>;
+  updated: number;
+}

@@ -470,6 +470,52 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `activeProductCard`, `describeAttention`, `buildProductAttentionItems` & `PRODUCT_CARD_FILTERS`
+- **File Location**: `/utils/productOverview.ts`
+- **Category**: Mapper / Pure helpers
+- **Scope**: Admin products page (`<ProductOverviewCards>`) and dashboard (`<DashboardAttentionPanel>`)
+- **Purpose**: Helpers over `GET /api/v1/products/reports/overview/`.
+- **Parameters & Return Value**:
+  - `PRODUCT_CARD_FILTERS`: which list filter each clickable card switches on (`total` maps to none).
+  - `activeProductCard(state)`: the card whose filter is the only one on, else `null`.
+  - `describeAttention(overview)`: "3 no image · 2 no brand · 7700 no warranty", or "All products complete" (`no_warranty` is reported on its own and is not part of the card total).
+  - `buildProductAttentionItems(overview)`: dashboard attention items (no image, no category, no brand, no warranty, zero price, pending reviews, unanswered questions); zero or `null` counts are left out. The first three are separate items; each links to `/admin/products` already filtered (`?no_image=true`, `?no_category=true`, `?brands=0`, `?is_zero=true`). Another source adds its items in the same `AttentionItem` shape.
+- **Files or Features Currently Using It**: `<ProductOverviewCards>`, `/pages/admin/products/index.vue`, `useDashboardAttention`. Tests: `/tests/product-overview.test.ts`.
+- **Side Effects**: None (pure functions).
+- **Accesses Browser State**: No.
+
+---
+
+### `MAX_WARRANTY_LENGTH`, `describeBulkWarrantyPreview` & `describeBulkWarrantyResult`
+- **File Location**: `/utils/productBulkWarranty.ts`
+- **Category**: Formatter / Pure helpers
+- **Scope**: Admin products page bulk warranty change (`<ProductBulkWarrantyModal>`)
+- **Purpose**: Helpers for `POST /api/v1/products/bulk-update-warranty/`.
+- **Parameters & Return Value**:
+  - `MAX_WARRANTY_LENGTH` (100, the server limit).
+  - `describeBulkWarrantyPreview(result)`: the confirmation sentence (changes, already-on-target, or "Nothing to change"; an empty target reads "no warranty").
+  - `describeBulkWarrantyResult(result)`: the success toast text.
+- **Files or Features Currently Using It**: `/pages/admin/products/index.vue`, `<ProductBulkWarrantyModal>`. Tests: `/tests/product-bulk-warranty.test.ts`.
+- **Side Effects**: None (pure functions).
+- **Accesses Browser State**: No.
+
+---
+
+### `MAX_BULK_BRAND_PRODUCTS`, `canSelectMoreForBulkBrand`, `describeBulkBrandPreview` & `describeBulkBrandResult`
+- **File Location**: `/utils/productBulkBrand.ts`
+- **Category**: Formatter / Pure helpers
+- **Scope**: Admin products page bulk brand change (`<ProductBulkBrandModal>`)
+- **Purpose**: Helpers for `POST /api/v1/products/bulk-update-brand/`.
+- **Parameters & Return Value**:
+  - `MAX_BULK_BRAND_PRODUCTS` (100, the server limit) and `canSelectMoreForBulkBrand(count)`.
+  - `describeBulkBrandPreview(result)`: the confirmation sentence (changes, already-on-target, or "Nothing to change").
+  - `describeBulkBrandResult(result)`: the success toast text.
+- **Files or Features Currently Using It**: `/pages/admin/products/index.vue`, `<ProductBulkBrandBar>`, `<ProductBulkBrandModal>`. Tests: `/tests/product-bulk-brand.test.ts`.
+- **Side Effects**: None (pure functions).
+- **Accesses Browser State**: No.
+
+---
+
 ### `mapOrderDetail`, `mapOrderSummary`, `toMoney`, `calculateDeliveredRevenuePercentage`, `formatDeliveredRevenuePercentage`, `normalizeComparisonGrowth`, `normalizeOrderStatus`, `normalizePaymentStatus`, `getOrderStatusBadgeMeta`, `getAvailableOrderStatusOptions` & `resolveOrderStatusPath`
 - **File Location**: `/utils/order.ts`
 - **Category**: Normalizer / Mapper
