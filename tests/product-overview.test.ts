@@ -51,9 +51,36 @@ test('attention items skip zero and not-permitted (null) counts', () => {
   const items = buildProductAttentionItems(overview({
     needs_attention: 5, no_image: 5, zero_price: 2, pending_reviews: 0, unanswered_questions: 3
   }));
-  assert.deepEqual(items.map((i) => i.key), ['products-incomplete', 'products-zero-price', 'questions-unanswered']);
+  assert.deepEqual(items.map((i) => i.key), ['products-no-image', 'products-zero-price', 'questions-unanswered']);
   assert.equal(items[1]?.to, '/admin/products?is_zero=true');
   assert.equal(items[2]?.count, 3);
+});
+
+test('no image, no category and no brand are separate items that open the filtered list', () => {
+  const items = buildProductAttentionItems(overview({
+    needs_attention: 9, no_image: 4, no_category: 2, no_brand: 7
+  }));
+  assert.deepEqual(
+    items.map((i) => [i.key, i.count, i.to]),
+    [
+      ['products-no-image', 4, '/admin/products?no_image=true'],
+      ['products-no-category', 2, '/admin/products?no_category=true'],
+      ['products-no-brand', 7, '/admin/products?brands=0']
+    ]
+  );
+});
+
+test('products page reads the no-image / no-category links and sends has_image / has_category', () => {
+  const page = readFileSync(resolve(process.cwd(), 'pages/admin/products/index.vue'), 'utf8');
+  assert.ok(page.includes("route.query.no_image === 'true'"));
+  assert.ok(page.includes("route.query.no_category === 'true'"));
+  assert.ok(page.includes('has_image: hasImageParam.value'));
+  assert.ok(page.includes('has_category: hasCategoryParam.value'));
+  assert.ok(page.includes('noImageFilter.value || noCategoryFilter.value'));
+
+  const service = readFileSync(resolve(process.cwd(), 'composables/useProductService.ts'), 'utf8');
+  assert.ok(service.includes("qParams.append('has_image'"));
+  assert.ok(service.includes("qParams.append('has_category'"));
 });
 
 test('products page wires the overview cards and the dashboard shows the panel first', () => {
