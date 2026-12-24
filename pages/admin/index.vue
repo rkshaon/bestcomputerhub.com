@@ -3,8 +3,10 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { AlertCircle, ShieldAlert, RotateCw } from 'lucide-vue-next';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
+import { useDashboardAttention } from '@/features/admin/dashboard/composables/useDashboardAttention';
 import { useDashboardReports } from '@/features/admin/dashboard/composables/useDashboardReports';
 import UiCard from '@/components/ui/UiCard.vue';
+import DashboardAttentionPanel from '@/features/admin/dashboard/components/DashboardAttentionPanel.vue';
 import DashboardPeriodHeader from '@/features/admin/dashboard/components/DashboardPeriodHeader.vue';
 import DashboardKpiGrid from '@/features/admin/dashboard/components/DashboardKpiGrid.vue';
 import DashboardSalesTrendCard from '@/features/admin/dashboard/components/DashboardSalesTrendCard.vue';
@@ -21,6 +23,16 @@ definePageMeta({
 const { hasPermission } = useAdminPermissions();
 const canViewSalesPerformance = computed(() => hasPermission('sale_api.view_sale'));
 const canViewCustomerReport = computed(() => hasPermission('customer_api.view_customerprofile'));
+
+// The attention panel's products source needs the catalog view permission.
+const canViewProductAttention = computed(() => hasPermission('product_api.view_product'));
+const {
+  items: attentionItems,
+  isLoading: isAttentionLoading,
+  error: attentionError,
+  hasLoaded: hasLoadedAttention,
+  fetchAttention
+} = useDashboardAttention({ canViewProducts: canViewProductAttention });
 
 const performanceDays = ref<number>(90);
 
@@ -82,6 +94,7 @@ watch(performanceDays, () => {
 });
 
 onMounted(() => {
+  fetchAttention();
   if (canViewSalesPerformance.value) {
     fetchDashboardReports();
     fetchRecentOrders();
@@ -104,6 +117,16 @@ onMounted(() => {
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-700">
+      <!-- Needs attention: first thing an admin sees; more sources can be added in useDashboardAttention -->
+      <DashboardAttentionPanel
+        v-if="canViewProductAttention"
+        :items="attentionItems"
+        :is-loading="isAttentionLoading"
+        :error="attentionError"
+        :has-loaded="hasLoadedAttention"
+        @retry="fetchAttention"
+      />
+
       <!-- Sales Performance Report Section -->
       <div v-if="canViewSalesPerformance" class="space-y-4">
         <!-- Compact Report Header & Shared Period Selector -->

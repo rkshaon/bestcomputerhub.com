@@ -2950,6 +2950,41 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<ProductOverviewCards>`
+- **Exact File Location**: `/features/admin/products/components/ProductOverviewCards.vue`
+- **Component Type**: Admin / Data-display
+- **Scope**: Admin
+- **Purpose**: Catalog summary cards of `/admin/products`, above the filters.
+- **Routes/Pages Used**: `/admin/products/`, for staff with `product_api.view_product`.
+- **Main Responsibilities**:
+  - Cards from `getProductsOverview`: Total (new in 30 days), Available, Out of Stock (manual flag), Upcoming, Zero Price, Needs Attention (no image / category / brand), Awaiting Response (pending reviews + unanswered questions) and Best Seller (30 days). The last two show only when the API returns them (the caller holds that app's view permission).
+  - Total, Available, Out of Stock, Upcoming and Zero Price map to list filters (`PRODUCT_CARD_FILTERS`); the page applies them through the `select` event. Loading skeleton and inline error with "Try again" (`retry`).
+- **What It Explicitly Does Not Own**: Fetching and filter state (the page), and the figures' rules (the backend). No stock figure is shown: stock is not real-time.
+- **State Owned**: None (props only).
+- **Calls API**: No
+- **Reusability Level**: Low (page-specific).
+- **Important Behavior to Preserve**: The figures cover the whole catalog and ignore the list's filters and search.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<DashboardAttentionPanel>`
+- **Exact File Location**: `/features/admin/dashboard/components/DashboardAttentionPanel.vue`
+- **Component Type**: Admin / Data-display
+- **Scope**: Admin
+- **Purpose**: "Needs attention" panel at the very top of the admin dashboard.
+- **Routes/Pages Used**: Admin Dashboard (`/admin/`), for staff with `product_api.view_product`.
+- **Main Responsibilities**: Render the attention items (count, label, hint, link) from `useDashboardAttention`; loading placeholder, error with retry, and a "Nothing needs attention" state.
+- **What It Explicitly Does Not Own**: Fetching and building items (`useDashboardAttention`, `buildProductAttentionItems`). Add a new attention source there, not here.
+- **State Owned**: None (props only).
+- **Calls API**: No
+- **Related Composables/Services**: `useDashboardAttention`.
+- **Reusability Level**: Medium
+- **Important Behavior to Preserve**: Items with a zero or not-permitted count are never listed.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<DashboardPeriodHeader>`
 - **Exact File Location**: `/features/admin/dashboard/components/DashboardPeriodHeader.vue`
 - **Component Type**: Data-display / Feature component
