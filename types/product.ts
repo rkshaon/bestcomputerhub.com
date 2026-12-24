@@ -152,6 +152,7 @@ export interface ProductFilters {
   /** `false` lists products with no active image / no category. */
   has_image?: boolean;
   has_category?: boolean;
+  has_warranty?: boolean;
   /** Attribute filters, sent as `attr_<attribute-slug>=<value-slug>,…`. */
   attributes?: AttributeSelections;
 }

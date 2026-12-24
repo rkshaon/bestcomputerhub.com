@@ -474,6 +474,9 @@ export const useProductService = () => {
       if (typeof params.has_category === 'boolean') {
         qParams.append('has_category', String(params.has_category));
       }
+      if (typeof params.has_warranty === 'boolean') {
+        qParams.append('has_warranty', String(params.has_warranty));
+      }
 
       // Forward boolean is_upcoming filter strictly (preserve false; omit when undefined)
       if (typeof params.is_upcoming === 'boolean') {

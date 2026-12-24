@@ -120,8 +120,10 @@ const isUpcomingFilter = ref<boolean>(route.query.is_upcoming === 'true');
 // "No image" / "No category" send has_image=false / has_category=false (the dashboard links here).
 const noImageFilter = ref<boolean>(route.query.no_image === 'true');
 const noCategoryFilter = ref<boolean>(route.query.no_category === 'true');
+const noWarrantyFilter = ref<boolean>(route.query.no_warranty === 'true');
 const hasImageParam = computed<boolean | undefined>(() => (noImageFilter.value ? false : undefined));
 const hasCategoryParam = computed<boolean | undefined>(() => (noCategoryFilter.value ? false : undefined));
+const hasWarrantyParam = computed<boolean | undefined>(() => (noWarrantyFilter.value ? false : undefined));
 
 // Out of Stock and In Stock are opposite ends of the same backend flag
 // (is_out_of_stock); keep them mutually exclusive so toggling one never
@@ -185,7 +187,8 @@ const {
       is_out_of_stock: isOutOfStockParam.value,
       is_upcoming: isUpcomingParam.value,
       has_image: hasImageParam.value,
-      has_category: hasCategoryParam.value
+      has_category: hasCategoryParam.value,
+      has_warranty: hasWarrantyParam.value
     });
 
     if (response.results && response.results.length > 0) {
@@ -202,7 +205,8 @@ const {
     is_out_of_stock: isOutOfStockParam.value,
     is_upcoming: isUpcomingParam.value,
     has_image: hasImageParam.value,
-    has_category: hasCategoryParam.value
+    has_category: hasCategoryParam.value,
+    has_warranty: hasWarrantyParam.value
   })),
   pageSize: 12,
   dedupeKey: (p) => String(p.id),
@@ -349,9 +353,10 @@ const clearAllFilters = () => {
   isUpcomingFilter.value = false;
   noImageFilter.value = false;
   noCategoryFilter.value = false;
+  noWarrantyFilter.value = false;
 };
 
-const hasActiveFilters = computed(() => !!searchQuery.value || selectedCategoryIds.value.length > 0 || selectedBrandIds.value.length > 0 || isZeroFilter.value || isOutOfStockFilter.value || isInStockFilter.value || isUpcomingFilter.value || noImageFilter.value || noCategoryFilter.value);
+const hasActiveFilters = computed(() => !!searchQuery.value || selectedCategoryIds.value.length > 0 || selectedBrandIds.value.length > 0 || isZeroFilter.value || isOutOfStockFilter.value || isInStockFilter.value || isUpcomingFilter.value || noImageFilter.value || noCategoryFilter.value || noWarrantyFilter.value);
 
 const knownCategoryNames = ref<Record<string, string>>({});
 const knownBrandNames = ref<Record<string, string>>({});
@@ -628,7 +633,8 @@ const fetchProductsPage = async () => {
       is_out_of_stock: isOutOfStockParam.value,
       is_upcoming: isUpcomingParam.value,
       has_image: hasImageParam.value,
-      has_category: hasCategoryParam.value
+      has_category: hasCategoryParam.value,
+      has_warranty: hasWarrantyParam.value
     });
 
     const rawResults = response.results || [];
@@ -673,7 +679,8 @@ const updateRouteAndFetch = () => {
       is_in_stock: isInStockFilter.value ? 'true' : undefined,
       is_upcoming: isUpcomingFilter.value ? 'true' : undefined,
       no_image: noImageFilter.value ? 'true' : undefined,
-      no_category: noCategoryFilter.value ? 'true' : undefined
+      no_category: noCategoryFilter.value ? 'true' : undefined,
+      no_warranty: noWarrantyFilter.value ? 'true' : undefined
     }
   });
   if (viewMode.value === 'list') {
@@ -706,7 +713,7 @@ watch(viewMode, async (newMode) => {
 });
 
 // Reset pagination to page 1 whenever filters change in list mode and keep URL query synced
-watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), () => selectedBrandIds.value.join(','), isZeroFilter, isOutOfStockFilter, isInStockFilter, isUpcomingFilter, noImageFilter, noCategoryFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), () => selectedBrandIds.value.join(','), isZeroFilter, isOutOfStockFilter, isInStockFilter, isUpcomingFilter, noImageFilter, noCategoryFilter, noWarrantyFilter, itemsPerPage], () => {
   clearProductSelection();
   if (viewMode.value === 'list') {
     if (currentPage.value !== 1) {
@@ -895,6 +902,7 @@ onMounted(async () => {
         v-model:is-upcoming="isUpcomingFilter"
         v-model:no-image="noImageFilter"
         v-model:no-category="noCategoryFilter"
+        v-model:no-warranty="noWarrantyFilter"
         v-model:items-per-page="itemsPerPage"
         :has-active-filters="hasActiveFilters"
         :autofocus-search="!route.query.modal"
