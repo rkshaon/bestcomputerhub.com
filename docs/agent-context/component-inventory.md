@@ -1279,7 +1279,7 @@ Components are classified using four standard metadata properties:
 - **Scope**: Admin
 - **`<AdminFilterPopover>`**: a "Filters" button with an active-count badge (`activeCount`) that opens a panel for the less-used filters (default slot). Closes on outside click or Escape; the slot stays mounted so ids persist.
 - **`<AdminActiveFilters>`**: removable chips (`chips: { key, label }[]`, emits `remove(key)`) plus one "Clear all" (`clear`). Renders nothing when `chips` is empty.
-- Both are display only: the page owns the filter state. First used by `/admin/customers`.
+- Both are display only: the page owns the filter state. First used by `/admin/customers`. `<AdminActiveFilters>` alone (no `<AdminFilterPopover>`) is also used by `/admin/products` for its brand filter's selected-brand pills.
 
 ### `<AdminCustomersOverviewCard>`
 - **Exact File Location**: `/components/admin/customers/AdminCustomersOverviewCard.vue`
@@ -2262,13 +2262,13 @@ Components are classified using four standard metadata properties:
 
 ---
 
-### `<ProductFilterBar>` and `<ProductCategoryFilter>`
-- **Exact File Location**: `/features/admin/products/components/ProductFilterBar.vue`, `/features/admin/products/components/ProductCategoryFilter.vue`
+### `<ProductFilterBar>`, `<ProductCategoryFilter>` and `<ProductBrandFilter>`
+- **Exact File Location**: `/features/admin/products/components/ProductFilterBar.vue`, `/features/admin/products/components/ProductCategoryFilter.vue`, `/features/admin/products/components/ProductBrandFilter.vue`
 - **Component Type**: Admin filter components (presentational)
 - **Scope**: Admin
-- **Purpose**: The products filter row (search, grid/list toggle, ZERO price, Out of Stock, In Stock and Upcoming toggles, clear, items per page) with a `category-filter` slot, and the category multi-select popover (search, infinite list, outside-click and Escape dismissal, focus handling) that fills it. Out of Stock and In Stock are opposite ends of the same backend `is_out_of_stock` flag; the parent page keeps them mutually exclusive.
-- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). `<ProductFilterBar>` takes `v-model:search`, `v-model:view-mode`, `v-model:is-zero`, `v-model:is-out-of-stock`, `v-model:is-in-stock`, `v-model:is-upcoming`, `v-model:items-per-page` and `hasActiveFilters`, and emits `clear`. `<ProductCategoryFilter>` takes `v-model:search`, `selectedCategoryIds`, `buttonLabel`, `categories`, `isLoading`, `hasMore`, `isFetchingNext`, `error`, emits `open`, `toggle`, `clear`, `load-more`, and exposes `close(restoreFocus?)`.
-- **What It Explicitly Does Not Own**: Fetching categories, the button label and URL sync (the page owns them).
+- **Purpose**: The products filter row (search, grid/list toggle, ZERO price, Out of Stock, In Stock and Upcoming toggles, clear, items per page) with a `category-filter` slot and a `brand-filter` slot, and the two structurally-identical multi-select popovers (search, infinite list, outside-click and Escape dismissal, focus handling) that fill them. Out of Stock and In Stock are opposite ends of the same backend `is_out_of_stock` flag; the parent page keeps them mutually exclusive.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). `<ProductFilterBar>` takes `v-model:search`, `v-model:view-mode`, `v-model:is-zero`, `v-model:is-out-of-stock`, `v-model:is-in-stock`, `v-model:is-upcoming`, `v-model:items-per-page` and `hasActiveFilters`, and emits `clear`. `<ProductCategoryFilter>` takes `v-model:search`, `selectedCategoryIds`, `buttonLabel`, `categories`, `isLoading`, `hasMore`, `isFetchingNext`, `error`, emits `open`, `toggle`, `clear`, `load-more`, and exposes `close(restoreFocus?)`. `<ProductBrandFilter>` is the same contract with `selectedBrandIds`/`brands` in place of `selectedCategoryIds`/`categories`; selected brands are also shown as removable pills via `<AdminActiveFilters>` rendered by the page just below `<ProductFilterBar>` (Category keeps its own trigger-button badge only, no pills, per an explicit decision not to retrofit it).
+- **What It Explicitly Does Not Own**: Fetching categories/brands, the button labels and URL sync (the page owns them).
 - **Known Architectural Risks**: None.
 
 ---
