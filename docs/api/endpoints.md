@@ -352,6 +352,29 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/cms/public/pages/` | GET | CMS | `useCmsService` (public; `path` or `slug`) |
 | `/api/v1/cms/public/navigation/{key}/` | GET | CMS | `useCmsService` (public) |
 | `/api/v1/cms/public/sitemap/` | GET | CMS | `useCmsService` (public) |
+| `/api/v1/content-security/redirect-rules/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/redirect-rules/` | POST | Security | `useContentSecurityService` |
+| `/api/v1/content-security/redirect-rules/{id}/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/redirect-rules/{id}/` | PATCH | Security | `useContentSecurityService` |
+| `/api/v1/content-security/redirect-rules/{id}/` | DELETE | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-tag-rules/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-tag-rules/` | POST | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-tag-rules/{id}/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-tag-rules/{id}/` | PATCH | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-tag-rules/{id}/` | DELETE | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-attribute-rules/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-attribute-rules/` | POST | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-attribute-rules/{id}/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-attribute-rules/{id}/` | PATCH | Security | `useContentSecurityService` |
+| `/api/v1/content-security/html-attribute-rules/{id}/` | DELETE | Security | `useContentSecurityService` |
+| `/api/v1/content-security/scans/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/scans/` | POST | Security | `useContentSecurityService` |
+| `/api/v1/content-security/scans/{id}/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/findings/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/findings/{id}/` | GET | Security | `useContentSecurityService` |
+| `/api/v1/content-security/findings/{id}/review/` | POST | Security | `useContentSecurityService` |
+| `/api/v1/content-security/findings/{id}/resolve/` | POST | Security | `useContentSecurityService` |
+| `/api/v1/content-security/detection-rules/summary/` | GET | Security | `useContentSecurityService` |
 
 ## 3. Detailed Endpoint Contracts
 
@@ -808,6 +831,75 @@ This document serves as the authoritative inventory of all API operations for th
 - **Request Body**: `Create{Type}RulePayload`, `Update{Type}RulePayload`
 - **Response Structure**: `{Type}Rule`, `{Type}RuleDetail`
 - **Note**: backend verification required for full schema; these manage security heuristics for content filtering.
+
+#### Redirect, HTML Tag & HTML Attribute Rules
+- **Endpoints**: `/api/v1/content-security/{rule_type}/` (GET, POST), `/api/v1/content-security/{rule_type}/{id}/` (GET, PATCH, DELETE)
+- **Rule Types**: `redirect-rules`, `html-tag-rules`, `html-attribute-rules`
+- **Query Parameters** (list): `page`, `page_size`, `search`, `ordering`, `category`, `severity`, `is_enabled`, `is_active`. Backend search/ordering fields per type: redirect → `mechanism`, html-tag → `tag`, html-attribute → `pattern` (all also search `description`; ordering also accepts `created_at`, `id`). Type-specific filters: `mechanism_type` (redirect), `pattern_type` (html-attribute).
+- **Body** (create/update; update is `PATCH`):
+  - Common: `category`, `severity`, `is_enabled`, `description`.
+  - `redirect-rules`: `mechanism` (required, non-blank; a JavaScript expression such as `window.location`, or a meta `http-equiv` value such as `refresh`), `mechanism_type` (`JAVASCRIPT` default | `META_REFRESH`).
+  - `html-tag-rules`: `tag` (plain tag name; `<`/`>` stripped and lower-cased; must be alphanumeric, e.g. `script`).
+  - `html-attribute-rules`: `pattern` (required, non-blank), `pattern_type` (`ATTRIBUTE` default | `SCHEME`).
+  - `category`: `GAMBLING`, `ADULT`, `DRUG`, `MALWARE`, `SCAM`, `SPAM`, `PHISHING`, `REDIRECT`, `INJECTION`, `OBFUSCATION`, `HIDDEN_CONTENT`. `severity`: `INFO`, `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`.
+- **Response Structure**: list rows `{ id, category, severity, is_enabled, is_active, created_at }` plus the type fields above; detail adds `description`, `updated_at`, `created_by`, `updated_by`. `is_active` is read-only. Lists are paginated (`PaginatedRedirectRules`, `PaginatedHtmlTagRules`, `PaginatedHtmlAttributeRules`).
+- **Delete**: soft delete; responds `204`.
+- **Permission**: Django model permissions on the rule model (`content_security_api.view_*` / `add_*` / `change_*` / `delete_*`), so each rule type is gated independently.
+- **Used By**: Admin → Content Security → Detection Rules tabs.
+- **Frontend/backend mismatch (verified in code)**: the composable's create payloads send `pattern` (redirect) and `attribute` (html-attribute), whereas the backend fields are `mechanism` and `pattern`. `useContentSecurityService` does not yet map them, so these two forms do not match the backend contract above.
+
+#### Detection Rules Summary
+- **Endpoint**: `/api/v1/content-security/detection-rules/summary/`
+- **Method**: `GET`
+- **Permission**: Any authenticated user (`IsAuthenticated`).
+- **Response Structure**: `DetectionRulesSummary` — `{ keyword_rules, domain_rules, hidden_content_rules, obfuscation_rules, redirect_rules, html_attribute_rules, html_tag_rules, total }` (integers). Counts include disabled and deactivated rules, exclude soft-deleted ones, and ignore any list filters.
+- **Used By**: Count badges on the Detection Rules tabs.
+
+#### List Content Scans
+- **Endpoint**: `/api/v1/content-security/scans/`
+- **Method**: `GET`
+- **Query Parameters**: `page`, `page_size`, `search` (`field_name`, `content_type`), `content_type`, `status`, `ordering` (`risk_score`, `scanned_at`, `id`; default `-risk_score,-scanned_at`). Backend also accepts `object_id`, `field_name`, `scanner_version`, `risk_score_min`, `risk_score_max`, `scanned_after`, `scanned_before`.
+- **Response Structure**: `PaginatedContentScans`; rows `{ id, content_type, object_id, field_name, status, risk_score, finding_count, scanner_version, scanned_at }`. `status`: `CLEAN`, `LOW_RISK`, `REVIEW`, `HIGH_RISK`, `CRITICAL`.
+- **Permission**: Any authenticated user (`IsAuthenticated`).
+
+#### Run Content Scan
+- **Endpoint**: `/api/v1/content-security/scans/`
+- **Method**: `POST`
+- **Body**: `ContentScanRunRequest` — `scan_type` (`OBJECT` default | `CONTENT_TYPE` | `ALL`), `content_type` (`PRODUCT` | `CATEGORY`; the composable upper-cases it), `object_id`, `field_names` (non-empty list, optional).
+  - `OBJECT`: `content_type` + `object_id` required.
+  - `CONTENT_TYPE`: `content_type` required; `object_id` rejected.
+  - `ALL`: send only `scan_type`; `content_type`, `object_id` and `field_names` are rejected (the backend owns the list of content types).
+  - Unsupported fields for a scan type return `400` rather than being ignored.
+- **Response Structure** (`201`): `ContentScanRunResult` — `{ scanned_objects, scanned_fields, flagged_fields, total_findings, status_counts, scans }`. `scans` holds the results only for `OBJECT`; `CONTENT_TYPE` and `ALL` return counters with `scans: []` — read results back through the scan list.
+- **Permission**: `content_security_api.run_content_scan`.
+- **Behaviour**: The scanner only detects and reports; it never modifies, unpublishes or deactivates scanned content. Bulk runs execute inside the request.
+
+#### Get Content Scan Detail
+- **Endpoint**: `/api/v1/content-security/scans/{id}/`
+- **Method**: `GET`
+- **Response Structure**: `ContentScanDetail` — `{ id, content_type, object_id, object_label, field_name, status, risk_score, scanner_version, content_hash, scanned_at, created_at, updated_at, findings[] }`, where `findings` are finding-detail objects (below). `object_label` is empty once the object is gone.
+- **Permission**: Any authenticated user (`IsAuthenticated`).
+
+#### List Findings
+- **Endpoint**: `/api/v1/content-security/findings/`
+- **Method**: `GET`
+- **Query Parameters**: `page`, `page_size`, `search` (`matched_value`, `rule_value`, `message`), `scan`, `content_type`, `object_id`, `field_name`, `detector`, `category`, `severity`, `review_status`, `ordering` (`created_at`, `id`; default `scan,id`). Backend also accepts `status` (parent scan status) and `rule_id`.
+- **Response Structure**: `PaginatedContentScanFindings`; rows `{ id, scan, content_type, object_id, field_name, detector, category, severity, rule_value, matched_value, message, review_status, created_at }`. `detector`: `KEYWORD`, `DOMAIN`, `HTML_TAG`, `HTML_ATTRIBUTE`, `REDIRECT`, `HIDDEN_CONTENT`, `OBFUSCATION`. `review_status`: `PENDING`, `FALSE_POSITIVE`, `CONFIRMED`, `RESOLVED`.
+- **Permission**: Any authenticated user (`IsAuthenticated`).
+
+#### Get Finding Detail
+- **Endpoint**: `/api/v1/content-security/findings/{id}/`
+- **Method**: `GET`
+- **Response Structure**: `ContentScanFindingDetail` — list fields plus `rule_id_value`, `metadata`, `reviewed_by`, `reviewed_at`, `review_note`, `updated_at`.
+- **Permission**: Any authenticated user (`IsAuthenticated`).
+
+#### Review / Resolve Finding
+- **Endpoints**: `/api/v1/content-security/findings/{id}/review/`, `/api/v1/content-security/findings/{id}/resolve/`
+- **Method**: `POST`
+- **Body**: review → `{ review_status: 'FALSE_POSITIVE' | 'CONFIRMED', review_note?: string (max 2000) }`; resolve → `{ review_note?: string (max 2000) }`.
+- **Response Structure**: `ContentScanFindingDetail` (updated finding, `200`).
+- **Permission**: `content_security_api.review_content_scan_finding` (review), `content_security_api.resolve_content_scan_finding` (resolve).
+- **Workflow**: `PENDING → FALSE_POSITIVE` (terminal) or `PENDING → CONFIRMED → RESOLVED` (terminal). Any other transition returns `400` ("A finding cannot move from X to Y."). Reviewing never changes the parent scan's `risk_score` or `status`, and never changes the scanned content.
 
 ### Domain: System (`useRequestLogService`)
 
