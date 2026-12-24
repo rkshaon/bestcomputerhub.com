@@ -383,7 +383,7 @@ Components are classified using four standard metadata properties:
 - **Scope**: Shared
 - **Purpose**: Styled search input box primitive with icon prefix and focus rings.
 - **Routes/Pages Used**: Admin table filter bars, Storefront listing search bars.
-- **Main Responsibilities**: Render search text input with icon prefix, bind `v-model` (`modelValue`).
+- **Main Responsibilities**: Render search text input with icon prefix, bind `v-model` (`modelValue`). Optional `autofocus` prop (default off) focuses the input once on mount, only on fine-pointer devices (no phone keyboard pop-up); `/admin/products` uses it.
 - **What It Explicitly Does Not Own**: Search query debouncing or API query execution.
 - **State Owned**: None (v-model pass-through).
 - **Calls API**: No

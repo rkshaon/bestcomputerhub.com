@@ -897,6 +897,7 @@ onMounted(async () => {
         v-model:no-category="noCategoryFilter"
         v-model:items-per-page="itemsPerPage"
         :has-active-filters="hasActiveFilters"
+        :autofocus-search="!route.query.modal"
         @clear="clearAllFilters"
       >
         <template #category-filter>
