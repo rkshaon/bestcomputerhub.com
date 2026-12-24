@@ -6,6 +6,7 @@ import { isMockModeEnabled } from '@/utils/mockMode';
 import type {
   Product,
   ProductOverview,
+  ProductBulkBrandResult,
   ProductBrandRef,
   ProductCategoryRef,
   ProductImage,
@@ -842,6 +843,19 @@ export const useProductService = () => {
     };
   };
 
+  // Bulk brand change: POST /api/v1/products/bulk-update-brand/ (needs
+  // product_api.change_product). `brandId` null clears the brand; `dryRun`
+  // previews without writing. All-or-nothing on the server.
+  const bulkUpdateProductBrand = (
+    productIds: Array<string | number>,
+    brandId: number | null,
+    dryRun = false
+  ): Promise<ProductBulkBrandResult> =>
+    apiClient.request<ProductBulkBrandResult>('/api/v1/products/bulk-update-brand/', {
+      method: 'POST',
+      body: { product_ids: productIds.map(Number), brand: brandId, dry_run: dryRun }
+    });
+
   // Catalog figures for the products page and dashboard:
   // GET /api/v1/products/reports/overview/ (needs product_api.view_product).
   const getProductsOverview = (): Promise<ProductOverview> =>
@@ -1604,6 +1618,7 @@ export const useProductService = () => {
     getTopSellingProducts,
     getRestockInsight,
     getProductsOverview,
+    bulkUpdateProductBrand,
     getAllProductImages,
     getProductImageSummary,
     getProductImages,
