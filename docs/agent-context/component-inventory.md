@@ -2228,14 +2228,14 @@ Components are classified using four standard metadata properties:
 - **Purpose**: Modal dialog form for creating and editing catalog product records.
 - **Routes/Pages Used**: Admin Products Page (`/admin/products/`), and the storefront category page (`/product-category/{slug}/`) in create mode for an Owner/Staff user with `product_api.add_product`, lazy-loaded via `defineAsyncComponent` so ordinary visitors never download it. Optional prop `initialCategories: Array<{ id, name }>` preselects categories when the create form opens (the category page passes its own category; names show without waiting for the category list); ignored in edit mode, and the admin page passes none.
 - **Main Responsibilities**:
-  - Encapsulate Product Create and Edit form UI, inputs, categories picker, Out of Stock and Upcoming toggles, and RichText editors (Short Description, Full Description, Specifications).
+  - Encapsulate Product Create and Edit form UI, inputs, categories picker, a single-select nullable brand picker, Out of Stock and Upcoming toggles, and RichText editors (Short Description, Full Description, Specifications).
   - Manage form state initialization, pre-population, and field validation.
-  - Formulate minimal PATCH update payloads by comparing modified fields against original values (`isHtmlEquivalent`), including `is_out_of_stock` and `is_upcoming`.
+  - Formulate minimal PATCH update payloads by comparing modified fields against original values (`isHtmlEquivalent`), including `is_out_of_stock`, `is_upcoming` and `brand` (sent as explicit `null` when cleared, since PATCH only includes changed fields).
   - Hold structured attributes through `<ProductAttributesEditor>` and send `attribute_value_ids` (the full replacement set) on create when non-empty, and on edit only when the sorted id set changed.
   - Dispatch create (`productService.createProduct`) and update (`productService.updateProduct`) API mutations.
 - **What It Explicitly Does Not Own**: URL query parameter resolution or active product resolution (handled by parent page's `useAdminModalState`).
-- **State Owned**: Form field refs, field validation errors, original form values baseline, category dropdown pagination state, submission loading state.
-- **Calls API**: Yes (`productService.createProduct`, `productService.updateProduct`, `categoryService.getCategoriesList`).
+- **State Owned**: Form field refs, field validation errors, original form values baseline, category and brand dropdown pagination state, submission loading state.
+- **Calls API**: Yes (`productService.createProduct`, `productService.updateProduct`, `categoryService.getCategoriesList`, `brandService.getBrandsPaginatedList`).
 - **Related Composables/Services**: `useProductService`, `useCategoryService`, `useAdminPermissions`, `useInfinitePagination`, `useToast`.
 - **Responsive Responsibility**: Max-width desktop sizing (`max-w-xl` or `max-w-3xl`), scrollable modal body (`max-h-[70vh]`), responsive grid controls.
 - **Reusability Level**: High
