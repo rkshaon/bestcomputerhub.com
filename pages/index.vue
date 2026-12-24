@@ -5,7 +5,7 @@ import { useProductService } from '@/composables/useProductService';
 import { useBrandService } from '@/composables/useBrandService';
 import { useCmsService } from '@/composables/useCmsService';
 import { extractHomeCmsContent } from '@/utils/homeCmsContent';
-import CmsRichTextSection from '@/components/cms/CmsRichTextSection.vue';
+import { sanitizeCmsHtml, resolveOriginFromUrl } from '@/utils/cms';
 import type { Brand, Product } from '@/types';
 import type { PublicCmsPage } from '@/types/cms';
 
@@ -22,6 +22,20 @@ const { data: homeCmsPage } = await useAsyncData<PublicCmsPage | null>(
 );
 
 const homeCmsContent = computed(() => extractHomeCmsContent(homeCmsPage.value));
+
+// The built-in overview and the CMS-provided one share these classes, so a
+// CMS copy of the built-in text renders with identical typography.
+const OVERVIEW_BODY_CLASSES = 'text-xs sm:text-sm text-muted-foreground leading-relaxed space-y-4 [&_strong]:text-foreground [&_strong]:font-semibold [&_h4]:font-display [&_h4]:font-bold [&_h4]:text-foreground [&_h4]:text-base sm:[&_h4]:text-lg [&_h4]:tracking-tight [&_h4]:pt-5 [&_h4]:border-t [&_h4]:border-border/60 first:[&_h4]:border-0 first:[&_h4]:pt-0 [&_h4]:mt-6 [&_h4]:mb-2.5 [&_a]:text-primary [&_a]:font-medium [&_a]:underline underline-offset-2 hover:[&_a]:text-primary-hover hover:[&_a]:underline [&_a]:transition-colors [&_p]:leading-relaxed [&_p]:mb-3';
+// The CMS HTML carries its own leading <h2>; the built-in block styles it separately.
+const OVERVIEW_HEADING_CLASSES = '[&_h2]:text-[26px] [&_h2]:font-display [&_h2]:font-black [&_h2]:tracking-tight [&_h2]:text-foreground [&_h2]:text-center [&_h2]:mb-6';
+
+const runtimeConfig = useRuntimeConfig();
+const overviewCmsHtml = computed(() => {
+  const publicCfg = runtimeConfig.public as Record<string, any>;
+  return sanitizeCmsHtml(homeCmsContent.value.overviewHtml, {
+    mediaOrigin: resolveOriginFromUrl(publicCfg?.mediaBase || publicCfg?.apiBase)
+  });
+});
 
 const DEFAULT_SEO_TITLE = 'Best Computer Hub | Branded Gaming, Laptop, Networking Shop in Bangladesh';
 const DEFAULT_SEO_DESCRIPTION = 'Best Computer Hub selling Branded Gaming PC, Laptop, Networking Products, Gadgets shop in Bangladesh with best after sell services.';
@@ -162,17 +176,17 @@ const homepageRichText = `
     <!-- Storefront Overview & SEO Rich Text -->
     <section class="container mx-auto px-4" aria-label="Best Computer Hub Overview">
       <div class="bg-card border border-border/80 rounded-2xl p-6 sm:p-8 lg:p-10 shadow-2xs">
-        <CmsRichTextSection
-          v-if="homeCmsContent.overviewHtml"
-          :body="homeCmsContent.overviewHtml"
-          :alignment="homeCmsContent.overviewAlignment || 'left'"
+        <div
+          v-if="overviewCmsHtml"
+          :class="[OVERVIEW_BODY_CLASSES, OVERVIEW_HEADING_CLASSES]"
+          v-html="overviewCmsHtml"
         />
         <template v-else>
           <h2 class="text-[26px] font-display font-black tracking-tight text-foreground transition-all text-center mb-6">
             Best Computer Hub - Trusted Retail Store in Bangladesh
           </h2>
           <div
-            class="text-xs sm:text-sm text-muted-foreground leading-relaxed space-y-4 [&_strong]:text-foreground [&_strong]:font-semibold [&_h4]:font-display [&_h4]:font-bold [&_h4]:text-foreground [&_h4]:text-base sm:[&_h4]:text-lg [&_h4]:tracking-tight [&_h4]:pt-5 [&_h4]:border-t [&_h4]:border-border/60 first:[&_h4]:border-0 first:[&_h4]:pt-0 [&_h4]:mt-6 [&_h4]:mb-2.5 [&_a]:text-primary [&_a]:font-medium [&_a]:underline underline-offset-2 hover:[&_a]:text-primary-hover hover:[&_a]:underline [&_a]:transition-colors [&_p]:leading-relaxed [&_p]:mb-3"
+            :class="OVERVIEW_BODY_CLASSES"
             v-html="homepageRichText"
           />
         </template>

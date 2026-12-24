@@ -1158,6 +1158,7 @@ Components are classified using four standard metadata properties:
 - **Scope**: Storefront
 - **Purpose**: Pure presentational renderer for public CMS `rich_text` sections. Sanitizes backend-expanded Wagtail Rich Text HTML and displays it with configurable alignment and standardized typography.
 - **Routes/Pages Used**: Storefront dynamic CMS pages (`/pages/[slug].vue`).
+  - The homepage (`/pages/index.vue`) no longer uses it: it sanitizes the CMS overview itself and renders it inside the same class constants as its built-in overview, so CMS text looks identical to the built-in text.
 - **Main Responsibilities**:
   - Accept `body: string` and optional `alignment: 'left' | 'center' | 'right' | string`.
   - Isomorphic HTML sanitization via `sanitizeCmsHtml` (`isomorphic-dompurify` with strict tag/attribute allowlists, SVG/MathML exclusion, and `data:`/`javascript:` rejection) to neutralize unsafe markup consistently in both SSR and client environments.
