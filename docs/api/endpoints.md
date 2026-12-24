@@ -5,12 +5,12 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 296 |
-| GET | 127 |
-| POST | 98 |
-| PATCH | 36 |
-| DELETE | 32 |
-| PUT | 3 |
+| Total Unique Operations | 409 |
+| GET | 173 |
+| POST | 134 |
+| PATCH | 47 |
+| DELETE | 48 |
+| PUT | 7 |
 
 ## 1. API Architecture
 
@@ -399,6 +399,26 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/chart-of-accounts/{id}/` | PATCH | Accounting | `useChartOfAccountService` |
 | `/api/v1/chart-of-accounts/{id}/` | DELETE | Accounting | `useChartOfAccountService` |
 | `/api/v1/product-variants/` | GET | Products | `useProductVariantService` |
+| `/api/v1/categories/bulk-delete/` | POST | Categories | `useCategoryService` (admin bulk delete with `dry_run` preview) |
+| `/api/v1/categories/featured/` | GET | Categories | `useCategoryService` |
+| `/api/v1/categories/featured/reorder/` | PATCH | Categories | `useCategoryService` |
+| `/api/v1/categories/{id}/feature/` | POST | Categories | `useCategoryService` |
+| `/api/v1/categories/{id}/unfeature/` | POST | Categories | `useCategoryService` |
+| `/api/v1/categories/{id}/featured-icon/` | POST | Categories | `useCategoryService` (multipart upload) |
+| `/api/v1/categories/{id}/featured-icon/` | DELETE | Categories | `useCategoryService` |
+| `/api/v1/categories/{slug}/reorder/` | POST | Categories | `useCategoryService` |
+| `/api/v1/categories/{id}/price-range/` | GET | Categories | `useCategoryService` (`{id}` may also be a slug) |
+| `/api/v1/analytics/heartbeat/` | POST | Analytics | `useAnalyticsService` (public, storefront visitor presence) |
+| `/api/v1/analytics/live-visitors/` | GET | Analytics | `useAnalyticsService` (needs `analytics_api.view_analytics_report`) |
+| `/api/v1/analytics/traffic/` | GET | Analytics | `useAnalyticsService` (GA4 report; needs `analytics_api.view_analytics_report`) |
+| `/api/v1/sales/pending-count/` | GET | Sales | `useSalesService` |
+| `/api/v1/sales/summary/` | GET | Sales | `useSalesService` (order counts per status) |
+| `/api/v1/sales/track/{invoice_number}/` | GET | Sales | `useSalesService` (public order tracking) |
+| `/api/v1/products/reports/restock-insight/` | GET | Products | `useProductService` (needs `product_api.view_product`) |
+| `/api/v1/product-images/{id}/optimize/` | POST | Products | `useProductService` |
+| `/api/v1/product-images/bulk-optimize/` | POST | Products | `useProductService` (`?ids=` query, no body) |
+| `/api/v1/product-images/recalculate-resolution/` | POST | Products | `useProductService` |
+| `/api/v1/phone-verifications/` | GET | Phone verification | `usePhoneVerificationHistory` (staff; needs `sms_api.view_phoneverification`) |
 
 ## 3. Detailed Endpoint Contracts
 
@@ -457,6 +477,28 @@ This document serves as the authoritative inventory of all API operations for th
 - **Method**: `GET`
 - **Query Parameters**: None
 - **Response Structure**: `{ success: boolean, data: RecentOrder[] }` where each `RecentOrder` contains `{ invoice_number: string, customer_name: string, items: Array<{ id: number | string, slug?: string | null, name: string }>, status: string, total: number | string }`
+
+#### Get Pending Orders Count
+- **Endpoint**: `/api/v1/sales/pending-count/`
+- **Method**: `GET`
+- **Permission**: `sale_api.view_sale`.
+- **Response Structure**: `{ success, data: { pending_orders } }` (active sales in `PENDING` status). The service returns `null` when the value is not a finite number.
+- **Used By**: `useSalesService.getPendingOrdersCount`
+
+#### Get Sales Summary
+- **Endpoint**: `/api/v1/sales/summary/`
+- **Method**: `GET`
+- **Permission**: `sale_api.view_sale`.
+- **Response Structure**: `{ success, data: Record<status, number> }`, one count per sale status (zero when none), computed over the same queryset and filters as the sales list.
+- **Used By**: `useSalesService.getSalesSummary`
+
+#### Track Order by Invoice Number (public)
+- **Endpoint**: `/api/v1/sales/track/{invoice_number}/`
+- **Method**: `GET`
+- **Permission**: public (`isPublic: true`; no token sent).
+- **Response Structure**: whitelist only: `invoice_number`, `sale_date`, `created_at`, `status`, `status_label`, `subtotal_amount`, `discount_amount`, `tax_amount`, `shipping_amount`, `total_amount`, `shipping_method_snapshot`, `items` (`product_name`, `variant_name`, `sku`, `quantity`, `unit_price`, `line_total`). Customer identity, addresses, notes and payment information are never returned.
+- **Errors**: `404` for an unknown or inactive invoice.
+- **Used By**: `useSalesService.trackOrderByInvoice` (maps the response to `TrackedOrder`)
 
 ### Domain: Competitor Price Watch (`usePriceWatchService`, admin only)
 
@@ -520,6 +562,38 @@ This document serves as the authoritative inventory of all API operations for th
 #### Product Warranty (field)
 - `Product.warranty` is short free text (max 100 characters, empty when none). It is returned on the product list and detail, and accepted on `POST /api/v1/products/` and `PATCH /api/v1/products/{id}/` (an empty string clears it; leaving it out keeps it).
 - **Used By**: the storefront warranty chip (inline edit sends `{ warranty }` only), the admin product form, the admin details modal, and the products "No Warranty" filter.
+
+#### Get Restock Insight Report
+- **Endpoint**: `/api/v1/products/reports/restock-insight/`
+- **Method**: `GET`
+- **Permission**: `product_api.view_product`.
+- **Query Parameters**: `days` (integer, default `90`, 1-365; sales window), `cover_days` (integer, default `7`, 1-90; days-of-cover threshold)
+- **Response Structure**: `{ success, data: { period: { days, start_date, end_date }, cover_days, products: [{ product_name, slug, sold_units, current_stock, days_of_cover }] } }`. A rule-based flag (sales velocity against stock on hand), not a prediction; products with no sales in the window are not listed.
+- **Used By**: `useProductService.getRestockInsight`
+
+#### Optimize Product Image
+- **Endpoint**: `/api/v1/product-images/{id}/optimize/`
+- **Method**: `POST` (no body)
+- **Permission**: Django model permission for `POST` on product images (`product_api.add_productimage`).
+- **Behaviour**: resizes the image so its largest dimension is at most 500px, keeping the aspect ratio.
+- **Response Structure**: `{ optimized, message?, original_dimensions, optimized_dimensions, original_size, optimized_size }`
+- **Used By**: `useProductService.optimizeProductImage`
+
+#### Bulk Optimize Product Images
+- **Endpoint**: `/api/v1/product-images/bulk-optimize/?ids=1&ids=2`
+- **Method**: `POST` (no body; ids go in the query string, repeated or comma-separated)
+- **Permission**: Django model permission for `POST` on product images (`product_api.add_productimage`).
+- **Validation**: at least one positive id, at most 100 distinct ids; otherwise `400 { ids: [message] }`. Images are processed independently.
+- **Response Structure**: `{ total, optimized, skipped, failed, not_found, results[] }`
+- **Used By**: `useProductService.bulkOptimizeProductImages`
+
+#### Recalculate Product Image Resolutions
+- **Endpoint**: `/api/v1/product-images/recalculate-resolution/`
+- **Method**: `POST` (no body)
+- **Permission**: `product_api.change_productimage`.
+- **Behaviour**: queues a background run that recomputes the stored width/height of every product image from its file; unreadable files count as failed and are left unchanged.
+- **Response Structure**: `202 { run_id, queued, batches }`
+- **Used By**: `useProductService.recalculateImageResolutions`
 
 ### Domain: Attributes (`useAttributeService`)
 
@@ -947,6 +1021,69 @@ This document serves as the authoritative inventory of all API operations for th
 - **Response Structure**: `CategoryChildrenApiItem[]` or `{ results: CategoryChildrenApiItem[] }`
 - **Normalization**: Maps backend item to frontend `Category` model.
 
+#### Get Root Categories
+- **Endpoint**: `/api/v1/categories/roots/`
+- **Method**: `GET`
+- **Permission**: public.
+- **Query Parameters**: `page` (integer), `page_size` (integer), `is_menu` (boolean; filters on storefront menu visibility). The backend also accepts `ids` and `slugs` (comma-separated).
+- **Used By**: `useCategoryService.getRootCategories`
+
+#### Bulk Delete Categories
+- **Endpoint**: `/api/v1/categories/bulk-delete/`
+- **Method**: `POST`
+- **Permission**: `category_api.delete_category`.
+- **Body**: `{ ids: number[] (1-100 positive ids), dry_run?: boolean (default false) }`
+- **Behaviour**: each category is checked against the single-delete rule on its own. A category that is featured, or still has active subcategories, products, blog posts, suppliers or System Builder step mappings, is skipped and reported with every reason; the rest are soft-deleted. Children are handled before parents, so a parent selected together with all of its deletable children is deleted too. With `dry_run: true` nothing is deleted and the response shows what would happen.
+- **Response Structure**: `BulkDeleteResult` = `{ dry_run, deleted: [{ id, name }], skipped: [{ id, name, reasons }], not_found: number[], deleted_count, skipped_count }`. `reasons` is an object keyed by `featured`, `products`, `blog_posts`, `subcategories`, `suppliers`, `builder_steps`.
+- **Used By**: `useCategoryService.bulkDeleteCategories`
+
+#### Get Category Price Range
+- **Endpoint**: `/api/v1/categories/{id}/price-range/` (`{id}` is a category id or slug)
+- **Method**: `GET`
+- **Permission**: public.
+- **Response Structure**: `CategoryPriceRange` = `{ category_id, min_price, max_price }`. The range covers the active products of the category and all its descendants; both prices are `null` when no product qualifies. Upcoming products are excluded.
+- **Used By**: `useCategoryService`
+
+#### Update Category Display Order
+- **Endpoint**: `/api/v1/categories/{slug}/reorder/` (id also accepted)
+- **Method**: `POST`
+- **Permission**: `category_api.change_category`.
+- **Body**: `{ display_order: number }` (integer, at least 1; a value above the number of siblings is clamped to the last position)
+- **Response Structure**: the updated category detail.
+- **Used By**: `useCategoryService.reorderCategory`
+
+#### Get Featured Categories
+- **Endpoint**: `/api/v1/categories/featured/`
+- **Method**: `GET`
+- **Permission**: public.
+- **Response Structure**: unpaginated array of `{ id, name, slug, featured_icon }`, only active featured categories, ordered by `featured_display_order`.
+- **Used By**: `useCategoryService`
+
+#### Reorder Featured Categories
+- **Endpoint**: `/api/v1/categories/featured/reorder/`
+- **Method**: `PATCH`
+- **Permission**: `category_api.change_category`.
+- **Body**: `{ category_ids: number[] }` (unique ids; must include every active featured category exactly once)
+- **Response Structure**: the reordered array of featured categories.
+- **Used By**: `useCategoryService.reorderFeaturedCategories`
+
+#### Feature / Unfeature a Category
+- **Endpoint**: `/api/v1/categories/{id}/feature/` and `/api/v1/categories/{id}/unfeature/`
+- **Method**: `POST` (no body)
+- **Permission**: `category_api.mark_category_as_featured` (feature) and `category_api.remove_category_from_featured` (unfeature).
+- **Behaviour**: a category must have a valid featured icon before it can be featured. Unfeaturing keeps the stored icon.
+- **Response Structure**: `{ id, name, slug, featured_icon }`
+- **Used By**: `useCategoryService.markCategoryAsFeatured`, `unfeatureCategory` (also exposed as `removeCategoryFromFeatured`)
+
+#### Upload / Remove Featured Icon
+- **Endpoint**: `/api/v1/categories/{id}/featured-icon/`
+- **Method**: `POST` (upload or replace) and `DELETE` (remove); both share this one route.
+- **Permission**: `category_api.change_category` for both methods.
+- **Body (POST)**: `multipart/form-data` with the file field `featured_icon`. The category does not need to be featured yet.
+- **Behaviour (DELETE)**: no body; the category must not currently be featured.
+- **Response Structure**: `{ id, name, slug, featured_icon }`
+- **Used By**: `useCategoryService.uploadFeaturedCategoryIcon`, `deleteFeaturedCategoryIcon`
+
 ### Domain: Blog (`useBlogService`)
 
 #### List Blog Categories
@@ -1155,6 +1292,32 @@ All list endpoints are paginated (`{ count, next, previous, results }`); each co
 - **Used By**: Chart of Accounts admin page, Transactions lines and Purchases account picker.
 
 **Not documented (no frontend caller):** `/api/v1/inventory-movements/` (no composable calls it), `/api/v1/transactions/statuses/`, `/api/v1/transactions/types/`, `/api/v1/chart-of-accounts/{id}/set-opening-balance/`, and write methods on `/api/v1/product-variants/`.
+
+### Domain: Analytics (`useAnalyticsService`)
+
+#### Record Visitor Heartbeat
+- **Endpoint**: `/api/v1/analytics/heartbeat/`
+- **Method**: `POST`
+- **Permission**: public.
+- **Body**: `{ session_id: string }` (1-64 characters; a client-generated, non-persistent id, not tied to any account)
+- **Response Structure**: `204 No Content`. Failures are swallowed by the caller and never shown to a visitor.
+- **Used By**: `useVisitorPresence` through `useAnalyticsService.recordHeartbeat`
+
+#### Get Live Visitors
+- **Endpoint**: `/api/v1/analytics/live-visitors/`
+- **Method**: `GET`
+- **Permission**: `analytics_api.view_analytics_report`.
+- **Response Structure**: `{ success, data: { count, as_of } }` (distinct sessions with a heartbeat in the last 90 seconds). The service normalises it to `LiveVisitorsReport`.
+- **Used By**: `useAnalyticsService.getLiveVisitors`
+
+#### Get Traffic Report
+- **Endpoint**: `/api/v1/analytics/traffic/`
+- **Method**: `GET`
+- **Permission**: `analytics_api.view_analytics_report`.
+- **Query Parameters**: `days` (integer, default `30`, 1-365)
+- **Response Structure**: `{ success, data: { configured, error, period: { days, start_date, end_date }, total_sessions, conversion_rate, channels: [{ channel, sessions }], countries: [{ country, sessions }] } }`, read from Google Analytics 4.
+- **Not configured**: when GA4 is not set up (or the GA4 call failed) the backend answers `503` with `data.configured: false`. That body is real data, so the service reads it normally and any other error is rethrown.
+- **Used By**: `useAnalyticsService.getTrafficReport`
 
 ## 4. Type Coverage Analysis
 - Most operations are strongly typed via interfaces in `/types/`.
