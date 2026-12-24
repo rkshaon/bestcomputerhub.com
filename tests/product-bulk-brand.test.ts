@@ -68,3 +68,16 @@ test('service posts to the bulk endpoint with product_ids, brand and dry_run', (
   assert.ok(service.includes("'/api/v1/products/bulk-update-brand/'"));
   assert.ok(service.includes('product_ids: productIds.map(Number), brand: brandId, dry_run: dryRun'));
 });
+
+test('Change brand dialog moves focus in when it opens and back to the opener when it closes (#670)', () => {
+  const modal = readFileSync(resolve(process.cwd(), 'features/admin/products/components/ProductBulkBrandModal.vue'), 'utf8');
+  assert.match(modal, /<input\s+ref="searchInputRef"/);
+  assert.match(modal, /<button\s+ref="applyButtonRef"/);
+  assert.match(modal, /<button\s+ref="backButtonRef"/);
+  // opening: remember the opener, wait a tick for the dialog to render, focus the search box
+  assert.match(modal, /opener = [^;]*document\.activeElement[^;]*;[\s\S]*?await nextTick\(\);\s*searchInputRef\.value\?\.focus\(\);/);
+  // closing: return focus to the opener if it is still on the page
+  assert.match(modal, /target\.isConnected\) target\.focus\(\)/);
+  // preview step focuses Apply (or Back when nothing would change); going back refocuses the search box
+  assert.match(modal, /nothingToChange\.value \? backButtonRef\.value : applyButtonRef\.value\)\?\.focus\(\)/);
+});

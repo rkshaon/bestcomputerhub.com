@@ -1,6 +1,6 @@
 <!-- File: /features/admin/products/components/ProductBulkBrandModal.vue -->
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import { Check, Loader2, Search, ArrowLeft } from 'lucide-vue-next';
 import { decodeHtmlEntities } from '@/utils';
 import { useBrandService } from '@/composables/useBrandService';
@@ -48,16 +48,43 @@ const pagination = useInfinitePagination<Brand>({
   autoFetch: false
 });
 
-watch(() => props.isOpen, (open) => {
+const searchInputRef = ref<HTMLInputElement | null>(null);
+const applyButtonRef = ref<HTMLButtonElement | null>(null);
+const backButtonRef = ref<HTMLButtonElement | null>(null);
+// The control that opened the dialog, so focus can go back to it on close.
+let opener: HTMLElement | null = null;
+
+const showPreview = computed(() => props.preview !== null);
+const nothingToChange = computed(() => !!props.preview && props.preview.to_change.length === 0);
+
+watch(() => props.isOpen, async (open) => {
   if (open) {
+    opener = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
     searchQuery.value = '';
     pagination.refresh();
+    await nextTick();
+    searchInputRef.value?.focus();
+  } else {
+    const target = opener;
+    opener = null;
+    await nextTick();
+    if (target && target.isConnected) target.focus();
   }
 });
 
-const showPreview = computed(() => props.preview !== null);
+// Step 1 (choosing) focuses the search box; step 2 (preview) focuses Apply,
+// or Back when there is nothing to apply.
+watch(showPreview, async () => {
+  if (!props.isOpen) return;
+  await nextTick();
+  if (showPreview.value) {
+    (nothingToChange.value ? backButtonRef.value : applyButtonRef.value)?.focus();
+  } else {
+    searchInputRef.value?.focus();
+  }
+});
+
 const previewText = computed(() => (props.preview ? describeBulkBrandPreview(props.preview) : ''));
-const nothingToChange = computed(() => !!props.preview && props.preview.to_change.length === 0);
 const sampleNames = computed(() => (props.preview?.to_change ?? []).slice(0, 8));
 const moreCount = computed(() => Math.max(0, (props.preview?.to_change.length ?? 0) - sampleNames.value.length));
 </script>
@@ -77,6 +104,7 @@ const moreCount = computed(() => Math.max(0, (props.preview?.to_change.length ??
         <div class="relative">
           <Search class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
+            ref="searchInputRef"
             v-model="searchQuery"
             type="text"
             placeholder="Search brands..."
@@ -136,6 +164,7 @@ const moreCount = computed(() => Math.max(0, (props.preview?.to_change.length ??
 
         <div class="flex items-center justify-between gap-3 pt-1">
           <button
+            ref="backButtonRef"
             type="button"
             class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-border text-xs font-bold text-muted-foreground hover:bg-muted cursor-pointer"
             :disabled="isApplying"
@@ -144,6 +173,7 @@ const moreCount = computed(() => Math.max(0, (props.preview?.to_change.length ??
             <ArrowLeft class="w-3.5 h-3.5" /> Back
           </button>
           <button
+            ref="applyButtonRef"
             type="button"
             class="inline-flex items-center gap-2 h-9 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             :disabled="isApplying || nothingToChange"
