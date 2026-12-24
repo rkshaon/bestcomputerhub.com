@@ -1,23 +1,25 @@
 <!-- File: /features/admin/products/components/ProductFormModal.vue -->
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue';
-import { 
-  AlertCircle, 
-  Loader2, 
-  Layers, 
-  X, 
-  ChevronDown, 
-  Search, 
-  Check, 
-  Save 
+import {
+  AlertCircle,
+  Loader2,
+  Layers,
+  Tag,
+  X,
+  ChevronDown,
+  Search,
+  Check,
+  Save
 } from 'lucide-vue-next';
 import { useProductService } from '@/composables/useProductService';
 import { useCategoryService } from '@/composables/useCategoryService';
+import { useBrandService } from '@/composables/useBrandService';
 import { useInfinitePagination } from '@/composables/useInfinitePagination';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { toastSuccess, handleApiError, extractErrorMessage } from '@/composables/useToast';
-import { cn, formatCurrency } from '@/utils';
-import type { Product, ProductImage, Category, ProductAttribute, CreateProductPayload, UpdateProductPayload } from '@/types';
+import { cn, formatCurrency, decodeHtmlEntities } from '@/utils';
+import type { Product, ProductImage, Category, Brand, ProductAttribute, CreateProductPayload, UpdateProductPayload } from '@/types';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
 import ProductImageGallery from '@/components/admin/ProductImageGallery.vue';
@@ -51,6 +53,7 @@ const emit = defineEmits<{
 
 const productService = useProductService();
 const categoryService = useCategoryService();
+const brandService = useBrandService();
 const { canCreateInModule, canEditInModule, hasPermission } = useAdminPermissions();
 
 const canCreateProduct = computed(() => hasPermission('product_api.add_product') || canCreateInModule('/admin/products'));
@@ -60,6 +63,7 @@ const canEditProduct = computed(() => hasPermission('product_api.change_product'
 const modalProductName = ref('');
 const modalCurrentSellingPrice = ref<number | ''>('');
 const modalSelectedCategoryIds = ref<number[]>([]);
+const modalSelectedBrandId = ref<number | null>(null);
 const modalShortDescription = ref('');
 const modalDescription = ref('');
 const modalSpecifications = ref('');
@@ -159,10 +163,69 @@ const getModalCategoryNameById = (id: number): string => {
   return initial ? initial.name : `Category #${id}`;
 };
 
+// Modal Brand Picker State (single-select, nullable)
+const isModalBrandDropdownOpen = ref(false);
+const modalBrandDropdownRef = ref<HTMLElement | null>(null);
+const modalBrandDropdownTriggerRef = ref<HTMLButtonElement | null>(null);
+const modalBrandSearchInputRef = ref<HTMLInputElement | null>(null);
+const modalBrandSearchQuery = ref('');
+const knownBrandName = ref<string | null>(null);
+
+const modalBrandPagination = useInfinitePagination<Brand>({
+  fetcher: async (params) => {
+    return await brandService.getBrandsPaginatedList({
+      page: params.page,
+      page_size: 10,
+      search: params.search
+    });
+  },
+  search: modalBrandSearchQuery,
+  pageSize: 10,
+  dedupeKey: (b) => String(b.id),
+  autoFetch: false
+});
+
+const toggleModalBrandDropdown = async () => {
+  isModalBrandDropdownOpen.value = !isModalBrandDropdownOpen.value;
+  if (isModalBrandDropdownOpen.value) {
+    if (modalBrandPagination.items.value.length === 0) {
+      modalBrandPagination.refresh();
+    }
+    await nextTick();
+    modalBrandSearchInputRef.value?.focus();
+  } else {
+    modalBrandDropdownTriggerRef.value?.focus();
+  }
+};
+
+const closeModalBrandDropdown = (restoreFocus = false) => {
+  if (isModalBrandDropdownOpen.value) {
+    isModalBrandDropdownOpen.value = false;
+    if (restoreFocus) {
+      nextTick(() => {
+        modalBrandDropdownTriggerRef.value?.focus();
+      });
+    }
+  }
+};
+
+const selectModalBrand = (brandId: number | string | null) => {
+  modalSelectedBrandId.value = brandId === null ? null : Number(brandId);
+  closeModalBrandDropdown();
+};
+
+const getModalBrandNameById = (id: number): string => {
+  const found = modalBrandPagination.items.value.find(b => Number(b.id) === id);
+  if (found?.name) return decodeHtmlEntities(found.name);
+  if (knownBrandName.value) return knownBrandName.value;
+  return `Brand #${id}`;
+};
+
 // Form comparison tracking for PATCH
 const originalFormValues = ref<{
   name: string;
   categories: number[];
+  brand: number | null;
   current_selling_price: string | number;
   short_description: string;
   description: string;
@@ -290,6 +353,8 @@ const initForm = () => {
     modalSelectedCategoryIds.value = props.initialCategories
       .map(c => Number(c.id))
       .filter(id => Number.isFinite(id));
+    modalSelectedBrandId.value = null;
+    knownBrandName.value = null;
     modalShortDescription.value = '';
     modalDescription.value = '';
     modalSpecifications.value = '';
@@ -300,6 +365,8 @@ const initForm = () => {
     modalFieldErrors.value = {};
     modalCategorySearchQuery.value = '';
     isModalCategoryDropdownOpen.value = false;
+    modalBrandSearchQuery.value = '';
+    isModalBrandDropdownOpen.value = false;
     originalFormValues.value = null;
     selectedGalleryImage.value = null;
     modalImageErrorMap.value = {};
@@ -349,6 +416,14 @@ const initForm = () => {
       modalSelectedCategoryIds.value = [];
     }
 
+    if (entity.brandObj?.id) {
+      modalSelectedBrandId.value = Number(entity.brandObj.id);
+      knownBrandName.value = entity.brandObj.name ? decodeHtmlEntities(entity.brandObj.name) : null;
+    } else {
+      modalSelectedBrandId.value = null;
+      knownBrandName.value = null;
+    }
+
     modalAttributes.value = Array.isArray(entity.attributes)
       ? entity.attributes.map((attribute) => ({ ...attribute, values: [...attribute.values] }))
       : [];
@@ -359,6 +434,8 @@ const initForm = () => {
     modalFieldErrors.value = {};
     modalCategorySearchQuery.value = '';
     isModalCategoryDropdownOpen.value = false;
+    modalBrandSearchQuery.value = '';
+    isModalBrandDropdownOpen.value = false;
     if (modalCategoryPagination.items.value.length === 0) {
       modalCategoryPagination.refresh();
     }
@@ -366,6 +443,7 @@ const initForm = () => {
     originalFormValues.value = {
       name: modalProductName.value,
       categories: [...modalSelectedCategoryIds.value],
+      brand: modalSelectedBrandId.value,
       current_selling_price: modalCurrentSellingPrice.value,
       short_description: modalShortDescription.value,
       description: modalDescription.value,
@@ -432,6 +510,7 @@ const handleModalProductSubmit = async () => {
     };
     const attributeValueIds = collectAttributeValueIds(modalAttributes.value);
     if (attributeValueIds.length > 0) payload.attribute_value_ids = attributeValueIds;
+    if (modalSelectedBrandId.value !== null) payload.brand = modalSelectedBrandId.value;
 
     try {
       await productService.createProduct(payload);
@@ -479,6 +558,11 @@ const handleModalProductSubmit = async () => {
         payload.categories = modalSelectedCategoryIds.value.map(id => Number(id));
       }
 
+      // 2b. brand (nullable; explicit null must be sent to clear it)
+      if (modalSelectedBrandId.value !== orig.brand) {
+        payload.brand = modalSelectedBrandId.value;
+      }
+
       // 3. current_selling_price
       const currentPrice = modalCurrentSellingPrice.value;
       const originalPrice = orig.current_selling_price;
@@ -524,6 +608,7 @@ const handleModalProductSubmit = async () => {
       // Fallback
       payload.name = modalProductName.value.trim();
       payload.categories = modalSelectedCategoryIds.value.map(id => Number(id));
+      payload.brand = modalSelectedBrandId.value;
       payload.current_selling_price = Number(modalCurrentSellingPrice.value);
       payload.short_description = modalShortDescription.value;
       payload.description = modalDescription.value;
@@ -564,12 +649,19 @@ const onDocumentClick = (e: MouseEvent) => {
   if (isModalCategoryDropdownOpen.value && modalCategoryDropdownRef.value && !modalCategoryDropdownRef.value.contains(target)) {
     closeModalCategoryDropdown();
   }
+  if (isModalBrandDropdownOpen.value && modalBrandDropdownRef.value && !modalBrandDropdownRef.value.contains(target)) {
+    closeModalBrandDropdown();
+  }
 };
 
 const onDocumentKeydown = (e: KeyboardEvent) => {
   if (e.key === 'Escape') {
     if (isModalCategoryDropdownOpen.value) {
       closeModalCategoryDropdown(true);
+      e.stopPropagation();
+    }
+    if (isModalBrandDropdownOpen.value) {
+      closeModalBrandDropdown(true);
       e.stopPropagation();
     }
   }
@@ -760,7 +852,7 @@ onUnmounted(() => {
         <!-- Classifications Grid -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <!-- Assigned Categories Editable -->
-          <div class="p-4 bg-muted/20 border border-border rounded-xl space-y-2" :class="mode === 'edit' && product ? '' : 'sm:col-span-2'">
+          <div class="p-4 bg-muted/20 border border-border rounded-xl space-y-2">
             <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex justify-between">
               <span>Assigned Categories <span class="text-destructive">*</span></span>
               <span v-if="modalFieldErrors.categories" class="text-destructive font-normal normal-case">{{ modalFieldErrors.categories }}</span>
@@ -879,6 +971,109 @@ onUnmounted(() => {
                     :error="modalCategoryPagination.error.value"
                     @load-more="modalCategoryPagination.loadNextPage"
                     @retry="modalCategoryPagination.loadNextPage"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Assigned Brand Editable (single-select, nullable) -->
+          <div class="p-4 bg-muted/20 border border-border rounded-xl space-y-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Brand</span>
+
+            <!-- Modal Brand Dropdown Trigger -->
+            <div ref="modalBrandDropdownRef" class="relative mt-2">
+              <button
+                ref="modalBrandDropdownTriggerRef"
+                type="button"
+                @click.stop="toggleModalBrandDropdown"
+                :aria-expanded="isModalBrandDropdownOpen"
+                class="w-full h-10 px-3 bg-background border border-input rounded-xl text-left text-xs font-medium transition-all flex items-center justify-between gap-2 cursor-pointer focus:ring-2 focus:ring-ring/20"
+                :class="modalSelectedBrandId === null ? 'text-muted-foreground' : 'text-foreground'"
+                :disabled="isModalSubmitting"
+              >
+                <div class="flex items-center gap-2 truncate">
+                  <Tag class="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                  <span class="truncate">
+                    {{ modalSelectedBrandId === null ? 'No brand' : getModalBrandNameById(modalSelectedBrandId) }}
+                  </span>
+                </div>
+                <ChevronDown :class="cn('w-4 h-4 text-muted-foreground transition-transform duration-200 shrink-0', isModalBrandDropdownOpen && 'rotate-180')" />
+              </button>
+
+              <!-- Brand Dropdown Popover -->
+              <div
+                v-if="isModalBrandDropdownOpen"
+                @click.stop
+                @keydown.esc.stop="closeModalBrandDropdown(true)"
+                class="absolute left-0 top-full z-50 mt-1.5 w-full bg-card border border-border rounded-xl shadow-xl p-2.5 text-xs font-medium animate-in fade-in zoom-in-95 duration-150"
+              >
+                <!-- Brand Search Input -->
+                <div class="relative mb-2">
+                  <Search class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    ref="modalBrandSearchInputRef"
+                    v-model="modalBrandSearchQuery"
+                    type="text"
+                    placeholder="Search brands..."
+                    class="w-full h-8 pl-8 pr-2.5 text-xs bg-muted/50 border border-input rounded-lg text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring/20"
+                  />
+                </div>
+                <div class="flex items-center justify-between px-1 py-1 mb-1 border-b border-border/60 text-[11px]">
+                  <span class="text-muted-foreground font-semibold">Available Brands</span>
+                </div>
+                <!-- Infinite Scroll List of Brands -->
+                <div class="max-h-52 overflow-y-auto space-y-0.5 p-0.5 scrollbar-thin">
+                  <!-- No brand (clears the field) -->
+                  <button
+                    type="button"
+                    @click="selectModalBrand(null)"
+                    :class="[
+                      'w-full text-left px-2.5 py-2 rounded-lg text-xs font-medium transition-colors flex items-center justify-between cursor-pointer',
+                      modalSelectedBrandId === null ? 'bg-primary/10 text-primary font-bold' : 'hover:bg-muted text-foreground'
+                    ]"
+                  >
+                    <span class="truncate italic text-muted-foreground">No brand</span>
+                    <div
+                      class="w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors"
+                      :class="modalSelectedBrandId === null ? 'bg-primary border-primary text-primary-foreground' : 'border-input bg-background'"
+                    >
+                      <Check v-if="modalSelectedBrandId === null" class="w-3 h-3 stroke-[3]" />
+                    </div>
+                  </button>
+                  <button
+                    v-for="b in modalBrandPagination.items.value"
+                    :key="b.id"
+                    type="button"
+                    @click="selectModalBrand(b.id)"
+                    :class="[
+                      'w-full text-left px-2.5 py-2 rounded-lg text-xs font-medium transition-colors flex items-center justify-between cursor-pointer',
+                      modalSelectedBrandId === Number(b.id) ? 'bg-primary/10 text-primary font-bold' : 'hover:bg-muted text-foreground'
+                    ]"
+                  >
+                    <span class="truncate">{{ decodeHtmlEntities(b.name) }}</span>
+                    <div
+                      class="w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors"
+                      :class="modalSelectedBrandId === Number(b.id) ? 'bg-primary border-primary text-primary-foreground' : 'border-input bg-background'"
+                    >
+                      <Check v-if="modalSelectedBrandId === Number(b.id)" class="w-3 h-3 stroke-[3]" />
+                    </div>
+                  </button>
+                  <!-- Loading State -->
+                  <div v-if="modalBrandPagination.isLoading.value && modalBrandPagination.items.value.length === 0" class="py-4 text-center text-muted-foreground flex items-center justify-center gap-2 text-xs">
+                    <Loader2 class="w-3.5 h-3.5 animate-spin text-primary" />
+                    <span>Loading brands...</span>
+                  </div>
+                  <!-- Empty Brand State -->
+                  <div v-if="!modalBrandPagination.isLoading.value && modalBrandPagination.items.value.length === 0" class="py-4 text-center text-muted-foreground text-xs">
+                    No matching brands found.
+                  </div>
+                  <!-- Infinite Scroll Sentinel -->
+                  <UiInfiniteScroll
+                    :has-more="modalBrandPagination.hasMore.value"
+                    :is-loading="modalBrandPagination.isFetchingNextPage.value"
+                    :error="modalBrandPagination.error.value"
+                    @load-more="modalBrandPagination.loadNextPage"
+                    @retry="modalBrandPagination.loadNextPage"
                   />
                 </div>
               </div>
