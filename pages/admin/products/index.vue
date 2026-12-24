@@ -16,7 +16,7 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import { toastSuccess, toastError, handleApiError, extractErrorMessage } from '@/composables/useToast';
 import { decodeHtmlEntities } from '@/utils';
-import type { Product, ProductOverview, ProductBulkBrandResult, Category, Brand, ProductCategoryRef, PaginatedResponse } from '@/types';
+import type { Product, ProductOverview, ProductBulkBrandResult, ProductBulkWarrantyResult, Category, Brand, ProductCategoryRef, PaginatedResponse } from '@/types';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
@@ -28,8 +28,10 @@ import ProductBrandFilter from '@/features/admin/products/components/ProductBran
 import AdminActiveFilters, { type ActiveFilterChip } from '@/components/admin/ui/AdminActiveFilters.vue';
 import ProductBulkBrandBar from '@/features/admin/products/components/ProductBulkBrandBar.vue';
 import ProductBulkBrandModal from '@/features/admin/products/components/ProductBulkBrandModal.vue';
+import ProductBulkWarrantyModal from '@/features/admin/products/components/ProductBulkWarrantyModal.vue';
 import { useRowSelection } from '@/composables/useRowSelection';
 import { MAX_BULK_BRAND_PRODUCTS, canSelectMoreForBulkBrand, describeBulkBrandResult } from '@/utils/productBulkBrand';
+import { describeBulkWarrantyResult } from '@/utils/productBulkWarranty';
 import ProductGridCard from '@/features/admin/products/components/ProductGridCard.vue';
 import ProductOverviewCards, { type ProductOverviewCardKey } from '@/features/admin/products/components/ProductOverviewCards.vue';
 import { activeProductCard, PRODUCT_CARD_FILTERS } from '@/utils/productOverview';
@@ -120,8 +122,10 @@ const isUpcomingFilter = ref<boolean>(route.query.is_upcoming === 'true');
 // "No image" / "No category" send has_image=false / has_category=false (the dashboard links here).
 const noImageFilter = ref<boolean>(route.query.no_image === 'true');
 const noCategoryFilter = ref<boolean>(route.query.no_category === 'true');
+const noWarrantyFilter = ref<boolean>(route.query.no_warranty === 'true');
 const hasImageParam = computed<boolean | undefined>(() => (noImageFilter.value ? false : undefined));
 const hasCategoryParam = computed<boolean | undefined>(() => (noCategoryFilter.value ? false : undefined));
+const hasWarrantyParam = computed<boolean | undefined>(() => (noWarrantyFilter.value ? false : undefined));
 
 // Out of Stock and In Stock are opposite ends of the same backend flag
 // (is_out_of_stock); keep them mutually exclusive so toggling one never
@@ -185,7 +189,8 @@ const {
       is_out_of_stock: isOutOfStockParam.value,
       is_upcoming: isUpcomingParam.value,
       has_image: hasImageParam.value,
-      has_category: hasCategoryParam.value
+      has_category: hasCategoryParam.value,
+      has_warranty: hasWarrantyParam.value
     });
 
     if (response.results && response.results.length > 0) {
@@ -202,7 +207,8 @@ const {
     is_out_of_stock: isOutOfStockParam.value,
     is_upcoming: isUpcomingParam.value,
     has_image: hasImageParam.value,
-    has_category: hasCategoryParam.value
+    has_category: hasCategoryParam.value,
+    has_warranty: hasWarrantyParam.value
   })),
   pageSize: 12,
   dedupeKey: (p) => String(p.id),
@@ -349,9 +355,10 @@ const clearAllFilters = () => {
   isUpcomingFilter.value = false;
   noImageFilter.value = false;
   noCategoryFilter.value = false;
+  noWarrantyFilter.value = false;
 };
 
-const hasActiveFilters = computed(() => !!searchQuery.value || selectedCategoryIds.value.length > 0 || selectedBrandIds.value.length > 0 || isZeroFilter.value || isOutOfStockFilter.value || isInStockFilter.value || isUpcomingFilter.value || noImageFilter.value || noCategoryFilter.value);
+const hasActiveFilters = computed(() => !!searchQuery.value || selectedCategoryIds.value.length > 0 || selectedBrandIds.value.length > 0 || isZeroFilter.value || isOutOfStockFilter.value || isInStockFilter.value || isUpcomingFilter.value || noImageFilter.value || noCategoryFilter.value || noWarrantyFilter.value);
 
 const knownCategoryNames = ref<Record<string, string>>({});
 const knownBrandNames = ref<Record<string, string>>({});
@@ -513,6 +520,62 @@ const applyBulkBrand = async () => {
   }
 };
 
+// Bulk warranty change: same selection, preview-then-apply flow as the brand.
+const isBulkWarrantyOpen = ref(false);
+const bulkWarrantyPreview = ref<ProductBulkWarrantyResult | null>(null);
+const bulkWarrantyTarget = ref('');
+const isBulkWarrantyPreviewing = ref(false);
+const isBulkWarrantyApplying = ref(false);
+const bulkWarrantyError = ref<string | null>(null);
+
+const openBulkWarranty = () => {
+  bulkWarrantyPreview.value = null;
+  bulkWarrantyError.value = null;
+  isBulkWarrantyOpen.value = true;
+};
+
+const closeBulkWarranty = () => {
+  if (isBulkWarrantyApplying.value) return;
+  isBulkWarrantyOpen.value = false;
+};
+
+// Step 1: dry run, nothing is written until the admin confirms.
+const previewBulkWarranty = async (warranty: string) => {
+  if (isBulkWarrantyPreviewing.value) return;
+  isBulkWarrantyPreviewing.value = true;
+  bulkWarrantyError.value = null;
+  try {
+    bulkWarrantyTarget.value = warranty;
+    bulkWarrantyPreview.value = await productService.bulkUpdateProductWarranty(
+      selectedProductIds.value, warranty, true
+    );
+  } catch (err) {
+    bulkWarrantyError.value = extractErrorMessage(err, 'The warranty change could not be previewed.');
+  } finally {
+    isBulkWarrantyPreviewing.value = false;
+  }
+};
+
+// Step 2: apply (all-or-nothing on the server).
+const applyBulkWarranty = async () => {
+  if (isBulkWarrantyApplying.value) return;
+  isBulkWarrantyApplying.value = true;
+  bulkWarrantyError.value = null;
+  try {
+    const result = await productService.bulkUpdateProductWarranty(
+      selectedProductIds.value, bulkWarrantyTarget.value, false
+    );
+    toastSuccess(describeBulkWarrantyResult(result));
+    isBulkWarrantyOpen.value = false;
+    clearProductSelection();
+    await refreshActiveView();
+  } catch (err) {
+    bulkWarrantyError.value = extractErrorMessage(err, 'The warranty could not be changed. Nothing was changed.');
+  } finally {
+    isBulkWarrantyApplying.value = false;
+  }
+};
+
 // Catalog summary cards: whole catalog, independent of the list filters.
 const overview = ref<ProductOverview | null>(null);
 const isLoadingOverview = ref(false);
@@ -628,7 +691,8 @@ const fetchProductsPage = async () => {
       is_out_of_stock: isOutOfStockParam.value,
       is_upcoming: isUpcomingParam.value,
       has_image: hasImageParam.value,
-      has_category: hasCategoryParam.value
+      has_category: hasCategoryParam.value,
+      has_warranty: hasWarrantyParam.value
     });
 
     const rawResults = response.results || [];
@@ -673,7 +737,8 @@ const updateRouteAndFetch = () => {
       is_in_stock: isInStockFilter.value ? 'true' : undefined,
       is_upcoming: isUpcomingFilter.value ? 'true' : undefined,
       no_image: noImageFilter.value ? 'true' : undefined,
-      no_category: noCategoryFilter.value ? 'true' : undefined
+      no_category: noCategoryFilter.value ? 'true' : undefined,
+      no_warranty: noWarrantyFilter.value ? 'true' : undefined
     }
   });
   if (viewMode.value === 'list') {
@@ -706,7 +771,7 @@ watch(viewMode, async (newMode) => {
 });
 
 // Reset pagination to page 1 whenever filters change in list mode and keep URL query synced
-watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), () => selectedBrandIds.value.join(','), isZeroFilter, isOutOfStockFilter, isInStockFilter, isUpcomingFilter, noImageFilter, noCategoryFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), () => selectedBrandIds.value.join(','), isZeroFilter, isOutOfStockFilter, isInStockFilter, isUpcomingFilter, noImageFilter, noCategoryFilter, noWarrantyFilter, itemsPerPage], () => {
   clearProductSelection();
   if (viewMode.value === 'list') {
     if (currentPage.value !== 1) {
@@ -895,6 +960,7 @@ onMounted(async () => {
         v-model:is-upcoming="isUpcomingFilter"
         v-model:no-image="noImageFilter"
         v-model:no-category="noCategoryFilter"
+        v-model:no-warranty="noWarrantyFilter"
         v-model:items-per-page="itemsPerPage"
         :has-active-filters="hasActiveFilters"
         :autofocus-search="!route.query.modal"
@@ -962,6 +1028,7 @@ onMounted(async () => {
           variant="card"
           :selected-count="selectedProductIds.length"
           @change-brand="openBulkBrand"
+          @change-warranty="openBulkWarranty"
           @clear="clearProductSelection"
         />
 
@@ -1037,6 +1104,7 @@ onMounted(async () => {
           variant="bar"
           :selected-count="selectedProductIds.length"
           @change-brand="openBulkBrand"
+          @change-warranty="openBulkWarranty"
           @clear="clearProductSelection"
         />
       </template>
@@ -1167,6 +1235,19 @@ onMounted(async () => {
       @choose="chooseBulkBrand"
       @back="bulkBrandPreview = null; bulkBrandError = null"
       @apply="applyBulkBrand"
+    />
+
+    <ProductBulkWarrantyModal
+      :is-open="isBulkWarrantyOpen"
+      :selected-count="selectedProductIds.length"
+      :preview="bulkWarrantyPreview"
+      :is-previewing="isBulkWarrantyPreviewing"
+      :is-applying="isBulkWarrantyApplying"
+      :error="bulkWarrantyError"
+      @close="closeBulkWarranty"
+      @preview="previewBulkWarranty"
+      @back="bulkWarrantyPreview = null; bulkWarrantyError = null"
+      @apply="applyBulkWarranty"
     />
 
     <ProductDeleteModal

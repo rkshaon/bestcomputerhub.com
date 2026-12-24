@@ -486,6 +486,21 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `MAX_WARRANTY_LENGTH`, `describeBulkWarrantyPreview` & `describeBulkWarrantyResult`
+- **File Location**: `/utils/productBulkWarranty.ts`
+- **Category**: Formatter / Pure helpers
+- **Scope**: Admin products page bulk warranty change (`<ProductBulkWarrantyModal>`)
+- **Purpose**: Helpers for `POST /api/v1/products/bulk-update-warranty/`.
+- **Parameters & Return Value**:
+  - `MAX_WARRANTY_LENGTH` (100, the server limit).
+  - `describeBulkWarrantyPreview(result)`: the confirmation sentence (changes, already-on-target, or "Nothing to change"; an empty target reads "no warranty").
+  - `describeBulkWarrantyResult(result)`: the success toast text.
+- **Files or Features Currently Using It**: `/pages/admin/products/index.vue`, `<ProductBulkWarrantyModal>`. Tests: `/tests/product-bulk-warranty.test.ts`.
+- **Side Effects**: None (pure functions).
+- **Accesses Browser State**: No.
+
+---
+
 ### `MAX_BULK_BRAND_PRODUCTS`, `canSelectMoreForBulkBrand`, `describeBulkBrandPreview` & `describeBulkBrandResult`
 - **File Location**: `/utils/productBulkBrand.ts`
 - **Category**: Formatter / Pure helpers

@@ -2986,10 +2986,25 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/products/components/ProductBulkBrandBar.vue`
 - **Component Type**: Admin / Action bar
 - **Scope**: Admin
-- **Purpose**: Bulk action bar of `/admin/products`, shown while products are selected ("N products selected", "Change brand", "Clear").
+- **Purpose**: Bulk action bar of `/admin/products`, shown while products are selected ("N products selected", "Change brand", "Change warranty", "Clear").
 - **Routes/Pages Used**: `/admin/products/` (table header slot, `variant="bar"`; above the grid, `variant="card"`), only for users with `product_api.change_product`.
 - **What It Explicitly Does Not Own**: The selection (`useRowSelection`, in the page) and the dialog.
 - **State Owned**: None (props and events).
+- **Calls API**: No
+- **Reusability Level**: Low (page-specific).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductBulkWarrantyModal>`
+- **Exact File Location**: `/features/admin/products/components/ProductBulkWarrantyModal.vue`
+- **Component Type**: Admin / Modal
+- **Scope**: Admin
+- **Purpose**: "Change warranty" dialog for the selected products. Step 1: type the warranty text (max 100) or "Clear warranty". Step 2: the dry-run preview ("N will be set to X, M already have it") with Back and Apply.
+- **Routes/Pages Used**: `/admin/products/`.
+- **Main Responsibilities**: Emit `preview` / `back` / `apply` / `close`; render the preview the page passes in; focus the input on open, Apply on the preview step, and return focus to the opener on close. Apply is disabled when nothing would change.
+- **What It Explicitly Does Not Own**: The bulk API calls, the selection and the refresh (the page does them; the change is all-or-nothing on the server).
+- **State Owned**: The typed text.
 - **Calls API**: No
 - **Reusability Level**: Low (page-specific).
 - **Known Architectural Risks**: None.

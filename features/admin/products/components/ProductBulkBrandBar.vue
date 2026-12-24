@@ -1,6 +1,6 @@
 <!-- File: /features/admin/products/components/ProductBulkBrandBar.vue -->
 <script setup lang="ts">
-import { Tag, X } from 'lucide-vue-next';
+import { Tag, ShieldCheck, X } from 'lucide-vue-next';
 import { MAX_BULK_BRAND_PRODUCTS } from '@/utils/productBulkBrand';
 
 /**
@@ -15,6 +15,7 @@ defineProps<{
 
 defineEmits<{
   (e: 'change-brand'): void;
+  (e: 'change-warranty'): void;
   (e: 'clear'): void;
 }>();
 </script>
@@ -39,6 +40,13 @@ defineEmits<{
         @click="$emit('change-brand')"
       >
         <Tag class="w-3.5 h-3.5" /> Change brand
+      </button>
+      <button
+        type="button"
+        class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-primary text-primary-foreground font-bold hover:bg-primary/90 cursor-pointer"
+        @click="$emit('change-warranty')"
+      >
+        <ShieldCheck class="w-3.5 h-3.5" /> Change warranty
       </button>
       <button
         type="button"

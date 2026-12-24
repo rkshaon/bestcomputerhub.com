@@ -152,6 +152,7 @@ export interface ProductFilters {
   /** `false` lists products with no active image / no category. */
   has_image?: boolean;
   has_category?: boolean;
+  has_warranty?: boolean;
   /** Attribute filters, sent as `attr_<attribute-slug>=<value-slug>,…`. */
   attributes?: AttributeSelections;
 }
@@ -278,6 +279,16 @@ export interface ProductBulkBrandResult {
   brand: ProductBulkBrandRef | null;
   dry_run: boolean;
   to_change: Array<{ id: number; name: string; current_brand: ProductBulkBrandRef | null }>;
+  unchanged: Array<{ id: number; name: string }>;
+  updated: number;
+}
+
+/** Result of `POST /api/v1/products/bulk-update-warranty/` (dry run or applied). */
+export interface ProductBulkWarrantyResult {
+  /** The target text; an empty string means the warranty is cleared. */
+  warranty: string;
+  dry_run: boolean;
+  to_change: Array<{ id: number; name: string; current_warranty: string }>;
   unchanged: Array<{ id: number; name: string }>;
   updated: number;
 }

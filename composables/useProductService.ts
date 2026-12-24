@@ -7,6 +7,7 @@ import type {
   Product,
   ProductOverview,
   ProductBulkBrandResult,
+  ProductBulkWarrantyResult,
   ProductBrandRef,
   ProductCategoryRef,
   ProductImage,
@@ -474,6 +475,9 @@ export const useProductService = () => {
       if (typeof params.has_category === 'boolean') {
         qParams.append('has_category', String(params.has_category));
       }
+      if (typeof params.has_warranty === 'boolean') {
+        qParams.append('has_warranty', String(params.has_warranty));
+      }
 
       // Forward boolean is_upcoming filter strictly (preserve false; omit when undefined)
       if (typeof params.is_upcoming === 'boolean') {
@@ -855,6 +859,19 @@ export const useProductService = () => {
     apiClient.request<ProductBulkBrandResult>('/api/v1/products/bulk-update-brand/', {
       method: 'POST',
       body: { product_ids: productIds.map(Number), brand: brandId, dry_run: dryRun }
+    });
+
+  // Bulk warranty change: POST /api/v1/products/bulk-update-warranty/ (needs
+  // product_api.change_product). An empty `warranty` clears it; `dryRun`
+  // previews without writing. All-or-nothing on the server.
+  const bulkUpdateProductWarranty = (
+    productIds: Array<string | number>,
+    warranty: string,
+    dryRun = false
+  ): Promise<ProductBulkWarrantyResult> =>
+    apiClient.request<ProductBulkWarrantyResult>('/api/v1/products/bulk-update-warranty/', {
+      method: 'POST',
+      body: { product_ids: productIds.map(Number), warranty, dry_run: dryRun }
     });
 
   // Catalog figures for the products page and dashboard:
@@ -1620,6 +1637,7 @@ export const useProductService = () => {
     getRestockInsight,
     getProductsOverview,
     bulkUpdateProductBrand,
+    bulkUpdateProductWarranty,
     getAllProductImages,
     getProductImageSummary,
     getProductImages,
