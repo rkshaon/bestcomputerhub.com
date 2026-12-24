@@ -5,11 +5,11 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 242 |
-| GET | 101 |
-| POST | 80 |
-| PATCH | 30 |
-| DELETE | 28 |
+| Total Unique Operations | 296 |
+| GET | 127 |
+| POST | 98 |
+| PATCH | 36 |
+| DELETE | 32 |
 | PUT | 3 |
 
 ## 1. API Architecture
@@ -38,6 +38,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/products/` | GET | Products | `useProductService` |
 | `/api/v1/products/categories/` | GET | Products | `useProductService` |
 | `/api/v1/products/top-selling/` | GET | Products | `useProductService` |
+| `/api/v1/products/reports/overview/` | GET | Products | `useProductService` (`getProductsOverview`: catalog figures for the products cards and the dashboard attention panel; needs `product_api.view_product`) |
 | `/api/v1/products/attribute-facets/` | GET | Attributes | `useAttributeService` |
 | `/api/v1/attributes/` | GET | Attributes | `useAttributeService` |
 | `/api/v1/attributes/` | POST | Attributes | `useAttributeService` |
@@ -79,6 +80,8 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/product-images/{id}/set-default/` | POST | Products | `useProductService` |
 | `/api/v1/product-images/{id}/replace-image/` | POST | Products | `useProductService` |
 | `/api/v1/products/` | POST | Products | `useProductService` |
+| `/api/v1/products/bulk-update-brand/` | POST | Products | `useProductService` (`bulkUpdateProductBrand`: set or clear the brand of up to 100 checked products, preview then apply; needs `product_api.change_product`) |
+| `/api/v1/products/bulk-update-warranty/` | POST | Products | `useProductService` (`bulkUpdateProductWarranty`: set or clear the warranty of up to 100 checked products, preview then apply; needs `product_api.change_product`) |
 | `/api/v1/products/{id}/` | PATCH | Products | `useProductService` |
 | `/api/v1/banners/` | GET | Banners | `useBannerService` |
 | `/api/v1/banners/{id}/` | GET | Banners | `useBannerService` |
@@ -380,8 +383,8 @@ This document serves as the authoritative inventory of all API operations for th
 #### List Products
 - **Endpoint**: `/api/v1/products/`
 - **Method**: `GET`
-- **Query Parameters**: `page` (integer), `page_size` (integer), `search` (string), `categories` (comma-separated integer IDs), `brands` (comma-separated integer IDs), `is_zero` (boolean; omitted when unfiltered, `true` or `false` when filtered), `is_out_of_stock` (boolean; omitted when unfiltered, `true` or `false` when filtered), `is_upcoming` (boolean; omitted when unfiltered, `true` or `false` when filtered), `attr_<attribute-slug>` (comma-separated value slugs; OR within one attribute, AND across attributes)
-- **Response Structure**: `PaginatedResponse<Product>` (each `Product` includes `is_out_of_stock: boolean` and `is_upcoming: boolean`). For an upcoming product, `current_selling_price` is `null` (and `price_histories` empty) unless the caller may edit products — the price must not be displayed on the storefront.
+- **Query Parameters**: `page` (integer), `page_size` (integer), `search` (string), `categories` (comma-separated integer IDs), `brands` (comma-separated integer IDs), `is_zero` (boolean; omitted when unfiltered, `true` or `false` when filtered), `is_out_of_stock` (boolean; omitted when unfiltered, `true` or `false` when filtered), `is_upcoming` (boolean; omitted when unfiltered, `true` or `false` when filtered), `has_image` / `has_category` / `has_warranty` (boolean; the admin sends only `false`, to list products missing an active image, a category or a warranty text), `attr_<attribute-slug>` (comma-separated value slugs; OR within one attribute, AND across attributes)
+- **Response Structure**: `PaginatedResponse<Product>` (each `Product` includes `is_out_of_stock: boolean`, `is_upcoming: boolean` and `warranty: string`, empty when the product has none). For an upcoming product, `current_selling_price` is `null` (and `price_histories` empty) unless the caller may edit products — the price must not be displayed on the storefront.
 
 #### Bulk Product Categories Lookup
 - **Endpoint**: `/api/v1/products/categories/`
@@ -394,6 +397,36 @@ This document serves as the authoritative inventory of all API operations for th
 - **Method**: `GET`
 - **Query Parameters**: `days` (number, default `90`)
 - **Response Structure**: `TopSellingProductsReport` (`period: { days, start_date, end_date }`, `products: Array<{ product_name, slug, default_image, sold_units, order_count }>`)
+
+#### Products Overview (admin)
+- **Endpoint**: `/api/v1/products/reports/overview/`
+- **Method**: `GET`
+- **Permission**: `product_api.view_product`
+- **Purpose**: Catalog figures for the `/admin/products` summary cards and the dashboard "Needs attention" panel. Over the whole catalog, independent of the list filters; no stock figure (stock is not real time).
+- **Response Structure**: `ProductOverview`: `total`, `new_last_30_days`, `available`, `out_of_stock` (manual flag), `upcoming`, `zero_price` (upcoming excluded), `needs_attention` (no image, category or brand) with `no_image`, `no_category`, `no_brand`, and `no_warranty` (reported on its own, not part of `needs_attention`). `pending_reviews`, `unanswered_questions` and `best_seller_30d` are `null` unless the caller also holds the matching view permission.
+- **Used By**: `ProductOverviewCards`, `useDashboardAttention` (`buildProductAttentionItems` links each item to the matching list filter).
+
+#### Bulk Update Product Brand (admin)
+- **Endpoint**: `/api/v1/products/bulk-update-brand/`
+- **Method**: `POST`
+- **Permission**: `product_api.change_product`
+- **Body**: `{ product_ids: number[] (1-100), brand: number | null, dry_run?: boolean }`; `brand: null` clears the brand.
+- **Purpose**: Change the brand of the checked products on `/admin/products`. The page first calls it with `dry_run: true` to show a preview, then again without it to apply.
+- **Response Structure**: `ProductBulkBrandResult` (`brand`, `dry_run`, `to_change: [{ id, name, current_brand }]`, `unchanged: [{ id, name }]`, `updated`).
+- **Behavior**: All-or-nothing in one transaction. An unknown or deleted product, an unknown or inactive brand, or more than 100 ids returns `400` and changes nothing. Products already on the target brand are listed under `unchanged` and not rewritten.
+
+#### Bulk Update Product Warranty (admin)
+- **Endpoint**: `/api/v1/products/bulk-update-warranty/`
+- **Method**: `POST`
+- **Permission**: `product_api.change_product`
+- **Body**: `{ product_ids: number[] (1-100), warranty: string (max 100, trimmed), dry_run?: boolean }`; an empty `warranty` clears it and the field is required.
+- **Purpose**: Set or clear the warranty text of the checked products on `/admin/products`, with the same preview-then-apply flow as the brand.
+- **Response Structure**: `ProductBulkWarrantyResult` (`warranty`, `dry_run`, `to_change: [{ id, name, current_warranty }]`, `unchanged`, `updated`).
+- **Behavior**: Same all-or-nothing rules as the bulk brand change.
+
+#### Product Warranty (field)
+- `Product.warranty` is short free text (max 100 characters, empty when none). It is returned on the product list and detail, and accepted on `POST /api/v1/products/` and `PATCH /api/v1/products/{id}/` (an empty string clears it; leaving it out keeps it).
+- **Used By**: the storefront warranty chip (inline edit sends `{ warranty }` only), the admin product form, the admin details modal, and the products "No Warranty" filter.
 
 ### Domain: Attributes (`useAttributeService`)
 
