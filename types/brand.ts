@@ -7,6 +7,8 @@ export interface Brand {
   logo: string;
   description: string;
   productCount?: number;
+  // Real API field (list action only); productCount above is mock-mode only.
+  product_count?: number;
   is_active?: boolean;
   display_order?: number;
 }

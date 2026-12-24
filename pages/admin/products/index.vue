@@ -302,6 +302,7 @@ const clearBrandSelection = () => {
 };
 
 const brandNameById = (brandId: string): string => {
+  if (brandId === '0') return 'No brand';
   const found = brandPagination.items.value.find(b => String(b.id) === brandId);
   if (found?.name) return decodeHtmlEntities(found.name);
   if (knownBrandNames.value[brandId]) return knownBrandNames.value[brandId];
