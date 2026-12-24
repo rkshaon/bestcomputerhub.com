@@ -465,6 +465,14 @@ export const useProductService = () => {
         qParams.append('is_out_of_stock', String(params.is_out_of_stock));
       }
 
+      // has_image / has_category: forward strictly (false lists products missing one)
+      if (typeof params.has_image === 'boolean') {
+        qParams.append('has_image', String(params.has_image));
+      }
+      if (typeof params.has_category === 'boolean') {
+        qParams.append('has_category', String(params.has_category));
+      }
+
       // Forward boolean is_upcoming filter strictly (preserve false; omit when undefined)
       if (typeof params.is_upcoming === 'boolean') {
         qParams.append('is_upcoming', String(params.is_upcoming));

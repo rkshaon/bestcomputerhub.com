@@ -19,6 +19,8 @@ const isZeroFilter = defineModel<boolean>('isZero', { required: true });
 const isOutOfStockFilter = defineModel<boolean>('isOutOfStock', { required: true });
 const isInStockFilter = defineModel<boolean>('isInStock', { required: true });
 const isUpcomingFilter = defineModel<boolean>('isUpcoming', { required: true });
+const noImageFilter = defineModel<boolean>('noImage', { required: true });
+const noCategoryFilter = defineModel<boolean>('noCategory', { required: true });
 const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
 </script>
 
@@ -98,6 +100,20 @@ const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
           label="Upcoming"
           title="Filter to upcoming products (price hidden) only"
           @click="isUpcomingFilter = !isUpcomingFilter"
+        />
+        <AdminFilterToggle
+          id="products-no-image-filter"
+          :pressed="noImageFilter"
+          label="No Image"
+          title="Filter to products with no active image"
+          @click="noImageFilter = !noImageFilter"
+        />
+        <AdminFilterToggle
+          id="products-no-category-filter"
+          :pressed="noCategoryFilter"
+          label="No Category"
+          title="Filter to products with no category"
+          @click="noCategoryFilter = !noCategoryFilter"
         />
       </div>
     </div>
