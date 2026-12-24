@@ -14,7 +14,7 @@ test('CMS overview heading matches the built-in 26px centered display heading', 
   const m = source.match(/const OVERVIEW_HEADING_CLASSES = '([^']*)'/);
   assert.ok(m);
   for (const cls of ['[&_h2]:text-[26px]', '[&_h2]:font-display', '[&_h2]:font-black', '[&_h2]:text-center']) {
-    assert.ok(m[1].includes(cls), cls);
+    assert.ok((m[1] ?? '').includes(cls), cls);
   }
 });
 
