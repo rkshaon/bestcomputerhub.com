@@ -306,6 +306,52 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/system-builder/builder-step-categories/{id}/` | PATCH | System Builder | `useSystemBuilderService` |
 | `/api/v1/system-builder/builder-step-categories/{id}/` | DELETE | System Builder | `useSystemBuilderService` |
 | `/api/v1/system-builder/builder-step-categories/{id}/reorder/` | POST | System Builder | `useSystemBuilderService` |
+| `/api/v1/cms/section-types/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/sections/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/sections/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/sections/{id}/` | PUT | CMS | `useCmsService` |
+| `/api/v1/cms/sections/{id}/` | DELETE | CMS | `useCmsService` |
+| `/api/v1/cms/pages/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/pages/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/` | PUT | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/` | DELETE | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/sections/` | GET | CMS | `useCmsService` (no matching backend route) |
+| `/api/v1/cms/pages/{id}/sections/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/sections/{sectionId}/` | PATCH | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/sections/{sectionId}/` | DELETE | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/sections/{sectionId}/duplicate/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/sections/reorder/` | PUT | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/revisions/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/revisions/{revisionId}/rollback/` | POST | CMS | `useCmsService` (no matching backend route) |
+| `/api/v1/cms/pages/{id}/publish/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/unpublish/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/archive/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/restore/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/pages/{id}/preview/` | GET | CMS | `useCmsService` (no matching backend route) |
+| `/api/v1/cms/navigation/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/{id}/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/{id}/` | PATCH | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/{id}/` | DELETE | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/{menuId}/items/` | POST | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/{menuId}/items/{itemId}/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/{menuId}/items/{itemId}/` | PATCH | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/{menuId}/items/{itemId}/` | DELETE | CMS | `useCmsService` |
+| `/api/v1/cms/navigation/{menuId}/items/reorder/` | PUT | CMS | `useCmsService` |
+| `/api/v1/cms/media/images/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/media/images/` | POST | CMS | `useCmsService` (multipart) |
+| `/api/v1/cms/media/images/{id}/` | DELETE | CMS | `useCmsService` |
+| `/api/v1/cms/media/documents/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/media/documents/` | POST | CMS | `useCmsService` (multipart) |
+| `/api/v1/cms/media/documents/{id}/` | DELETE | CMS | `useCmsService` |
+| `/api/v1/cms/audit-logs/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/redirects/` | GET | CMS | `useCmsService` |
+| `/api/v1/cms/redirects/` | POST | CMS | `useCmsService` (no matching backend route) |
+| `/api/v1/cms/redirects/{id}/` | DELETE | CMS | `useCmsService` (no matching backend route) |
+| `/api/v1/cms/public/pages/` | GET | CMS | `useCmsService` (public; `path` or `slug`) |
+| `/api/v1/cms/public/navigation/{key}/` | GET | CMS | `useCmsService` (public) |
+| `/api/v1/cms/public/sitemap/` | GET | CMS | `useCmsService` (public) |
 
 ## 3. Detailed Endpoint Contracts
 
@@ -851,6 +897,94 @@ This document serves as the authoritative inventory of all API operations for th
 - **Response Structure**: `PaginatedBuilderStepsResponse` / `BuilderStepDetail`; `PaginatedBuilderStepCategoriesResponse` / `BuilderStepCategoryDetail`
 - **Permission**: Admin-only (`IsAuthenticated` + the matching `view_*`/`add_*`/`change_*`/`delete_*` codename per action; `reorder` requires `change_*`). Never called by the storefront — customers only ever see a builder's active steps and a step's eligible products through the public endpoints above.
 - **Bulk category mapping**: `POST /api/v1/system-builder/builder-step-categories/` takes `CreateBuilderStepCategoriesPayload` (`builder_step`, `categories: number[]`, optional `include_descendants`) and creates one mapping per category atomically, returning `BuilderStepCategoryDetail[]` in the order submitted. It does not accept `display_order` — reorder afterwards via the `reorder` action. The admin create form at `/admin/system-builder/step-categories` always uses this multi-select form, even for a single category.
+
+### Domain: CMS (`useCmsService`)
+
+Admin endpoints require authentication plus Django model permissions (a self-registered customer gets `403`); the `/public/` endpoints are anonymous. Lists use the standard `PaginatedResponse`. Write bodies that carry `base_revision_id` use it for optimistic concurrency against the page/section revision.
+
+> **Frontend/backend mismatches found while documenting** (the composable calls routes the backend does not serve):
+> - `GET /api/v1/cms/pages/{id}/sections/` — the route only accepts `POST`; read the composition from the page detail instead (`sections`).
+> - `POST /api/v1/cms/pages/{id}/revisions/{revisionId}/rollback/` — the backend rollback is `POST /api/v1/cms/pages/{id}/rollback/` with body `{ revision_id }`.
+> - `GET /api/v1/cms/pages/{id}/preview/` — no such route. Preview is `POST /api/v1/cms/pages/{id}/preview-token/` (body `{ revision_id? }`, returns `{ token, revision_id, expires_in }`), then the anonymous `GET /api/v1/cms/public/preview/{token}/`.
+> - `POST /api/v1/cms/redirects/` and `DELETE /api/v1/cms/redirects/{id}/` — redirects are read-only (`GET` list and `GET /redirects/resolve/?path=`); they are created automatically when a published page's slug changes.
+
+#### Section Types
+- **Endpoint**: `/api/v1/cms/section-types/`
+- **Method**: `GET`
+- **Permission**: authenticated only
+- **Response Structure**: unpaginated `Array<{ type, label, content }>` (the schema of each code-registered section type). The composable also accepts `{ results }`.
+
+#### Global Sections
+- **Endpoints**: `/api/v1/cms/sections/` (`GET` paginated, `POST`), `/api/v1/cms/sections/{id}/` (`PUT`, `DELETE`)
+- **Permissions**: `cms_api.view_cmssection`, `add_cmssection`, `change_cmssection`, `delete_cmssection`
+- **Query Parameters** (list): `page`, `page_size`; `archived=true` lists archived sections (archived ones are excluded by default).
+- **Body**: create `{ name, section_type, content }`; update `{ name?, content?, base_revision_id? }`. `content` is a one-item list of `{ type, value }` and `type` must equal `section_type`; `value` is validated against the section type's schema.
+- **Response Structure**: `CmsSection` detail (`201` on create, `200` on update, `204` on delete)
+- **Delete**: refused while the section is referenced by other content.
+
+#### Pages (list, create, detail, update, delete)
+- **Endpoints**: `/api/v1/cms/pages/` (`GET` paginated, `POST`), `/api/v1/cms/pages/{id}/` (`GET`, `PUT`, `DELETE`); `{id}` also accepts the page slug.
+- **Permissions**: `cms_api.view_cmspage`, `add_cmspage`, `change_cmspage`, `delete_cmspage` (reads included — drafts are returned)
+- **Query Parameters** (list): `page`, `page_size`, `search` (title, slug), `archived=true` (archived pages only; they are excluded by default). `DELETE` also accepts `acknowledge=true`.
+- **Body**: create `{ title, slug, parent?, template_key?, seo_title?, seo_description?, meta_keywords?, og_title?, og_description?, og_image?, canonical_url?, seo_noindex?, seo_nofollow?, sections? }` — send `template_key` or `sections`, not both. Update accepts the same fields except `parent` and `template_key`, plus `base_revision_id?`.
+- **Response Structure**: list `CmsPage[]` in `PaginatedResponse`; create/read/update return `CmsPageDetail` (`201` on create); `204` on delete.
+- **Delete**: guarded — the response lists dependencies (child pages, references) unless `acknowledge=true`; a page referenced by a navigation item can never be deleted.
+
+#### Page Sections
+- **Endpoints**: `POST /api/v1/cms/pages/{id}/sections/`, `PATCH|DELETE /api/v1/cms/pages/{id}/sections/{sectionId}/` (`GET` also exists on this row route), `POST .../sections/{sectionId}/duplicate/`, `PUT /api/v1/cms/pages/{id}/sections/reorder/`
+- **Permissions**: `cms_api.change_cmspage` (row `GET`: `view_cmspage`)
+- **Body**: add/update `{ name?, global_section?, content?, archived?, base_revision_id? }` — on add, exactly one of `global_section` or `content` is required (`400` otherwise). Reorder `{ order: number[], base_revision_id? }` (row ids in the new order). Row `DELETE` and `duplicate` take an optional `base_revision_id` query parameter.
+- **Response Structure**: `PageSectionItem` (`201` for add and duplicate); reorder returns `PageSectionItem[]`; delete `204`.
+
+#### Revisions and Rollback
+- **Endpoint**: `GET /api/v1/cms/pages/{id}/revisions/`; rollback is `POST /api/v1/cms/pages/{id}/rollback/` with `{ revision_id }` (see mismatch note above).
+- **Permissions**: revisions `view_cmspage`; rollback `publish_cms_page`
+- **Response Structure**: revisions `Array<{ id, created_at, user }>`; rollback returns `CmsPageDetail`. Rollback restores the old content as a new revision and publishes it.
+
+#### Page Lifecycle (publish, unpublish, archive, restore)
+- **Endpoints**: `POST /api/v1/cms/pages/{id}/publish/`, `/unpublish/`, `/archive/`, `/restore/`
+- **Permissions**: `publish_cms_page`, `unpublish_cms_page`, `archive_cms_page` (also required for restore)
+- **Body**: publish accepts `{ revision_id?, go_live_at?, expire_at? }` (`revision_id` cannot be combined with `go_live_at`/`expire_at`); the others take no body. The composable sends none.
+- **Response Structure**: `CmsPageDetail`
+
+#### Page Preview
+- **Endpoints**: `POST /api/v1/cms/pages/{id}/preview-token/` (`change_cmspage`) and `GET /api/v1/cms/public/preview/{token}/` (anonymous; the signed token carries the permission binding, response is `Cache-Control: no-store`)
+- **Body**: `{ revision_id? }`; `400` when the page has no revision to preview.
+- **Response Structure**: token `{ token, revision_id, expires_in }`; preview is the page with resolved sections (same shape as a public page).
+
+#### Navigation Menus and Items
+- **Endpoints**: `/api/v1/cms/navigation/` (`GET`, `POST`), `/api/v1/cms/navigation/{id}/` (`GET`, `PATCH`, `DELETE`), `/api/v1/cms/navigation/{menuId}/items/` (`POST`), `.../items/{itemId}/` (`GET`, `PATCH`, `DELETE`), `.../items/reorder/` (`PUT`)
+- **Permission**: `cms_api.manage_cms_navigation` for every operation
+- **Body**: menu `{ name, key }` (update: both optional; `is_active` is not writable). Item `{ label, link_type, parent?, page?, external_url?, is_visible?, open_in_new_tab? }`: `PAGE` requires `page` and a blank `external_url`; `EXTERNAL` requires `external_url` and no `page`. When changing `link_type` on update, send the new target and clear the old one in the same request. Reorder `{ parent?, order: number[] }` (item ids among one parent).
+- **Response Structure**: menu list `{ id, name, key, is_active }` (the composable accepts an array or `{ results }`); menu detail adds `created_at`, `updated_at`, `items`; items are `CmsNavigationItem`; reorder returns the reordered siblings array.
+- **Delete**: a menu `DELETE` is a soft delete with no restore. A page referenced by a navigation item cannot be deleted.
+
+#### Media (images and documents)
+- **Endpoints**: `/api/v1/cms/media/images/` and `/api/v1/cms/media/documents/` (`GET` paginated, `POST`), `.../{id}/` (`DELETE`; the backend also serves `GET`, `PUT`, `PATCH`)
+- **Permission**: `cms_api.manage_cms_media` for every operation
+- **Query Parameters** (list): `page`, `page_size`
+- **Body**: `multipart/form-data`. Image `{ image (file), title?, alt_text? }`; document `{ file, title? }`. The composable sends the document under the form key `document`, but the backend field is `file` — verify before relying on document upload. Limits (size, pixels, allowed extensions) come from the `/api/v1/cms/media-config/` singleton and are validated server-side (real image decode, extension/format match).
+- **Response Structure**: `CmsMediaImage` (`alt_text` maps to the Wagtail image description) / `CmsMediaDocument`; `201` on upload, `204` on delete.
+- **Delete**: `400` with a structured dependency list while the file is referenced from CMS content; there is no override.
+
+#### Audit Logs
+- **Endpoint**: `/api/v1/cms/audit-logs/`
+- **Method**: `GET`
+- **Permission**: `cms_api.view_cmspage`
+- **Query Parameters**: `page`, `page_size`; the backend also accepts `start_date`, `end_date` (ISO 8601; default window 90 days, clamped to 365), `action`, `content_type`.
+- **Response Structure**: `PaginatedResponse<CmsAuditLog>` (`{ actor, actor_id, action, model, object_id, object, timestamp, data }`), newest first.
+
+#### Redirects
+- **Endpoint**: `/api/v1/cms/redirects/`
+- **Method**: `GET`
+- **Permission**: `cms_api.view_cmspage`
+- **Response Structure**: `CmsRedirect[]` (paginated by the backend; the composable accepts an array or `{ results }`). Only slug-change redirects of CMS pages are listed. `GET /api/v1/cms/redirects/resolve/?path=` is anonymous (`400` without `path`, `404` when none).
+
+#### Public Pages, Navigation and Sitemap
+- **Endpoints**: `GET /api/v1/cms/public/pages/`, `GET /api/v1/cms/public/navigation/{key}/`, `GET /api/v1/cms/public/sitemap/`
+- **Permission**: none (anonymous; the composable sends `isPublic: true`)
+- **Query Parameters** (pages): `path` (full tree path, e.g. `/about-us/`) or `slug` (the page's own slug); `path` wins when both are sent. With neither, the published page list is returned. An unknown, unpublished or archived page returns `404`.
+- **Response Structure**: pages — `PublicCmsPage` (`id, title, slug, path, template_key, seo_*, og_*, canonical_url, sections`, with global sections resolved to their published content); navigation — nested `PublicCmsNavigationItem[]` (`{ id, label, slug, url, open_in_new_tab, children }`; invisible items and unpublished/archived page targets are omitted; `404` for an unknown or inactive key); sitemap — published, indexable pages (`{ id, title, slug, path, seo_noindex, lastmod }`). Responses are cached server-side and invalidated on publish/unpublish.
 
 ## 4. Type Coverage Analysis
 - Most operations are strongly typed via interfaces in `/types/`.
