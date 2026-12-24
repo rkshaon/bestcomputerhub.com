@@ -15,26 +15,38 @@ import {
   getStorefrontProductUrl
 } from '@/features/admin/products/utils/productDisplay';
 
-defineProps<{
+withDefaults(defineProps<{
   product: Product;
   imageUrl: string;
   canView: boolean;
   canEdit: boolean;
   canDelete: boolean;
-}>();
+  /** Bulk selection checkbox (page shows it only for users who may edit). */
+  selectable?: boolean;
+  selected?: boolean;
+}>(), { selectable: false, selected: false });
 
 defineEmits<{
   (e: 'image-error'): void;
   (e: 'view'): void;
   (e: 'edit'): void;
   (e: 'delete'): void;
+  (e: 'toggle-select'): void;
 }>();
 </script>
 
 <template>
   <div
-    class="bg-card text-card-foreground border border-border rounded-2xl p-4 sm:p-5 shadow-xs hover:border-primary/40 hover:shadow-md transition-all duration-300 flex flex-col justify-between group"
+    :class="['relative bg-card text-card-foreground border rounded-2xl p-4 sm:p-5 shadow-xs hover:border-primary/40 hover:shadow-md transition-all duration-300 flex flex-col justify-between group', selected ? 'border-primary ring-1 ring-primary/30' : 'border-border']"
   >
+    <input
+      v-if="selectable"
+      type="checkbox"
+      :checked="selected"
+      class="absolute top-2.5 left-2.5 z-10 w-4 h-4 rounded border-border text-primary focus:ring-primary/20 cursor-pointer accent-primary"
+      :aria-label="`Select ${decodeHtmlEntities(product.name)}`"
+      @change="$emit('toggle-select')"
+    />
     <div class="space-y-3.5">
       <!-- Top row: Image & Status Badges -->
       <div class="flex items-start justify-between gap-3">

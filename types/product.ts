@@ -257,3 +257,21 @@ export interface ProductOverview {
   unanswered_questions: number | null;
   best_seller_30d: ProductOverviewBestSeller | null;
 }
+
+/**
+ * POST /api/v1/products/bulk-update-brand/ — set (or clear, `brand: null`) the
+ * brand of 1-100 products, all-or-nothing. With `dry_run` nothing is written
+ * and `updated` is 0.
+ */
+export interface ProductBulkBrandRef {
+  id: number;
+  name: string;
+}
+
+export interface ProductBulkBrandResult {
+  brand: ProductBulkBrandRef | null;
+  dry_run: boolean;
+  to_change: Array<{ id: number; name: string; current_brand: ProductBulkBrandRef | null }>;
+  unchanged: Array<{ id: number; name: string }>;
+  updated: number;
+}

@@ -2968,6 +2968,35 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<ProductBulkBrandBar>`
+- **Exact File Location**: `/features/admin/products/components/ProductBulkBrandBar.vue`
+- **Component Type**: Admin / Action bar
+- **Scope**: Admin
+- **Purpose**: Bulk action bar of `/admin/products`, shown while products are selected ("N products selected", "Change brand", "Clear").
+- **Routes/Pages Used**: `/admin/products/` (table header slot, `variant="bar"`; above the grid, `variant="card"`), only for users with `product_api.change_product`.
+- **What It Explicitly Does Not Own**: The selection (`useRowSelection`, in the page) and the dialog.
+- **State Owned**: None (props and events).
+- **Calls API**: No
+- **Reusability Level**: Low (page-specific).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductBulkBrandModal>`
+- **Exact File Location**: `/features/admin/products/components/ProductBulkBrandModal.vue`
+- **Component Type**: Admin / Modal
+- **Scope**: Admin
+- **Purpose**: "Change brand" dialog for the selected products. Step 1: a searchable, paginated brand list with a "No brand" option (clears the brand). Step 2: the dry-run preview ("N will be set to X, M already on it") with Back and Apply.
+- **Routes/Pages Used**: `/admin/products/`.
+- **Main Responsibilities**: Fetch brands (own `useInfinitePagination`), emit `choose` / `back` / `apply` / `close`; render the preview the page passes in. Apply is disabled when nothing would change.
+- **What It Explicitly Does Not Own**: The bulk API calls, the selection and the success refresh (the page does them; the change is all-or-nothing on the server).
+- **State Owned**: Brand search text.
+- **Calls API**: Brands list only (`getBrandsPaginatedList`).
+- **Reusability Level**: Low (page-specific).
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<DashboardAttentionPanel>`
 - **Exact File Location**: `/features/admin/dashboard/components/DashboardAttentionPanel.vue`
 - **Component Type**: Admin / Data-display
