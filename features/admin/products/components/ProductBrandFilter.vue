@@ -23,6 +23,16 @@ const emit = defineEmits<{
   (e: 'load-more'): void;
 }>();
 
+// Sentinel id for "no brand assigned" products, selectable alongside
+// real brand ids in the same multi-select.
+const NO_BRAND_ID = '0';
+
+// Prefers the real API's product_count; falls back to the mock-only
+// productCount so counts still show up when developing against mock data.
+const brandProductCount = (brand: Brand): number | undefined => {
+  return brand.product_count ?? brand.productCount;
+};
+
 const brandSearchQuery = defineModel<string>('search', { required: true });
 
 const isBrandDropdownOpen = ref(false);
@@ -168,6 +178,26 @@ defineExpose({ close: closeBrandDropdown });
           </div>
         </button>
 
+        <!-- Products with no brand assigned (sentinel id "0") -->
+        <button
+          type="button"
+          @click="$emit('toggle', NO_BRAND_ID)"
+          :class="[
+            'w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center justify-between cursor-pointer gap-2',
+            isBrandSelected(NO_BRAND_ID) ? 'bg-primary/10 text-primary font-bold' : 'hover:bg-muted text-foreground'
+          ]"
+        >
+          <div class="flex items-center gap-2 truncate min-w-0">
+            <div
+              class="w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors"
+              :class="isBrandSelected(NO_BRAND_ID) ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-background'"
+            >
+              <Check v-if="isBrandSelected(NO_BRAND_ID)" class="w-3 h-3 stroke-[3]" />
+            </div>
+            <span class="truncate italic text-muted-foreground">No brand</span>
+          </div>
+        </button>
+
         <button
           v-for="brand in brands"
           :key="brand.id"
@@ -187,6 +217,12 @@ defineExpose({ close: closeBrandDropdown });
             </div>
             <span class="truncate">{{ decodeHtmlEntities(brand.name) }}</span>
           </div>
+          <span
+            v-if="brandProductCount(brand) !== undefined"
+            class="text-[10px] text-muted-foreground font-mono shrink-0 ml-1"
+          >
+            {{ brandProductCount(brand) }}
+          </span>
         </button>
 
         <!-- Loading spinner when initial loading -->
