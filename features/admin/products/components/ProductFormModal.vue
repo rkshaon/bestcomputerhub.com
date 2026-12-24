@@ -70,6 +70,7 @@ const modalSpecifications = ref('');
 const modalAttributes = ref<ProductAttribute[]>([]);
 const modalIsOutOfStock = ref(false);
 const modalIsUpcoming = ref(false);
+const modalWarranty = ref('');
 
 /** Sorted value ids of the attribute editor; attributes without values are dropped. */
 const collectAttributeValueIds = (attributes: ProductAttribute[]): number[] =>
@@ -233,6 +234,7 @@ const originalFormValues = ref<{
   attribute_value_ids: number[];
   is_out_of_stock: boolean;
   is_upcoming: boolean;
+  warranty: string;
 } | null>(null);
 
 const cleanHtmlForComparison = (html: string): string => {
@@ -361,6 +363,7 @@ const initForm = () => {
     modalAttributes.value = [];
     modalIsOutOfStock.value = false;
     modalIsUpcoming.value = false;
+    modalWarranty.value = '';
     modalFormError.value = null;
     modalFieldErrors.value = {};
     modalCategorySearchQuery.value = '';
@@ -429,6 +432,7 @@ const initForm = () => {
       : [];
     modalIsOutOfStock.value = Boolean(entity.is_out_of_stock);
     modalIsUpcoming.value = Boolean(entity.is_upcoming);
+    modalWarranty.value = entity.warranty || '';
 
     modalFormError.value = null;
     modalFieldErrors.value = {};
@@ -450,7 +454,8 @@ const initForm = () => {
       specifications: modalSpecifications.value,
       attribute_value_ids: collectAttributeValueIds(modalAttributes.value),
       is_out_of_stock: modalIsOutOfStock.value,
-      is_upcoming: modalIsUpcoming.value
+      is_upcoming: modalIsUpcoming.value,
+      warranty: modalWarranty.value
     };
 
     nextTick(() => {
@@ -511,6 +516,7 @@ const handleModalProductSubmit = async () => {
     const attributeValueIds = collectAttributeValueIds(modalAttributes.value);
     if (attributeValueIds.length > 0) payload.attribute_value_ids = attributeValueIds;
     if (modalSelectedBrandId.value !== null) payload.brand = modalSelectedBrandId.value;
+    if (modalWarranty.value.trim()) payload.warranty = modalWarranty.value.trim();
 
     try {
       await productService.createProduct(payload);
@@ -604,6 +610,11 @@ const handleModalProductSubmit = async () => {
       if (modalIsUpcoming.value !== orig.is_upcoming) {
         payload.is_upcoming = modalIsUpcoming.value;
       }
+
+      // 10. warranty
+      if (modalWarranty.value.trim() !== orig.warranty.trim()) {
+        payload.warranty = modalWarranty.value.trim();
+      }
     } else {
       // Fallback
       payload.name = modalProductName.value.trim();
@@ -616,6 +627,7 @@ const handleModalProductSubmit = async () => {
       payload.attribute_value_ids = collectAttributeValueIds(modalAttributes.value);
       payload.is_out_of_stock = modalIsOutOfStock.value;
       payload.is_upcoming = modalIsUpcoming.value;
+      payload.warranty = modalWarranty.value.trim();
     }
 
     if (Object.keys(payload).length === 0) {
@@ -785,6 +797,18 @@ onUnmounted(() => {
                 :disabled="isModalSubmitting"
               />
             </div>
+          </div>
+          <div class="p-3.5 bg-muted/20 border border-border rounded-xl space-y-1 sm:col-span-1">
+            <label for="product-warranty" class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Warranty</label>
+            <input
+              id="product-warranty"
+              v-model="modalWarranty"
+              type="text"
+              maxlength="100"
+              placeholder="e.g. 1 Year"
+              class="mt-1 w-full h-8 px-2.5 bg-background border border-input rounded-lg outline-none text-xs font-semibold text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/20"
+              :disabled="isModalSubmitting"
+            />
           </div>
           <!-- Read-only core identifiers -->
           <div v-if="mode === 'edit' && product" class="p-3.5 bg-muted/20 border border-border rounded-xl space-y-1">
