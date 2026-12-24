@@ -64,13 +64,35 @@ export function buildProductAttentionItems(overview: ProductOverview | null | un
   if (!overview) return [];
   const items: AttentionItem[] = [];
 
-  if (overview.needs_attention > 0) {
+  // Each missing piece is its own item and opens the products page already
+  // filtered to exactly those products (a product missing several is in each).
+  if (overview.no_image > 0) {
     items.push({
-      key: 'products-incomplete',
-      label: 'Products need attention',
-      count: overview.needs_attention,
-      hint: describeAttention(overview),
-      to: '/admin/products',
+      key: 'products-no-image',
+      label: 'Products with no image',
+      count: overview.no_image,
+      hint: 'No active image uploaded',
+      to: '/admin/products?no_image=true',
+      tone: 'warning'
+    });
+  }
+  if (overview.no_category > 0) {
+    items.push({
+      key: 'products-no-category',
+      label: 'Products with no category',
+      count: overview.no_category,
+      hint: 'Not listed under any category',
+      to: '/admin/products?no_category=true',
+      tone: 'warning'
+    });
+  }
+  if (overview.no_brand > 0) {
+    items.push({
+      key: 'products-no-brand',
+      label: 'Products with no brand',
+      count: overview.no_brand,
+      hint: 'No brand assigned',
+      to: '/admin/products?brands=0',
       tone: 'warning'
     });
   }

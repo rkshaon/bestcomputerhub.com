@@ -2974,7 +2974,7 @@ Components are classified using four standard metadata properties:
 - **Scope**: Admin
 - **Purpose**: "Needs attention" panel at the very top of the admin dashboard.
 - **Routes/Pages Used**: Admin Dashboard (`/admin/`), for staff with `product_api.view_product`.
-- **Main Responsibilities**: Render the attention items (count, label, hint, link) from `useDashboardAttention`; loading placeholder, error with retry, and a "Nothing needs attention" state.
+- **Main Responsibilities**: Render the attention items (each links to the products page already filtered; `/admin/products` reads `?no_image=true` and `?no_category=true` as its "No Image" / "No Category" toggles) (count, label, hint, link) from `useDashboardAttention`; loading placeholder, error with retry, and a "Nothing needs attention" state.
 - **What It Explicitly Does Not Own**: Fetching and building items (`useDashboardAttention`, `buildProductAttentionItems`). Add a new attention source there, not here.
 - **State Owned**: None (props only).
 - **Calls API**: No

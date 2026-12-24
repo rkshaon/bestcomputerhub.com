@@ -143,6 +143,9 @@ export interface ProductFilters {
   is_zero?: boolean;
   is_out_of_stock?: boolean;
   is_upcoming?: boolean;
+  /** `false` lists products with no active image / no category. */
+  has_image?: boolean;
+  has_category?: boolean;
   /** Attribute filters, sent as `attr_<attribute-slug>=<value-slug>,…`. */
   attributes?: AttributeSelections;
 }
