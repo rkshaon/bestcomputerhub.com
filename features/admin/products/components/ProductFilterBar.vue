@@ -7,6 +7,8 @@ import AdminFilterToggle from '@/components/admin/ui/AdminFilterToggle.vue';
 
 defineProps<{
   hasActiveFilters: boolean;
+  /** Focus the search box on mount (off when a modal is opened from the URL). */
+  autofocusSearch?: boolean;
 }>();
 
 defineEmits<{
@@ -30,6 +32,7 @@ const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
       <UiSearchInput
         v-model="searchQuery"
         placeholder="Search products by name, SKU..."
+        :autofocus="autofocusSearch"
         class="w-full sm:w-72"
       />
 
