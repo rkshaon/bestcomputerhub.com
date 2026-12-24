@@ -1,0 +1,69 @@
+// File: /tests/product-overview.test.ts
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import {
+  activeProductCard,
+  buildProductAttentionItems,
+  describeAttention,
+  PRODUCT_CARD_FILTERS
+} from '../utils/productOverview.ts';
+import type { ProductOverview } from '../types/product';
+
+function overview(patch: Partial<ProductOverview> = {}): ProductOverview {
+  return {
+    total: 100, new_last_30_days: 4, available: 80, out_of_stock: 10, upcoming: 10, zero_price: 0,
+    needs_attention: 0, no_image: 0, no_category: 0, no_brand: 0,
+    pending_reviews: null, unanswered_questions: null, best_seller_30d: null,
+    ...patch
+  };
+}
+
+const none = { isZero: false, isOutOfStock: false, isInStock: false, isUpcoming: false };
+
+test('activeProductCard returns the single filter that is on', () => {
+  assert.equal(activeProductCard(none), null);
+  assert.equal(activeProductCard({ ...none, isOutOfStock: true }), 'outOfStock');
+  assert.equal(activeProductCard({ ...none, isInStock: true }), 'available');
+  assert.equal(activeProductCard({ ...none, isUpcoming: true }), 'upcoming');
+  assert.equal(activeProductCard({ ...none, isZero: true }), 'zeroPrice');
+});
+
+test('activeProductCard is null when several filters are on', () => {
+  assert.equal(activeProductCard({ ...none, isZero: true, isUpcoming: true }), null);
+});
+
+test('total maps to no filter and the others to one each', () => {
+  assert.equal(PRODUCT_CARD_FILTERS.total, null);
+  assert.equal(new Set(Object.values(PRODUCT_CARD_FILTERS).filter(Boolean)).size, 4);
+});
+
+test('describeAttention lists only the non-zero parts', () => {
+  assert.equal(describeAttention({ no_image: 3, no_category: 0, no_brand: 2 }), '3 no image · 2 no brand');
+  assert.equal(describeAttention({ no_image: 0, no_category: 0, no_brand: 0 }), 'All products complete');
+});
+
+test('attention items skip zero and not-permitted (null) counts', () => {
+  assert.deepEqual(buildProductAttentionItems(null), []);
+  assert.deepEqual(buildProductAttentionItems(overview()), []);
+
+  const items = buildProductAttentionItems(overview({
+    needs_attention: 5, no_image: 5, zero_price: 2, pending_reviews: 0, unanswered_questions: 3
+  }));
+  assert.deepEqual(items.map((i) => i.key), ['products-incomplete', 'products-zero-price', 'questions-unanswered']);
+  assert.equal(items[1]?.to, '/admin/products?is_zero=true');
+  assert.equal(items[2]?.count, 3);
+});
+
+test('products page wires the overview cards and the dashboard shows the panel first', () => {
+  const page = readFileSync(resolve(process.cwd(), 'pages/admin/products/index.vue'), 'utf8');
+  assert.ok(page.includes('<ProductOverviewCards'));
+  assert.ok(page.includes('getProductsOverview()'));
+  assert.ok(page.indexOf('<ProductOverviewCards') < page.indexOf('<ProductFilterBar'));
+
+  const dash = readFileSync(resolve(process.cwd(), 'pages/admin/index.vue'), 'utf8');
+  assert.ok(dash.includes('<DashboardAttentionPanel'));
+  assert.ok(dash.indexOf('<DashboardAttentionPanel') < dash.indexOf('<DashboardPeriodHeader'));
+  assert.ok(dash.includes("hasPermission('product_api.view_product')"));
+});
