@@ -2968,6 +2968,20 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<ProductWarrantyChip>`
+- **Exact File Location**: `/features/admin/products/components/ProductWarrantyChip.vue`
+- **Component Type**: Storefront / Metadata chip (with inline edit)
+- **Scope**: Storefront product page (editor controls for authorized staff)
+- **Purpose**: "Warranty: 1 Year" chip after the SKU chip. Visitors see it only when the product has a warranty; authorized editors always see it ("Add warranty" when empty) and edit the short text inline (Enter saves, Escape cancels, max 100 characters).
+- **Routes/Pages Used**: `/product/[slug]`.
+- **What It Explicitly Does Not Own**: The permission check and the PATCH (the page's `changeWarranty` does both).
+- **State Owned**: Draft text and edit mode.
+- **Calls API**: No
+- **Reusability Level**: Low (page-specific).
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<ProductBulkBrandBar>`
 - **Exact File Location**: `/features/admin/products/components/ProductBulkBrandBar.vue`
 - **Component Type**: Admin / Action bar
