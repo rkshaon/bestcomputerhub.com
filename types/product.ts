@@ -282,3 +282,13 @@ export interface ProductBulkBrandResult {
   unchanged: Array<{ id: number; name: string }>;
   updated: number;
 }
+
+/** Result of `POST /api/v1/products/bulk-update-warranty/` (dry run or applied). */
+export interface ProductBulkWarrantyResult {
+  /** The target text; an empty string means the warranty is cleared. */
+  warranty: string;
+  dry_run: boolean;
+  to_change: Array<{ id: number; name: string; current_warranty: string }>;
+  unchanged: Array<{ id: number; name: string }>;
+  updated: number;
+}

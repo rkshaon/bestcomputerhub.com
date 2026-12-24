@@ -7,6 +7,7 @@ import type {
   Product,
   ProductOverview,
   ProductBulkBrandResult,
+  ProductBulkWarrantyResult,
   ProductBrandRef,
   ProductCategoryRef,
   ProductImage,
@@ -860,6 +861,19 @@ export const useProductService = () => {
       body: { product_ids: productIds.map(Number), brand: brandId, dry_run: dryRun }
     });
 
+  // Bulk warranty change: POST /api/v1/products/bulk-update-warranty/ (needs
+  // product_api.change_product). An empty `warranty` clears it; `dryRun`
+  // previews without writing. All-or-nothing on the server.
+  const bulkUpdateProductWarranty = (
+    productIds: Array<string | number>,
+    warranty: string,
+    dryRun = false
+  ): Promise<ProductBulkWarrantyResult> =>
+    apiClient.request<ProductBulkWarrantyResult>('/api/v1/products/bulk-update-warranty/', {
+      method: 'POST',
+      body: { product_ids: productIds.map(Number), warranty, dry_run: dryRun }
+    });
+
   // Catalog figures for the products page and dashboard:
   // GET /api/v1/products/reports/overview/ (needs product_api.view_product).
   const getProductsOverview = (): Promise<ProductOverview> =>
@@ -1623,6 +1637,7 @@ export const useProductService = () => {
     getRestockInsight,
     getProductsOverview,
     bulkUpdateProductBrand,
+    bulkUpdateProductWarranty,
     getAllProductImages,
     getProductImageSummary,
     getProductImages,
