@@ -5,6 +5,7 @@ import { products as initialProducts, categories, brands } from '@/mock/data';
 import { isMockModeEnabled } from '@/utils/mockMode';
 import type {
   Product,
+  ProductOverview,
   ProductBrandRef,
   ProductCategoryRef,
   ProductImage,
@@ -833,6 +834,11 @@ export const useProductService = () => {
     };
   };
 
+  // Catalog figures for the products page and dashboard:
+  // GET /api/v1/products/reports/overview/ (needs product_api.view_product).
+  const getProductsOverview = (): Promise<ProductOverview> =>
+    apiClient.request<ProductOverview>('/api/v1/products/reports/overview/', { method: 'GET' });
+
   // Fetch restock insight report: GET /api/v1/products/reports/restock-insight/
   // A rule-based (velocity vs. stock-on-hand) flag, not an AI prediction.
   const getRestockInsight = async (days: number = 90, coverDays: number = 7): Promise<RestockInsightReport> => {
@@ -1589,6 +1595,7 @@ export const useProductService = () => {
     getProductDetails,
     getTopSellingProducts,
     getRestockInsight,
+    getProductsOverview,
     getAllProductImages,
     getProductImageSummary,
     getProductImages,

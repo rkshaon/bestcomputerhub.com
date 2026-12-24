@@ -222,3 +222,35 @@ export interface ProductBulkCategoriesQuery {
   slugs?: string[];
 }
 
+
+/**
+ * GET /api/v1/products/reports/overview/ — catalog figures over every active
+ * product (no stock-based figure). `pending_reviews`, `unanswered_questions`
+ * and `best_seller_30d` are null when the caller lacks the matching view
+ * permission (or, for the best seller, when nothing sold).
+ */
+export interface ProductOverviewBestSeller {
+  product_name: string;
+  slug: string;
+  sold_units: number;
+}
+
+export interface ProductOverview {
+  total: number;
+  new_last_30_days: number;
+  /** Not manually out of stock and not upcoming. */
+  available: number;
+  /** The manual is_out_of_stock flag only. */
+  out_of_stock: number;
+  upcoming: number;
+  /** Price 0, upcoming products excluded. */
+  zero_price: number;
+  /** Missing an active image, a category or a brand. */
+  needs_attention: number;
+  no_image: number;
+  no_category: number;
+  no_brand: number;
+  pending_reviews: number | null;
+  unanswered_questions: number | null;
+  best_seller_30d: ProductOverviewBestSeller | null;
+}
