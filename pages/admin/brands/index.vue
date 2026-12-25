@@ -31,6 +31,7 @@ import BrandViewModal from '@/features/admin/brands/components/BrandViewModal.vu
 import BrandDeleteModal from '@/features/admin/brands/components/BrandDeleteModal.vue';
 import { useBrandLogoUpload } from '@/features/admin/brands/composables/useBrandLogoUpload';
 import { useBrandReorder } from '@/features/admin/brands/composables/useBrandReorder';
+import { getBrandProductCount } from '@/utils/brandProductCount';
 
 definePageMeta({
   layout: false
@@ -588,7 +589,7 @@ const tableColumns: UiTableColumn<Brand>[] = [
       <template #cell-productCount="{ item: brand }">
         <div class="flex items-center gap-2">
           <Tag class="w-3.5 h-3.5 text-slate-300" />
-          <span class="text-xs font-black text-slate-900 dark:text-slate-100">{{ brand.productCount || 0 }} Items</span>
+          <span class="text-xs font-black text-slate-900 dark:text-slate-100">{{ getBrandProductCount(brand) }} {{ getBrandProductCount(brand) === 1 ? 'Item' : 'Items' }}</span>
         </div>
       </template>
 
