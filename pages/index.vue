@@ -1,6 +1,6 @@
 <!-- File: /pages/index.vue -->
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useProductService } from '@/composables/useProductService';
 import { useBrandService } from '@/composables/useBrandService';
 import { useCmsService } from '@/composables/useCmsService';
@@ -72,24 +72,28 @@ const {
 
 const bestSellerProducts = computed<Product[]>(() => bestSellersResponse.value?.results || []);
 
-// Initialize brands with standard defaults from product service mapping for high SSR alignment and zero layout pop
-const brandsList = ref<Brand[]>(
-  productService.getBrands().map(b => ({
-    ...b,
-    is_active: b.is_active !== false
-  }))
+// Every active brand, loaded page by page and server-rendered. The built-in default list is only the
+// fallback while there is no live data (or the request failed).
+const defaultBrands: Brand[] = productService.getBrands().map(b => ({
+  ...b,
+  is_active: b.is_active !== false
+}));
+
+const { data: brandsData, error: brandsError } = await useAsyncData(
+  'storefront-brands',
+  () => brandService.getAllBrands(),
+  {
+    lazy: true
+  }
 );
 
-// On mount, poll the dynamic client / mock states to capture newly registered / edited administrative partner nodes
-onMounted(async () => {
-  try {
-    const registry = await brandService.getBrandsList();
-    if (registry && registry.length > 0) {
-      brandsList.value = registry.filter(b => b.is_active !== false);
-    }
-  } catch (error) {
-    console.error('Core Protocol Exception: Failed to poll partner registry on home page slide render.', error);
-  }
+watch(brandsError, (error) => {
+  if (error) console.error('Failed to load the brands for the home page marquee.', error);
+});
+
+const brandsList = computed<Brand[]>(() => {
+  const live = (brandsData.value ?? []).filter(b => b.is_active !== false);
+  return live.length > 0 ? live : defaultBrands;
 });
 
 // Static rich-text storefront overview content (ready to be replaced by backend/CMS API later)
