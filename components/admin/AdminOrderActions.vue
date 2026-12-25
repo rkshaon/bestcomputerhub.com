@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { useSalesService } from '@/composables/useSalesService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
+import OrderInvoiceButtons from '@/components/commerce/OrderInvoiceButtons.vue';
 import { getAvailableOrderStatusOptions } from '@/utils/order';
 import type { Order, OrderStatusOption } from '@/types/order';
 
@@ -77,6 +78,8 @@ const updateStatus = async (status: string) => {
 <template>
   <div v-if="permissions.hasPermission('sale_api.view_sale')" class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4">
     <h3 class="text-lg font-bold">Admin Actions</h3>
+
+    <OrderInvoiceButtons :order="order" scope="staff" />
     
     <div class="flex flex-col gap-2">
       <UiButton 

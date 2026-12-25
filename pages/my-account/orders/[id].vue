@@ -3,6 +3,7 @@
 import { ChevronLeft } from 'lucide-vue-next';
 import { useOrderService } from '@/composables/useOrderService';
 import OrderDetailView from '@/components/commerce/OrderDetailView.vue';
+import OrderInvoiceButtons from '@/components/commerce/OrderInvoiceButtons.vue';
 import type { Order } from '@/types/order';
 
 const route = useRoute();
@@ -45,6 +46,7 @@ const handleCancelOrder = async () => {
         </NuxtLink>
         <h1 class="text-3xl font-display font-extrabold">Order Details: {{ order.orderNumber }}</h1>
       </div>
+      <OrderInvoiceButtons :order="order" scope="customer" />
       <OrderDetailView :order="order" @cancel="handleCancelOrder" />
     </div>
   </div>
