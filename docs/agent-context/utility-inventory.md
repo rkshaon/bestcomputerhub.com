@@ -1246,3 +1246,9 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Purpose**: `canCustomerCancelOrder(status)` (only `pending`), `getOrderProgress(status)` (done/current/upcoming steps of the normal flow; empty for cancelled and returned), `getPaymentMethodLabel(code)` (`COD` becomes "Cash on Delivery"). `mapOrderDetail` now also reads the customer API's grouped `pricing` totals (before, a customer's totals mapped to 0) and the item `variantName`.
 - **Files or Features Currently Using It**: `OrderDetailView`, `/my-account/orders/[id]`.
 - **Side Effects**: None (pure functions). Tests: `/tests/order-detail-view.test.ts`.
+
+### `orderList` (`/utils/orderList.ts`)
+- **Purpose**: Pure helpers for the customer order list at `/my-account/orders` (#691): `getOrderStatusFilterOptions` (only statuses present, with counts), `filterOrdersByStatus`, `paginateOrders` (client-side, 10 per page, page clamped), `getPaymentStatusLabel` (`collected` reads "Paid").
+- **Files or Features Currently Using It**: `/my-account/orders`. Tests: `/tests/customer-order-list.test.ts`.
+- **Side Effects**: None (pure functions).
+- **What It Explicitly Does Not Do**: No fetching; the backend order list is not paginated, so paging happens in the browser.
