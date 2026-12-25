@@ -3546,3 +3546,9 @@ Components are classified using four standard metadata properties:
 ### `/admin` dashboard Refresh button (#700)
 - **Purpose**: `pages/admin/index.vue` has `<AdminRefreshButton>` in the header actions, like the other admin routes. It calls `refreshDashboard`, which re-calls every dashboard source (attention items, sales performance, category sales, brand sales, top selling, recent orders, new customers) under the same permission checks as the first load, and spins while any of them is loading. The first load uses the same function.
 - **Tests**: `/tests/admin-dashboard-refresh.test.ts`.
+
+### `ProductPriceHistory` (`/components/admin/ProductPriceHistory.vue`)
+- **Purpose** (#715): read-only price history panel (price, changed at, changed by, newest first) for the admin product screens. Loads `useProductService().getProductPriceHistory()` (`GET /api/v1/products/{id}/price-history/`, staff only) when it becomes `active` for a product, 20 rows a page with "Load more", a loading line, an error line with Retry (for example a missing `view_product` permission) and the empty text "No price modification history records available.". A newer request (another product or a reopen) wins over a stale response.
+- **Props**: `productId`, `active` (fetch only while true, so nothing loads on the Products list or on page load).
+- **Used by**: `ProductDetailsModal` (`active = isOpen && !isResolving`) and the edit mode of `ProductFormModal` (`active = isOpen`). The product details response no longer carries `price_histories`, and the storefront product page has no price history card.
+- **Tests**: `/tests/product-price-history.test.ts`.

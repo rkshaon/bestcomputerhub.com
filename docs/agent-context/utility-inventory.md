@@ -650,6 +650,11 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Files or Features Currently Using It**: `BrandMarquee`. Tests: `/tests/home-brand-marquee.test.ts`.
 - **Side Effects**: None (pure).
 
+### `productPriceHistory` (`/utils/productPriceHistory.ts`)
+- **Purpose**: `formatPriceHistoryDate(value)` (#715): "Dec 26, 2026, 10:30 AM" for the admin price history panel; empty is "N/A", an unparsable value is returned as is.
+- **Files or Features Currently Using It**: `ProductPriceHistory`. Tests: `/tests/product-price-history.test.ts`.
+- **Side Effects**: None (pure).
+
 ### `fetchAllPages`
 - **File Location**: `/utils/fetchAllPages.ts`
 - **Category**: Pure utility

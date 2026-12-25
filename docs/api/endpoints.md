@@ -51,6 +51,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/attribute-values/` | POST | Attributes | `useAttributeService` |
 | `/api/v1/attribute-values/{id}/` | PATCH | Attributes | `useAttributeService` |
 | `/api/v1/attribute-values/{id}/` | DELETE | Attributes | `useAttributeService` |
+| `/api/v1/products/{id}/price-history/` | GET | Products | `useProductService` (`getProductPriceHistory`: staff-only (`product_api.view_product`), paginated, newest first, rows `{ id, price, changed_at, changed_by }`; the product details response has no price history) |
 | `/api/v1/products/{id}/reviews/` | GET | Reviews | `useReviewService` |
 | `/api/v1/products/{id}/review-summary/` | GET | Reviews | `useReviewService` |
 | `/api/v1/products/{id}/review-eligibility/` | GET | Reviews | `useReviewService` |
@@ -530,7 +531,7 @@ This document serves as the authoritative inventory of all API operations for th
 - **Endpoint**: `/api/v1/products/`
 - **Method**: `GET`
 - **Query Parameters**: `page` (integer), `page_size` (integer), `search` (string), `categories` (comma-separated integer IDs), `brands` (comma-separated integer IDs), `is_zero` (boolean; omitted when unfiltered, `true` or `false` when filtered), `is_out_of_stock` (boolean; omitted when unfiltered, `true` or `false` when filtered), `is_upcoming` (boolean; omitted when unfiltered, `true` or `false` when filtered), `has_image` / `has_category` / `has_warranty` (boolean; the admin sends only `false`, to list products missing an active image, a category or a warranty text), `attr_<attribute-slug>` (comma-separated value slugs; OR within one attribute, AND across attributes)
-- **Response Structure**: `PaginatedResponse<Product>` (each `Product` includes `is_out_of_stock: boolean`, `is_upcoming: boolean` and `warranty: string`, empty when the product has none). For an upcoming product, `current_selling_price` is `null` (and `price_histories` empty) unless the caller may edit products — the price must not be displayed on the storefront.
+- **Response Structure**: `PaginatedResponse<Product>` (each `Product` includes `is_out_of_stock: boolean`, `is_upcoming: boolean` and `warranty: string`, empty when the product has none). For an upcoming product, `current_selling_price` is `null` unless the caller may edit products — the price must not be displayed on the storefront.
 
 #### Bulk Product Categories Lookup
 - **Endpoint**: `/api/v1/products/categories/`
