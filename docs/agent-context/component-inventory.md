@@ -2108,6 +2108,13 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<ProductDisclaimer>`
+- **Exact File Location**: `/components/product/ProductDisclaimer.vue`
+- **Purpose**: "Disclaimer" chip in the product page chip row (#707). It opens a "Product Disclaimer" modal (`UiAdminModal`) with four short points about stock, images, price changes and information accuracy. The text is a static constant in the component, the same for every product; there is no backend or per-product editing.
+- **Routes/Pages Used**: `/product/[slug]`.
+- **Calls API**: No.
+- **Tests**: `/tests/product-disclaimer.test.ts`.
+
 ### `<ProductStickyBuyBar>`
 - **Exact File Location**: `/components/product/ProductStickyBuyBar.vue`
 - **Component Type**: Storefront / Commerce UI
