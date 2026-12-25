@@ -439,6 +439,15 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     iconKey: 'Globe',
     viewPermission: ['seo.view_seo', 'view_seo']
   },
+  // Before `settings`: findModule() prefix-matches `/admin/settings` otherwise.
+  companySettings: {
+    key: 'companySettings',
+    route: '/admin/settings/company',
+    name: 'Company Settings',
+    iconKey: 'Building2',
+    viewPermission: 'meta_api.manage_company_settings',
+    editPermission: 'meta_api.manage_company_settings'
+  },
   settings: {
     key: 'settings',
     route: '/admin/settings',
