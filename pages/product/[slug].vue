@@ -55,6 +55,7 @@ import ProductWarrantyChip from '@/features/admin/products/components/ProductWar
 import ProductBrandMenu from '@/features/admin/products/components/ProductBrandMenu.vue';
 import UiButton from '@/components/ui/Button.vue';
 import ProductStickyBuyBar from '@/components/product/ProductStickyBuyBar.vue';
+import ProductDisclaimer from '@/components/product/ProductDisclaimer.vue';
 import { useAnalytics } from '@/composables/useAnalytics';
 
 const route = useRoute();
@@ -1203,6 +1204,9 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                     :saving="isWarrantySaving"
                     @save="changeWarranty"
                   />
+
+                  <!-- Static notice, the same for every product -->
+                  <ProductDisclaimer />
                 </div>
 
                 <!-- Short Description / Editor -->
