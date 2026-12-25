@@ -4,6 +4,7 @@ import { useApiClient } from './useApiClient';
 import { useProductService } from './useProductService';
 import { extractErrorMessage } from './useToast';
 import { isMockModeEnabled } from '@/utils/mockMode';
+import { fetchAllPages } from '@/utils/fetchAllPages';
 import type { Brand, CreateBrandPayload, UpdateBrandPayload, PaginatedResponse } from '@/types';
 
 const BRANDS_STORAGE_KEY = 'techcore_mock_brands_registry';
@@ -119,6 +120,21 @@ export const useBrandService = () => {
       }
       return sortByDisplayOrder(fallbackList);
     }
+  };
+
+  // 1.1 Get every active brand, page by page (storefront surfaces that show the whole list, e.g. the home marquee).
+  // Unlike getBrandsList, a failed request throws so the caller can tell it from an empty list.
+  const getAllBrands = async (): Promise<Brand[]> => {
+    if (checkMockMode()) {
+      return getBrandsList();
+    }
+    const list = await fetchAllPages<Brand>((page, size) =>
+      apiClient.request<PaginatedResponse<Brand>>('/api/v1/brands/', {
+        method: 'GET',
+        params: { page, page_size: size }
+      })
+    );
+    return list.sort((a, b) => (a.display_order ?? 999999) - (b.display_order ?? 999999));
   };
 
   // 1.2 Get Paginated Brands List via Generic paginated response
@@ -549,6 +565,7 @@ export const useBrandService = () => {
 
   return {
     getBrandsList,
+    getAllBrands,
     getBrandsPaginatedList,
     getBrandsByCategory,
     getBrandDetails,
