@@ -1,10 +1,19 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { useOrderService } from '@/composables/useOrderService';
 import OrderInvoiceButtons from '@/components/commerce/OrderInvoiceButtons.vue';
-import { formatCurrency, cn } from '@/utils';
+import { formatCurrency, formatDate } from '@/utils';
+import { getOrderStatusBadgeMeta } from '@/utils/order';
+import {
+  ORDER_LIST_PAGE_SIZE,
+  filterOrdersByStatus,
+  getOrderStatusFilterOptions,
+  getPaymentStatusLabel,
+  paginateOrders
+} from '@/utils/orderList';
+import UiPagination from '@/components/ui/UiPagination.vue';
 import type { Order } from '@/types/order';
-import { ArrowRight, Package, ChevronRight } from 'lucide-vue-next';
+import { ArrowRight } from 'lucide-vue-next';
 
 const orderService = useOrderService();
 const orders = ref<Order[]>([]);
@@ -22,6 +31,20 @@ const fetchOrders = async () => {
   }
 };
 
+const statusFilter = ref('all');
+const currentPage = ref(1);
+
+const statusOptions = computed(() =>
+  getOrderStatusFilterOptions(orders.value, (status) => getOrderStatusBadgeMeta(status).label)
+);
+const filteredOrders = computed(() => filterOrdersByStatus(orders.value, statusFilter.value));
+const pageData = computed(() => paginateOrders(filteredOrders.value, currentPage.value));
+
+// A new filter starts at the first page.
+watch(statusFilter, () => {
+  currentPage.value = 1;
+});
+
 onMounted(fetchOrders);
 </script>
 
@@ -29,7 +52,14 @@ onMounted(fetchOrders);
   <div class="space-y-6 animate-in fade-in duration-500">
     <div class="flex items-center justify-between">
       <h2 class="text-2xl font-display font-bold">Recent Orders</h2>
-      <UiButton variant="ghost" size="sm" class="rounded-full font-bold">Filter By <ChevronRight class="w-4 h-4 rotate-90 ml-1" /></UiButton>
+      <select
+        v-if="orders.length > 0"
+        v-model="statusFilter"
+        aria-label="Filter orders by status"
+        class="h-9 rounded-full border bg-card px-4 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary/30"
+      >
+        <option v-for="option in statusOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+      </select>
     </div>
 
     <div v-if="isLoadingOrders" class="py-12 text-center text-muted-foreground text-sm">
@@ -38,9 +68,12 @@ onMounted(fetchOrders);
     <div v-else-if="orders.length === 0" class="py-12 text-center text-muted-foreground text-sm bg-card border rounded-[2rem]">
       You haven't placed any orders yet.
     </div>
+    <div v-else-if="filteredOrders.length === 0" class="py-12 text-center text-muted-foreground text-sm bg-card border rounded-[2rem]">
+      No orders with this status.
+    </div>
     <div v-else class="grid grid-cols-1 gap-4">
       <div 
-        v-for="order in orders" 
+        v-for="order in pageData.items" 
         :key="order.id"
         class="bg-card border rounded-[2rem] p-6 hover:border-primary/40 transition-colors group"
       >
@@ -53,7 +86,7 @@ onMounted(fetchOrders);
             <div class="flex flex-wrap items-center justify-between gap-4">
               <div class="space-y-1">
                 <p class="text-xs font-bold text-muted-foreground uppercase tracking-widest">{{ order.orderNumber }}</p>
-                <p class="font-bold">Ordered on {{ new Date(order.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) }}</p>
+                <p class="font-bold">Ordered on {{ formatDate(order.createdAt) }}</p>
               </div>
               
               <div class="flex items-center gap-6">
@@ -61,14 +94,14 @@ onMounted(fetchOrders);
                   <p class="text-xs text-muted-foreground font-bold uppercase tracking-tight">Total Value</p>
                   <p class="text-lg font-bold">{{ formatCurrency(order.totalAmount) }}</p>
                 </div>
-                <span :class="cn(
-                  'px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border',
-                  order.status === 'delivered' ? 'bg-green-500/10 text-green-600 border-green-500/20' : 
-                  order.status === 'shipped' ? 'bg-blue-500/10 text-blue-600 border-blue-500/20' : 
-                  'bg-amber-500/10 text-amber-600 border-amber-500/20'
-                )">
-                  {{ order.status }}
-                </span>
+                <div class="flex flex-col items-end gap-1.5">
+                  <UiBadge :variant="getOrderStatusBadgeMeta(order.status).variant" size="sm">
+                    {{ getOrderStatusBadgeMeta(order.status).label }}
+                  </UiBadge>
+                  <UiBadge :variant="order.paymentStatus === 'unpaid' ? 'ghost' : 'success'">
+                    {{ getPaymentStatusLabel(order.paymentStatus) }}
+                  </UiBadge>
+                </div>
               </div>
             </div>
 
@@ -85,5 +118,14 @@ onMounted(fetchOrders);
         </div>
       </div>
     </div>
+    <UiPagination
+      v-if="pageData.totalPages > 1"
+      v-model:current-page="currentPage"
+      :total-pages="pageData.totalPages"
+      :total-count="filteredOrders.length"
+      :items-per-page="ORDER_LIST_PAGE_SIZE"
+      item-label="orders"
+      variant="card"
+    />
   </div>
 </template>
