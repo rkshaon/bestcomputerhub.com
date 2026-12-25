@@ -6,6 +6,8 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useDashboardAttention } from '@/features/admin/dashboard/composables/useDashboardAttention';
 import { useDashboardReports } from '@/features/admin/dashboard/composables/useDashboardReports';
 import UiCard from '@/components/ui/UiCard.vue';
+import AdminHeaderActions from '@/components/admin/ui/AdminHeaderActions.vue';
+import AdminRefreshButton from '@/components/admin/ui/AdminRefreshButton.vue';
 import DashboardAttentionPanel from '@/features/admin/dashboard/components/DashboardAttentionPanel.vue';
 import DashboardPeriodHeader from '@/features/admin/dashboard/components/DashboardPeriodHeader.vue';
 import DashboardKpiGrid from '@/features/admin/dashboard/components/DashboardKpiGrid.vue';
@@ -93,16 +95,27 @@ watch(performanceDays, () => {
   }
 });
 
-onMounted(() => {
-  fetchAttention();
-  if (canViewSalesPerformance.value) {
-    fetchDashboardReports();
-    fetchRecentOrders();
-  }
-  if (canViewCustomerReport.value) {
-    fetchNewCustomersReport();
-  }
-});
+// Re-calls every dashboard API the user may see; used by the first load and the Refresh button.
+const refreshDashboard = () =>
+  Promise.allSettled([
+    fetchAttention(),
+    canViewSalesPerformance.value ? fetchDashboardReports() : undefined,
+    canViewSalesPerformance.value ? fetchRecentOrders() : undefined,
+    canViewCustomerReport.value ? fetchNewCustomersReport() : undefined
+  ]);
+
+const isRefreshing = computed(
+  () =>
+    isAttentionLoading.value ||
+    isPerformanceLoading.value ||
+    isCategoryLoading.value ||
+    isBrandLoading.value ||
+    isTopSellingLoading.value ||
+    isNewCustomersLoading.value ||
+    isRecentOrdersLoading.value
+);
+
+onMounted(refreshDashboard);
 </script>
 
 <template>
@@ -114,6 +127,12 @@ onMounted(() => {
           Dashboard
         </h1>
       </div>
+    </template>
+
+    <template #header-actions>
+      <AdminHeaderActions>
+        <AdminRefreshButton :loading="isRefreshing" @click="refreshDashboard" />
+      </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-700">
