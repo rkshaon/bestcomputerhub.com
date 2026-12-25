@@ -1234,3 +1234,10 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Side Effects**: None (Pure functions). **Related Utilities**: `formatDecimalCurrency` (with `fallback: '—'`), `formatRelativeTime`.
 - **What It Explicitly Does Not Do**: No arithmetic on prices beyond formatting; no fetching.
 - **Reusability Level**: High for price-watch surfaces.
+
+### `orderInvoice` (`/utils/orderInvoice.ts`)
+- **Purpose**: Pure helpers for the order invoice PDF the backend generates (#689): `getOrderInvoiceKind` / `getOrderInvoiceLabel` (pending and cancelled are an order summary, every other status an invoice, mirroring the backend), `getOrderInvoiceFileName`, `getOrderInvoicePath`.
+- **Files or Features Currently Using It**: `useOrderInvoice`, `OrderInvoiceButtons`.
+- **Side Effects**: None (pure functions).
+- **What It Explicitly Does Not Do**: No fetching, no PDF rendering.
+- **Reusability Level**: High for any order surface.

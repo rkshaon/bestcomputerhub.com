@@ -5,8 +5,8 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 409 |
-| GET | 173 |
+| Total Unique Operations | 411 |
+| GET | 175 |
 | POST | 134 |
 | PATCH | 47 |
 | DELETE | 48 |
@@ -31,6 +31,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sales/{id}/` | GET | Sales | `useSalesService` |
 | `/api/v1/sales/{id}/update-status/` | POST | Sales | `useSalesService` |
 | `/api/v1/sales/{id}/mark-paid/` | POST | Sales | `useSalesService` |
+| `/api/v1/sales/{id}/invoice/` | GET | Sales | `useOrderInvoice('staff')` (any order as a PDF; needs `view_sale`) |
 | `/api/v1/sales/reports/performance/` | GET | Sales | `useSalesService` |
 | `/api/v1/sales/reports/by-category/` | GET | Sales | `useSalesService` |
 | `/api/v1/sales/reports/by-brand/` | GET | Sales | `useSalesService` |
@@ -179,6 +180,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/orders/` | GET | Orders | `useOrderService` |
 | `/api/v1/orders/{id}/` | GET | Orders | `useOrderService` |
 | `/api/v1/orders/{id}/cancel/` | POST | Orders | `useOrderService` |
+| `/api/v1/orders/{id}/invoice/` | GET | Orders | `useOrderInvoice('customer')` (the customer's own order as a PDF) |
 | `/api/v1/email/order-notification-recipients/` | GET | Notifications | `useOrderNotificationService` |
 | `/api/v1/email/order-notification-recipients/` | POST | Notifications | `useOrderNotificationService` |
 | `/api/v1/email/order-notification-recipients/{id}/` | PATCH | Notifications | `useOrderNotificationService` |
@@ -441,6 +443,11 @@ This document serves as the authoritative inventory of all API operations for th
 - **Method**: `GET`
 - **Response Structure**: `BackendOrderDetail`. The address and method arrive as `shipping_address_snapshot` / `shipping_method_snapshot` (`{}` on staff-created orders), the customer type and status as `customer.customer_type` / `customer.is_active`, plus `channel` and `payment_method.code`.
 - **Normalization**: Maps backend detail object to frontend `Order` type via `mapOrderDetail`, which accepts both this shape and the customer order API's (`shipping_address`, `shipping_method`).
+
+#### Download Order Invoice
+- **Endpoints**: `/api/v1/orders/{id}/invoice/` (customer, own order) and `/api/v1/sales/{id}/invoice/` (staff, `view_sale`)
+- **Method**: `GET`, fetched with `responseType: 'blob'` by `useOrderInvoice`
+- **Response**: `application/pdf`. The backend prints "Order Summary" for pending and cancelled orders and "Invoice" otherwise (`utils/orderInvoice.ts` mirrors this for the button label).
 
 #### Update Order Status
 - **Endpoint**: `/api/v1/sales/{id}/update-status/`
