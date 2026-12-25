@@ -14,6 +14,7 @@ import {
 } from 'lucide-vue-next';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import ProductImageGallery from '@/components/admin/ProductImageGallery.vue';
+import ProductPriceHistory from '@/components/admin/ProductPriceHistory.vue';
 import { formatCurrency, cn, decodeHtmlEntities } from '@/utils';
 import { getAvailabilityStatus } from '@/features/admin/products/utils/productDisplay';
 import { usePriceWatchService } from '@/composables/usePriceWatchService';
@@ -458,27 +459,8 @@ const formatDate = (dateStr?: string | null): string => {
             />
           </div>
 
-          <!-- Price History Section (Read-Only) -->
-          <div class="space-y-2 pt-4 border-t border-border/60">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Price History</span>
-            <div v-if="product.price_histories && product.price_histories.length > 0" class="border border-border rounded-xl overflow-hidden divide-y divide-border text-xs">
-              <div class="grid grid-cols-3 bg-muted/40 p-2.5 font-bold text-[11px] uppercase tracking-wider text-muted-foreground">
-                <span>Price</span>
-                <span>Changed At</span>
-                <span class="text-right">Changed By</span>
-              </div>
-              <div 
-                v-for="(history, hIdx) in product.price_histories" 
-                :key="hIdx"
-                class="grid grid-cols-3 p-2.5 bg-card hover:bg-muted/20 transition-colors items-center"
-              >
-                <span class="font-bold font-mono text-foreground">{{ typeof history.price === 'number' ? formatCurrency(history.price) : (!isNaN(Number(history.price)) ? formatCurrency(Number(history.price)) : history.price) }}</span>
-                <span class="text-muted-foreground text-[11px] font-mono">{{ formatDate(history.changed_at) }}</span>
-                <span class="text-right text-muted-foreground font-mono text-[11px]">{{ history.changed_by || 'System' }}</span>
-              </div>
-            </div>
-            <p v-else class="text-xs text-muted-foreground italic mt-1">No price modification history records available.</p>
-          </div>
+          <!-- Price History (Read-Only): loaded from its own endpoint, not the product details -->
+          <ProductPriceHistory :product-id="product.id" :active="isOpen && !isResolving" />
 
           <!-- Competitor Prices Section (Read-Only, permission-gated) -->
           <div v-if="canViewCompetitorPrices" class="space-y-2 pt-4 border-t border-border/60">

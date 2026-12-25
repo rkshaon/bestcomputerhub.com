@@ -30,3 +30,16 @@ export type OrderInvoiceScope = 'customer' | 'staff';
 export function getOrderInvoicePath(scope: OrderInvoiceScope, orderId: string | number): string {
   return scope === 'staff' ? `/api/v1/sales/${orderId}/invoice/` : `/api/v1/orders/${orderId}/invoice/`;
 }
+
+/** Which PDF the order document composable and preview modal work with. */
+export type OrderDocument = 'invoice' | 'packing-slip';
+
+/** Backend path of the packing slip PDF (staff only). */
+export function getOrderPackingSlipPath(orderId: string | number): string {
+  return `/api/v1/sales/${orderId}/packing-slip/`;
+}
+
+/** File name offered for the saved packing slip, safe for every operating system. */
+export function getOrderPackingSlipFileName(orderNumber: string | null | undefined, orderId: string | number): string {
+  return getOrderInvoiceFileName(orderNumber, orderId).replace(/\.pdf$/, '-packing-slip.pdf');
+}

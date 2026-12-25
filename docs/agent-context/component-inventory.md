@@ -996,6 +996,7 @@ Components are classified using four standard metadata properties:
 - **Responsive Responsibility**: Responsive logo card containers (`w-32 sm:w-36 md:w-40 h-16 sm:h-20` with `p-2 sm:p-3`), seamless full-width infinite marquee across screen sizes.
 - **Reusability Level**: High
 - **Important Behavior to Preserve**: Continuous CSS marquee animation, seamless duplicated track loop, pause-on-hover, brand links.
+- **#711**: the homepage passes **every** active brand (`useBrandService().getAllBrands()` follows the paginated `/api/v1/brands/` page by page, server-rendered with `useAsyncData`). The loop duration scales with the brand count (`getMarqueeDurationSeconds`, set as the `--marquee-duration` CSS variable). A brand with no logo is shown as a text name card, not a stock photo. The track is `w-max` (#713): `translateX(-50%)` is relative to the track's own width, so it must equal the content width or the strip barely moves.
 - **Known Architectural Risks**: None.
 
 ---
@@ -3519,8 +3520,15 @@ Components are classified using four standard metadata properties:
 - **What It Explicitly Does Not Own**: PDF layout and seller details (backend), and who may see the buttons (the parent page).
 - **#704**: the `full` variant also has a **View** button that opens `OrderInvoicePreviewModal`.
 
+### `OrderPackingSlipButtons` (`/components/commerce/OrderPackingSlipButtons.vue`)
+- **Purpose**: Staff-only View, Print and Download of the backend-generated packing slip of one order (#709). It uses `useOrderInvoice('staff', 'packing-slip')` and `OrderInvoicePreviewModal` with `kind="packing-slip"`; no PDF or print code is duplicated.
+- **Routes/Pages Used**: `/admin/orders/[id]` (inside `AdminOrderActions`, below the invoice buttons). Never on the customer pages.
+- **Calls API**: Yes, `GET /api/v1/sales/{id}/packing-slip/`.
+- **What It Explicitly Does Not Own**: PDF layout and what is printed (backend), and who may see the buttons (the parent panel checks `sale_api.view_sale`).
+- **Tests**: `/tests/order-invoice.test.ts`.
+
 ### `OrderInvoicePreviewModal` (`/components/commerce/OrderInvoicePreviewModal.vue`)
-- **Purpose**: Previews the backend invoice (or order summary) PDF in an embedded viewer inside `UiAdminModal` (#704), with Download, Print and "Open in new tab" actions, a loading state and a retry on error. Props: `isOpen`, `order`, `scope`; emits `close`. The PDF is fetched once when the modal opens and reused by the three actions; the object URL is revoked on close.
+- **Purpose**: Previews the backend invoice (or order summary) PDF in an embedded viewer inside `UiAdminModal` (#704), with Download, Print and "Open in new tab" actions, a loading state and a retry on error. Props: `isOpen`, `order`, `scope` and an optional `kind` (`invoice` default, or `packing-slip`); emits `close`. The PDF is fetched once when the modal opens and reused by the three actions; the object URL is revoked on close.
 - **Routes/Pages Used**: through `OrderInvoiceButtons` (full variant) on `/my-account/orders/[id]` and `/admin/orders/[id]`.
 - **Calls API**: Yes, the same invoice endpoints as `OrderInvoiceButtons`, through `useOrderInvoice().fetchPdf`.
 - **What It Explicitly Does Not Own**: PDF layout and seller details (backend), and an HTML copy of the invoice (there is none by design).
@@ -3538,3 +3546,9 @@ Components are classified using four standard metadata properties:
 ### `/admin` dashboard Refresh button (#700)
 - **Purpose**: `pages/admin/index.vue` has `<AdminRefreshButton>` in the header actions, like the other admin routes. It calls `refreshDashboard`, which re-calls every dashboard source (attention items, sales performance, category sales, brand sales, top selling, recent orders, new customers) under the same permission checks as the first load, and spins while any of them is loading. The first load uses the same function.
 - **Tests**: `/tests/admin-dashboard-refresh.test.ts`.
+
+### `ProductPriceHistory` (`/components/admin/ProductPriceHistory.vue`)
+- **Purpose** (#715): read-only price history panel (price, changed at, changed by, newest first) for the admin product screens. Loads `useProductService().getProductPriceHistory()` (`GET /api/v1/products/{id}/price-history/`, staff only) when it becomes `active` for a product, 20 rows a page with "Load more", a loading line, an error line with Retry (for example a missing `view_product` permission) and the empty text "No price modification history records available.". A newer request (another product or a reopen) wins over a stale response.
+- **Props**: `productId`, `active` (fetch only while true, so nothing loads on the Products list or on page load).
+- **Used by**: `ProductDetailsModal` (`active = isOpen && !isResolving`) and the edit mode of `ProductFormModal` (`active = isOpen`). The product details response no longer carries `price_histories`, and the storefront product page has no price history card.
+- **Tests**: `/tests/product-price-history.test.ts`.

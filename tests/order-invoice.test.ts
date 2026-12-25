@@ -8,7 +8,9 @@ import {
   getOrderInvoiceFileName,
   getOrderInvoiceKind,
   getOrderInvoiceLabel,
-  getOrderInvoicePath
+  getOrderInvoicePath,
+  getOrderPackingSlipFileName,
+  getOrderPackingSlipPath
 } from '../utils/orderInvoice.ts';
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
@@ -53,4 +55,20 @@ test('the composable fetches the PDF as a blob and offers download and print', (
   assert.match(source, /responseType: 'blob'/);
   assert.match(source, /const download/);
   assert.match(source, /const print/);
+});
+
+test('packing slip path and file name', () => {
+  assert.equal(getOrderPackingSlipPath(42), '/api/v1/sales/42/packing-slip/');
+  assert.equal(getOrderPackingSlipFileName('SALE-2026/12 7', 42), 'SALE-2026-12-7-packing-slip.pdf');
+  assert.equal(getOrderPackingSlipFileName('', 42), 'order-42-packing-slip.pdf');
+});
+
+test('packing slip buttons are staff only, reuse the invoice composable and the preview modal', () => {
+  const buttons = read('components/commerce/OrderPackingSlipButtons.vue');
+  assert.match(buttons, /useOrderInvoice\('staff', 'packing-slip'\)/);
+  assert.match(buttons, /kind="packing-slip"/);
+  assert.match(read('components/admin/AdminOrderActions.vue'), /<OrderPackingSlipButtons :order="order" \/>/);
+  // Never offered on the customer pages.
+  assert.doesNotMatch(read('pages/my-account/orders/[id].vue'), /PackingSlip/);
+  assert.doesNotMatch(read('pages/my-account/orders/index.vue'), /PackingSlip/);
 });

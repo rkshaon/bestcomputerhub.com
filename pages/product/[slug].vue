@@ -19,7 +19,6 @@ import {
   AlertCircle, 
   RefreshCw,
   Layers,
-  Clock,
   Home,
   Edit2,
   Loader2,
@@ -271,18 +270,6 @@ const productBrandSlug = computed(() => {
   }
   return product.value.brandObj?.slug || '';
 });
-
-// Format date utility for price history records
-const formatDate = (dateStr?: string | null): string => {
-  if (!dateStr) return '';
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return String(dateStr);
-    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-  } catch {
-    return String(dateStr);
-  }
-};
 
 // The main image is shown about 420px wide on tablets and up, nearly full width on phones.
 const selectedImageAttrs = computed(() => {
@@ -1310,29 +1297,6 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                       SAVE {{ Math.round((1 - (product.current_selling_price || product.price) / product.originalPrice) * 100) }}%
                     </span>
                   </template>
-                </div>
-
-                <!-- Price History Timeline (Public Safe: price & changed_at only) -->
-                <div v-if="!pricePlaceholderLabel && product.price_histories && product.price_histories.length > 0" class="space-y-2 text-xs text-muted-foreground bg-background/60 p-2.5 rounded-xl border border-border/40">
-                  <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2 font-medium text-foreground">
-                      <Clock class="w-3.5 h-3.5 text-primary shrink-0" />
-                      <span>Price History</span>
-                    </div>
-                    <span class="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                      {{ product.price_histories.length }} Record{{ product.price_histories.length > 1 ? 's' : '' }}
-                    </span>
-                  </div>
-                  <div class="divide-y divide-border/20 max-h-32 overflow-y-auto pr-1 space-y-1 pt-1 custom-submenu-scrollbar">
-                    <div 
-                      v-for="(history, idx) in product.price_histories" 
-                      :key="idx" 
-                      class="flex items-center justify-between py-1 text-[11px]"
-                    >
-                      <span class="font-bold text-foreground">{{ formatCurrency(Number(history.price)) }}</span>
-                      <span class="text-muted-foreground">{{ formatDate(history.changed_at) }}</span>
-                    </div>
-                  </div>
                 </div>
 
                 <div ref="buyRowRef" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
