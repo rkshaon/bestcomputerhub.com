@@ -117,6 +117,8 @@ export interface BackendOrderItem {
   product_variant: BackendOrderItemVariant;
   product_name: string;
   product_slug?: string | null;
+  /** Absolute URL of the product's default image; `null` without one (older backends omit it). */
+  product_image?: string | null;
   slug?: string | null;
   product?: BackendOrderItemProductRef | string | null;
   quantity: number;

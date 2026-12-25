@@ -106,7 +106,14 @@ const currentStatus = computed(() => {
       <h3 class="text-lg font-bold border-b pb-4">Order Items</h3>
       <div v-for="item in (order.items || [])" :key="item.id" class="flex gap-4">
         <div class="w-16 h-16 rounded-lg bg-muted flex items-center justify-center overflow-hidden">
-          <Package class="w-6 h-6 text-muted-foreground" />
+          <img
+            v-if="item.product?.images?.[0]"
+            :src="item.product.images[0]"
+            :alt="decodeHtmlEntities(item.product?.name || 'Product')"
+            loading="lazy"
+            class="w-full h-full object-cover"
+          />
+          <Package v-else class="w-6 h-6 text-muted-foreground" />
         </div>
         <div class="flex-grow">
           <p class="font-bold text-sm">

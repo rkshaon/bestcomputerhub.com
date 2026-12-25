@@ -442,6 +442,7 @@ This document serves as the authoritative inventory of all API operations for th
 - **Endpoint**: `/api/v1/sales/{id}/`
 - **Method**: `GET`
 - **Response Structure**: `BackendOrderDetail`. The address and method arrive as `shipping_address_snapshot` / `shipping_method_snapshot` (`{}` on staff-created orders), the customer type and status as `customer.customer_type` / `customer.is_active`, plus `channel` and `payment_method.code`.
+- **Items**: each item carries `product_slug` and `product_image` (absolute URL, `null` without an image). `mapOrderDetail` turns them into the item's product slug and `images` (empty when absent or when the backend does not send the field yet), so `/my-account/orders/[id]` shows the image and links the name.
 - **Normalization**: Maps backend detail object to frontend `Order` type via `mapOrderDetail`, which accepts both this shape and the customer order API's (`shipping_address`, `shipping_method`).
 
 #### Download Order Invoice

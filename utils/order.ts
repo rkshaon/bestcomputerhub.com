@@ -197,7 +197,7 @@ function mapOrderItem(item: BackendOrderItem): OrderItem {
       name: extractOrderItemProductName(item),
       ...(slug ? { slug } : {}),
       price: unitPrice,
-      images: []
+      images: typeof item.product_image === 'string' && item.product_image.trim() ? [item.product_image.trim()] : []
     },
     quantity: item.quantity,
     price: unitPrice,
