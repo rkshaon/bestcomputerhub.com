@@ -11,6 +11,7 @@ import type {
   ProductBrandRef,
   ProductCategoryRef,
   ProductImage,
+  ProductPriceHistoryItem,
   Category,
   Brand,
   PaginatedResponse,
@@ -203,7 +204,6 @@ export const mapProductResponse = (p: any): Product => {
     categories: Array.isArray(p.categories)
       ? p.categories
       : (originObj?.id ? [originObj] : (typeof p.category === 'number' ? [p.category] : [])),
-    price_histories: Array.isArray(p.price_histories) ? p.price_histories : [],
     average_rating: avgRating,
     rating: avgRating,
     total_reviews: totReviews,
@@ -619,6 +619,22 @@ export const useProductService = () => {
       isLoading.value = false;
       throw err;
     }
+  };
+
+  // Staff-only price history of one product (needs product_api.view_product):
+  // GET /api/v1/products/{id or slug}/price-history/, newest first. The product
+  // details response does not carry the history.
+  const getProductPriceHistory = (
+    idOrSlug: string | number,
+    params: { page?: number; page_size?: number } = {}
+  ): Promise<PaginatedResponse<ProductPriceHistoryItem>> => {
+    const query = new URLSearchParams();
+    query.set('page', String(params.page ?? 1));
+    query.set('page_size', String(params.page_size ?? 20));
+    return apiClient.request<PaginatedResponse<ProductPriceHistoryItem>>(
+      `/api/v1/products/${encodeURIComponent(String(idOrSlug))}/price-history/?${query.toString()}`,
+      { method: 'GET' }
+    );
   };
 
   const getAllProductImages = async (
@@ -1633,6 +1649,7 @@ export const useProductService = () => {
     getProductsList,
     getProductsCategories,
     getProductDetails,
+    getProductPriceHistory,
     getTopSellingProducts,
     getRestockInsight,
     getProductsOverview,
