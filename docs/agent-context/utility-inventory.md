@@ -1252,3 +1252,8 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Files or Features Currently Using It**: `/my-account/orders`. Tests: `/tests/customer-order-list.test.ts`.
 - **Side Effects**: None (pure functions).
 - **What It Explicitly Does Not Do**: No fetching; the backend order list is not paginated, so paging happens in the browser.
+
+### `brandProductCount` (`/utils/brandProductCount.ts`)
+- **Purpose**: `getBrandProductCount(brand)` for the Products column on `/admin/brands` (#697): the API's `product_count`, else mock-mode `productCount`, else 0. The cell used to read only `productCount`, so every real brand showed 0.
+- **Files or Features Currently Using It**: `/admin/brands`. Tests: `/tests/brand-product-count.test.ts`.
+- **Side Effects**: None (pure function).
