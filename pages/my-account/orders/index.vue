@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useOrderService } from '@/composables/useOrderService';
+import OrderInvoiceButtons from '@/components/commerce/OrderInvoiceButtons.vue';
 import { formatCurrency, cn } from '@/utils';
 import type { Order } from '@/types/order';
 import { ArrowRight, Package, ChevronRight } from 'lucide-vue-next';
@@ -74,6 +75,7 @@ onMounted(fetchOrders);
             <div class="flex items-center justify-between pt-4 border-t">
               <p class="text-sm text-muted-foreground">{{ order.itemCount ?? order.items?.length ?? 0 }} items in this package</p>
               <div class="flex items-center gap-2">
+                <OrderInvoiceButtons :order="order" scope="customer" variant="compact" />
                 <NuxtLink :to="`/my-account/orders/${order.id}`" class="inline-flex items-center justify-center rounded-full text-xs font-bold gap-1.5 px-4 py-2 hover:bg-muted transition-colors">
                     View Details <ArrowRight class="w-3 h-3" />
                 </NuxtLink>

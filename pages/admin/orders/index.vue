@@ -29,6 +29,7 @@ import {
 } from '@/utils/orderBulk';
 import type { Order, OrderStatusOption } from '@/types/order';
 import KanbanBoard from '@/components/admin/orders/KanbanBoard.vue';
+import OrderInvoiceButtons from '@/components/commerce/OrderInvoiceButtons.vue';
 import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
 import { orderStatusStyle } from '@/utils/adminStatus';
 import OrderStatistics from '@/components/admin/orders/OrderStatistics.vue';
@@ -484,6 +485,7 @@ const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all';
         <template #cell-createdAt="{ item: order }"><span class="text-xs text-muted-foreground">{{ formatDate(order.createdAt) }}</span></template>
         <template #cell-actions="{ item: order }">
           <div class="flex items-center justify-end gap-1">
+            <OrderInvoiceButtons :order="order" scope="staff" variant="icon" />
             <NuxtLink :to="`/admin/orders/${order.id}`" class="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors" title="View details" aria-label="View details"><Eye class="w-4 h-4" /></NuxtLink>
             <button class="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors" title="More options" aria-label="More options" @click.stop><MoreVertical class="w-4 h-4" /></button>
           </div>

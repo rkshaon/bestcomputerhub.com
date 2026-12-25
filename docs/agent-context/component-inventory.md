@@ -3504,3 +3504,9 @@ Components are classified using four standard metadata properties:
 - **Routes/Pages Used**: `/admin/products?modal=view&id=…`.
 - **Calls API**: Yes — read-only (`getProductPrices`).
 - **What It Explicitly Does Not Own**: Link management, refresh queuing, and price history (all stay on `/admin/price-insights/`).
+
+### `OrderInvoiceButtons` (`/components/commerce/OrderInvoiceButtons.vue`)
+- **Purpose**: Download and print the backend-generated invoice (or order summary) of one order (#689). `variant`: `full` (Download + Print), `compact` (one labelled button for list cards) or `icon` (admin table row). `scope` picks the customer or staff endpoint.
+- **Routes/Pages Used**: `/my-account/orders`, `/my-account/orders/[id]`, `/admin/orders` (icon), `/admin/orders/[id]` (inside `AdminOrderActions`).
+- **Calls API**: Yes, `GET /api/v1/orders/{id}/invoice/` or `/api/v1/sales/{id}/invoice/` through the `useOrderInvoice` composable (blob download, hidden-frame print).
+- **What It Explicitly Does Not Own**: PDF layout and seller details (backend), and who may see the buttons (the parent page).
