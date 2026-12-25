@@ -68,6 +68,8 @@ test('BrandMarquee compiles, scales its duration and shows a text card without a
   });
   assert.equal(compiled.errors.length, 0);
   assert.match(source, /--marquee-duration/);
+  // The track must be as wide as its content so -50% is one copy of the brands (#713).
+  assert.match(source, /class="flex w-max whitespace-nowrap animate-marquee"/);
   assert.match(source, /v-if="brand\.logo"/);
   assert.match(source, /v-else class=/);
   assert.doesNotMatch(source, /unsplash/);

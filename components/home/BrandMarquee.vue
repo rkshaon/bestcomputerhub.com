@@ -16,8 +16,10 @@ const marqueeDuration = computed(() => `${getMarqueeDurationSeconds(props.brands
 <template>
   <section class="container mx-auto px-4" aria-label="Partner Brands">
     <div class="w-full bg-muted/20 border border-border/60 rounded-2xl py-6 overflow-hidden group shadow-xs">
-      <div class="flex whitespace-nowrap animate-marquee" :style="{ '--marquee-duration': marqueeDuration }">
-        <!-- Double the content for seamless looping -->
+      <div class="flex w-max whitespace-nowrap animate-marquee" :style="{ '--marquee-duration': marqueeDuration }">
+        <!-- Double the content for seamless looping. `w-max` makes the track as wide as its content, so the
+             animation's -50% is exactly one copy of the brands (a track only as wide as its container would travel
+             half the container, not half the content). -->
         <div v-for="i in 2" :key="i" class="flex items-center space-x-6 sm:space-x-8 px-3 sm:px-4 select-none shrink-0">
           <NuxtLink 
             v-for="brand in brands" 
