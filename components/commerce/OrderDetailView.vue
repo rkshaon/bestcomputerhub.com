@@ -10,12 +10,18 @@ import {
   AlertCircle,
   RefreshCcw
 } from 'lucide-vue-next';
-import { formatCurrency, cn, decodeHtmlEntities } from '@/utils';
+import { formatCurrency, formatDate, cn, decodeHtmlEntities } from '@/utils';
+import { canCustomerCancelOrder, getOrderProgress, getPaymentMethodLabel } from '@/utils/order';
 import type { Order, OrderItem, OrderShippingAddress } from '@/types/order';
 
-const props = defineProps<{
-  order: Order;
-}>();
+const props = withDefaults(
+  defineProps<{
+    order: Order;
+    /** Admin view: also shows customer internals and accounting. The customer page leaves it off. */
+    staff?: boolean;
+  }>(),
+  { staff: false }
+);
 
 const getProductUrl = (item: OrderItem): string | null => {
   const rawSlug = item.product?.slug;
@@ -24,7 +30,7 @@ const getProductUrl = (item: OrderItem): string | null => {
   return cleanSlug ? `/product/${cleanSlug}/` : null;
 };
 
-defineEmits<{
+const emit = defineEmits<{
   (e: 'cancel'): void;
 }>();
 
@@ -52,6 +58,10 @@ const addressLines = (address: OrderShippingAddress): string[] =>
     address.country
   ].filter((line): line is string => Boolean(line && line.trim()));
 
+const progress = computed(() => getOrderProgress(props.order?.status));
+const canCancel = computed(() => !props.staff && canCustomerCancelOrder(props.order?.status));
+const paymentMethod = computed(() => getPaymentMethodLabel(props.order?.paymentMethodCode));
+
 const currentStatus = computed(() => {
   const st = props.order?.status || 'pending';
   return statusConfig[st as keyof typeof statusConfig] || statusConfig.pending;
@@ -60,18 +70,36 @@ const currentStatus = computed(() => {
 
 <template>
   <div class="space-y-8" v-if="order">
-    <div :class="cn('p-6 rounded-[2rem] border flex items-center justify-between', currentStatus.bg, currentStatus.bg.includes('dark:') ? '' : 'dark:bg-slate-900')">
-      <div class="flex items-center gap-5">
-        <div :class="cn('w-12 h-12 rounded-2xl flex items-center justify-center bg-white')">
-          <component :is="currentStatus.icon" :class="cn('w-6 h-6', currentStatus.color)" />
+    <div :class="cn('p-6 rounded-[2rem] border space-y-6', currentStatus.bg, currentStatus.bg.includes('dark:') ? '' : 'dark:bg-slate-900')">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-5">
+          <div :class="cn('w-12 h-12 rounded-2xl flex items-center justify-center bg-white')">
+            <component :is="currentStatus.icon" :class="cn('w-6 h-6', currentStatus.color)" />
+          </div>
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-widest opacity-60">Status</p>
+            <h3 :class="cn('text-xl font-display font-black', currentStatus.color)">
+              {{ currentStatus.label }}
+            </h3>
+            <p v-if="order.createdAt" class="text-xs text-muted-foreground mt-0.5">Placed on {{ formatDate(order.createdAt) }}</p>
+          </div>
         </div>
-        <div>
-          <p class="text-[10px] font-bold uppercase tracking-widest opacity-60">Status</p>
-          <h3 :class="cn('text-xl font-display font-black', currentStatus.color)">
-            {{ currentStatus.label }}
-          </h3>
-        </div>
+        <button
+          v-if="canCancel"
+          type="button"
+          class="rounded-xl border border-rose-300 bg-white px-4 py-2 text-sm font-bold text-rose-600 hover:bg-rose-50 transition-colors"
+          @click="emit('cancel')"
+        >
+          Cancel order
+        </button>
       </div>
+
+      <ol v-if="progress.length" class="grid gap-3" :style="{ gridTemplateColumns: `repeat(${progress.length}, minmax(0, 1fr))` }" aria-label="Order progress">
+        <li v-for="step in progress" :key="step.key" class="space-y-1.5" :aria-current="step.state === 'current' ? 'step' : undefined">
+          <div :class="cn('h-1.5 rounded-full', step.state === 'upcoming' ? 'bg-black/10' : 'bg-emerald-500')" />
+          <p :class="cn('text-[10px] font-bold leading-tight', step.state === 'upcoming' ? 'text-muted-foreground' : 'text-foreground')">{{ step.label }}</p>
+        </li>
+      </ol>
     </div>
 
     <div class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-6">
@@ -93,6 +121,7 @@ const currentStatus = computed(() => {
               {{ decodeHtmlEntities(item.product?.name || 'Product') }}
             </template>
           </p>
+          <p v-if="item.variantName" class="text-xs text-muted-foreground">{{ item.variantName }}</p>
           <p class="text-xs text-muted-foreground">SKU: {{ item.sku || 'N/A' }} | Qty: {{ item.quantity }}</p>
         </div>
         <div class="text-right">
@@ -103,8 +132,8 @@ const currentStatus = computed(() => {
       <div class="space-y-2 pt-4 border-t text-sm">
         <div class="flex justify-between text-muted-foreground"><p>Subtotal</p><p>{{ formatCurrency(order.subtotal || 0) }}</p></div>
         <div class="flex justify-between text-muted-foreground"><p>Shipping</p><p>{{ formatCurrency(order.shippingCharge || 0) }}</p></div>
-        <div class="flex justify-between text-muted-foreground"><p>Discount</p><p>-{{ formatCurrency(order.discountTotal || 0) }}</p></div>
-        <div class="flex justify-between text-muted-foreground"><p>Tax</p><p>{{ formatCurrency(order.taxTotal || 0) }}</p></div>
+        <div v-if="order.discountTotal" class="flex justify-between text-muted-foreground"><p>Discount</p><p>-{{ formatCurrency(order.discountTotal) }}</p></div>
+        <div v-if="order.taxTotal" class="flex justify-between text-muted-foreground"><p>Tax</p><p>{{ formatCurrency(order.taxTotal) }}</p></div>
         <div class="flex justify-between font-black text-lg pt-2"><p>Grand Total</p><p>{{ formatCurrency(order.totalAmount || 0) }}</p></div>
       </div>
     </div>
@@ -144,19 +173,27 @@ const currentStatus = computed(() => {
         <p><span class="text-muted-foreground">Name:</span> <span class="font-bold">{{ order.customerName || 'Guest' }}</span></p>
         <p v-if="order.customerEmail"><span class="text-muted-foreground">Email:</span> <a :href="`mailto:${order.customerEmail}`" class="font-bold text-sky-600 hover:underline">{{ order.customerEmail }}</a></p>
         <p v-if="order.customerPhone"><span class="text-muted-foreground">Phone:</span> <a :href="`tel:${order.customerPhone}`" class="font-bold text-sky-600 hover:underline">{{ order.customerPhone }}</a></p>
-        <p v-if="order.customerType"><span class="text-muted-foreground">Type:</span> <span class="font-bold">{{ order.customerType }}</span></p>
-        <p><span class="text-muted-foreground">Customer ID:</span> <span class="font-mono">{{ order.customerId || 'N/A' }}</span></p>
-        <p v-if="order.customerStatus"><span class="text-muted-foreground">Status:</span> <span class="font-bold">{{ order.customerStatus }}</span></p>
-        <p v-if="order.customerNotes" class="text-xs text-muted-foreground mt-2 italic">Note: {{ order.customerNotes }}</p>
+        <template v-if="staff">
+          <p v-if="order.customerType"><span class="text-muted-foreground">Type:</span> <span class="font-bold">{{ order.customerType }}</span></p>
+          <p><span class="text-muted-foreground">Customer ID:</span> <span class="font-mono">{{ order.customerId || 'N/A' }}</span></p>
+          <p v-if="order.customerStatus"><span class="text-muted-foreground">Status:</span> <span class="font-bold">{{ order.customerStatus }}</span></p>
+          <p v-if="order.customerNotes" class="text-xs text-muted-foreground mt-2 italic">Note: {{ order.customerNotes }}</p>
+        </template>
       </div>
     </section>
 
     <section class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4" aria-labelledby="order-payment">
       <h3 id="order-payment" class="text-lg font-bold">Payment Information</h3>
+      <p v-if="paymentMethod" class="text-sm font-bold text-muted-foreground">Method: <span class="text-foreground">{{ paymentMethod }}</span></p>
       <p class="text-sm font-bold text-muted-foreground">Status: <span class="text-foreground uppercase">{{ order.paymentStatus }}</span></p>
     </section>
 
-    <div v-if="order.accounting" class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4">
+    <section v-if="order.notes" class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4" aria-labelledby="order-notes">
+      <h3 id="order-notes" class="text-lg font-bold">Order Notes</h3>
+      <p class="text-sm text-muted-foreground whitespace-pre-line">{{ order.notes }}</p>
+    </section>
+
+    <div v-if="staff && order.accounting" class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4">
         <h3 class="text-lg font-bold">Accounting Information</h3>
         <div class="grid grid-cols-2 gap-4 text-sm">
             <div>
