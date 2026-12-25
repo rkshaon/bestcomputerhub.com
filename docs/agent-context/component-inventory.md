@@ -3519,8 +3519,15 @@ Components are classified using four standard metadata properties:
 - **What It Explicitly Does Not Own**: PDF layout and seller details (backend), and who may see the buttons (the parent page).
 - **#704**: the `full` variant also has a **View** button that opens `OrderInvoicePreviewModal`.
 
+### `OrderPackingSlipButtons` (`/components/commerce/OrderPackingSlipButtons.vue`)
+- **Purpose**: Staff-only View, Print and Download of the backend-generated packing slip of one order (#709). It uses `useOrderInvoice('staff', 'packing-slip')` and `OrderInvoicePreviewModal` with `kind="packing-slip"`; no PDF or print code is duplicated.
+- **Routes/Pages Used**: `/admin/orders/[id]` (inside `AdminOrderActions`, below the invoice buttons). Never on the customer pages.
+- **Calls API**: Yes, `GET /api/v1/sales/{id}/packing-slip/`.
+- **What It Explicitly Does Not Own**: PDF layout and what is printed (backend), and who may see the buttons (the parent panel checks `sale_api.view_sale`).
+- **Tests**: `/tests/order-invoice.test.ts`.
+
 ### `OrderInvoicePreviewModal` (`/components/commerce/OrderInvoicePreviewModal.vue`)
-- **Purpose**: Previews the backend invoice (or order summary) PDF in an embedded viewer inside `UiAdminModal` (#704), with Download, Print and "Open in new tab" actions, a loading state and a retry on error. Props: `isOpen`, `order`, `scope`; emits `close`. The PDF is fetched once when the modal opens and reused by the three actions; the object URL is revoked on close.
+- **Purpose**: Previews the backend invoice (or order summary) PDF in an embedded viewer inside `UiAdminModal` (#704), with Download, Print and "Open in new tab" actions, a loading state and a retry on error. Props: `isOpen`, `order`, `scope` and an optional `kind` (`invoice` default, or `packing-slip`); emits `close`. The PDF is fetched once when the modal opens and reused by the three actions; the object URL is revoked on close.
 - **Routes/Pages Used**: through `OrderInvoiceButtons` (full variant) on `/my-account/orders/[id]` and `/admin/orders/[id]`.
 - **Calls API**: Yes, the same invoice endpoints as `OrderInvoiceButtons`, through `useOrderInvoice().fetchPdf`.
 - **What It Explicitly Does Not Own**: PDF layout and seller details (backend), and an HTML copy of the invoice (there is none by design).
