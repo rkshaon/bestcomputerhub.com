@@ -32,6 +32,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/sales/{id}/update-status/` | POST | Sales | `useSalesService` |
 | `/api/v1/sales/{id}/mark-paid/` | POST | Sales | `useSalesService` |
 | `/api/v1/sales/{id}/invoice/` | GET | Sales | `useOrderInvoice('staff')` (any order as a PDF; needs `view_sale`) |
+| `/api/v1/sales/{id}/packing-slip/` | GET | Sales | `useOrderInvoice('staff', 'packing-slip')` (the packing slip PDF; needs `view_sale`) |
 | `/api/v1/sales/reports/performance/` | GET | Sales | `useSalesService` |
 | `/api/v1/sales/reports/by-category/` | GET | Sales | `useSalesService` |
 | `/api/v1/sales/reports/by-brand/` | GET | Sales | `useSalesService` |

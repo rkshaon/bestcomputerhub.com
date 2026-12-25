@@ -7,6 +7,9 @@ import { downloadUrl } from '@/utils/fileExport';
 import {
   getOrderInvoiceFileName,
   getOrderInvoicePath,
+  getOrderPackingSlipFileName,
+  getOrderPackingSlipPath,
+  type OrderDocument,
   type OrderInvoiceScope
 } from '@/utils/orderInvoice';
 
@@ -18,13 +21,15 @@ export interface InvoiceOrderRef {
 // How long the print frame is kept after printing starts, in case the browser never reports it is done.
 const PRINT_CLEANUP_MS = 60_000;
 
-export const useOrderInvoice = (scope: OrderInvoiceScope) => {
+// `kind` picks the PDF: the invoice (default, customer or staff) or the staff-only packing slip.
+export const useOrderInvoice = (scope: OrderInvoiceScope, kind: OrderDocument = 'invoice') => {
   const apiClient = useApiClient();
   /** The order id being fetched, or null when idle. */
   const busyOrderId = ref<string | number | null>(null);
 
   const fetchPdf = async (order: InvoiceOrderRef): Promise<Blob> => {
-    const data = await apiClient.request<Blob>(getOrderInvoicePath(scope, order.id), {
+    const path = kind === 'packing-slip' ? getOrderPackingSlipPath(order.id) : getOrderInvoicePath(scope, order.id);
+    const data = await apiClient.request<Blob>(path, {
       method: 'GET',
       responseType: 'blob'
     });
@@ -45,7 +50,11 @@ export const useOrderInvoice = (scope: OrderInvoiceScope) => {
 
   const downloadBlob = (blob: Blob, order: InvoiceOrderRef) => {
     const url = URL.createObjectURL(blob);
-    downloadUrl(url, getOrderInvoiceFileName(order.orderNumber, order.id));
+    const fileName =
+      kind === 'packing-slip'
+        ? getOrderPackingSlipFileName(order.orderNumber, order.id)
+        : getOrderInvoiceFileName(order.orderNumber, order.id);
+    downloadUrl(url, fileName);
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
 

@@ -8,28 +8,35 @@ import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiButton from '@/components/ui/Button.vue';
 import { useOrderInvoice } from '@/composables/useOrderInvoice';
 import { extractErrorMessage } from '@/composables/useToast';
-import { getOrderInvoiceLabel, type OrderInvoiceScope } from '@/utils/orderInvoice';
+import { getOrderInvoiceLabel, type OrderDocument, type OrderInvoiceScope } from '@/utils/orderInvoice';
 import type { Order } from '@/types/order';
 
 const props = defineProps<{
   isOpen: boolean;
   order: Pick<Order, 'id' | 'orderNumber' | 'status'>;
   scope: OrderInvoiceScope;
+  /** Which PDF to preview; defaults to the invoice (or order summary). */
+  kind?: OrderDocument;
 }>();
 
 const emit = defineEmits<{
   (e: 'close'): void;
 }>();
 
-const { fetchPdf, downloadBlob, printBlob } = useOrderInvoice(props.scope);
+const { fetchPdf, downloadBlob, printBlob } = useOrderInvoice(props.scope, props.kind ?? 'invoice');
 
 const blob = ref<Blob | null>(null);
 const previewUrl = ref<string | null>(null);
 const isLoading = ref(false);
 const errorMsg = ref<string | null>(null);
 
-const documentName = computed(() => getOrderInvoiceLabel(props.order.status));
-const title = computed(() => `${documentName.value} ${props.order.orderNumber ?? ''}`.trim());
+const documentName = computed(() =>
+  props.kind === 'packing-slip' ? 'packing slip' : getOrderInvoiceLabel(props.order.status)
+);
+const title = computed(() => {
+  const name = documentName.value.replace(/^./, (c) => c.toUpperCase());
+  return `${name} ${props.order.orderNumber ?? ''}`.trim();
+});
 
 const release = () => {
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);

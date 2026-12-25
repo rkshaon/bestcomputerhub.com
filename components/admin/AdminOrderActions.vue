@@ -5,6 +5,7 @@ import { useSalesService } from '@/composables/useSalesService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
 import OrderInvoiceButtons from '@/components/commerce/OrderInvoiceButtons.vue';
+import OrderPackingSlipButtons from '@/components/commerce/OrderPackingSlipButtons.vue';
 import { getAvailableOrderStatusOptions } from '@/utils/order';
 import type { Order, OrderStatusOption } from '@/types/order';
 
@@ -80,6 +81,7 @@ const updateStatus = async (status: string) => {
     <h3 class="text-lg font-bold">Admin Actions</h3>
 
     <OrderInvoiceButtons :order="order" scope="staff" />
+    <OrderPackingSlipButtons :order="order" />
     
     <div class="flex flex-col gap-2">
       <UiButton 

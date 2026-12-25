@@ -1244,6 +1244,7 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ### `orderInvoice` (`/utils/orderInvoice.ts`)
 - **Purpose**: Pure helpers for the order invoice PDF the backend generates (#689): `getOrderInvoiceKind` / `getOrderInvoiceLabel` (pending and cancelled are an order summary, every other status an invoice, mirroring the backend), `getOrderInvoiceFileName`, `getOrderInvoicePath`.
+- **#709**: also `getOrderPackingSlipPath`, `getOrderPackingSlipFileName` and the `OrderDocument` type; `useOrderInvoice(scope, kind)` takes `kind` `'invoice'` (default) or `'packing-slip'`.
 - **Files or Features Currently Using It**: `useOrderInvoice`, `OrderInvoiceButtons`. `useOrderInvoice` also exposes `fetchPdf`, `downloadBlob` and `printBlob` so `OrderInvoicePreviewModal` (#704) loads the PDF once and reuses it.
 - **Side Effects**: None (pure functions).
 - **What It Explicitly Does Not Do**: No fetching, no PDF rendering.
