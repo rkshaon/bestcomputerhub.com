@@ -43,37 +43,39 @@ export const useOrderInvoice = (scope: OrderInvoiceScope) => {
     }
   };
 
-  const download = (order: InvoiceOrderRef) =>
-    run(order, (blob) => {
-      const url = URL.createObjectURL(blob);
-      downloadUrl(url, getOrderInvoiceFileName(order.orderNumber, order.id));
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    });
+  const downloadBlob = (blob: Blob, order: InvoiceOrderRef) => {
+    const url = URL.createObjectURL(blob);
+    downloadUrl(url, getOrderInvoiceFileName(order.orderNumber, order.id));
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  };
 
-  const print = (order: InvoiceOrderRef) =>
-    run(order, (blob) => {
-      const url = URL.createObjectURL(blob);
-      const frame = document.createElement('iframe');
-      frame.setAttribute('aria-hidden', 'true');
-      frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
-      const cleanup = () => {
-        frame.remove();
-        URL.revokeObjectURL(url);
-      };
-      frame.onload = () => {
-        try {
-          frame.contentWindow?.focus();
-          frame.contentWindow?.print();
-          setTimeout(cleanup, PRINT_CLEANUP_MS);
-        } catch {
-          // The browser would not print the embedded PDF: open it so the user can print from there.
-          cleanup();
-          window.open(URL.createObjectURL(blob), '_blank', 'noopener');
-        }
-      };
-      frame.src = url;
-      document.body.appendChild(frame);
-    });
+  const printBlob = (blob: Blob) => {
+    const url = URL.createObjectURL(blob);
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+    const cleanup = () => {
+      frame.remove();
+      URL.revokeObjectURL(url);
+    };
+    frame.onload = () => {
+      try {
+        frame.contentWindow?.focus();
+        frame.contentWindow?.print();
+        setTimeout(cleanup, PRINT_CLEANUP_MS);
+      } catch {
+        // The browser would not print the embedded PDF: open it so the user can print from there.
+        cleanup();
+        window.open(URL.createObjectURL(blob), '_blank', 'noopener');
+      }
+    };
+    frame.src = url;
+    document.body.appendChild(frame);
+  };
 
-  return { busyOrderId, download, print };
+  const download = (order: InvoiceOrderRef) => run(order, (blob) => downloadBlob(blob, order));
+
+  const print = (order: InvoiceOrderRef) => run(order, printBlob);
+
+  return { busyOrderId, download, print, fetchPdf, downloadBlob, printBlob };
 };
