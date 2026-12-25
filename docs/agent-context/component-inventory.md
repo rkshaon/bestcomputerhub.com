@@ -2108,6 +2108,13 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<ProductDisclaimer>`
+- **Exact File Location**: `/components/product/ProductDisclaimer.vue`
+- **Purpose**: "Disclaimer" chip in the product page chip row (#707). It opens a "Product Disclaimer" modal (`UiAdminModal`) with four short points about stock, images, price changes and information accuracy. The text is a static constant in the component, the same for every product; there is no backend or per-product editing.
+- **Routes/Pages Used**: `/product/[slug]`.
+- **Calls API**: No.
+- **Tests**: `/tests/product-disclaimer.test.ts`.
+
 ### `<ProductStickyBuyBar>`
 - **Exact File Location**: `/components/product/ProductStickyBuyBar.vue`
 - **Component Type**: Storefront / Commerce UI
@@ -3510,6 +3517,14 @@ Components are classified using four standard metadata properties:
 - **Routes/Pages Used**: `/my-account/orders`, `/my-account/orders/[id]`, `/admin/orders` (icon), `/admin/orders/[id]` (inside `AdminOrderActions`).
 - **Calls API**: Yes, `GET /api/v1/orders/{id}/invoice/` or `/api/v1/sales/{id}/invoice/` through the `useOrderInvoice` composable (blob download, hidden-frame print).
 - **What It Explicitly Does Not Own**: PDF layout and seller details (backend), and who may see the buttons (the parent page).
+- **#704**: the `full` variant also has a **View** button that opens `OrderInvoicePreviewModal`.
+
+### `OrderInvoicePreviewModal` (`/components/commerce/OrderInvoicePreviewModal.vue`)
+- **Purpose**: Previews the backend invoice (or order summary) PDF in an embedded viewer inside `UiAdminModal` (#704), with Download, Print and "Open in new tab" actions, a loading state and a retry on error. Props: `isOpen`, `order`, `scope`; emits `close`. The PDF is fetched once when the modal opens and reused by the three actions; the object URL is revoked on close.
+- **Routes/Pages Used**: through `OrderInvoiceButtons` (full variant) on `/my-account/orders/[id]` and `/admin/orders/[id]`.
+- **Calls API**: Yes, the same invoice endpoints as `OrderInvoiceButtons`, through `useOrderInvoice().fetchPdf`.
+- **What It Explicitly Does Not Own**: PDF layout and seller details (backend), and an HTML copy of the invoice (there is none by design).
+- **Tests**: `/tests/order-invoice-preview.test.ts`.
 
 ### `OrderCancelConfirmModal` (`/components/commerce/OrderCancelConfirmModal.vue`)
 - **Purpose**: Confirmation modal before a customer cancels their own pending order (#690); replaces the browser `confirm()` dialog. Cannot be dismissed while the request runs.
@@ -3518,3 +3533,8 @@ Components are classified using four standard metadata properties:
 
 ### `OrderDetailView` (`/components/commerce/OrderDetailView.vue`) — #690 changes
 - Prop `staff` (default false): customer type/ID/status/note and the Accounting block render only for staff (`/admin/orders/[id]` passes it). The status card shows the placed date, a progress strip and, for a pending order on the customer page, a **Cancel order** button that emits `cancel`. Also shows payment method, order notes and item variant; zero discount and tax rows are hidden.
+- **#695**: item lines in `OrderDetailView` show the product image from the order API (`product_image`) and fall back to the placeholder icon when there is none.
+
+### `/admin` dashboard Refresh button (#700)
+- **Purpose**: `pages/admin/index.vue` has `<AdminRefreshButton>` in the header actions, like the other admin routes. It calls `refreshDashboard`, which re-calls every dashboard source (attention items, sales performance, category sales, brand sales, top selling, recent orders, new customers) under the same permission checks as the first load, and spins while any of them is loading. The first load uses the same function.
+- **Tests**: `/tests/admin-dashboard-refresh.test.ts`.

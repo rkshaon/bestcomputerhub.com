@@ -107,3 +107,27 @@ test('the customer page confirms with a modal and returns to the orders list', (
   assert.match(page, /to="\/my-account\/orders"/);
   assert.doesNotMatch(page, /'\/account'/);
 });
+
+test('an order item carries its product image and slug when the API sends them', () => {
+  const withImage = mapOrderDetail({
+    ...customerPayload,
+    items: [{ ...customerPayload.items[0], product_slug: 'widget', product_image: ' https://shop.example/media/w.webp ' }]
+  });
+  assert.deepEqual(withImage.items[0]?.product.images, ['https://shop.example/media/w.webp']);
+  assert.equal(withImage.items[0]?.product.slug, 'widget');
+});
+
+test('items without an image (or from an older backend) get no image', () => {
+  assert.deepEqual(mapOrderDetail(customerPayload).items[0]?.product.images, []);
+  const nullImage = mapOrderDetail({
+    ...customerPayload,
+    items: [{ ...customerPayload.items[0], product_image: null }]
+  });
+  assert.deepEqual(nullImage.items[0]?.product.images, []);
+});
+
+test('the detail view shows the item image and falls back to the placeholder icon', () => {
+  const view = read('components/commerce/OrderDetailView.vue');
+  assert.match(view, /v-if="item\.product\?\.images\?\.\[0\]"/);
+  assert.match(view, /<Package v-else/);
+});

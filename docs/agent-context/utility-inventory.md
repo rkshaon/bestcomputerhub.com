@@ -1235,9 +1235,16 @@ When selecting or implementing helper functions, agents must respect these struc
 - **What It Explicitly Does Not Do**: No arithmetic on prices beyond formatting; no fetching.
 - **Reusability Level**: High for price-watch surfaces.
 
+### `companySettings` (`/utils/companySettings.ts`) & `useCompanySettingsService`
+- **Purpose**: Form helpers for the company details the backend prints on invoices and email footers (#702). `buildCompanySettingsPatch(stored, form)` returns only the trimmed fields that changed (empty when nothing changed, so Save stays disabled); `validateCompanyLogoFile(file)` pre-checks PNG/JPEG and the 2 MB limit (the backend stays the authority). `useCompanySettingsService` reads and updates `/api/v1/company-settings/` and uploads or removes the logo.
+- **Files or Features Currently Using It**: `/admin/settings/company/` page.
+- **Side Effects**: None in the utility (pure functions); the service performs API calls. Tests: `/tests/company-settings.test.ts`.
+- **What It Explicitly Does Not Do**: No resolution of fallbacks (the backend returns the `effective` values), no invoice rendering.
+- **Reusability Level**: Admin company settings only.
+
 ### `orderInvoice` (`/utils/orderInvoice.ts`)
 - **Purpose**: Pure helpers for the order invoice PDF the backend generates (#689): `getOrderInvoiceKind` / `getOrderInvoiceLabel` (pending and cancelled are an order summary, every other status an invoice, mirroring the backend), `getOrderInvoiceFileName`, `getOrderInvoicePath`.
-- **Files or Features Currently Using It**: `useOrderInvoice`, `OrderInvoiceButtons`.
+- **Files or Features Currently Using It**: `useOrderInvoice`, `OrderInvoiceButtons`. `useOrderInvoice` also exposes `fetchPdf`, `downloadBlob` and `printBlob` so `OrderInvoicePreviewModal` (#704) loads the PDF once and reuses it.
 - **Side Effects**: None (pure functions).
 - **What It Explicitly Does Not Do**: No fetching, no PDF rendering.
 - **Reusability Level**: High for any order surface.
@@ -1252,3 +1259,8 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Files or Features Currently Using It**: `/my-account/orders`. Tests: `/tests/customer-order-list.test.ts`.
 - **Side Effects**: None (pure functions).
 - **What It Explicitly Does Not Do**: No fetching; the backend order list is not paginated, so paging happens in the browser.
+
+### `brandProductCount` (`/utils/brandProductCount.ts`)
+- **Purpose**: `getBrandProductCount(brand)` for the Products column on `/admin/brands` (#697): the API's `product_count`, else mock-mode `productCount`, else 0. The cell used to read only `productCount`, so every real brand showed 0.
+- **Files or Features Currently Using It**: `/admin/brands`. Tests: `/tests/brand-product-count.test.ts`.
+- **Side Effects**: None (pure function).
