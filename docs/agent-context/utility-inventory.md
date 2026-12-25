@@ -1235,6 +1235,13 @@ When selecting or implementing helper functions, agents must respect these struc
 - **What It Explicitly Does Not Do**: No arithmetic on prices beyond formatting; no fetching.
 - **Reusability Level**: High for price-watch surfaces.
 
+### `companySettings` (`/utils/companySettings.ts`) & `useCompanySettingsService`
+- **Purpose**: Form helpers for the company details the backend prints on invoices and email footers (#702). `buildCompanySettingsPatch(stored, form)` returns only the trimmed fields that changed (empty when nothing changed, so Save stays disabled); `validateCompanyLogoFile(file)` pre-checks PNG/JPEG and the 2 MB limit (the backend stays the authority). `useCompanySettingsService` reads and updates `/api/v1/company-settings/` and uploads or removes the logo.
+- **Files or Features Currently Using It**: `/admin/settings/company/` page.
+- **Side Effects**: None in the utility (pure functions); the service performs API calls. Tests: `/tests/company-settings.test.ts`.
+- **What It Explicitly Does Not Do**: No resolution of fallbacks (the backend returns the `effective` values), no invoice rendering.
+- **Reusability Level**: Admin company settings only.
+
 ### `orderInvoice` (`/utils/orderInvoice.ts`)
 - **Purpose**: Pure helpers for the order invoice PDF the backend generates (#689): `getOrderInvoiceKind` / `getOrderInvoiceLabel` (pending and cancelled are an order summary, every other status an invoice, mirroring the backend), `getOrderInvoiceFileName`, `getOrderInvoicePath`.
 - **Files or Features Currently Using It**: `useOrderInvoice`, `OrderInvoiceButtons`.
