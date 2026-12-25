@@ -2,8 +2,9 @@
 <script setup lang="ts">
 // Download / print the backend-generated invoice (or order summary) of one order.
 // `full` shows both buttons; `compact` shows a single download control sized for lists.
-import { computed } from 'vue';
-import { Download, Loader2, Printer } from 'lucide-vue-next';
+import { computed, ref } from 'vue';
+import { Download, Eye, Loader2, Printer } from 'lucide-vue-next';
+import OrderInvoicePreviewModal from '@/components/commerce/OrderInvoicePreviewModal.vue';
 import { useOrderInvoice } from '@/composables/useOrderInvoice';
 import { getOrderInvoiceLabel, type OrderInvoiceScope } from '@/utils/orderInvoice';
 import type { Order } from '@/types/order';
@@ -21,10 +22,19 @@ const { busyOrderId, download, print } = useOrderInvoice(props.scope);
 const busy = computed(() => busyOrderId.value === props.order.id);
 const documentName = computed(() => getOrderInvoiceLabel(props.order.status));
 const downloadLabel = computed(() => `Download ${documentName.value}`);
+const isPreviewOpen = ref(false);
 </script>
 
 <template>
   <div v-if="variant === 'full'" class="flex flex-wrap gap-2">
+    <button
+      type="button"
+      class="inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold hover:border-primary/40 hover:text-primary transition-colors"
+      @click="isPreviewOpen = true"
+    >
+      <Eye class="w-4 h-4" />
+      View {{ documentName }}
+    </button>
     <button
       type="button"
       class="inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold hover:border-primary/40 hover:text-primary transition-colors disabled:opacity-50"
@@ -44,6 +54,7 @@ const downloadLabel = computed(() => `Download ${documentName.value}`);
       <Printer class="w-4 h-4" />
       Print
     </button>
+    <OrderInvoicePreviewModal :is-open="isPreviewOpen" :order="order" :scope="scope" @close="isPreviewOpen = false" />
   </div>
 
   <button
