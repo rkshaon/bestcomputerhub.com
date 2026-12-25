@@ -3510,6 +3510,14 @@ Components are classified using four standard metadata properties:
 - **Routes/Pages Used**: `/my-account/orders`, `/my-account/orders/[id]`, `/admin/orders` (icon), `/admin/orders/[id]` (inside `AdminOrderActions`).
 - **Calls API**: Yes, `GET /api/v1/orders/{id}/invoice/` or `/api/v1/sales/{id}/invoice/` through the `useOrderInvoice` composable (blob download, hidden-frame print).
 - **What It Explicitly Does Not Own**: PDF layout and seller details (backend), and who may see the buttons (the parent page).
+- **#704**: the `full` variant also has a **View** button that opens `OrderInvoicePreviewModal`.
+
+### `OrderInvoicePreviewModal` (`/components/commerce/OrderInvoicePreviewModal.vue`)
+- **Purpose**: Previews the backend invoice (or order summary) PDF in an embedded viewer inside `UiAdminModal` (#704), with Download, Print and "Open in new tab" actions, a loading state and a retry on error. Props: `isOpen`, `order`, `scope`; emits `close`. The PDF is fetched once when the modal opens and reused by the three actions; the object URL is revoked on close.
+- **Routes/Pages Used**: through `OrderInvoiceButtons` (full variant) on `/my-account/orders/[id]` and `/admin/orders/[id]`.
+- **Calls API**: Yes, the same invoice endpoints as `OrderInvoiceButtons`, through `useOrderInvoice().fetchPdf`.
+- **What It Explicitly Does Not Own**: PDF layout and seller details (backend), and an HTML copy of the invoice (there is none by design).
+- **Tests**: `/tests/order-invoice-preview.test.ts`.
 
 ### `OrderCancelConfirmModal` (`/components/commerce/OrderCancelConfirmModal.vue`)
 - **Purpose**: Confirmation modal before a customer cancels their own pending order (#690); replaces the browser `confirm()` dialog. Cannot be dismissed while the request runs.
