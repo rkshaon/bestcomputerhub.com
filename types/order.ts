@@ -32,6 +32,8 @@ export interface OrderItem {
   price: number;
   lineTotal?: number;
   sku?: string | null;
+  /** Variant name (e.g. a colour or size), when the backend sends one. */
+  variantName?: string | null;
 }
 
 export interface OrderShippingAddress {

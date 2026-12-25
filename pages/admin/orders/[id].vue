@@ -42,7 +42,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div v-if="order" class="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-700">
+  <div v-if="order" class="max-w-6xl mx-auto space-y-8 animate-in fade-in duration-700">
     <div class="flex items-center gap-4">
         <NuxtLink to="/admin/orders" class="w-10 h-10 border border-slate-200 rounded-xl flex items-center justify-center text-slate-500 hover:text-primary">
           <ChevronLeft class="w-5 h-5" />
@@ -51,7 +51,7 @@ onMounted(() => {
     </div>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
       <div class="md:col-span-2">
-        <OrderDetailView :order="order" />
+        <OrderDetailView :order="order" staff />
       </div>
       <div>
         <AdminOrderActions :order="order" :statuses="statuses" :transitions="transitions" @updated="fetchOrder" />

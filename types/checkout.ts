@@ -172,6 +172,14 @@ export interface BackendOrderDetail {
     notes?: string;
   } | null;
   items: BackendOrderItem[];
+  /** Customer order API: the totals arrive grouped here instead of as `*_amount` fields. */
+  pricing?: {
+    subtotal?: ApiMoney;
+    shipping_charge?: ApiMoney;
+    discount_total?: ApiMoney;
+    tax_total?: ApiMoney;
+    grand_total?: ApiMoney;
+  } | null;
   /** Customer order API. */
   shipping_address?: BackendOrderShippingAddress | null;
   /** Admin sale API; `{}` on staff-created orders. */
@@ -180,11 +188,11 @@ export interface BackendOrderDetail {
   billing_address?: BackendOrderShippingAddress | null;
   /** Admin sale API; `{}` on older and staff-created orders. */
   billing_address_snapshot?: Partial<BackendOrderShippingAddress> | null;
-  subtotal_amount: ApiMoney;
-  discount_amount: ApiMoney;
-  tax_amount: ApiMoney;
-  shipping_amount: ApiMoney;
-  total_amount: ApiMoney;
+  subtotal_amount?: ApiMoney;
+  discount_amount?: ApiMoney;
+  tax_amount?: ApiMoney;
+  shipping_amount?: ApiMoney;
+  total_amount?: ApiMoney;
   /** Customer order API. */
   shipping_method?: BackendOrderShippingMethod | null;
   /** Admin sale API; `{}` on staff-created orders. */

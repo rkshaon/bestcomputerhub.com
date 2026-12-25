@@ -202,7 +202,8 @@ function mapOrderItem(item: BackendOrderItem): OrderItem {
     quantity: item.quantity,
     price: unitPrice,
     lineTotal: toMoney(item.line_total),
-    sku: item.product_variant?.sku || undefined
+    sku: item.product_variant?.sku || undefined,
+    variantName: item.product_variant?.name || undefined
   };
 }
 
@@ -264,11 +265,12 @@ export function mapOrderDetail(raw: BackendOrderDetail): Order {
     customerNotes: raw.customer?.notes ?? undefined,
     items,
     itemCount: items.length,
-    subtotal: toMoney(raw.subtotal_amount),
-    shippingCharge: toMoney(raw.shipping_amount),
-    discountTotal: toMoney(raw.discount_amount),
-    taxTotal: toMoney(raw.tax_amount),
-    totalAmount: toMoney(raw.total_amount),
+    // The staff API sends flat `*_amount` fields; the customer API groups them under `pricing`.
+    subtotal: toMoney(raw.subtotal_amount ?? raw.pricing?.subtotal),
+    shippingCharge: toMoney(raw.shipping_amount ?? raw.pricing?.shipping_charge),
+    discountTotal: toMoney(raw.discount_amount ?? raw.pricing?.discount_total),
+    taxTotal: toMoney(raw.tax_amount ?? raw.pricing?.tax_total),
+    totalAmount: toMoney(raw.total_amount ?? raw.pricing?.grand_total),
     accounting: raw.accounting_transaction ? {
       account: { name: raw.account?.name || 'N/A', type: raw.account?.account_type || 'N/A' },
       transaction: { no: raw.accounting_transaction.transaction_no, type: raw.accounting_transaction.transaction_type, status: raw.accounting_transaction.status, reference: raw.accounting_transaction.reference }
@@ -556,4 +558,47 @@ export function mapTrackedOrder(raw: unknown, requestedInvoice?: string): Tracke
     shippingMethodLabel: extractShippingMethodSnapshotLabel(record.shipping_method_snapshot),
     items
   };
+}
+
+/** A storefront customer may cancel only while the order is still pending (the backend enforces it too). */
+export function canCustomerCancelOrder(status: OrderStatus | string | null | undefined): boolean {
+  return String(status ?? '').trim().toLowerCase() === 'pending';
+}
+
+export interface OrderProgressStep {
+  key: OrderStatus;
+  label: string;
+  state: 'done' | 'current' | 'upcoming';
+}
+
+const ORDER_PROGRESS_FLOW: Array<{ key: OrderStatus; label: string }> = [
+  { key: 'pending', label: 'Placed' },
+  { key: 'confirmed', label: 'Confirmed' },
+  { key: 'processing', label: 'Processing' },
+  { key: 'packaged', label: 'Packaged' },
+  { key: 'shipped', label: 'Shipped' },
+  { key: 'out_of_delivery', label: 'Out for delivery' },
+  { key: 'delivered', label: 'Delivered' }
+];
+
+/**
+ * The steps of the normal fulfilment flow with each one marked done, current or upcoming.
+ * Returns an empty list for cancelled and returned orders, which are end states outside the flow.
+ */
+export function getOrderProgress(status: OrderStatus | string | null | undefined): OrderProgressStep[] {
+  const current = String(status ?? '').trim().toLowerCase();
+  const index = ORDER_PROGRESS_FLOW.findIndex((step) => step.key === current);
+  if (index === -1) return [];
+  const delivered = index === ORDER_PROGRESS_FLOW.length - 1;
+  return ORDER_PROGRESS_FLOW.map((step, i) => ({
+    ...step,
+    state: i < index || delivered ? 'done' : i === index ? 'current' : 'upcoming'
+  }));
+}
+
+/** Human label for a payment method code; unknown codes are shown as sent. */
+export function getPaymentMethodLabel(code: string | null | undefined): string | null {
+  const value = String(code ?? '').trim();
+  if (!value) return null;
+  return value.toUpperCase() === 'COD' ? 'Cash on Delivery' : value;
 }

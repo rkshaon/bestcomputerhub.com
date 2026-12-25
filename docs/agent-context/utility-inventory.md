@@ -522,7 +522,7 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Scope**: Storefront & Admin orders (Checkout success screen, `/my-account/` order history, `/my-account/orders/[id]/`, `/admin/`, `/admin/orders/[id]`, `/admin/orders` bulk status action)
 - **Purpose**: Converts the backend storefront order contract (`BackendOrderDetail`, `BackendOrderSummary` in `/types/checkout.ts`, documented in `ZayrahLife-Backend/docs/checkout-api.md`) into the frontend `Order` model: `invoice_number` → `orderNumber`, backend `pricing.*` → `subtotal` / `shippingCharge` / `totalAmount`, address and method snapshots, and upper-case statuses (`OUT_OF_DELIVERY`) → lower-case `OrderStatus` (`out_of_delivery`). `getAvailableOrderStatusOptions` resolves valid next order status options from `GET /api/v1/sales/statuses/` (`statuses` and `transitions`) case-insensitively while preserving uppercase backend `value` strings. `resolveOrderStatusPath` does the same BFS over the `transitions` graph but to an arbitrary (possibly several-steps-away) target, since the backend's `update-status` endpoint only ever accepts one step at a time (issue #569/#820 — no bulk or skip-ahead endpoint exists): the Admin Orders bulk status action walks each selected order through every status the path returns, in order. `getOrderStatusBadgeMeta` resolves readable labels and semantic `<UiBadge>` variants for all known and fallback order statuses. Also provides safe delivered revenue percentage calculation (`calculateDeliveredRevenuePercentage`), formatting (`formatDeliveredRevenuePercentage`), and comparison growth normalization (`normalizeComparisonGrowth`) for the Admin Sales Performance report.
 - **Parameters & Return Value**:
-  - `mapOrderDetail(raw: BackendOrderDetail): Order` — full order with items, address snapshot, pricing and `allowedNextStatuses`. Accepts the customer order API (`shipping_address`, `shipping_method`, `customer.type`/`status`) and the admin sale API (`shipping_address_snapshot`, `shipping_method_snapshot`, `customer.customer_type`/`is_active`); an empty snapshot (`{}`) maps to `null`. Also sets `channel`, `paymentMethodCode` and `billingAddress` (from `billing_address` or `billing_address_snapshot`; `null` when the order stored none, which `<OrderDetailView>` shows as "Same as shipping address" when a shipping address exists). Tests: `/tests/order-detail-mapper.test.ts`.
+  - `mapOrderDetail(raw: BackendOrderDetail): Order` — full order with items, address snapshot, pricing and `allowedNextStatuses`. Accepts the customer order API (`shipping_address`, `shipping_method`, `customer.type`/`status`, totals grouped under `pricing`) and the admin sale API (`shipping_address_snapshot`, `shipping_method_snapshot`, `customer.customer_type`/`is_active`); an empty snapshot (`{}`) maps to `null`. Also sets `channel`, `paymentMethodCode` and `billingAddress` (from `billing_address` or `billing_address_snapshot`; `null` when the order stored none, which `<OrderDetailView>` shows as "Same as shipping address" when a shipping address exists). Tests: `/tests/order-detail-mapper.test.ts`.
   - `mapOrderSummary(raw: BackendOrderSummary): Order` — list row; `items` is empty and `itemCount` carries `item_count`.
   - `toMoney(value: number | string | null | undefined): number` — parses DRF decimal strings or JSON numbers safely into finite numbers, `0` when absent or invalid.
   - `calculateDeliveredRevenuePercentage(deliveredOrderAmount, totalRevenue): number` — computes `(delivered / total) * 100` rounded to 1 decimal place (`0` when `total <= 0` or inputs are invalid).
@@ -1234,3 +1234,21 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Side Effects**: None (Pure functions). **Related Utilities**: `formatDecimalCurrency` (with `fallback: '—'`), `formatRelativeTime`.
 - **What It Explicitly Does Not Do**: No arithmetic on prices beyond formatting; no fetching.
 - **Reusability Level**: High for price-watch surfaces.
+
+### `orderInvoice` (`/utils/orderInvoice.ts`)
+- **Purpose**: Pure helpers for the order invoice PDF the backend generates (#689): `getOrderInvoiceKind` / `getOrderInvoiceLabel` (pending and cancelled are an order summary, every other status an invoice, mirroring the backend), `getOrderInvoiceFileName`, `getOrderInvoicePath`.
+- **Files or Features Currently Using It**: `useOrderInvoice`, `OrderInvoiceButtons`.
+- **Side Effects**: None (pure functions).
+- **What It Explicitly Does Not Do**: No fetching, no PDF rendering.
+- **Reusability Level**: High for any order surface.
+
+### Order detail helpers (`/utils/order.ts`, #690)
+- **Purpose**: `canCustomerCancelOrder(status)` (only `pending`), `getOrderProgress(status)` (done/current/upcoming steps of the normal flow; empty for cancelled and returned), `getPaymentMethodLabel(code)` (`COD` becomes "Cash on Delivery"). `mapOrderDetail` now also reads the customer API's grouped `pricing` totals (before, a customer's totals mapped to 0) and the item `variantName`.
+- **Files or Features Currently Using It**: `OrderDetailView`, `/my-account/orders/[id]`.
+- **Side Effects**: None (pure functions). Tests: `/tests/order-detail-view.test.ts`.
+
+### `orderList` (`/utils/orderList.ts`)
+- **Purpose**: Pure helpers for the customer order list at `/my-account/orders` (#691): `getOrderStatusFilterOptions` (only statuses present, with counts), `filterOrdersByStatus`, `paginateOrders` (client-side, 10 per page, page clamped), `getPaymentStatusLabel` (`collected` reads "Paid").
+- **Files or Features Currently Using It**: `/my-account/orders`. Tests: `/tests/customer-order-list.test.ts`.
+- **Side Effects**: None (pure functions).
+- **What It Explicitly Does Not Do**: No fetching; the backend order list is not paginated, so paging happens in the browser.
