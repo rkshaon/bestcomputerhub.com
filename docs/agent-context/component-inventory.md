@@ -3518,3 +3518,4 @@ Components are classified using four standard metadata properties:
 
 ### `OrderDetailView` (`/components/commerce/OrderDetailView.vue`) — #690 changes
 - Prop `staff` (default false): customer type/ID/status/note and the Accounting block render only for staff (`/admin/orders/[id]` passes it). The status card shows the placed date, a progress strip and, for a pending order on the customer page, a **Cancel order** button that emits `cancel`. Also shows payment method, order notes and item variant; zero discount and tax rows are hidden.
+- **#695**: item lines in `OrderDetailView` show the product image from the order API (`product_image`) and fall back to the placeholder icon when there is none.
