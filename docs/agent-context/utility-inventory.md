@@ -645,10 +645,15 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `brandMarquee` (`/utils/brandMarquee.ts`)
+- **Purpose**: `getMarqueeDurationSeconds(brandCount)` (#711): the home brand marquee loops in 3 seconds per brand, never less than 30 seconds, so a long brand list scrolls at the same speed as a short one.
+- **Files or Features Currently Using It**: `BrandMarquee`. Tests: `/tests/home-brand-marquee.test.ts`.
+- **Side Effects**: None (pure).
+
 ### `fetchAllPages`
 - **File Location**: `/utils/fetchAllPages.ts`
 - **Category**: Pure utility
-- **Scope**: Pickers that must offer every row of a page-numbered list endpoint (admin email campaign form's contact lists and templates, the email log's campaign filter)
+- **Scope**: Pickers and lists that must offer every row of a page-numbered list endpoint (admin email campaign form's contact lists and templates, the email log's campaign filter, `useBrandService().getAllBrands()` for the home brand marquee)
 - **Purpose**: Requests page 1, 2, ... (100 rows each) and follows `next` until it is empty, so options beyond the first page are not lost. Stops after 50 pages as a safety limit. A failing page rejects; the caller decides how to show it.
 - **Parameters & Return Value**: `fetchAllPages<T>(fetchPage: (page, pageSize) => Promise<{ results?: T[]; next?: string | null }>, pageSize?: number, maxPages?: number): Promise<T[]>`
 

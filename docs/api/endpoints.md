@@ -114,7 +114,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/blog/posts/{id}/` | DELETE | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/unpublish/` | POST | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/publish/` | POST | Blog | `useBlogService` |
-| `/api/v1/brands/` | GET | Brands | `useBrandService` |
+| `/api/v1/brands/` | GET | Brands | `useBrandService` (`getAllBrands` follows the pages with `page_size=100` for the home brand marquee) |
 | `/api/v1/brands/category/{categoryId}/` | GET | Brands | `useBrandService` |
 | `/api/v1/brands/{id}/` | GET | Brands | `useBrandService` |
 | `/api/v1/brands/` | POST | Brands | `useBrandService` |
