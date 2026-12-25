@@ -288,6 +288,7 @@ const navigationGroups: AdminNavGroup[] = [
     items: [
       { name: 'Notifications', iconKey: 'Bell', href: '/admin/notifications/' },
       { name: 'Profile', iconKey: 'UserIcon', href: '/admin/profile/' },
+      { name: 'Company Settings', iconKey: 'Building2', href: '/admin/settings/company/' },
       { name: 'Settings', iconKey: 'Settings', href: '/admin/settings/' }
     ]
   }
