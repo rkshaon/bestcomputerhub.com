@@ -996,6 +996,7 @@ Components are classified using four standard metadata properties:
 - **Responsive Responsibility**: Responsive logo card containers (`w-32 sm:w-36 md:w-40 h-16 sm:h-20` with `p-2 sm:p-3`), seamless full-width infinite marquee across screen sizes.
 - **Reusability Level**: High
 - **Important Behavior to Preserve**: Continuous CSS marquee animation, seamless duplicated track loop, pause-on-hover, brand links.
+- **#711**: the homepage passes **every** active brand (`useBrandService().getAllBrands()` follows the paginated `/api/v1/brands/` page by page, server-rendered with `useAsyncData`). The loop duration scales with the brand count (`getMarqueeDurationSeconds`, set as the `--marquee-duration` CSS variable). A brand with no logo is shown as a text name card, not a stock photo.
 - **Known Architectural Risks**: None.
 
 ---
