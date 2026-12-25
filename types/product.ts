@@ -49,6 +49,7 @@ export interface ProductOriginRef {
 }
 
 export interface ProductPriceHistoryItem {
+  id?: number;
   price: string | number;
   changed_at: string;
   changed_by?: string | number | null;
@@ -72,7 +73,6 @@ export interface Product {
   default_image?: ProductImage | string | null;
   origin?: ProductOriginRef | CategoryOrigin | null;
   categories?: (ProductCategoryRef | number | any)[];
-  price_histories?: ProductPriceHistoryItem[];
   average_rating?: number;
   rating: number;
   total_reviews?: number;

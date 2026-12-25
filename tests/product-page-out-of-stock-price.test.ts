@@ -33,8 +33,10 @@ test('product details page sources its price placeholder from the shared helper'
   assert.match(pageSource, /<div v-if="pricePlaceholderLabel" class="flex flex-wrap items-baseline gap-2 sm:gap-4">/);
   assert.match(pageSource, /<div v-else class="relative group\/edit flex flex-wrap items-baseline gap-2 sm:gap-4">/);
 
-  // Price-history timeline lists prices: hidden with the block.
-  assert.match(pageSource, /v-if="!pricePlaceholderLabel && product\.price_histories/);
+  // The storefront no longer shows a price history (#715): the product details
+  // API does not return it any more.
+  assert.doesNotMatch(pageSource, /price_histories/);
+  assert.doesNotMatch(pageSource, /Price History/);
 
   // Promotional-pricing badge implies displayed prices: hidden too.
   assert.match(pageSource, /v-if="!pricePlaceholderLabel && \(product\.onSale/);
