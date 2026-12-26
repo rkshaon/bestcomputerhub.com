@@ -297,20 +297,18 @@ const clearSearch = () => {
 
 <template>
   <div class="min-h-screen">
-    <!-- Header -->
-    <section class="bg-card border-b pt-8 pb-12 md:pt-10 md:pb-14 relative overflow-hidden">
-      <div class="absolute inset-0 bg-primary/[0.02] pointer-events-none"></div>
-      <div class="container mx-auto px-4 relative z-10">
-        <div class="max-w-3xl space-y-4">
-          <h1 class="text-4xl md:text-6xl font-display font-extrabold tracking-tight leading-[0.95] text-foreground">
-            Best Computer Hub Blogs
-          </h1>
-        </div>
+    <!-- Breadcrumbs & Title band -->
+    <div class="bg-card border-b py-6">
+      <div class="container mx-auto px-4">
+        <UiBreadcrumbs class="mb-2 sm:mb-2.5" :items="[{ name: 'Blog', url: '/blog/' }]" />
+        <h1 class="text-2xl sm:text-[26px] font-display font-bold tracking-tight text-foreground">
+          Best Computer Hub Blogs
+        </h1>
       </div>
-    </section>
+    </div>
 
     <!-- Filters & Search -->
-    <section class="container mx-auto px-4 -mt-6 sm:-mt-7 relative z-20">
+    <section class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8">
       <div class="bg-background border rounded-2xl p-3 sm:px-5 sm:py-3.5 shadow-xl flex flex-col md:flex-row items-center justify-between gap-3 md:gap-4">
         <div class="flex items-center gap-2 text-sm font-bold text-muted-foreground px-2">
           <FileText class="w-4 h-4 text-primary" />
@@ -334,7 +332,7 @@ const clearSearch = () => {
     </section>
 
     <!-- Two-Column Content Area -->
-    <section class="container mx-auto px-4 pt-8 pb-8 md:pt-10 md:pb-12">
+    <section class="container mx-auto px-4 pt-6 pb-6">
       <div class="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
         <!-- Left: Main Blog Content -->
         <div class="flex-1 min-w-0 w-full">
