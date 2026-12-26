@@ -322,19 +322,19 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/cms/pages/{id}/` | GET | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/` | PUT | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/` | DELETE | CMS | `useCmsService` |
-| `/api/v1/cms/pages/{id}/sections/` | GET | CMS | `useCmsService` (no matching backend route) |
 | `/api/v1/cms/pages/{id}/sections/` | POST | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/sections/{sectionId}/` | PATCH | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/sections/{sectionId}/` | DELETE | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/sections/{sectionId}/duplicate/` | POST | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/sections/reorder/` | PUT | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/revisions/` | GET | CMS | `useCmsService` |
-| `/api/v1/cms/pages/{id}/revisions/{revisionId}/rollback/` | POST | CMS | `useCmsService` (no matching backend route) |
+| `/api/v1/cms/pages/{id}/rollback/` | POST | CMS | `useCmsService` (`rollbackPageRevision`; body `{ revision_id }`) |
 | `/api/v1/cms/pages/{id}/publish/` | POST | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/unpublish/` | POST | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/archive/` | POST | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/restore/` | POST | CMS | `useCmsService` |
-| `/api/v1/cms/pages/{id}/preview/` | GET | CMS | `useCmsService` (no matching backend route) |
+| `/api/v1/cms/pages/{id}/preview-token/` | POST | CMS | `useCmsService` (`createPagePreviewToken`; optional `{ revision_id }`) |
+| `/api/v1/cms/public/preview/{token}/` | GET | CMS | `useCmsService` (`getPreviewByToken`; token-gated) |
 | `/api/v1/cms/navigation/` | GET | CMS | `useCmsService` |
 | `/api/v1/cms/navigation/` | POST | CMS | `useCmsService` |
 | `/api/v1/cms/navigation/{id}/` | GET | CMS | `useCmsService` |
@@ -349,12 +349,10 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/cms/media/images/` | POST | CMS | `useCmsService` (multipart) |
 | `/api/v1/cms/media/images/{id}/` | DELETE | CMS | `useCmsService` |
 | `/api/v1/cms/media/documents/` | GET | CMS | `useCmsService` |
-| `/api/v1/cms/media/documents/` | POST | CMS | `useCmsService` (multipart) |
+| `/api/v1/cms/media/documents/` | POST | CMS | `useCmsService` (multipart, form key `file`) |
 | `/api/v1/cms/media/documents/{id}/` | DELETE | CMS | `useCmsService` |
 | `/api/v1/cms/audit-logs/` | GET | CMS | `useCmsService` |
-| `/api/v1/cms/redirects/` | GET | CMS | `useCmsService` |
-| `/api/v1/cms/redirects/` | POST | CMS | `useCmsService` (no matching backend route) |
-| `/api/v1/cms/redirects/{id}/` | DELETE | CMS | `useCmsService` (no matching backend route) |
+| `/api/v1/cms/redirects/` | GET | CMS | `useCmsService` (read-only: the backend creates redirects itself when a published page's slug changes) |
 | `/api/v1/cms/public/pages/` | GET | CMS | `useCmsService` (public; `path` or `slug`) |
 | `/api/v1/cms/public/navigation/{key}/` | GET | CMS | `useCmsService` (public) |
 | `/api/v1/cms/public/sitemap/` | GET | CMS | `useCmsService` (public) |
