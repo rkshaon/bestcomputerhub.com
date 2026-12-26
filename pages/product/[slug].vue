@@ -1347,7 +1347,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
           </div>
 
           <!-- Details Tabs -->
-          <main class="pt-6 sm:pt-8 lg:pt-10 border-t mt-4 sm:mt-6 lg:mt-8">
+          <section class="pt-6 sm:pt-8 lg:pt-10 border-t mt-4 sm:mt-6 lg:mt-8">
             <!-- Tabs Navigation: jumps to the section below; activeTab tracks scroll position -->
             <div class="flex border-b scroll-mt-28 overflow-x-auto custom-submenu-scrollbar">
               <button
@@ -1510,7 +1510,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                 :product-name="decodeHtmlEntities(product.name)"
               />
             </div>
-          </main>
+          </section>
         </div>
 
         <!-- Related products: sticky column with its own scroll on desktop -->

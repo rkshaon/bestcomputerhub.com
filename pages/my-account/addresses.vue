@@ -730,7 +730,7 @@ const inputClass = (hasError?: string) =>
           <div class="space-y-3">
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div class="min-w-0">
-                <h3 class="font-bold text-base text-foreground truncate">
+                <h3 class="font-bold text-sm text-foreground truncate">
                   {{ address.first_name }} {{ address.last_name }}
                 </h3>
                 <p v-if="address.company" class="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
