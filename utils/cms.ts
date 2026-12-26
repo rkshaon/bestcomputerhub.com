@@ -465,6 +465,20 @@ function wrapResponsiveCmsTables(root: Element): void {
  * - Wraps `<table>` elements in a single `<div class="cms-table-wrap w-full overflow-x-auto">`
  *   container so wide tables scroll horizontally on narrow viewports without double-wrapping.
  */
+/**
+ * Article bodies migrated from WordPress use H1 for their subheadings, but the page title is
+ * already the page's only H1 (design-system.md). Demote any H1 in the body to H2, keeping its
+ * attributes and children.
+ */
+function demoteRichTextH1(root: Element): void {
+  root.querySelectorAll('h1').forEach((heading) => {
+    const replacement = heading.ownerDocument.createElement('h2');
+    Array.from(heading.attributes).forEach((attribute) => replacement.setAttribute(attribute.name, attribute.value));
+    while (heading.firstChild) replacement.appendChild(heading.firstChild);
+    heading.replaceWith(replacement);
+  });
+}
+
 export function normalizeCmsRichTextHtml(rawHtml: string | null | undefined): string {
   if (!rawHtml || typeof rawHtml !== 'string') {
     return '';
@@ -487,6 +501,7 @@ export function normalizeCmsRichTextHtml(rawHtml: string | null | undefined): st
   }
 
   pruneEmptyRichTextNodes(body);
+  demoteRichTextH1(body);
   wrapResponsiveCmsTables(body);
 
   return body.innerHTML.trim();
