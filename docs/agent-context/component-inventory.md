@@ -3360,6 +3360,7 @@ Components are classified using four standard metadata properties:
   - Interactive rule activation toggles and risk score visual indicators.
   - Executing content security scans across specific items, content types, or entire system via `<ScanRunModal>`.
   - Redirect rules (`mechanism` + `mechanism_type`: `JAVASCRIPT` | `META_REFRESH`) and HTML attribute rules (`pattern` + `pattern_type`: `ATTRIBUTE` | `SCHEME`) show, filter, order and send exactly the fields the backend stores; their choice lists (categories, severities, types) come from `/constants/content-security-rules.ts`.
+  - Keyword rules (`match_type`: `WORD` | `SUBSTRING`), domain rules (`match_type`: `EXACT` | `SUBDOMAIN`), hidden content rules (`pattern`, a CSS declaration), HTML tag rules (`tag` only) and obfuscation rules (`indicator`: `HTML_ENTITY` | `PERCENT_ENCODING` | `JS_ESCAPE` | `BASE64`, plus `min_length` for `BASE64` only; filterable and orderable by `indicator`, searchable by description only) follow the same constants. Every category select lists the 11 backend categories; no rule accepts a user-supplied regular expression.
 - **What They Explicitly Do Not Own**: Content Security dashboard page structure.
 - **State Owned**: Local query states (search, categories, severities, page, page size, list arrays, scan mode and object search).
 - **Calls API**: Yes, via `useContentSecurityService`, `useProductService`, `useCategoryService`, `useBrandService`, `useBlogService`.
