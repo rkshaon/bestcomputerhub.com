@@ -639,11 +639,11 @@ const toggleFontSize = () => {
 const fontSizeClass = computed(() => {
   switch (fontSizeMode.value) {
     case 'large':
-      return 'text-base sm:text-lg leading-relaxed';
+      return 'text-lg leading-relaxed';
     case 'xlarge':
-      return 'text-lg sm:text-xl leading-relaxed';
+      return 'text-xl leading-relaxed';
     default:
-      return 'text-sm sm:text-base leading-relaxed';
+      return 'text-base leading-relaxed';
   }
 });
 
@@ -1477,7 +1477,7 @@ onUnmounted(() => {
                   </template>
                   <template v-else>
                     <div class="flex items-start justify-between gap-2.5">
-                      <h1 class="text-[26px] sm:text-3xl font-display font-bold tracking-tight leading-snug text-foreground break-words">
+                      <h1 class="text-2xl sm:text-[26px] font-display font-bold tracking-tight leading-snug text-foreground break-words">
                         {{ decodeHtmlEntities(post.title) }}
                       </h1>
                       <button
@@ -1776,9 +1776,9 @@ onUnmounted(() => {
               <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
                 <div class="flex items-center gap-2">
                   <TrendingUp class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
-                  <h2 id="sidebar-recommended-posts-heading" class="text-[18px] font-display font-bold text-foreground leading-tight">
+                  <h3 id="sidebar-recommended-posts-heading" class="text-[20px] font-display font-bold text-foreground leading-tight">
                     Recommended Posts
-                  </h2>
+                  </h3>
                 </div>
               </div>
 
@@ -1820,9 +1820,9 @@ onUnmounted(() => {
               <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
                 <div class="flex items-center gap-2">
                   <FolderOpen class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
-                  <h2 id="sidebar-blog-categories-heading" class="text-[18px] font-display font-bold text-foreground leading-tight">
+                  <h3 id="sidebar-blog-categories-heading" class="text-[20px] font-display font-bold text-foreground leading-tight">
                     Blog Categories
-                  </h2>
+                  </h3>
                 </div>
               </div>
 
@@ -1867,9 +1867,9 @@ onUnmounted(() => {
               <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
                 <div class="flex items-center gap-2">
                   <ShoppingBag class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
-                  <h2 id="sidebar-product-suggestions-heading" class="text-[18px] font-display font-bold text-foreground leading-tight">
+                  <h3 id="sidebar-product-suggestions-heading" class="text-[20px] font-display font-bold text-foreground leading-tight">
                     Product Suggestions
-                  </h2>
+                  </h3>
                 </div>
               </div>
 
@@ -1961,7 +1961,7 @@ onUnmounted(() => {
                 :to="`/blog/${item.slug}/`"
                 class="block rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <h3 class="font-display font-bold text-base leading-snug text-foreground group-hover:text-primary transition-colors line-clamp-2">
+                <h3 class="font-display font-bold text-sm leading-snug text-foreground group-hover:text-primary transition-colors line-clamp-3">
                   {{ decodeHtmlEntities(item.title) }}
                 </h3>
               </NuxtLink>

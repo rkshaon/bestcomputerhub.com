@@ -993,7 +993,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
           <AlertCircle class="w-8 h-8" />
         </div>
         <div class="space-y-2">
-          <h1 class="text-2xl font-bold font-display">Product Unavailable</h1>
+          <h1 class="text-2xl sm:text-[26px] font-bold font-display">Product Unavailable</h1>
           <p class="text-sm text-muted-foreground leading-relaxed">
             The requested product identifier <span class="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">{{ slug }}</span> is currently unavailable or unlisted in the catalog.
           </p>
@@ -1014,7 +1014,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 xl:gap-8 items-start">
         <!-- Product details: gallery, info and tabs (scrolls with the page).
              Same white card as the Related products panel beside it. -->
-        <div class="lg:col-span-8 xl:col-span-9 min-w-0 bg-card border rounded-2xl p-3 sm:p-5 lg:p-6">
+        <div class="lg:col-span-8 xl:col-span-9 min-w-0 bg-card border rounded-2xl p-4 sm:p-6">
           <div class="grid grid-cols-1 xl:grid-cols-2 gap-8 xl:gap-10">
             <!-- Gallery / Image View -->
             <div class="space-y-3 sm:space-y-4">
@@ -1111,7 +1111,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                         @keydown.enter="saveField('name')"
                         @keydown.esc="cancelEditing"
                         :disabled="isFieldSaving === 'name'"
-                        class="text-2xl font-display font-black tracking-tight leading-snug w-full bg-background border border-input rounded-xl px-3 py-1.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                        class="text-2xl sm:text-[26px] font-display font-bold tracking-tight leading-snug w-full bg-background border border-input rounded-xl px-3 py-1.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                       />
                       <div v-if="isFieldSaving === 'name'" class="shrink-0">
                         <Loader2 class="w-5 h-5 animate-spin text-primary" />
@@ -1119,7 +1119,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                     </div>
                   </template>
                   <template v-else>
-                    <h1 class="text-2xl font-display font-black tracking-tight leading-snug break-words flex items-center gap-2.5">
+                    <h1 class="text-2xl sm:text-[26px] font-display font-bold tracking-tight leading-snug break-words flex items-center gap-2.5">
                       <span>{{ decodeHtmlEntities(product.name) }}</span>
                       <button 
                         v-if="canEditProductFromStorefront" 
@@ -1253,7 +1253,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
               <!-- Pricing & Actions -->
               <div class="p-3 sm:p-4 lg:p-5 rounded-2xl sm:rounded-3xl bg-muted/30 border border-muted space-y-3 sm:space-y-4">
                 <div v-if="pricePlaceholderLabel" class="flex flex-wrap items-baseline gap-2 sm:gap-4">
-                  <span class="text-xl sm:text-2xl font-display font-black text-muted-foreground">{{ pricePlaceholderLabel }}</span>
+                  <span class="text-xl sm:text-2xl font-display font-bold text-muted-foreground">{{ pricePlaceholderLabel }}</span>
                 </div>
                 <div v-else class="relative group/edit flex flex-wrap items-baseline gap-2 sm:gap-4">
                   <template v-if="editingField === 'price'">
@@ -1268,7 +1268,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                           @keydown.enter="saveField('price')"
                           @keydown.esc="cancelEditing"
                           :disabled="isFieldSaving === 'price'"
-                          class="text-xl sm:text-2xl font-display font-black tracking-tight leading-snug w-[200px] sm:w-[240px] bg-background border border-input rounded-xl pl-10 sm:pl-12 pr-3 py-1.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                          class="text-xl sm:text-2xl font-display font-bold tracking-tight leading-snug w-[200px] sm:w-[240px] bg-background border border-input rounded-xl pl-10 sm:pl-12 pr-3 py-1.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                         />
                       </div>
                       <div v-if="isFieldSaving === 'price'" class="flex items-center gap-1.5 text-xs text-amber-500 font-bold uppercase tracking-wider shrink-0 px-2 py-1">
@@ -1278,7 +1278,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                   </template>
                   <template v-else>
                     <div class="flex items-center gap-2">
-                      <span class="text-xl sm:text-2xl font-display font-black text-foreground group-hover/edit:text-primary transition-colors">
+                      <span class="text-xl sm:text-2xl font-display font-bold text-foreground group-hover/edit:text-primary transition-colors">
                         {{ formatCurrency(product.current_selling_price || product.price) }}
                       </span>
                       <button 
