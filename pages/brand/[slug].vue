@@ -417,12 +417,12 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen pb-24 bg-background">
+  <div class="min-h-screen pb-2 bg-background">
     <!-- Breadcrumbs & Brand Header -->
-    <div class="bg-card border-b py-12 transition-all duration-300">
+    <div class="bg-card border-b py-6 transition-all duration-300">
       <div class="container mx-auto px-4">
         <!-- Breadcrumbs Navigation -->
-        <UiBreadcrumbs class="mb-6" :items="breadcrumbs" />
+        <UiBreadcrumbs class="mb-2 sm:mb-2.5" :items="breadcrumbs" />
 
         <!-- Brand Header Details -->
         <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
@@ -455,7 +455,7 @@ onMounted(() => {
                       @keydown.enter="saveField('name')"
                       @keydown.esc="cancelEditing"
                       :disabled="isFieldSaving === 'name'"
-                      class="text-4xl md:text-5xl font-display font-black tracking-tight text-foreground transition-all bg-background border border-input rounded-xl px-3 py-1.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                      class="text-2xl sm:text-[26px] font-display font-bold tracking-tight text-foreground transition-all bg-background border border-input rounded-xl px-3 py-1.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                     />
                     <div v-if="isFieldSaving === 'name'" class="shrink-0">
                       <Loader2 class="w-5 h-5 animate-spin text-primary" />
@@ -463,7 +463,7 @@ onMounted(() => {
                   </div>
                 </template>
                 <template v-else>
-                  <h1 class="text-4xl md:text-5xl font-display font-black tracking-tight text-foreground transition-all flex items-center gap-2.5">
+                  <h1 class="text-2xl sm:text-[26px] font-display font-bold tracking-tight text-foreground transition-all flex items-center gap-2.5">
                     <span>{{ brandTitle }}</span>
                     <button 
                       v-if="canEditBrandFromStorefront" 
@@ -503,12 +503,12 @@ onMounted(() => {
     </div>
 
     <!-- Main Content Grid -->
-    <div class="container mx-auto px-4 py-12">
+    <div class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8 pb-6">
       <div class="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
         <!-- Sidebar Filters -->
         <aside class="w-full lg:w-64 xl:w-72 shrink-0 space-y-8">
           <div class="flex items-center justify-between border-b pb-4">
-            <h3 class="font-bold text-base flex items-center gap-2">
+            <h3 class="font-display font-bold tracking-tight text-[20px] text-foreground flex items-center gap-2">
               <SlidersHorizontal class="w-4.5 h-4.5 text-primary" />
               Advanced Filters
             </h3>
@@ -522,7 +522,7 @@ onMounted(() => {
 
           <!-- Search inside Brand Workspace -->
           <div class="space-y-3">
-            <h4 class="text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">Search Brand</h4>
+            <h4 class="text-[18px] font-bold tracking-tight text-foreground">Search Brand</h4>
             <div class="relative">
               <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input 
@@ -536,7 +536,7 @@ onMounted(() => {
 
           <!-- Price Threshold -->
           <div class="space-y-3">
-            <h4 class="text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">Price Threshold</h4>
+            <h4 class="text-[18px] font-bold tracking-tight text-foreground">Price Threshold</h4>
             <div class="space-y-4">
               <input 
                 type="range" 
@@ -555,12 +555,12 @@ onMounted(() => {
 
           <!-- Brand Locked Workspace Indicator -->
           <div class="space-y-3">
-            <h4 class="text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">Brand Workspace</h4>
+            <h4 class="text-[18px] font-bold tracking-tight text-foreground">Brand Workspace</h4>
             <div class="bg-muted/40 border border-border/60 rounded-xl p-3.5 space-y-1 shadow-sm">
               <span class="text-xs font-extrabold text-foreground block truncate">
                 {{ brandTitle }}
               </span>
-              <span class="text-[10px] text-muted-foreground uppercase font-black tracking-widest">
+              <span class="text-[10px] text-muted-foreground uppercase font-extrabold tracking-widest">
                 Strictly Scoped
               </span>
             </div>
@@ -568,7 +568,7 @@ onMounted(() => {
 
           <!-- Strategic Categories list filter -->
           <div v-if="allCategoriesList.length > 0" class="space-y-3">
-            <h4 class="text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">Strategic Categories</h4>
+            <h4 class="text-[18px] font-bold tracking-tight text-foreground">Strategic Categories</h4>
             <div class="space-y-2 max-h-[220px] overflow-y-auto pr-1 custom-submenu-scrollbar">
               <label class="flex items-center gap-3 cursor-pointer group/label">
                 <input 
@@ -682,7 +682,7 @@ onMounted(() => {
             <div class="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mx-auto">
               <RefreshCw class="w-6 h-6 animate-spin" />
             </div>
-            <h2 class="text-xl font-bold font-display text-foreground">Unable to Load Products</h2>
+            <h2 class="text-2xl font-bold font-display text-foreground">Unable to Load Products</h2>
             <p class="text-xs text-muted-foreground leading-relaxed">{{ errorMessage }}</p>
             <button 
               @click="fetchBrandProducts" 
@@ -745,7 +745,7 @@ onMounted(() => {
         class="bg-card border border-border/80 rounded-2xl p-6 space-y-4 shadow-2xs"
       >
         <div class="flex items-center justify-between border-b pb-4">
-          <h2 class="text-2xl font-display font-black tracking-tight text-foreground">
+          <h2 class="text-2xl font-display font-bold tracking-tight text-foreground">
             Detailed Guide to {{ brandDetail?.name || 'this Brand' }}
           </h2>
           
@@ -826,23 +826,29 @@ onMounted(() => {
 </template>
 
 <style>
+.prose > :first-child {
+  margin-top: 0 !important;
+}
+.prose > :last-child {
+  margin-bottom: 0 !important;
+}
 .prose h2 {
-  @apply text-xl font-bold text-foreground mt-8 mb-4;
+  @apply text-[24px] font-bold text-foreground mt-4 sm:mt-5 mb-2;
 }
 .prose h3 {
-  @apply text-lg font-bold text-foreground mt-6 mb-3;
+  @apply text-[20px] font-bold text-foreground mt-3.5 sm:mt-4 mb-1.5;
 }
 .prose h4 {
-  @apply text-base font-bold text-foreground mt-4 mb-2;
+  @apply text-[18px] font-bold text-foreground mt-3 mb-1;
 }
 .prose p {
-  @apply mb-4 text-muted-foreground leading-relaxed text-sm;
+  @apply mb-3 text-muted-foreground leading-5 text-sm;
 }
 .prose ul {
-  @apply list-disc pl-6 mb-6 space-y-2;
+  @apply list-disc pl-5 mb-3 space-y-1;
 }
 .prose li {
-  @apply text-muted-foreground text-sm leading-relaxed;
+  @apply text-muted-foreground text-sm leading-5;
 }
 .prose a {
   @apply text-primary hover:underline transition-all;
