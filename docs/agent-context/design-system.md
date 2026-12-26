@@ -295,8 +295,11 @@ Some small titles are part of a component, not of the page outline. They keep th
 
 | Token | Size / Weight | Tailwind Usage | Use |
 | :--- | :--- | :--- | :--- |
-| **Card title** | 14px / 700 | `text-sm font-bold` | Product card name, compact list item title |
+| **Card title** | 14px / 700 (also on phones; never smaller) | `text-sm font-bold line-clamp-3` | Product card name, compact list item title. A long name wraps to at most 3 lines instead of shrinking the font. |
 | **Label** | 10–12px / 700–800, uppercase, tracked | `text-[10px] font-bold uppercase tracking-wider` (up to `text-xs`) | Field labels inside a form or filter, metadata, badges. A filter group's own title is an H4 (18px), not a label. |
+| **Amount: product price** | 20px phones, 24px from `sm` / 700 | `text-xl sm:text-2xl font-bold` | The main price on a product page |
+| **Amount: total** | 18px / 700 | `text-lg font-bold` | Order totals, grand total, summary amounts |
+| **Amount: card price** | 14px phones, 16px from `sm` / 700 | `text-sm sm:text-base font-bold` | Price on a product card or list row |
 
 ### Paragraph Typography
 
@@ -342,7 +345,7 @@ Applies to every storefront page, including the dynamic routes (product, product
 | **Title band** | Only on listing pages (product category, brand): the page title sits in a `bg-card border-b` band with 24px vertical padding. It is not taller than that, and carries no hero styling. | `bg-card border-b py-6` |
 | **Space under the header** | 16px on phones, 24px from `sm`, 32px from `lg` | `mt-4 sm:mt-6 lg:mt-8` |
 | **Gap between page blocks** | 24px; 32px between major sections (filters sidebar and results, content and sidebar) | `space-y-6` / `gap-6`; `space-y-8` / `gap-8` |
-| **Card padding** | 24px; 40px for a long-form article card | `p-6`; `p-6 sm:p-10` |
+| **Card padding** | 16px on phones, 24px from `sm`; a long-form article card is 24px on phones and 40px from `sm` | `p-4 sm:p-6`; `p-6 sm:p-10` |
 | **Section divider** | A top border with 24 to 40px of padding above and 16 to 32px of margin above | `pt-6 sm:pt-8 lg:pt-10 border-t mt-4 sm:mt-6 lg:mt-8` |
 | **Narrow content** | Pages that are a single column of details may narrow the inner width (for example the order page at `max-w-4xl`) but keep the same container, header and spacing | `max-w-4xl` inside the container |
 
