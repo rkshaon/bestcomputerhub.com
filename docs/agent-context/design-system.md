@@ -270,14 +270,43 @@ Product names and important customer information should remain easy to scan.
 
 ### Standard Heading Typography Scale
 
-All storefront and administrative headings must adhere to the standardized H1–H4 scale:
+All storefront and administrative headings must adhere to the standardized H1–H6 scale. Weight is part of the standard: headings are `font-bold` (700); do not use `font-black` (900) or `font-extrabold` (800) on a heading.
 
-| Heading | Font Size | Tailwind Usage | Semantic Purpose |
+| Heading | Font Size | Weight | Tailwind Usage | Semantic Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| **H1** | 26px (24px below `sm`) | 700 | `text-2xl sm:text-[26px] font-bold` | Primary page title / main storefront category header |
+| **H2** | 24px | 700 | `text-[24px] font-bold` / `text-2xl font-bold` | Product-list category heading / major section title |
+| **H3** | 20px | 700 | `text-[20px] font-bold` / `text-xl font-bold` | Card group title / modal title / widget header / page section title |
+| **H4** | 18px | 700 | `text-[18px] font-bold` / `text-lg font-bold` | Sub-section title / sidebar filter section heading |
+| **H5** | 16px | 600 | `text-base font-semibold` | Minor sub-heading |
+| **H6** | 16px | 600 | `text-base font-semibold` | Minor sub-heading (same size as H5) |
+
+Heading rules:
+
+- **One H1 per page.** Account or page chrome that shows a name (for example the My Account header) is not an H1 when the page body already has one.
+- **The size follows the level, not the other way round.** An H2 is 24px and an H3 is 20px on every page. Do not shrink a heading tag to fit a small box; use one of the small-text tokens below instead.
+- **No hero-size titles.** A page title is never larger than the H1 size (for example `text-4xl`/`text-5xl`).
+- **Heading font.** Headings use the same font as the body (the system sans stack). The `font-display` class currently resolves to no font (none is defined in Tailwind or CSS), so it has no effect; do not rely on it for appearance.
+- **Content headings.** Headings inside long-form content (blog articles, CMS pages) follow `.cms-prose` in `assets/css/main.css`, which uses this same scale (26 / 24 / 20 / 18 / 16 / 16).
+
+### Small Text Tokens (not headings)
+
+Some small titles are part of a component, not of the page outline. They keep their own size and are not measured against the H1–H6 scale (use the heading tag that fits the outline, but this size).
+
+| Token | Size / Weight | Tailwind Usage | Use |
 | :--- | :--- | :--- | :--- |
-| **H1** | 26px | `text-[26px]` / `text-2xl sm:text-[26px]` | Primary page title / main storefront category header |
-| **H2** | 24px | `text-[24px]` / `text-2xl` | Product-list category heading / major section title |
-| **H3** | 20px | `text-[20px]` / `text-xl` | Card group title / modal title / widget header |
-| **H4** | 18px | `text-[18px]` / `text-lg` | Sub-section title / sidebar filter section heading |
+| **Card title** | 14px / 700 | `text-sm font-bold` | Product card name, compact list item title |
+| **Label** | 10–12px / 700–800, uppercase, tracked | `text-[10px] font-bold uppercase tracking-wider` (up to `text-xs`) | Form labels, filter group labels, metadata, badges |
+
+### Paragraph Typography
+
+| Token | Size / Line height | Weight | Spacing | Use |
+| :--- | :--- | :--- | :--- | :--- |
+| **Long-form text** | 16px / 28px | 400 | 20px after each paragraph | Blog articles, CMS pages, product description body |
+| **Interface text** | 14px / 20px | 400 (500–600 for emphasis) | 12px after each paragraph where paragraphs stack | Commerce UI: product details, filters, order details, SEO text under a listing |
+| **Caption** | 12px / 16px | 400–500 | none | Helper text, timestamps, fine print |
+
+Muted body text uses `text-muted-foreground`; primary body text uses `text-foreground`.
 
 ---
 
@@ -301,6 +330,27 @@ Commerce pages should maintain enough separation between:
 Avoid excessively dense interfaces.
 
 Administrative interfaces may use slightly tighter spacing where information density is more important.
+
+### Storefront Page Layout Standard
+
+Applies to every storefront page, including the dynamic routes (product, product category, brand, blog post, Smart Builder, CMS page and customer order). Admin screens follow the compact rules in their own sections.
+
+| Element | Standard | Tailwind Usage |
+| :--- | :--- | :--- |
+| **Page container** | Centered, 1280px max, 16px side padding | `container mx-auto px-4` |
+| **Header** | A grey breadcrumb strip on every page: full-width `bg-muted/30 border-b`, with the breadcrumb in a container using 10px vertical padding | `bg-muted/30 border-b` + `container mx-auto px-4 py-2 sm:py-2.5` |
+| **Title band** | Only on listing pages (product category, brand): the page title sits in a `bg-card border-b` band with 24px vertical padding. It is not taller than that, and carries no hero styling. | `bg-card border-b py-6` |
+| **Space under the header** | 16px on phones, 24px from `sm`, 32px from `lg` | `mt-4 sm:mt-6 lg:mt-8` |
+| **Gap between page blocks** | 24px; 32px between major sections (filters sidebar and results, content and sidebar) | `space-y-6` / `gap-6`; `space-y-8` / `gap-8` |
+| **Card padding** | 24px; 40px for a long-form article card | `p-6`; `p-6 sm:p-10` |
+| **Section divider** | A top border with 24 to 40px of padding above and 16 to 32px of margin above | `pt-6 sm:pt-8 lg:pt-10 border-t mt-4 sm:mt-6 lg:mt-8` |
+| **Narrow content** | Pages that are a single column of details may narrow the inner width (for example the order page at `max-w-4xl`) but keep the same container, header and spacing | `max-w-4xl` inside the container |
+
+Rules:
+
+- Do not introduce a second header style (hero sections, 48px or 128px bands) on a storefront page.
+- Use one `<main>` per page: the layout provides it, so pages must not add another `<main>`.
+- Prefer these Tailwind values over arbitrary pixels.
 
 ---
 
