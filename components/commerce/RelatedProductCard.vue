@@ -61,7 +61,7 @@ const availability = computed(() => getProductAvailability(props.product));
         </div>
 
         <NuxtLink :to="`/product/${product.slug}/`" class="block group/link mb-2">
-          <h3 class="font-bold text-xs group-hover/link:text-primary transition-colors line-clamp-2 leading-snug min-h-[2.1rem]">
+          <h3 class="font-bold text-sm group-hover/link:text-primary transition-colors line-clamp-3 leading-snug min-h-[3.6rem]">
             {{ decodeHtmlEntities(product.name) }}
           </h3>
         </NuxtLink>
