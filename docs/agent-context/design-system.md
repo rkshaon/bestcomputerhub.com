@@ -296,7 +296,7 @@ Some small titles are part of a component, not of the page outline. They keep th
 | Token | Size / Weight | Tailwind Usage | Use |
 | :--- | :--- | :--- | :--- |
 | **Card title** | 14px / 700 | `text-sm font-bold` | Product card name, compact list item title |
-| **Label** | 10–12px / 700–800, uppercase, tracked | `text-[10px] font-bold uppercase tracking-wider` (up to `text-xs`) | Form labels, filter group labels, metadata, badges |
+| **Label** | 10–12px / 700–800, uppercase, tracked | `text-[10px] font-bold uppercase tracking-wider` (up to `text-xs`) | Field labels inside a form or filter, metadata, badges. A filter group's own title is an H4 (18px), not a label. |
 
 ### Paragraph Typography
 
