@@ -24,12 +24,18 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions'
 import { useAdminModalState } from '@/composables/useAdminModalState'
 import { toastSuccess, toastInfo, toastWarning, toastError, extractErrorMessage } from '@/composables/useToast'
 import { cn } from '@/utils'
+import {
+  RULE_CATEGORY_OPTIONS,
+  RULE_SEVERITY_OPTIONS,
+  OBFUSCATION_INDICATOR_OPTIONS
+} from '@/constants/content-security-rules'
 import type { UiTableColumn } from '@/components/ui/UiTable.vue'
 import type {
   ObfuscationRule,
   ObfuscationRuleDetail,
   ObfuscationRulesQueryParams,
-  KeywordCategory,
+  ObfuscationIndicator,
+  RuleCategory,
   KeywordSeverity,
   UpdateObfuscationRulePayload
 } from '@/types'
@@ -55,6 +61,7 @@ const obfuscationError = ref<string | null>(null)
 const obfuscationSearchQuery = ref('')
 const debouncedObfuscationSearch = refDebounced(obfuscationSearchQuery, 300)
 const obfuscationCategory = ref<string>('all')
+const obfuscationIndicator = ref<string>('all')
 const obfuscationSeverity = ref<string>('all')
 const obfuscationIsActive = ref<string>('all')
 const obfuscationIsEnabled = ref<string>('all')
@@ -66,7 +73,7 @@ const obfuscationRulesCount = ref(0)
 const obfuscationRulesPages = ref(1)
 
 const obfuscationRuleColumns: UiTableColumn<ObfuscationRule>[] = [
-  { key: 'pattern', label: 'Obfuscation Pattern / Regex', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 font-mono text-sm font-bold text-foreground' },
+  { key: 'indicator', label: 'Indicator', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 font-mono text-sm font-bold text-foreground' },
   { key: 'category', label: 'Category', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 whitespace-nowrap' },
   { key: 'severity', label: 'Severity', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 whitespace-nowrap' },
   { key: 'is_enabled', label: 'Enabled', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 whitespace-nowrap' },
@@ -75,9 +82,13 @@ const obfuscationRuleColumns: UiTableColumn<ObfuscationRule>[] = [
   { key: 'actions', label: 'Actions', align: 'right' as const, width: '80px', headerClass: 'px-4 py-3 text-right whitespace-nowrap', cellClass: 'px-4 py-3 text-right whitespace-nowrap' }
 ]
 
+const getIndicatorLabel = (indicator?: string): string =>
+  OBFUSCATION_INDICATOR_OPTIONS.find((o) => o.value === indicator)?.label || indicator || 'N/A'
+
 const resetObfuscationFilters = () => {
   obfuscationSearchQuery.value = ''
   obfuscationCategory.value = 'all'
+  obfuscationIndicator.value = 'all'
   obfuscationSeverity.value = 'all'
   obfuscationIsActive.value = 'all'
   obfuscationIsEnabled.value = 'all'
@@ -102,7 +113,10 @@ const fetchObfuscationRules = async () => {
       params.search = debouncedObfuscationSearch.value.trim()
     }
     if (obfuscationCategory.value !== 'all') {
-      params.category = obfuscationCategory.value as KeywordCategory
+      params.category = obfuscationCategory.value as RuleCategory
+    }
+    if (obfuscationIndicator.value !== 'all') {
+      params.indicator = obfuscationIndicator.value as ObfuscationIndicator
     }
     if (obfuscationSeverity.value !== 'all') {
       params.severity = obfuscationSeverity.value as KeywordSeverity
@@ -129,6 +143,7 @@ watch(
   [
     debouncedObfuscationSearch,
     obfuscationCategory,
+    obfuscationIndicator,
     obfuscationSeverity,
     obfuscationIsActive,
     obfuscationIsEnabled,
@@ -200,16 +215,18 @@ const selectedObfuscationRule = ref<ObfuscationRuleDetail | null>(null)
 const editingObfuscationRuleId = ref<number | null>(null)
 const isSubmittingObfuscationEdit = ref(false)
 const isDeletingObfuscationRule = ref(false)
-const deletingObfuscationRule = ref<{ id: number; pattern: string } | null>(null)
+const deletingObfuscationRule = ref<{ id: number; name: string } | null>(null)
 
 const obfuscationEditForm = ref<{
-  pattern: string
-  category: KeywordCategory
+  indicator: ObfuscationIndicator
+  min_length: number | null
+  category: RuleCategory
   severity: KeywordSeverity
   is_enabled: boolean
   description: string
 }>({
-  pattern: '',
+  indicator: 'HTML_ENTITY',
+  min_length: null,
   category: 'OBFUSCATION',
   severity: 'HIGH',
   is_enabled: true,
@@ -217,8 +234,9 @@ const obfuscationEditForm = ref<{
 })
 
 const originalObfuscationRuleData = ref<{
-  pattern: string
-  category: KeywordCategory
+  indicator: ObfuscationIndicator
+  min_length: number | null
+  category: RuleCategory
   severity: KeywordSeverity
   is_enabled: boolean
   description: string
@@ -256,14 +274,16 @@ watch(() => obfuscationModalState.activeEntity.value, (newEntity) => {
       }
       editingObfuscationRuleId.value = newEntity.id
       obfuscationEditForm.value = {
-        pattern: newEntity.pattern || '',
+        indicator: newEntity.indicator || 'HTML_ENTITY',
+        min_length: newEntity.min_length ?? null,
         category: newEntity.category || 'OBFUSCATION',
         severity: newEntity.severity || 'HIGH',
         is_enabled: newEntity.is_enabled ?? true,
         description: newEntity.description || ''
       }
       originalObfuscationRuleData.value = {
-        pattern: newEntity.pattern || '',
+        indicator: newEntity.indicator || 'HTML_ENTITY',
+        min_length: newEntity.min_length ?? null,
         category: newEntity.category || 'OBFUSCATION',
         severity: newEntity.severity || 'HIGH',
         is_enabled: newEntity.is_enabled ?? true,
@@ -280,7 +300,7 @@ watch(() => obfuscationModalState.activeEntity.value, (newEntity) => {
       if (!deletingObfuscationRule.value) {
         deletingObfuscationRule.value = {
           id: newEntity.id,
-          pattern: newEntity.pattern || `Rule #${newEntity.id}`
+          name: getIndicatorLabel(newEntity.indicator) || `Rule #${newEntity.id}`
         }
       }
     }
@@ -333,14 +353,14 @@ const closeObfuscationEditModal = async () => {
   await obfuscationModalState.closeModal()
 }
 
-const openDeleteObfuscationRuleModal = async (rule: { id: number; pattern?: string }) => {
+const openDeleteObfuscationRuleModal = async (rule: { id: number; indicator?: string }) => {
   if (!canDeleteObfuscationRule.value) {
     toastError('You do not have permission to delete obfuscation rules.')
     return
   }
   deletingObfuscationRule.value = {
     id: rule.id,
-    pattern: rule.pattern || `Rule #${rule.id}`
+    name: rule.indicator ? getIndicatorLabel(rule.indicator) : `Rule #${rule.id}`
   }
   await obfuscationModalState.openDelete(rule.id)
 }
@@ -366,7 +386,7 @@ const executeDeleteObfuscationRule = async () => {
   isDeletingObfuscationRule.value = true
   try {
     await contentSecurityService.deleteObfuscationRule(targetId)
-    toastSuccess(`Obfuscation rule "${deletingObfuscationRule.value?.pattern || `#${targetId}`}" deleted successfully.`)
+    toastSuccess(`Obfuscation rule "${deletingObfuscationRule.value?.name || `#${targetId}`}" deleted successfully.`)
     await closeObfuscationDeleteModal()
     await fetchObfuscationRules()
     emit('refresh-summary')
@@ -394,9 +414,15 @@ const submitUpdateObfuscationRule = async () => {
     return
   }
 
-  const trimmedPattern = obfuscationEditForm.value.pattern.trim()
-  if (!trimmedPattern) {
-    toastError('Pattern / regex is required.')
+  // An emptied number input yields '' (not null); treat it as no value.
+  if ((obfuscationEditForm.value.min_length as unknown) === '') obfuscationEditForm.value.min_length = null
+  const minLength = obfuscationEditForm.value.min_length
+  if (
+    obfuscationEditForm.value.indicator === 'BASE64' &&
+    minLength !== null &&
+    (!Number.isInteger(minLength) || minLength < 0 || minLength > 32767)
+  ) {
+    toastError('Minimum length must be a whole number between 0 and 32767.')
     return
   }
 
@@ -405,8 +431,11 @@ const submitUpdateObfuscationRule = async () => {
   const current = obfuscationEditForm.value
 
   if (orig) {
-    if (trimmedPattern !== orig.pattern.trim()) {
-      payload.pattern = trimmedPattern
+    if (current.indicator !== orig.indicator) {
+      payload.indicator = current.indicator
+    }
+    if (current.indicator === 'BASE64' && (current.min_length !== orig.min_length || current.indicator !== orig.indicator)) {
+      payload.min_length = current.min_length
     }
     if (current.category !== orig.category) {
       payload.category = current.category
@@ -423,7 +452,10 @@ const submitUpdateObfuscationRule = async () => {
       payload.description = currentDesc
     }
   } else {
-    payload.pattern = trimmedPattern
+    payload.indicator = current.indicator
+    if (current.indicator === 'BASE64') {
+      payload.min_length = current.min_length
+    }
     payload.category = current.category
     payload.severity = current.severity
     payload.is_enabled = current.is_enabled
@@ -466,7 +498,7 @@ const submitUpdateObfuscationRule = async () => {
           <input 
             v-model="obfuscationSearchQuery"
             type="text" 
-            placeholder="Search obfuscation patterns..." 
+            placeholder="Search descriptions..." 
             class="w-full h-9 pl-9 pr-8 bg-background border border-input rounded-xl text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all"
           />
           <button 
@@ -483,15 +515,15 @@ const submitUpdateObfuscationRule = async () => {
           class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
         >
           <option value="all">All Categories</option>
-          <option value="SPAM">Spam</option>
-          <option value="PHISHING">Phishing</option>
-          <option value="MALWARE">Malware</option>
-          <option value="SCAM">Scam</option>
-          <option value="ADULT">Adult</option>
-          <option value="DRUG">Drug</option>
-          <option value="GAMBLING">Gambling</option>
-          <option value="INJECTION">Injection</option>
-          <option value="OBFUSCATION">Obfuscation</option>
+          <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+        </select>
+
+        <select 
+          v-model="obfuscationIndicator"
+          class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
+        >
+          <option value="all">All Indicators</option>
+          <option v-for="opt in OBFUSCATION_INDICATOR_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
 
         <select 
@@ -499,11 +531,7 @@ const submitUpdateObfuscationRule = async () => {
           class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
         >
           <option value="all">All Severities</option>
-          <option value="CRITICAL">Critical</option>
-          <option value="HIGH">High</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="LOW">Low</option>
-          <option value="INFO">Info</option>
+          <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
 
         <button 
@@ -531,8 +559,8 @@ const submitUpdateObfuscationRule = async () => {
         >
           <option value="-created_at">Newest First</option>
           <option value="created_at">Oldest First</option>
-          <option value="pattern">Pattern (A-Z)</option>
-          <option value="-pattern">Pattern (Z-A)</option>
+          <option value="indicator">Indicator (A-Z)</option>
+          <option value="-indicator">Indicator (Z-A)</option>
         </select>
 
         <button 
@@ -558,10 +586,10 @@ const submitUpdateObfuscationRule = async () => {
         :data="obfuscationRulesData" 
         :loading="isObfuscationLoading"
       >
-        <template #cell(pattern)="{ item }">
+        <template #cell(indicator)="{ item }">
           <div class="flex items-center gap-2">
             <span class="font-mono text-xs font-bold text-foreground bg-muted px-2 py-0.5 rounded border border-border">
-              {{ item.pattern }}
+              {{ getIndicatorLabel(item.indicator) }}
             </span>
           </div>
         </template>
@@ -679,11 +707,14 @@ const submitUpdateObfuscationRule = async () => {
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 bg-muted/40 rounded-2xl border border-border">
           <div class="space-y-1.5 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Obfuscation Pattern / Regex</span>
+              <span class="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Obfuscation Indicator</span>
             </div>
             <div class="font-mono text-base sm:text-lg font-bold text-foreground bg-background px-3 py-1.5 rounded-xl border border-border shadow-2xs inline-block break-all">
-              {{ selectedObfuscationRule.pattern }}
+              {{ getIndicatorLabel(selectedObfuscationRule.indicator) }}
             </div>
+            <p v-if="selectedObfuscationRule.indicator === 'BASE64' && selectedObfuscationRule.min_length != null" class="text-[11px] font-medium text-muted-foreground">
+              Minimum run length: {{ selectedObfuscationRule.min_length }}
+            </p>
           </div>
 
           <div class="flex items-center gap-2 shrink-0 flex-wrap">
@@ -790,22 +821,33 @@ const submitUpdateObfuscationRule = async () => {
     <UiAdminModal
       :is-open="obfuscationModalState.isEdit.value"
       :title="editingObfuscationRuleId ? `Edit Obfuscation Rule #${editingObfuscationRuleId}` : 'Edit Obfuscation Rule'"
-      subtitle="Modify obfuscation regex pattern and detection operational state."
+      subtitle="Modify the obfuscation indicator and detection operational state."
       max-width="max-w-lg"
       @close="closeObfuscationEditModal"
     >
       <form @submit.prevent="submitUpdateObfuscationRule" class="p-6 space-y-4">
         <div class="space-y-1.5">
-          <label class="text-xs font-bold text-foreground">
-            Pattern / Regex <span class="text-rose-500">*</span>
-          </label>
+          <label class="text-xs font-bold text-foreground">Indicator <span class="text-rose-500">*</span></label>
+          <select 
+            v-model="obfuscationEditForm.indicator"
+            class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
+          >
+            <option v-for="opt in OBFUSCATION_INDICATOR_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+          </select>
+          <p class="text-[10px] text-muted-foreground font-medium">Each indicator can have one active rule.</p>
+        </div>
+
+        <div v-if="obfuscationEditForm.indicator === 'BASE64'" class="space-y-1.5">
+          <label class="text-xs font-bold text-foreground">Minimum Length</label>
           <input 
-            v-model="obfuscationEditForm.pattern"
-            type="text" 
-            placeholder="e.g. \\b(e|a|o)v(a|i)l\\b"
-            required
+            v-model.number="obfuscationEditForm.min_length"
+            type="number"
+            min="0"
+            max="32767"
+            placeholder="40"
             class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-mono font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all"
           />
+          <p class="text-[10px] text-muted-foreground font-medium">Shortest run of base64-like characters that is flagged. Used by this indicator only.</p>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -815,15 +857,7 @@ const submitUpdateObfuscationRule = async () => {
               v-model="obfuscationEditForm.category"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="SPAM">Spam</option>
-              <option value="PHISHING">Phishing</option>
-              <option value="MALWARE">Malware</option>
-              <option value="SCAM">Scam</option>
-              <option value="ADULT">Adult</option>
-              <option value="DRUG">Drug</option>
-              <option value="GAMBLING">Gambling</option>
-              <option value="INJECTION">Injection</option>
-              <option value="OBFUSCATION">Obfuscation</option>
+              <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
 
@@ -833,11 +867,7 @@ const submitUpdateObfuscationRule = async () => {
               v-model="obfuscationEditForm.severity"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-              <option value="INFO">Info</option>
+              <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
         </div>
@@ -847,7 +877,7 @@ const submitUpdateObfuscationRule = async () => {
           <textarea 
             v-model="obfuscationEditForm.description"
             rows="2"
-            placeholder="Explain why this obfuscation pattern is flagged..."
+            placeholder="Explain why this obfuscation indicator is flagged..."
             class="w-full p-3 bg-background border border-input rounded-xl text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20"
           ></textarea>
         </div>
@@ -899,7 +929,7 @@ const submitUpdateObfuscationRule = async () => {
           <div class="space-y-1">
             <p class="text-xs font-bold text-destructive">Irreversible Action</p>
             <p class="text-xs text-muted-foreground leading-relaxed">
-              Deleting obfuscation rule <strong class="text-foreground font-mono">{{ deletingObfuscationRule?.pattern || `#${obfuscationModalState.activeId.value}` }}</strong> will remove its regex pattern matching capabilities during catalog scans.
+              Deleting obfuscation rule <strong class="text-foreground font-mono">{{ deletingObfuscationRule?.name || `#${obfuscationModalState.activeId.value}` }}</strong> will stop that obfuscation indicator from being evaluated during content scans.
             </p>
           </div>
         </div>
