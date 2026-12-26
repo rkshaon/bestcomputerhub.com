@@ -1184,7 +1184,7 @@ const resetFilters = () => {
                     @keydown.enter="saveField('short_description_title')"
                     @keydown.esc="cancelEditing"
                     :disabled="isFieldSaving === 'short_description_title'"
-                    class="text-[26px] font-display font-black tracking-tight text-foreground transition-all bg-background border border-input rounded-xl px-3 py-1.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none w-full animate-none"
+                    class="text-2xl sm:text-[26px] font-display font-bold tracking-tight text-foreground transition-all bg-background border border-input rounded-xl px-3 py-1.5 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none w-full animate-none"
                   />
                   <div v-if="isFieldSaving === 'short_description_title'" class="shrink-0">
                     <Loader2 class="w-5 h-5 animate-spin text-primary" />
@@ -1192,7 +1192,7 @@ const resetFilters = () => {
                 </div>
               </template>
               <template v-else>
-                <h1 class="text-[26px] font-display font-black tracking-tight text-foreground transition-all flex items-center gap-2.5">
+                <h1 class="text-2xl sm:text-[26px] font-display font-bold tracking-tight text-foreground transition-all flex items-center gap-2.5">
                   <template v-if="category?.short_description_title">{{ decodeHtmlEntities(category.short_description_title) }}</template>
                   <span 
                     v-else 
@@ -1324,7 +1324,7 @@ const resetFilters = () => {
     </div>
 
     <!-- Main Section -->
-    <div class="container mx-auto px-4 py-6">
+    <div class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8 pb-6">
       <div class="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
         <!-- Sidebar Filters -->
         <aside class="w-full lg:w-64 xl:w-72 shrink-0 space-y-8">
@@ -1647,9 +1647,6 @@ const resetFilters = () => {
 </template>
 
 <style>
-:deep(.group\/link h3) {
-  @apply text-[20px] !important;
-}
 .prose > :first-child {
   margin-top: 0 !important;
 }
@@ -1666,13 +1663,13 @@ const resetFilters = () => {
   @apply text-[18px] font-bold text-foreground mt-3 mb-1;
 }
 .prose p {
-  @apply mb-2.5 sm:mb-3 text-muted-foreground leading-relaxed text-xs sm:text-sm;
+  @apply mb-3 text-muted-foreground leading-5 text-sm;
 }
 .prose ul {
   @apply list-disc pl-5 mb-3 space-y-1;
 }
 .prose li {
-  @apply text-muted-foreground text-xs sm:text-sm leading-relaxed;
+  @apply text-muted-foreground text-sm leading-5;
 }
 .prose a {
   @apply text-primary hover:underline transition-all;
