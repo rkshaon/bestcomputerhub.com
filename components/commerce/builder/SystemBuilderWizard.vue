@@ -210,7 +210,7 @@ const addBuildToCart = async () => {
         >
           <h2
             v-if="section.title"
-            class="px-4 py-3 border-b bg-muted/40 text-[18px] font-display font-bold text-foreground"
+            class="px-4 py-3 border-b bg-muted/40 text-[24px] font-display font-bold text-foreground"
           >
             {{ section.title }}
           </h2>
@@ -288,7 +288,7 @@ const addBuildToCart = async () => {
 
     <!-- Summary -->
     <aside class="bg-card border rounded-2xl p-4 flex flex-col gap-4 lg:sticky lg:top-24">
-      <h2 class="text-[18px] font-display font-bold text-foreground">Your Build</h2>
+      <h2 class="text-[24px] font-display font-bold text-foreground">Your Build</h2>
 
       <p v-if="chosenItems.length === 0" class="text-sm text-muted-foreground">
         Select a product in each step to start building.
