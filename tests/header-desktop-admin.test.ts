@@ -47,7 +47,7 @@ test('Header.vue restores desktop Admin button, removes unreachable sm:hidden fa
 
   assert.match(
     desktopWithoutComments,
-    /<NuxtLink[\s\S]*?v-if="isSuperAdmin"[\s\S]*?to="\/admin"[\s\S]*?h-\[30px\] px-3 rounded-xl[\s\S]*?title="Admin Panel"[\s\S]*?aria-label="Admin Panel"[\s\S]*?>[\s\S]*?<ShieldCheck class="w-4 h-4 text-header-foreground shrink-0" \/>[\s\S]*?<span>Admin<\/span>[\s\S]*?<\/NuxtLink>/
+    /<NuxtLink[\s\S]*?v-if="isSuperAdmin"[\s\S]*?to="\/admin"[\s\S]*?h-\[30px\] px-3 rounded-xl[\s\S]*?title="Admin Panel"[\s\S]*?aria-label="Admin Panel"[\s\S]*?>[\s\S]*?<ShieldCheck class="w-4 h-4 text-header-foreground shrink-0" \/>[\s\S]*?<span class="hidden lg:inline">Admin<\/span>[\s\S]*?<\/NuxtLink>/
   );
 
   // Obsolete sm:hidden fallback removed
