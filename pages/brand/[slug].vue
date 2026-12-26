@@ -824,33 +824,3 @@ onMounted(() => {
     </UiAdminModal>
   </div>
 </template>
-
-<style>
-.prose > :first-child {
-  margin-top: 0 !important;
-}
-.prose > :last-child {
-  margin-bottom: 0 !important;
-}
-.prose h2 {
-  @apply text-[24px] font-bold text-foreground mt-4 sm:mt-5 mb-2;
-}
-.prose h3 {
-  @apply text-[20px] font-bold text-foreground mt-3.5 sm:mt-4 mb-1.5;
-}
-.prose h4 {
-  @apply text-[18px] font-bold text-foreground mt-3 mb-1;
-}
-.prose p {
-  @apply mb-3 text-muted-foreground leading-5 text-sm;
-}
-.prose ul {
-  @apply list-disc pl-5 mb-3 space-y-1;
-}
-.prose li {
-  @apply text-muted-foreground text-sm leading-5;
-}
-.prose a {
-  @apply text-primary hover:underline transition-all;
-}
-</style>
