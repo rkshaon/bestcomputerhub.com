@@ -293,12 +293,17 @@ if (cmsPage.value) {
 
 <template>
   <div v-if="cmsPage" class="min-h-screen bg-background text-foreground">
-    <div class="container mx-auto px-4 py-6 sm:py-8 space-y-6">
-      <UiBreadcrumbs :items="breadcrumbs" />
+    <!-- Breadcrumb strip -->
+    <div class="bg-muted/30 border-b">
+      <div class="container mx-auto px-4 py-2 sm:py-2.5">
+        <UiBreadcrumbs :items="breadcrumbs" />
+      </div>
+    </div>
 
-      <article class="bg-card text-card-foreground border border-border/80 rounded-2xl p-6 sm:p-8 lg:p-10 shadow-sm space-y-6">
+    <div class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8 pb-6">
+      <article class="bg-card text-card-foreground border border-border/80 rounded-2xl p-6 sm:p-10 shadow-sm space-y-6">
         <header class="border-b border-border pb-5">
-          <h1 class="text-[26px] font-display font-bold tracking-tight leading-tight text-foreground">
+          <h1 class="text-2xl sm:text-[26px] font-display font-bold tracking-tight leading-tight text-foreground">
             {{ decodeHtmlEntities(cmsPage.title) }}
           </h1>
         </header>

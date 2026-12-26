@@ -53,20 +53,41 @@ watch(
   }
 );
 
+// Breadcrumb for the grey strip under the header (standard storefront page layout).
+const breadcrumbs = computed(() => {
+  const path = route.path.replace(/\/+$/, '');
+  const items = [{ name: 'My Account', url: '/my-account/' }];
+  if (path.startsWith('/my-account/orders')) {
+    items.push({ name: 'Order History', url: '/my-account/orders/' });
+    if (path !== '/my-account/orders') items.push({ name: 'Order Details', url: route.path });
+  } else if (path === '/my-account/addresses') {
+    items.push({ name: 'Saved Addresses', url: route.path });
+  } else if (path === '/my-account/security') {
+    items.push({ name: 'Security', url: route.path });
+  }
+  return items;
+});
+
 const handleLogout = async () => {
   await authStore.logout(route.fullPath);
 };
 </script>
 
 <template>
-  <div class="min-h-screen pb-20 bg-background">
-    <!-- Account Header -->
-    <section class="bg-background text-card-foreground pt-28 pb-16 md:pt-32 md:pb-20 overflow-hidden relative">
-      <div class="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(59,130,246,0.1),transparent_50%)]" aria-hidden="true"></div>
-      <div class="container mx-auto px-4 relative">
+  <div class="min-h-screen pb-16 sm:pb-20 bg-background">
+    <!-- Breadcrumb strip -->
+    <div class="bg-muted/30 border-b">
+      <div class="container mx-auto px-4 py-2 sm:py-2.5">
+        <UiBreadcrumbs :items="breadcrumbs" />
+      </div>
+    </div>
+
+    <div class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8 space-y-6">
+      <!-- Account identity -->
+      <div class="bg-card border border-border rounded-2xl p-4 sm:p-6">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div class="text-center md:text-left space-y-2">
-            <h1 class="text-3xl sm:text-4xl font-display font-bold text-foreground">{{ displayName }}</h1>
+            <p class="text-xl font-display font-bold text-foreground">{{ displayName }}</p>
             <div class="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <span v-if="authStore.user?.username" class="font-medium">@{{ authStore.user.username }}</span>
               <span v-if="authStore.user?.email" class="break-all">{{ authStore.user.email }}</span>
@@ -102,10 +123,8 @@ const handleLogout = async () => {
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- Content Area -->
-    <div class="container mx-auto px-4 -mt-8 relative z-10">
+      <!-- Content Area -->
       <div class="flex flex-col lg:flex-row gap-8">
         <!-- Sidebar Navigation -->
         <aside class="lg:w-80 shrink-0">
@@ -143,10 +162,10 @@ const handleLogout = async () => {
           </div>
         </aside>
 
-        <!-- Main Content -->
-        <main class="flex-grow min-w-0">
+        <!-- Main Content (the layout already provides the main landmark) -->
+        <div class="flex-grow min-w-0">
           <NuxtPage />
-        </main>
+        </div>
       </div>
     </div>
   </div>

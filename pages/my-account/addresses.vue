@@ -352,7 +352,7 @@ const inputClass = (hasError?: string) =>
   <div class="space-y-6 animate-in fade-in duration-500">
     <!-- Page Header -->
     <div class="flex flex-wrap items-center justify-between gap-4">
-      <h2 class="text-2xl font-display font-bold">Saved Addresses</h2>
+      <h1 class="text-2xl sm:text-[26px] font-display font-bold">Saved Addresses</h1>
       <UiButton
         v-if="!isFormOpen"
         type="button"
@@ -730,7 +730,7 @@ const inputClass = (hasError?: string) =>
           <div class="space-y-3">
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div class="min-w-0">
-                <h3 class="font-bold text-base text-foreground truncate">
+                <h3 class="font-bold text-sm text-foreground truncate">
                   {{ address.first_name }} {{ address.last_name }}
                 </h3>
                 <p v-if="address.company" class="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">

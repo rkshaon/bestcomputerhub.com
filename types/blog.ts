@@ -60,6 +60,10 @@ export interface BlogPostItem {
   created_at: string;
   updated_at?: string;
   excerpt?: string;
+  /** Editable card summary (max 160 characters); empty when none was written. */
+  summary?: string;
+  /** List responses only: the summary, or the start of the content when it is empty. */
+  card_summary?: string;
   content?: string;
   seo_title?: string;
   seo_description?: string;

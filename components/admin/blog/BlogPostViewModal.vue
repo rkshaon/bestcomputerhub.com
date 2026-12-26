@@ -247,11 +247,11 @@ const emit = defineEmits<{
           </div>
         </div>
 
-        <!-- Excerpt / Summary (if available) -->
-        <div v-if="post.excerpt" class="space-y-1.5 pt-2 border-t border-border/60">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Summary Excerpt</span>
+        <!-- Card summary (if written) -->
+        <div v-if="post.summary" class="space-y-1.5 pt-2 border-t border-border/60">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Card Summary</span>
           <div class="p-3.5 rounded-xl bg-muted/30 border border-border text-xs text-foreground font-medium leading-relaxed italic">
-            {{ post.excerpt }}
+            {{ post.summary }}
           </div>
         </div>
 

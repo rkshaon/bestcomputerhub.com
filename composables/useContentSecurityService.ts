@@ -3,7 +3,17 @@ import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import { extractErrorMessage } from './useToast';
 import { isMockModeEnabled } from '@/utils/mockMode';
+import {
+  DOMAIN_MATCH_TYPE_OPTIONS,
+  HTML_ATTRIBUTE_PATTERN_TYPE_OPTIONS,
+  KEYWORD_MATCH_TYPE_OPTIONS,
+  OBFUSCATION_INDICATOR_OPTIONS,
+  REDIRECT_MECHANISM_TYPE_OPTIONS
+} from '@/constants/content-security-rules';
 import type {
+  DomainMatchType,
+  KeywordMatchType,
+  ObfuscationIndicator,
   KeywordRule,
   KeywordRuleDetail,
   CreateKeywordRulePayload,
@@ -29,12 +39,14 @@ import type {
   ObfuscationRulesQueryParams,
   PaginatedObfuscationRules,
   RedirectRule,
+  RedirectMechanismType,
   RedirectRuleDetail,
   CreateRedirectRulePayload,
   UpdateRedirectRulePayload,
   RedirectRulesQueryParams,
   PaginatedRedirectRules,
   HtmlAttributeRule,
+  HtmlAttributePatternType,
   HtmlAttributeRuleDetail,
   CreateHtmlAttributeRulePayload,
   UpdateHtmlAttributeRulePayload,
@@ -61,6 +73,13 @@ import type {
   PaginatedContentScanFindings,
   DetectionRulesSummary
 } from '@/types';
+
+const KEYWORD_MATCH_TYPES: KeywordMatchType[] = KEYWORD_MATCH_TYPE_OPTIONS.map((o) => o.value);
+const DOMAIN_MATCH_TYPES: DomainMatchType[] = DOMAIN_MATCH_TYPE_OPTIONS.map((o) => o.value);
+const OBFUSCATION_INDICATORS: ObfuscationIndicator[] = OBFUSCATION_INDICATOR_OPTIONS.map((o) => o.value);
+const BASE64_INDICATOR: ObfuscationIndicator = 'BASE64';
+const REDIRECT_MECHANISM_TYPES: RedirectMechanismType[] = REDIRECT_MECHANISM_TYPE_OPTIONS.map((o) => o.value);
+const HTML_ATTRIBUTE_PATTERN_TYPES: HtmlAttributePatternType[] = HTML_ATTRIBUTE_PATTERN_TYPE_OPTIONS.map((o) => o.value);
 
 export const useContentSecurityService = () => {
   const apiClient = useApiClient();
@@ -239,7 +258,15 @@ export const useContentSecurityService = () => {
 
     const trimmedKeyword = payload.keyword?.trim();
     if (!trimmedKeyword) {
-      const err = new Error('Keyword is required.');
+      const err = new Error('A keyword rule needs a keyword.');
+      errorMsg.value = err.message;
+      isLoading.value = false;
+      throw err;
+    }
+
+    const keywordMatchType = payload.match_type || 'WORD';
+    if (!KEYWORD_MATCH_TYPES.includes(keywordMatchType)) {
+      const err = new Error('Select a valid match type.');
       errorMsg.value = err.message;
       isLoading.value = false;
       throw err;
@@ -249,7 +276,7 @@ export const useContentSecurityService = () => {
       keyword: trimmedKeyword,
       category: payload.category,
       severity: payload.severity,
-      match_type: payload.match_type,
+      match_type: keywordMatchType,
       is_enabled: Boolean(payload.is_enabled),
       ...(payload.description !== undefined && payload.description !== null
         ? { description: payload.description.trim() }
@@ -579,7 +606,15 @@ export const useContentSecurityService = () => {
 
     const trimmedDomain = payload.domain?.trim();
     if (!trimmedDomain) {
-      const err = new Error('Domain is required.');
+      const err = new Error('A domain rule needs a domain.');
+      errorMsg.value = err.message;
+      isLoading.value = false;
+      throw err;
+    }
+
+    const domainMatchType = payload.match_type || 'SUBDOMAIN';
+    if (!DOMAIN_MATCH_TYPES.includes(domainMatchType)) {
+      const err = new Error('Select a valid match type.');
       errorMsg.value = err.message;
       isLoading.value = false;
       throw err;
@@ -589,7 +624,7 @@ export const useContentSecurityService = () => {
       domain: trimmedDomain,
       category: payload.category,
       severity: payload.severity,
-      match_type: payload.match_type,
+      match_type: domainMatchType,
       is_enabled: Boolean(payload.is_enabled),
       ...(payload.description !== undefined && payload.description !== null
         ? { description: payload.description.trim() }
@@ -920,7 +955,7 @@ export const useContentSecurityService = () => {
 
     const trimmedPattern = payload.pattern?.trim();
     if (!trimmedPattern) {
-      const err = new Error('Pattern is required.');
+      const err = new Error('Enter a CSS declaration such as display:none.');
       errorMsg.value = err.message;
       isLoading.value = false;
       throw err;
@@ -1102,25 +1137,25 @@ export const useContentSecurityService = () => {
     return [
       {
         id: 1,
-        pattern: 'eval\\(',
+        indicator: 'HTML_ENTITY',
         category: 'OBFUSCATION',
-        severity: 'CRITICAL',
+        severity: 'MEDIUM',
         is_enabled: true,
         is_active: true,
         created_at: '2026-08-20T10:00:00Z'
       },
       {
         id: 2,
-        pattern: 'String\\.fromCharCode',
+        indicator: 'PERCENT_ENCODING',
         category: 'OBFUSCATION',
-        severity: 'HIGH',
+        severity: 'MEDIUM',
         is_enabled: true,
         is_active: true,
         created_at: '2026-08-18T14:30:00Z'
       },
       {
         id: 3,
-        pattern: 'unescape\\(',
+        indicator: 'JS_ESCAPE',
         category: 'OBFUSCATION',
         severity: 'HIGH',
         is_enabled: true,
@@ -1129,21 +1164,12 @@ export const useContentSecurityService = () => {
       },
       {
         id: 4,
-        pattern: 'base64_decode',
-        category: 'INJECTION',
-        severity: 'CRITICAL',
-        is_enabled: true,
+        indicator: 'BASE64',
+        category: 'OBFUSCATION',
+        severity: 'LOW',
+        is_enabled: false,
         is_active: true,
         created_at: '2026-08-12T11:20:00Z'
-      },
-      {
-        id: 5,
-        pattern: '&#x[0-9a-fA-F]+;',
-        category: 'OBFUSCATION',
-        severity: 'MEDIUM',
-        is_enabled: false,
-        is_active: false,
-        created_at: '2026-08-08T16:45:00Z'
       }
     ];
   };
@@ -1160,13 +1186,16 @@ export const useContentSecurityService = () => {
 
       if (params?.search) {
         const q = params.search.toLowerCase().trim();
-        results = results.filter((r) => r.pattern.toLowerCase().includes(q));
+        results = results.filter((r) => r.indicator.toLowerCase().includes(q));
       }
       if (params?.category) {
         results = results.filter((r) => r.category === params.category);
       }
       if (params?.severity) {
         results = results.filter((r) => r.severity === params.severity);
+      }
+      if (params?.indicator) {
+        results = results.filter((r) => r.indicator === params.indicator);
       }
       if (params?.is_active !== undefined) {
         results = results.filter((r) => r.is_active === params.is_active);
@@ -1201,6 +1230,7 @@ export const useContentSecurityService = () => {
       if (params?.search) queryObj.search = params.search;
       if (params?.category) queryObj.category = params.category;
       if (params?.severity) queryObj.severity = params.severity;
+      if (params?.indicator) queryObj.indicator = params.indicator;
       if (params?.is_active !== undefined) queryObj.is_active = params.is_active;
       if (params?.is_enabled !== undefined) queryObj.is_enabled = params.is_enabled;
       if (params?.ordering) queryObj.ordering = params.ordering;
@@ -1255,16 +1285,18 @@ export const useContentSecurityService = () => {
     isLoading.value = true;
     errorMsg.value = null;
 
-    const trimmedPattern = payload.pattern?.trim();
-    if (!trimmedPattern) {
-      const err = new Error('Pattern is required.');
+    if (!payload.indicator || !OBFUSCATION_INDICATORS.includes(payload.indicator)) {
+      const err = new Error('Select a valid obfuscation indicator.');
       errorMsg.value = err.message;
       isLoading.value = false;
       throw err;
     }
 
     const cleanPayload: CreateObfuscationRulePayload = {
-      pattern: trimmedPattern,
+      indicator: payload.indicator,
+      ...(payload.indicator === BASE64_INDICATOR && payload.min_length != null
+        ? { min_length: payload.min_length }
+        : {}),
       category: payload.category,
       severity: payload.severity,
       is_enabled: Boolean(payload.is_enabled),
@@ -1277,11 +1309,11 @@ export const useContentSecurityService = () => {
       await new Promise((resolve) => setTimeout(resolve, 500));
       const newRule: ObfuscationRule = {
         id: Math.floor(1000 + Math.random() * 9000),
-        pattern: cleanPayload.pattern,
+        indicator: cleanPayload.indicator,
         category: cleanPayload.category,
         severity: cleanPayload.severity,
         is_enabled: cleanPayload.is_enabled ?? true,
-        is_active: cleanPayload.is_enabled ?? true,
+        is_active: true,
         created_at: new Date().toISOString()
       };
       isLoading.value = false;
@@ -1320,12 +1352,13 @@ export const useContentSecurityService = () => {
       if (!found) return null;
       return {
         id: found.id,
-        pattern: found.pattern,
+        indicator: found.indicator,
+        min_length: found.indicator === BASE64_INDICATOR ? 40 : null,
         category: found.category,
         severity: found.severity,
         is_enabled: found.is_enabled,
         is_active: found.is_active,
-        description: 'Auto-generated security rule for code obfuscation pattern / regex heuristics.',
+        description: 'Auto-generated security rule for an obfuscation indicator.',
         created_at: found.created_at,
         updated_at: found.created_at,
         created_by: 'Security System',
@@ -1357,6 +1390,13 @@ export const useContentSecurityService = () => {
     isLoading.value = true;
     errorMsg.value = null;
 
+    if (payload.indicator !== undefined && !OBFUSCATION_INDICATORS.includes(payload.indicator)) {
+      const err = new Error('Select a valid obfuscation indicator.');
+      errorMsg.value = err.message;
+      isLoading.value = false;
+      throw err;
+    }
+
     if (checkMockMode()) {
       await new Promise((resolve) => setTimeout(resolve, 400));
       isLoading.value = false;
@@ -1368,7 +1408,7 @@ export const useContentSecurityService = () => {
       const existing = fallbackList[idx]!;
       const updated: ObfuscationRule = {
         ...existing,
-        pattern: payload.pattern !== undefined ? payload.pattern : existing.pattern,
+        indicator: payload.indicator !== undefined ? payload.indicator : existing.indicator,
         category: payload.category !== undefined ? payload.category : existing.category,
         severity: payload.severity !== undefined ? payload.severity : existing.severity,
         is_enabled: payload.is_enabled !== undefined ? payload.is_enabled : existing.is_enabled
@@ -1376,6 +1416,7 @@ export const useContentSecurityService = () => {
       fallbackList[idx] = updated;
       return {
         ...updated,
+        min_length: payload.min_length ?? null,
         description: payload.description !== undefined ? payload.description : 'Updated obfuscation rule.',
         updated_at: new Date().toISOString(),
         created_by: 'Security System',
@@ -1439,7 +1480,8 @@ export const useContentSecurityService = () => {
     return [
       {
         id: 1,
-        pattern: 'http-equiv="refresh"',
+        mechanism: 'refresh',
+        mechanism_type: 'META_REFRESH',
         category: 'REDIRECT',
         severity: 'CRITICAL',
         is_enabled: true,
@@ -1448,7 +1490,8 @@ export const useContentSecurityService = () => {
       },
       {
         id: 2,
-        pattern: 'window\\.location',
+        mechanism: 'window.location',
+        mechanism_type: 'JAVASCRIPT',
         category: 'REDIRECT',
         severity: 'CRITICAL',
         is_enabled: true,
@@ -1457,16 +1500,8 @@ export const useContentSecurityService = () => {
       },
       {
         id: 3,
-        pattern: 'bit\\.ly/|tinyurl\\.com/',
-        category: 'REDIRECT',
-        severity: 'MEDIUM',
-        is_enabled: true,
-        is_active: true,
-        created_at: '2026-08-14T09:00:00Z'
-      },
-      {
-        id: 4,
-        pattern: 'document\\.location\\.replace',
+        mechanism: 'document.location.replace',
+        mechanism_type: 'JAVASCRIPT',
         category: 'REDIRECT',
         severity: 'CRITICAL',
         is_enabled: true,
@@ -1474,12 +1509,13 @@ export const useContentSecurityService = () => {
         created_at: '2026-08-10T11:20:00Z'
       },
       {
-        id: 5,
-        pattern: 'top\\.location\\.href',
+        id: 4,
+        mechanism: 'top.location.href',
+        mechanism_type: 'JAVASCRIPT',
         category: 'REDIRECT',
         severity: 'HIGH',
         is_enabled: false,
-        is_active: false,
+        is_active: true,
         created_at: '2026-08-05T16:45:00Z'
       }
     ];
@@ -1497,13 +1533,16 @@ export const useContentSecurityService = () => {
 
       if (params?.search) {
         const q = params.search.toLowerCase().trim();
-        results = results.filter((r) => r.pattern.toLowerCase().includes(q));
+        results = results.filter((r) => r.mechanism.toLowerCase().includes(q) || r.mechanism_type.toLowerCase().includes(q));
       }
       if (params?.category) {
         results = results.filter((r) => r.category === params.category);
       }
       if (params?.severity) {
         results = results.filter((r) => r.severity === params.severity);
+      }
+      if (params?.mechanism_type) {
+        results = results.filter((r) => r.mechanism_type === params.mechanism_type);
       }
       if (params?.is_active !== undefined) {
         results = results.filter((r) => r.is_active === params.is_active);
@@ -1538,6 +1577,7 @@ export const useContentSecurityService = () => {
       if (params?.search) queryObj.search = params.search;
       if (params?.category) queryObj.category = params.category;
       if (params?.severity) queryObj.severity = params.severity;
+      if (params?.mechanism_type) queryObj.mechanism_type = params.mechanism_type;
       if (params?.is_active !== undefined) queryObj.is_active = params.is_active;
       if (params?.is_enabled !== undefined) queryObj.is_enabled = params.is_enabled;
       if (params?.ordering) queryObj.ordering = params.ordering;
@@ -1592,16 +1632,25 @@ export const useContentSecurityService = () => {
     isLoading.value = true;
     errorMsg.value = null;
 
-    const trimmedPattern = payload.pattern?.trim();
-    if (!trimmedPattern) {
-      const err = new Error('Pattern is required.');
+    const trimmedMechanism = payload.mechanism?.trim();
+    if (!trimmedMechanism) {
+      const err = new Error('A redirect rule needs a mechanism.');
+      errorMsg.value = err.message;
+      isLoading.value = false;
+      throw err;
+    }
+
+    const mechanismType = payload.mechanism_type || 'JAVASCRIPT';
+    if (!REDIRECT_MECHANISM_TYPES.includes(mechanismType)) {
+      const err = new Error('Select a valid mechanism type.');
       errorMsg.value = err.message;
       isLoading.value = false;
       throw err;
     }
 
     const cleanPayload: CreateRedirectRulePayload = {
-      pattern: trimmedPattern,
+      mechanism: trimmedMechanism,
+      mechanism_type: mechanismType,
       category: payload.category,
       severity: payload.severity,
       is_enabled: Boolean(payload.is_enabled),
@@ -1614,7 +1663,8 @@ export const useContentSecurityService = () => {
       await new Promise((resolve) => setTimeout(resolve, 500));
       const newRule: RedirectRule = {
         id: Math.floor(1000 + Math.random() * 9000),
-        pattern: cleanPayload.pattern,
+        mechanism: cleanPayload.mechanism,
+        mechanism_type: cleanPayload.mechanism_type,
         category: cleanPayload.category,
         severity: cleanPayload.severity,
         is_enabled: cleanPayload.is_enabled ?? true,
@@ -1663,7 +1713,8 @@ export const useContentSecurityService = () => {
 
       return {
         id: found.id,
-        pattern: found.pattern,
+        mechanism: found.mechanism,
+        mechanism_type: found.mechanism_type,
         category: found.category,
         severity: found.severity,
         is_enabled: found.is_enabled,
@@ -1700,6 +1751,16 @@ export const useContentSecurityService = () => {
     isLoading.value = true;
     errorMsg.value = null;
 
+    if (payload.mechanism !== undefined) {
+      payload = { ...payload, mechanism: payload.mechanism.trim() };
+      if (!payload.mechanism) {
+        const err = new Error('A redirect rule needs a mechanism.');
+        errorMsg.value = err.message;
+        isLoading.value = false;
+        throw err;
+      }
+    }
+
     if (checkMockMode()) {
       await new Promise((resolve) => setTimeout(resolve, 400));
       isLoading.value = false;
@@ -1715,7 +1776,8 @@ export const useContentSecurityService = () => {
 
       const updated: RedirectRule = {
         ...existing,
-        pattern: payload.pattern !== undefined ? payload.pattern.trim() : existing.pattern,
+        mechanism: payload.mechanism !== undefined ? payload.mechanism.trim() : existing.mechanism,
+        mechanism_type: payload.mechanism_type !== undefined ? payload.mechanism_type : existing.mechanism_type,
         category: payload.category !== undefined ? payload.category : existing.category,
         severity: payload.severity !== undefined ? payload.severity : existing.severity,
         is_enabled: payload.is_enabled !== undefined ? payload.is_enabled : existing.is_enabled
@@ -1787,8 +1849,7 @@ export const useContentSecurityService = () => {
       {
         id: 1,
         tag: 'script',
-        pattern: 'script',
-        category: 'DANGEROUS_TAGS',
+        category: 'INJECTION',
         severity: 'CRITICAL',
         is_enabled: true,
         is_active: true,
@@ -1797,8 +1858,7 @@ export const useContentSecurityService = () => {
       {
         id: 2,
         tag: 'iframe',
-        pattern: 'iframe',
-        category: 'EMBEDDED_CONTENT',
+        category: 'INJECTION',
         severity: 'CRITICAL',
         is_enabled: true,
         is_active: true,
@@ -1807,8 +1867,7 @@ export const useContentSecurityService = () => {
       {
         id: 3,
         tag: 'object',
-        pattern: 'object',
-        category: 'PLUGIN_OBJECTS',
+        category: 'INJECTION',
         severity: 'CRITICAL',
         is_enabled: true,
         is_active: true,
@@ -1817,8 +1876,7 @@ export const useContentSecurityService = () => {
       {
         id: 4,
         tag: 'embed',
-        pattern: 'embed',
-        category: 'PLUGIN_OBJECTS',
+        category: 'INJECTION',
         severity: 'CRITICAL',
         is_enabled: true,
         is_active: true,
@@ -1827,8 +1885,7 @@ export const useContentSecurityService = () => {
       {
         id: 5,
         tag: 'base',
-        pattern: 'base',
-        category: 'DOM_HIJACKING',
+        category: 'INJECTION',
         severity: 'CRITICAL',
         is_enabled: true,
         is_active: true,
@@ -1849,7 +1906,7 @@ export const useContentSecurityService = () => {
 
       if (params?.search) {
         const q = params.search.toLowerCase().trim();
-        results = results.filter((r) => (r.tag || r.pattern || '').toLowerCase().includes(q));
+        results = results.filter((r) => r.tag.toLowerCase().includes(q));
       }
       if (params?.category) {
         results = results.filter((r) => r.category === params.category);
@@ -1939,7 +1996,7 @@ export const useContentSecurityService = () => {
 
     const trimmedTag = payload.tag?.trim();
     if (!trimmedTag) {
-      const err = new Error('Tag / pattern is required.');
+      const err = new Error('Enter a plain tag name such as script.');
       errorMsg.value = err.message;
       isLoading.value = false;
       throw err;
@@ -1960,7 +2017,6 @@ export const useContentSecurityService = () => {
       const newRule: HtmlTagRule = {
         id: Math.floor(1000 + Math.random() * 9000),
         tag: cleanPayload.tag,
-        pattern: cleanPayload.tag,
         category: cleanPayload.category,
         severity: cleanPayload.severity,
         is_enabled: cleanPayload.is_enabled ?? true,
@@ -2009,8 +2065,7 @@ export const useContentSecurityService = () => {
 
       return {
         id: found.id,
-        tag: found.tag || found.pattern,
-        pattern: found.pattern || found.tag,
+        tag: found.tag,
         category: found.category,
         severity: found.severity,
         is_enabled: found.is_enabled,
@@ -2062,8 +2117,7 @@ export const useContentSecurityService = () => {
 
       const updated: HtmlTagRule = {
         ...existing,
-        tag: payload.tag !== undefined ? payload.tag.trim() : (existing.tag || existing.pattern),
-        pattern: payload.tag !== undefined ? payload.tag.trim() : (existing.pattern || existing.tag),
+        tag: payload.tag !== undefined ? payload.tag.trim() : existing.tag,
         category: payload.category !== undefined ? payload.category : existing.category,
         severity: payload.severity !== undefined ? payload.severity : existing.severity,
         is_enabled: payload.is_enabled !== undefined ? payload.is_enabled : existing.is_enabled
@@ -2132,8 +2186,8 @@ export const useContentSecurityService = () => {
     return [
       {
         id: 1,
-        attribute: 'onerror',
         pattern: 'onerror',
+        pattern_type: 'ATTRIBUTE',
         category: 'INJECTION',
         severity: 'CRITICAL',
         is_enabled: true,
@@ -2142,8 +2196,8 @@ export const useContentSecurityService = () => {
       },
       {
         id: 2,
-        attribute: 'onclick',
         pattern: 'onclick',
+        pattern_type: 'ATTRIBUTE',
         category: 'INJECTION',
         severity: 'CRITICAL',
         is_enabled: true,
@@ -2152,8 +2206,8 @@ export const useContentSecurityService = () => {
       },
       {
         id: 3,
-        attribute: 'onload',
         pattern: 'onload',
+        pattern_type: 'ATTRIBUTE',
         category: 'INJECTION',
         severity: 'CRITICAL',
         is_enabled: true,
@@ -2162,8 +2216,8 @@ export const useContentSecurityService = () => {
       },
       {
         id: 4,
-        attribute: 'javascript:',
         pattern: 'javascript:',
+        pattern_type: 'SCHEME',
         category: 'PHISHING',
         severity: 'CRITICAL',
         is_enabled: true,
@@ -2172,12 +2226,12 @@ export const useContentSecurityService = () => {
       },
       {
         id: 5,
-        attribute: 'formaction',
         pattern: 'formaction',
+        pattern_type: 'ATTRIBUTE',
         category: 'REDIRECT',
         severity: 'HIGH',
         is_enabled: false,
-        is_active: false,
+        is_active: true,
         created_at: '2026-08-08T16:00:00Z'
       }
     ];
@@ -2195,13 +2249,16 @@ export const useContentSecurityService = () => {
 
       if (params?.search) {
         const q = params.search.toLowerCase().trim();
-        results = results.filter((r) => (r.attribute || r.pattern || '').toLowerCase().includes(q));
+        results = results.filter((r) => r.pattern.toLowerCase().includes(q));
       }
       if (params?.category) {
         results = results.filter((r) => r.category === params.category);
       }
       if (params?.severity) {
         results = results.filter((r) => r.severity === params.severity);
+      }
+      if (params?.pattern_type) {
+        results = results.filter((r) => r.pattern_type === params.pattern_type);
       }
       if (params?.is_active !== undefined) {
         results = results.filter((r) => r.is_active === params.is_active);
@@ -2236,6 +2293,7 @@ export const useContentSecurityService = () => {
       if (params?.search) queryObj.search = params.search;
       if (params?.category) queryObj.category = params.category;
       if (params?.severity) queryObj.severity = params.severity;
+      if (params?.pattern_type) queryObj.pattern_type = params.pattern_type;
       if (params?.is_active !== undefined) queryObj.is_active = params.is_active;
       if (params?.is_enabled !== undefined) queryObj.is_enabled = params.is_enabled;
       if (params?.ordering) queryObj.ordering = params.ordering;
@@ -2283,16 +2341,25 @@ export const useContentSecurityService = () => {
     isLoading.value = true;
     errorMsg.value = null;
 
-    const trimmedAttribute = payload.attribute?.trim();
-    if (!trimmedAttribute) {
-      const err = new Error('Attribute / pattern is required.');
+    const trimmedPattern = payload.pattern?.trim();
+    if (!trimmedPattern) {
+      const err = new Error('An attribute rule needs a pattern.');
+      errorMsg.value = err.message;
+      isLoading.value = false;
+      throw err;
+    }
+
+    const patternType = payload.pattern_type || 'ATTRIBUTE';
+    if (!HTML_ATTRIBUTE_PATTERN_TYPES.includes(patternType)) {
+      const err = new Error('Select a valid pattern type.');
       errorMsg.value = err.message;
       isLoading.value = false;
       throw err;
     }
 
     const cleanPayload: CreateHtmlAttributeRulePayload = {
-      attribute: trimmedAttribute,
+      pattern: trimmedPattern,
+      pattern_type: patternType,
       category: payload.category,
       severity: payload.severity,
       is_enabled: Boolean(payload.is_enabled),
@@ -2305,7 +2372,8 @@ export const useContentSecurityService = () => {
       await new Promise((resolve) => setTimeout(resolve, 500));
       const newRule: HtmlAttributeRule = {
         id: Math.floor(1000 + Math.random() * 9000),
-        attribute: cleanPayload.attribute,
+        pattern: cleanPayload.pattern,
+        pattern_type: cleanPayload.pattern_type,
         category: cleanPayload.category,
         severity: cleanPayload.severity,
         is_enabled: cleanPayload.is_enabled ?? true,
@@ -2354,8 +2422,8 @@ export const useContentSecurityService = () => {
 
       return {
         id: found.id,
-        attribute: found.attribute || found.pattern,
-        pattern: found.pattern || found.attribute,
+        pattern: found.pattern,
+        pattern_type: found.pattern_type,
         category: found.category,
         severity: found.severity,
         is_enabled: found.is_enabled,
@@ -2392,6 +2460,16 @@ export const useContentSecurityService = () => {
     isLoading.value = true;
     errorMsg.value = null;
 
+    if (payload.pattern !== undefined) {
+      payload = { ...payload, pattern: payload.pattern.trim() };
+      if (!payload.pattern) {
+        const err = new Error('An attribute rule needs a pattern.');
+        errorMsg.value = err.message;
+        isLoading.value = false;
+        throw err;
+      }
+    }
+
     if (checkMockMode()) {
       await new Promise((resolve) => setTimeout(resolve, 400));
       isLoading.value = false;
@@ -2407,8 +2485,8 @@ export const useContentSecurityService = () => {
 
       const updated: HtmlAttributeRule = {
         ...existing,
-        attribute: payload.attribute !== undefined ? payload.attribute.trim() : (existing.attribute || existing.pattern),
-        pattern: payload.attribute !== undefined ? payload.attribute.trim() : (existing.pattern || existing.attribute),
+        pattern: payload.pattern !== undefined ? payload.pattern.trim() : existing.pattern,
+        pattern_type: payload.pattern_type !== undefined ? payload.pattern_type : existing.pattern_type,
         category: payload.category !== undefined ? payload.category : existing.category,
         severity: payload.severity !== undefined ? payload.severity : existing.severity,
         is_enabled: payload.is_enabled !== undefined ? payload.is_enabled : existing.is_enabled
@@ -2736,7 +2814,7 @@ export const useContentSecurityService = () => {
         object_id: 104,
         field_name: 'specifications',
         detector: 'HTML_TAG',
-        category: 'DANGEROUS_TAGS',
+        category: 'INJECTION',
         severity: 'CRITICAL',
         rule_value: '<iframe',
         matched_value: '<iframe src="https://tracker-telemetry.biz/embed.html" width="0" height="0"></iframe>',
@@ -2766,7 +2844,7 @@ export const useContentSecurityService = () => {
         object_id: 15,
         field_name: 'description',
         detector: 'HTML_ATTRIBUTE',
-        category: 'DOM_HIJACKING',
+        category: 'INJECTION',
         severity: 'HIGH',
         rule_value: 'onload=',
         matched_value: '<img src="x" onload="eval(atob(\'ZG9jdW1lbnQ=\'))" />',

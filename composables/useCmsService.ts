@@ -207,23 +207,7 @@ export const useCmsService = () => {
     }
   };
 
-  // 4. Page Sections (/api/v1/cms/pages/{id}/sections/)
-  const getPageSections = async (pageId: number | string): Promise<PageSectionItem[]> => {
-    isLoading.value = true;
-    errorMsg.value = null;
-    try {
-      const res = await apiClient.request<PageSectionItem[] | { results: PageSectionItem[] }>(`/api/v1/cms/pages/${pageId}/sections/`, {
-        method: 'GET'
-      });
-      return Array.isArray(res) ? res : (res?.results || []);
-    } catch (err: any) {
-      errorMsg.value = err.message || 'Failed to fetch page sections.';
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
-  };
-
+  // 4. Page Sections (/api/v1/cms/pages/{id}/sections/; the backend serves no list route, sections come with the page detail)
   const addPageSection = async (pageId: number | string, payload: AddSectionPayload): Promise<PageSectionItem> => {
     isLoading.value = true;
     errorMsg.value = null;
@@ -323,8 +307,9 @@ export const useCmsService = () => {
     isLoading.value = true;
     errorMsg.value = null;
     try {
-      return await apiClient.request<CmsPageDetail>(`/api/v1/cms/pages/${pageId}/revisions/${revisionId}/rollback/`, {
-        method: 'POST'
+      return await apiClient.request<CmsPageDetail>(`/api/v1/cms/pages/${pageId}/rollback/`, {
+        method: 'POST',
+        body: { revision_id: revisionId }
       });
     } catch (err: any) {
       errorMsg.value = err.message || 'Failed to rollback page revision.';
@@ -395,11 +380,29 @@ export const useCmsService = () => {
     }
   };
 
-  const previewPage = async (pageId: number | string): Promise<PublicCmsPage> => {
+  // Preview is two calls: staff issue a signed token, then the token is
+  // resolved by the public (token-gated) preview route.
+  const createPagePreviewToken = async (pageId: number | string, revisionId?: number | string | null): Promise<{ token: string; revision_id: number; expires_in: number }> => {
     isLoading.value = true;
     errorMsg.value = null;
     try {
-      return await apiClient.request<PublicCmsPage>(`/api/v1/cms/pages/${pageId}/preview/`, {
+      return await apiClient.request<{ token: string; revision_id: number; expires_in: number }>(`/api/v1/cms/pages/${pageId}/preview-token/`, {
+        method: 'POST',
+        body: revisionId ? { revision_id: revisionId } : {}
+      });
+    } catch (err: any) {
+      errorMsg.value = err.message || 'Failed to create preview token.';
+      throw err;
+    } finally {
+      isLoading.value = false;
+    }
+  };
+
+  const getPreviewByToken = async (token: string): Promise<PublicCmsPage> => {
+    isLoading.value = true;
+    errorMsg.value = null;
+    try {
+      return await apiClient.request<PublicCmsPage>(`/api/v1/cms/public/preview/${encodeURIComponent(token)}/`, {
         method: 'GET'
       });
     } catch (err: any) {
@@ -642,7 +645,7 @@ export const useCmsService = () => {
     errorMsg.value = null;
     try {
       const formData = new FormData();
-      formData.append('document', payload.document);
+      formData.append('file', payload.document);
       return await apiClient.request<CmsMediaDocument>('/api/v1/cms/media/documents/', {
         method: 'POST',
         body: formData
@@ -799,37 +802,6 @@ export const useCmsService = () => {
     }
   };
 
-  const createRedirect = async (payload: Partial<CmsRedirect>): Promise<CmsRedirect> => {
-    isLoading.value = true;
-    errorMsg.value = null;
-    try {
-      return await apiClient.request<CmsRedirect>('/api/v1/cms/redirects/', {
-        method: 'POST',
-        body: payload
-      });
-    } catch (err: any) {
-      errorMsg.value = err.message || 'Failed to create redirect.';
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
-  };
-
-  const deleteRedirect = async (id: number | string): Promise<void> => {
-    isLoading.value = true;
-    errorMsg.value = null;
-    try {
-      await apiClient.request<void>(`/api/v1/cms/redirects/${id}/`, {
-        method: 'DELETE'
-      });
-    } catch (err: any) {
-      errorMsg.value = err.message || 'Failed to delete redirect.';
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
-  };
-
   const getPublicSitemap = async (): Promise<CmsSitemapEntry[]> => {
     isLoading.value = true;
     errorMsg.value = null;
@@ -860,7 +832,6 @@ export const useCmsService = () => {
     getPageDetail,
     updatePage,
     deletePage,
-    getPageSections,
     addPageSection,
     updatePageSection,
     deletePageSection,
@@ -872,7 +843,8 @@ export const useCmsService = () => {
     unpublishPage,
     archivePage,
     restorePage,
-    previewPage,
+    createPagePreviewToken,
+    getPreviewByToken,
     getNavigationMenus,
     createNavigationMenu,
     getNavigationMenuDetail,
@@ -895,8 +867,6 @@ export const useCmsService = () => {
     seedPublicPageCache,
     getPublicNavigation,
     getRedirects,
-    createRedirect,
-    deleteRedirect,
     getPublicSitemap
   };
 };

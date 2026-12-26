@@ -79,30 +79,37 @@ const breadcrumbs = computed(() => [
 </script>
 
 <template>
-  <div class="container mx-auto px-4 py-6 max-w-7xl">
-    <UiBreadcrumbs :items="breadcrumbs" class="mb-4" />
-
-    <UiLoader v-if="isLoading" centered class="py-24" />
-
-    <div v-else-if="!builder || !builder.is_active" class="flex flex-col items-center justify-center py-24 text-center gap-3">
-      <AlertCircle class="w-10 h-10 text-muted-foreground/50" />
-      <h1 class="text-[26px] font-display font-bold text-foreground">{{ fallbackTitle }} Unavailable</h1>
-      <p class="text-sm text-muted-foreground max-w-md">
-        This builder isn't available right now. Please check back soon, or browse our
-        <NuxtLink to="/shop-now/" class="text-primary font-semibold hover:underline">full catalog</NuxtLink>.
-      </p>
+  <div class="pb-6">
+    <!-- Breadcrumb strip -->
+    <div class="bg-muted/30 border-b">
+      <div class="container mx-auto px-4 py-2 sm:py-2.5 max-w-7xl">
+        <UiBreadcrumbs :items="breadcrumbs" />
+      </div>
     </div>
 
-    <template v-else>
-      <div class="flex items-center gap-3 mb-6">
-        <component :is="icon" class="w-7 h-7 text-primary" />
-        <div>
-          <h1 class="text-[26px] font-display font-bold text-foreground">{{ builder.name }}</h1>
-          <p v-if="builder.description" class="text-sm text-muted-foreground mt-1">{{ builder.description }}</p>
-        </div>
+    <div class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8 max-w-7xl">
+      <UiLoader v-if="isLoading" centered class="py-24" />
+
+      <div v-else-if="!builder || !builder.is_active" class="flex flex-col items-center justify-center py-24 text-center gap-3">
+        <AlertCircle class="w-10 h-10 text-muted-foreground/50" />
+        <h1 class="text-2xl sm:text-[26px] font-display font-bold text-foreground">{{ fallbackTitle }} Unavailable</h1>
+        <p class="text-sm text-muted-foreground max-w-md">
+          This builder isn't available right now. Please check back soon, or browse our
+          <NuxtLink to="/shop-now/" class="text-primary font-semibold hover:underline">full catalog</NuxtLink>.
+        </p>
       </div>
 
-      <SystemBuilderWizard :builder="builder" :steps="steps || []" :groups="stepGroups || []" />
-    </template>
+      <template v-else>
+        <div class="flex items-center gap-3 mb-6">
+          <component :is="icon" class="w-7 h-7 text-primary" />
+          <div>
+            <h1 class="text-2xl sm:text-[26px] font-display font-bold text-foreground">{{ builder.name }}</h1>
+            <p v-if="builder.description" class="text-sm text-muted-foreground mt-1">{{ builder.description }}</p>
+          </div>
+        </div>
+
+        <SystemBuilderWizard :builder="builder" :steps="steps || []" :groups="stepGroups || []" />
+      </template>
+    </div>
   </div>
 </template>

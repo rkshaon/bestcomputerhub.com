@@ -24,11 +24,16 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions'
 import { useAdminModalState } from '@/composables/useAdminModalState'
 import { toastSuccess, toastInfo, toastWarning, toastError, extractErrorMessage } from '@/composables/useToast'
 import { cn } from '@/utils'
+import {
+  RULE_CATEGORY_OPTIONS,
+  RULE_SEVERITY_OPTIONS,
+  KEYWORD_MATCH_TYPE_OPTIONS
+} from '@/constants/content-security-rules'
 import type { UiTableColumn } from '@/components/ui/UiTable.vue'
 import type {
   KeywordRule,
   KeywordRuleDetail,
-  KeywordCategory,
+  RuleCategory,
   KeywordSeverity,
   KeywordMatchType,
   UpdateKeywordRulePayload
@@ -209,7 +214,7 @@ const deletingKeywordRule = ref<{ id: number; keyword: string } | null>(null)
 
 const keywordEditForm = ref<{
   keyword: string
-  category: KeywordCategory
+  category: RuleCategory
   severity: KeywordSeverity
   match_type: KeywordMatchType
   is_enabled: boolean
@@ -225,7 +230,7 @@ const keywordEditForm = ref<{
 
 const originalKeywordRuleData = ref<{
   keyword: string
-  category: KeywordCategory
+  category: RuleCategory
   severity: KeywordSeverity
   match_type: KeywordMatchType
   is_enabled: boolean
@@ -497,14 +502,7 @@ const submitUpdateKeywordRule = async () => {
           class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
         >
           <option value="all">All Categories</option>
-          <option value="SPAM">Spam</option>
-          <option value="PHISHING">Phishing</option>
-          <option value="MALWARE">Malware</option>
-          <option value="SCAM">Scam</option>
-          <option value="ADULT">Adult</option>
-          <option value="DRUG">Drug</option>
-          <option value="GAMBLING">Gambling</option>
-          <option value="INJECTION">Injection</option>
+          <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
 
         <select 
@@ -512,11 +510,7 @@ const submitUpdateKeywordRule = async () => {
           class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
         >
           <option value="all">All Severities</option>
-          <option value="CRITICAL">Critical</option>
-          <option value="HIGH">High</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="LOW">Low</option>
-          <option value="INFO">Info</option>
+          <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
 
         <select 
@@ -524,10 +518,7 @@ const submitUpdateKeywordRule = async () => {
           class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
         >
           <option value="all">All Match Types</option>
-          <option value="EXACT">Exact Match</option>
-          <option value="WORD">Word Boundary</option>
-          <option value="CONTAINS">Contains Substring</option>
-          <option value="REGEX">Regular Expression</option>
+          <option v-for="opt in KEYWORD_MATCH_TYPE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
 
         <button 
@@ -848,14 +839,7 @@ const submitUpdateKeywordRule = async () => {
               v-model="keywordEditForm.category"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="SPAM">Spam</option>
-              <option value="PHISHING">Phishing</option>
-              <option value="MALWARE">Malware</option>
-              <option value="SCAM">Scam</option>
-              <option value="ADULT">Adult</option>
-              <option value="DRUG">Drug</option>
-              <option value="GAMBLING">Gambling</option>
-              <option value="INJECTION">Injection</option>
+              <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
 
@@ -865,11 +849,7 @@ const submitUpdateKeywordRule = async () => {
               v-model="keywordEditForm.severity"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-              <option value="INFO">Info</option>
+              <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
         </div>
@@ -880,10 +860,7 @@ const submitUpdateKeywordRule = async () => {
             v-model="keywordEditForm.match_type"
             class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
           >
-            <option value="EXACT">Exact Match</option>
-            <option value="WORD">Word Boundary</option>
-            <option value="CONTAINS">Contains Substring</option>
-            <option value="REGEX">Regular Expression</option>
+            <option v-for="opt in KEYWORD_MATCH_TYPE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
           </select>
         </div>
 

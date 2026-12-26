@@ -590,7 +590,7 @@ if (process.client) {
             aria-label="Admin Panel"
           >
             <ShieldCheck class="w-4 h-4 text-header-foreground shrink-0" />
-            <span>Admin</span>
+            <span class="hidden lg:inline">Admin</span>
           </NuxtLink>
 
           <!-- Promotional Actions (Offers, New Arrivals, Flash Sale, Happy Hours) -->
@@ -912,7 +912,7 @@ if (process.client) {
       <!-- Offscreen Measurement Container -->
       <div 
         ref="measureContainerRef" 
-        class="absolute top-0 left-0 -z-50 pointer-events-none opacity-0 invisible flex items-center flex-nowrap"
+        class="fixed top-0 left-0 -z-50 pointer-events-none opacity-0 invisible flex items-center flex-nowrap"
         :class="isNavUltraCompact ? 'gap-1' : (isNavCompact ? 'gap-1.5' : 'gap-2.5')"
         aria-hidden="true"
       >

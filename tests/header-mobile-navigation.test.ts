@@ -78,7 +78,7 @@ test('Header.vue relocates mobile Admin Panel button before Shopping Bag and pre
 
   assert.doesNotMatch(desktopRow, /Mobile Admin Panel Button/);
   assert.doesNotMatch(desktopRow, /class="sm:hidden[^"]*"[\s\S]*?to="\/admin"/);
-  assert.match(desktopRow, /to="\/admin"[\s\S]*?<span>Admin<\/span>/);
+  assert.match(desktopRow, /to="\/admin"[\s\S]*?<span class="hidden lg:inline">Admin<\/span>/);
   assert.match(desktopRow, /:to="authStore\.isLoggedIn \? '\/my-account\/' : '\/login\/'"/);
 
   // Desktop category navigation and mega menu remain intact

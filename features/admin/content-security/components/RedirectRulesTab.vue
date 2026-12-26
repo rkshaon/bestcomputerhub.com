@@ -24,13 +24,19 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions'
 import { useAdminModalState } from '@/composables/useAdminModalState'
 import { toastSuccess, toastInfo, toastWarning, toastError, extractErrorMessage } from '@/composables/useToast'
 import { cn } from '@/utils'
+import {
+  RULE_CATEGORY_OPTIONS,
+  RULE_SEVERITY_OPTIONS,
+  REDIRECT_MECHANISM_TYPE_OPTIONS
+} from '@/constants/content-security-rules'
 import type { UiTableColumn } from '@/components/ui/UiTable.vue'
 import type {
   RedirectRule,
   RedirectRuleDetail,
   RedirectRulesQueryParams,
-  KeywordCategory,
+  RuleCategory,
   KeywordSeverity,
+  RedirectMechanismType,
   UpdateRedirectRulePayload
 } from '@/types'
 
@@ -55,6 +61,7 @@ const redirectsError = ref<string | null>(null)
 const redirectSearchQuery = ref('')
 const debouncedRedirectSearch = refDebounced(redirectSearchQuery, 300)
 const redirectCategory = ref<string>('all')
+const redirectMechanismType = ref<string>('all')
 const redirectSeverity = ref<string>('all')
 const redirectIsActive = ref<string>('all')
 const redirectIsEnabled = ref<string>('all')
@@ -66,7 +73,8 @@ const redirectRulesCount = ref(0)
 const redirectRulesPages = ref(1)
 
 const redirectRuleColumns: UiTableColumn<RedirectRule>[] = [
-  { key: 'pattern', label: 'Redirect Pattern / Heuristic', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 font-mono text-sm font-bold text-foreground' },
+  { key: 'mechanism', label: 'Mechanism', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 font-mono text-sm font-bold text-foreground' },
+  { key: 'mechanism_type', label: 'Mechanism Type', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 whitespace-nowrap' },
   { key: 'category', label: 'Category', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 whitespace-nowrap' },
   { key: 'severity', label: 'Severity', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 whitespace-nowrap' },
   { key: 'is_enabled', label: 'Enabled', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 whitespace-nowrap' },
@@ -75,9 +83,13 @@ const redirectRuleColumns: UiTableColumn<RedirectRule>[] = [
   { key: 'actions', label: 'Actions', align: 'right' as const, width: '80px', headerClass: 'px-4 py-3 text-right whitespace-nowrap', cellClass: 'px-4 py-3 text-right whitespace-nowrap' }
 ]
 
+const getMechanismTypeLabel = (type?: string): string =>
+  REDIRECT_MECHANISM_TYPE_OPTIONS.find((o) => o.value === type)?.label || type || 'N/A'
+
 const resetRedirectFilters = () => {
   redirectSearchQuery.value = ''
   redirectCategory.value = 'all'
+  redirectMechanismType.value = 'all'
   redirectSeverity.value = 'all'
   redirectIsActive.value = 'all'
   redirectIsEnabled.value = 'all'
@@ -102,7 +114,10 @@ const fetchRedirectRules = async () => {
       params.search = debouncedRedirectSearch.value.trim()
     }
     if (redirectCategory.value !== 'all') {
-      params.category = redirectCategory.value as KeywordCategory
+      params.category = redirectCategory.value as RuleCategory
+    }
+    if (redirectMechanismType.value !== 'all') {
+      params.mechanism_type = redirectMechanismType.value as RedirectMechanismType
     }
     if (redirectSeverity.value !== 'all') {
       params.severity = redirectSeverity.value as KeywordSeverity
@@ -129,6 +144,7 @@ watch(
   [
     debouncedRedirectSearch,
     redirectCategory,
+    redirectMechanismType,
     redirectSeverity,
     redirectIsActive,
     redirectIsEnabled,
@@ -200,25 +216,28 @@ const selectedRedirectRule = ref<RedirectRuleDetail | null>(null)
 const editingRedirectRuleId = ref<number | null>(null)
 const isSubmittingRedirectEdit = ref(false)
 const isDeletingRedirectRule = ref(false)
-const deletingRedirectRule = ref<{ id: number; pattern: string } | null>(null)
+const deletingRedirectRule = ref<{ id: number; mechanism: string } | null>(null)
 
 const redirectEditForm = ref<{
-  pattern: string
-  category: KeywordCategory
+  mechanism: string
+  mechanism_type: RedirectMechanismType
+  category: RuleCategory
   severity: KeywordSeverity
   is_enabled: boolean
   description: string
 }>({
-  pattern: '',
-  category: 'PHISHING',
+  mechanism: '',
+  mechanism_type: 'JAVASCRIPT',
+  category: 'REDIRECT',
   severity: 'HIGH',
   is_enabled: true,
   description: ''
 })
 
 const originalRedirectRuleData = ref<{
-  pattern: string
-  category: KeywordCategory
+  mechanism: string
+  mechanism_type: RedirectMechanismType
+  category: RuleCategory
   severity: KeywordSeverity
   is_enabled: boolean
   description: string
@@ -256,15 +275,17 @@ watch(() => redirectModalState.activeEntity.value, (newEntity) => {
       }
       editingRedirectRuleId.value = newEntity.id
       redirectEditForm.value = {
-        pattern: newEntity.pattern || '',
-        category: newEntity.category || 'PHISHING',
+        mechanism: newEntity.mechanism || '',
+        mechanism_type: newEntity.mechanism_type || 'JAVASCRIPT',
+        category: newEntity.category || 'REDIRECT',
         severity: newEntity.severity || 'HIGH',
         is_enabled: newEntity.is_enabled ?? true,
         description: newEntity.description || ''
       }
       originalRedirectRuleData.value = {
-        pattern: newEntity.pattern || '',
-        category: newEntity.category || 'PHISHING',
+        mechanism: newEntity.mechanism || '',
+        mechanism_type: newEntity.mechanism_type || 'JAVASCRIPT',
+        category: newEntity.category || 'REDIRECT',
         severity: newEntity.severity || 'HIGH',
         is_enabled: newEntity.is_enabled ?? true,
         description: newEntity.description || ''
@@ -280,7 +301,7 @@ watch(() => redirectModalState.activeEntity.value, (newEntity) => {
       if (!deletingRedirectRule.value) {
         deletingRedirectRule.value = {
           id: newEntity.id,
-          pattern: newEntity.pattern || `Rule #${newEntity.id}`
+          mechanism: newEntity.mechanism || `Rule #${newEntity.id}`
         }
       }
     }
@@ -333,14 +354,14 @@ const closeRedirectEditModal = async () => {
   await redirectModalState.closeModal()
 }
 
-const openDeleteRedirectRuleModal = async (rule: { id: number; pattern?: string }) => {
+const openDeleteRedirectRuleModal = async (rule: { id: number; mechanism?: string }) => {
   if (!canDeleteRedirectRule.value) {
     toastError('You do not have permission to delete redirect rules.')
     return
   }
   deletingRedirectRule.value = {
     id: rule.id,
-    pattern: rule.pattern || `Rule #${rule.id}`
+    mechanism: rule.mechanism || `Rule #${rule.id}`
   }
   await redirectModalState.openDelete(rule.id)
 }
@@ -366,7 +387,7 @@ const executeDeleteRedirectRule = async () => {
   isDeletingRedirectRule.value = true
   try {
     await contentSecurityService.deleteRedirectRule(targetId)
-    toastSuccess(`Redirect rule "${deletingRedirectRule.value?.pattern || `#${targetId}`}" deleted successfully.`)
+    toastSuccess(`Redirect rule "${deletingRedirectRule.value?.mechanism || `#${targetId}`}" deleted successfully.`)
     await closeRedirectDeleteModal()
     await fetchRedirectRules()
     emit('refresh-summary')
@@ -394,9 +415,9 @@ const submitUpdateRedirectRule = async () => {
     return
   }
 
-  const trimmedPattern = redirectEditForm.value.pattern.trim()
-  if (!trimmedPattern) {
-    toastError('Redirect pattern is required.')
+  const trimmedMechanism = redirectEditForm.value.mechanism.trim()
+  if (!trimmedMechanism) {
+    toastError('A redirect rule needs a mechanism.')
     return
   }
 
@@ -405,8 +426,11 @@ const submitUpdateRedirectRule = async () => {
   const current = redirectEditForm.value
 
   if (orig) {
-    if (trimmedPattern !== orig.pattern.trim()) {
-      payload.pattern = trimmedPattern
+    if (trimmedMechanism !== orig.mechanism.trim()) {
+      payload.mechanism = trimmedMechanism
+    }
+    if (current.mechanism_type !== orig.mechanism_type) {
+      payload.mechanism_type = current.mechanism_type
     }
     if (current.category !== orig.category) {
       payload.category = current.category
@@ -423,7 +447,8 @@ const submitUpdateRedirectRule = async () => {
       payload.description = currentDesc
     }
   } else {
-    payload.pattern = trimmedPattern
+    payload.mechanism = trimmedMechanism
+    payload.mechanism_type = current.mechanism_type
     payload.category = current.category
     payload.severity = current.severity
     payload.is_enabled = current.is_enabled
@@ -466,7 +491,7 @@ const submitUpdateRedirectRule = async () => {
           <input 
             v-model="redirectSearchQuery"
             type="text" 
-            placeholder="Search redirect patterns or heuristics..." 
+            placeholder="Search redirect mechanisms..." 
             class="w-full h-9 pl-9 pr-8 bg-background border border-input rounded-xl text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all"
           />
           <button 
@@ -483,14 +508,15 @@ const submitUpdateRedirectRule = async () => {
           class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
         >
           <option value="all">All Categories</option>
-          <option value="SPAM">Spam</option>
-          <option value="PHISHING">Phishing</option>
-          <option value="MALWARE">Malware</option>
-          <option value="SCAM">Scam</option>
-          <option value="ADULT">Adult</option>
-          <option value="DRUG">Drug</option>
-          <option value="GAMBLING">Gambling</option>
-          <option value="INJECTION">Injection</option>
+          <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+        </select>
+
+        <select 
+          v-model="redirectMechanismType"
+          class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
+        >
+          <option value="all">All Mechanism Types</option>
+          <option v-for="opt in REDIRECT_MECHANISM_TYPE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
 
         <select 
@@ -498,11 +524,7 @@ const submitUpdateRedirectRule = async () => {
           class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
         >
           <option value="all">All Severities</option>
-          <option value="CRITICAL">Critical</option>
-          <option value="HIGH">High</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="LOW">Low</option>
-          <option value="INFO">Info</option>
+          <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
 
         <button 
@@ -530,8 +552,8 @@ const submitUpdateRedirectRule = async () => {
         >
           <option value="-created_at">Newest First</option>
           <option value="created_at">Oldest First</option>
-          <option value="pattern">Pattern (A-Z)</option>
-          <option value="-pattern">Pattern (Z-A)</option>
+          <option value="mechanism">Mechanism (A-Z)</option>
+          <option value="-mechanism">Mechanism (Z-A)</option>
         </select>
 
         <button 
@@ -557,12 +579,18 @@ const submitUpdateRedirectRule = async () => {
         :data="redirectRulesData" 
         :loading="isRedirectsLoading"
       >
-        <template #cell(pattern)="{ item }">
+        <template #cell(mechanism)="{ item }">
           <div class="flex items-center gap-2">
             <span class="font-mono text-xs font-bold text-foreground bg-muted px-2 py-0.5 rounded border border-border">
-              {{ item.pattern }}
+              {{ item.mechanism }}
             </span>
           </div>
+        </template>
+
+        <template #cell(mechanism_type)="{ item }">
+          <span class="text-xs font-medium text-foreground">
+            {{ getMechanismTypeLabel(item.mechanism_type) }}
+          </span>
         </template>
 
         <template #cell(category)="{ item }">
@@ -678,11 +706,12 @@ const submitUpdateRedirectRule = async () => {
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 bg-muted/40 rounded-2xl border border-border">
           <div class="space-y-1.5 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Redirect Pattern</span>
+              <span class="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Mechanism</span>
             </div>
             <div class="font-mono text-base sm:text-lg font-bold text-foreground bg-background px-3 py-1.5 rounded-xl border border-border shadow-2xs inline-block break-all">
-              {{ selectedRedirectRule.pattern }}
+              {{ selectedRedirectRule.mechanism }}
             </div>
+            <p class="text-[11px] font-medium text-muted-foreground">{{ getMechanismTypeLabel(selectedRedirectRule.mechanism_type) }}</p>
           </div>
 
           <div class="flex items-center gap-2 shrink-0 flex-wrap">
@@ -789,22 +818,35 @@ const submitUpdateRedirectRule = async () => {
     <UiAdminModal
       :is-open="redirectModalState.isEdit.value"
       :title="editingRedirectRuleId ? `Edit Redirect Rule #${editingRedirectRuleId}` : 'Edit Redirect Rule'"
-      subtitle="Modify redirect heuristic pattern and detection operational state."
+      subtitle="Modify the redirect mechanism and detection operational state."
       max-width="max-w-lg"
       @close="closeRedirectEditModal"
     >
       <form @submit.prevent="submitUpdateRedirectRule" class="p-6 space-y-4">
         <div class="space-y-1.5">
           <label class="text-xs font-bold text-foreground">
-            Pattern / Heuristic <span class="text-rose-500">*</span>
+            Mechanism <span class="text-rose-500">*</span>
           </label>
           <input 
-            v-model="redirectEditForm.pattern"
+            v-model="redirectEditForm.mechanism"
             type="text" 
-            placeholder="e.g. window.location.href or meta refresh"
+            placeholder="e.g. window.location or refresh"
             required
             class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-mono font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all"
           />
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-xs font-bold text-foreground">Mechanism Type <span class="text-rose-500">*</span></label>
+          <select 
+            v-model="redirectEditForm.mechanism_type"
+            class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
+          >
+            <option v-for="opt in REDIRECT_MECHANISM_TYPE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+          </select>
+          <p class="text-[10px] text-muted-foreground font-medium">
+            {{ REDIRECT_MECHANISM_TYPE_OPTIONS.find((o) => o.value === redirectEditForm.mechanism_type)?.hint }}
+          </p>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -814,14 +856,7 @@ const submitUpdateRedirectRule = async () => {
               v-model="redirectEditForm.category"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="SPAM">Spam</option>
-              <option value="PHISHING">Phishing</option>
-              <option value="MALWARE">Malware</option>
-              <option value="SCAM">Scam</option>
-              <option value="ADULT">Adult</option>
-              <option value="DRUG">Drug</option>
-              <option value="GAMBLING">Gambling</option>
-              <option value="INJECTION">Injection</option>
+              <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
 
@@ -831,11 +866,7 @@ const submitUpdateRedirectRule = async () => {
               v-model="redirectEditForm.severity"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-              <option value="INFO">Info</option>
+              <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
         </div>
@@ -845,7 +876,7 @@ const submitUpdateRedirectRule = async () => {
           <textarea 
             v-model="redirectEditForm.description"
             rows="2"
-            placeholder="Explain why this redirect pattern is flagged..."
+            placeholder="Explain why this redirect mechanism is flagged..."
             class="w-full p-3 bg-background border border-input rounded-xl text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20"
           ></textarea>
         </div>
@@ -897,7 +928,7 @@ const submitUpdateRedirectRule = async () => {
           <div class="space-y-1">
             <p class="text-xs font-bold text-destructive">Irreversible Action</p>
             <p class="text-xs text-muted-foreground leading-relaxed">
-              Deleting redirect rule <strong class="text-foreground font-mono">{{ deletingRedirectRule?.pattern || `#${redirectModalState.activeId.value}` }}</strong> will remove its heuristic matching capabilities during catalog scans.
+              Deleting redirect rule <strong class="text-foreground font-mono">{{ deletingRedirectRule?.mechanism || `#${redirectModalState.activeId.value}` }}</strong> will remove its heuristic matching capabilities during catalog scans.
             </p>
           </div>
         </div>

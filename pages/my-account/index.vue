@@ -236,7 +236,7 @@ const inputClass = (hasError?: string) => [
 <template>
   <div class="space-y-6 animate-in fade-in duration-500">
     <div class="flex flex-wrap items-center justify-between gap-4">
-      <h2 class="text-2xl font-display font-bold">Profile Details</h2>
+      <h1 class="text-2xl sm:text-[26px] font-display font-bold">Profile Details</h1>
       <UiButton
         v-if="!isEditing && !isLoadingProfile"
         type="button"

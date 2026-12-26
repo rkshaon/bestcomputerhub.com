@@ -25,6 +25,7 @@ import UiButton from '@/components/ui/Button.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
 import type { BlogPostItem, BlogTag, Category, UserItem } from '@/types';
+import { BLOG_SUMMARY_MAX_LENGTH } from '@/utils/blogPost';
 
 /**
  * The create / edit blog post modal. The page owns all form state and
@@ -48,6 +49,7 @@ export interface BlogPostFormBinding {
   formSelectedCategories: Ref<number[]>;
   formSelectedTags: Ref<number[]>;
   formSeoDescription: Ref<string>;
+  formSummary: Ref<string>;
   formSeoFocusKeyword: Ref<string>;
   formSeoNofollow: Ref<boolean>;
   formSeoNoindex: Ref<boolean>;
@@ -103,6 +105,7 @@ const {
   formFeaturedImageAltText,
   formSelectedCategories,
   formSelectedTags,
+  formSummary,
   formSeoDescription,
   formSeoFocusKeyword,
   formSeoNofollow,
@@ -216,6 +219,24 @@ const {
                   </button>
                 </span>
               </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between ml-1">
+                <label for="blog-post-summary" class="text-[10px] uppercase font-bold tracking-widest text-slate-400">Summary (shown on blog cards)</label>
+                <span
+                  class="text-[10px] font-bold tabular-nums"
+                  :class="formSummary.length >= BLOG_SUMMARY_MAX_LENGTH ? 'text-destructive' : 'text-slate-400'"
+                >{{ formSummary.length }}/{{ BLOG_SUMMARY_MAX_LENGTH }}</span>
+              </div>
+              <textarea
+                id="blog-post-summary"
+                v-model="formSummary"
+                rows="3"
+                :maxlength="BLOG_SUMMARY_MAX_LENGTH"
+                placeholder="A short summary for the blog list. Leave empty to use the start of the post."
+                class="w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 transition-all font-semibold text-xs resize-none"
+              ></textarea>
             </div>
 
             <div class="space-y-2">

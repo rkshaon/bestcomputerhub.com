@@ -78,7 +78,7 @@ const currentStatus = computed(() => {
           </div>
           <div>
             <p class="text-[10px] font-bold uppercase tracking-widest opacity-60">Status</p>
-            <h3 :class="cn('text-xl font-display font-black', currentStatus.color)">
+            <h3 :class="cn('text-xl font-display font-bold', currentStatus.color)">
               {{ currentStatus.label }}
             </h3>
             <p v-if="order.createdAt" class="text-xs text-muted-foreground mt-0.5">Placed on {{ formatDate(order.createdAt) }}</p>
@@ -103,7 +103,7 @@ const currentStatus = computed(() => {
     </div>
 
     <div class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-6">
-      <h3 class="text-lg font-bold border-b pb-4">Order Items</h3>
+      <h3 class="text-xl font-bold border-b pb-4">Order Items</h3>
       <div v-for="item in (order.items || [])" :key="item.id" class="flex gap-4">
         <div class="w-16 h-16 rounded-lg bg-muted flex items-center justify-center overflow-hidden">
           <img
@@ -141,14 +141,14 @@ const currentStatus = computed(() => {
         <div class="flex justify-between text-muted-foreground"><p>Shipping</p><p>{{ formatCurrency(order.shippingCharge || 0) }}</p></div>
         <div v-if="order.discountTotal" class="flex justify-between text-muted-foreground"><p>Discount</p><p>-{{ formatCurrency(order.discountTotal) }}</p></div>
         <div v-if="order.taxTotal" class="flex justify-between text-muted-foreground"><p>Tax</p><p>{{ formatCurrency(order.taxTotal) }}</p></div>
-        <div class="flex justify-between font-black text-lg pt-2"><p>Grand Total</p><p>{{ formatCurrency(order.totalAmount || 0) }}</p></div>
+        <div class="flex justify-between font-bold text-lg pt-2"><p>Grand Total</p><p>{{ formatCurrency(order.totalAmount || 0) }}</p></div>
       </div>
     </div>
 
     <!-- Shipping and billing addresses -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
       <section class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4" aria-labelledby="order-shipping-address">
-        <h3 id="order-shipping-address" class="text-lg font-bold">Shipping Address</h3>
+        <h3 id="order-shipping-address" class="text-xl font-bold">Shipping Address</h3>
         <address v-if="order.shippingAddress" class="not-italic text-sm text-muted-foreground space-y-0.5">
           <p v-for="(line, index) in addressLines(order.shippingAddress)" :key="index" :class="index === 0 ? 'font-bold text-foreground' : ''">{{ line }}</p>
           <p v-if="order.shippingAddress.phone" class="pt-2">
@@ -160,7 +160,7 @@ const currentStatus = computed(() => {
       </section>
 
       <section class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4" aria-labelledby="order-billing-address">
-        <h3 id="order-billing-address" class="text-lg font-bold">Billing Address</h3>
+        <h3 id="order-billing-address" class="text-xl font-bold">Billing Address</h3>
         <address v-if="order.billingAddress" class="not-italic text-sm text-muted-foreground space-y-0.5">
           <p v-for="(line, index) in addressLines(order.billingAddress)" :key="index" :class="index === 0 ? 'font-bold text-foreground' : ''">{{ line }}</p>
           <p v-if="order.billingAddress.phone" class="pt-2">
@@ -175,7 +175,7 @@ const currentStatus = computed(() => {
 
     <!-- Customer details -->
     <section class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4" aria-labelledby="order-customer-details">
-      <h3 id="order-customer-details" class="text-lg font-bold">Customer Details</h3>
+      <h3 id="order-customer-details" class="text-xl font-bold">Customer Details</h3>
       <div class="text-sm space-y-2">
         <p><span class="text-muted-foreground">Name:</span> <span class="font-bold">{{ order.customerName || 'Guest' }}</span></p>
         <p v-if="order.customerEmail"><span class="text-muted-foreground">Email:</span> <a :href="`mailto:${order.customerEmail}`" class="font-bold text-sky-600 hover:underline">{{ order.customerEmail }}</a></p>
@@ -190,18 +190,18 @@ const currentStatus = computed(() => {
     </section>
 
     <section class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4" aria-labelledby="order-payment">
-      <h3 id="order-payment" class="text-lg font-bold">Payment Information</h3>
+      <h3 id="order-payment" class="text-xl font-bold">Payment Information</h3>
       <p v-if="paymentMethod" class="text-sm font-bold text-muted-foreground">Method: <span class="text-foreground">{{ paymentMethod }}</span></p>
       <p class="text-sm font-bold text-muted-foreground">Status: <span class="text-foreground uppercase">{{ order.paymentStatus }}</span></p>
     </section>
 
     <section v-if="order.notes" class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4" aria-labelledby="order-notes">
-      <h3 id="order-notes" class="text-lg font-bold">Order Notes</h3>
+      <h3 id="order-notes" class="text-xl font-bold">Order Notes</h3>
       <p class="text-sm text-muted-foreground whitespace-pre-line">{{ order.notes }}</p>
     </section>
 
     <div v-if="staff && order.accounting" class="bg-card border rounded-[2rem] p-8 shadow-sm space-y-4">
-        <h3 class="text-lg font-bold">Accounting Information</h3>
+        <h3 class="text-xl font-bold">Accounting Information</h3>
         <div class="grid grid-cols-2 gap-4 text-sm">
             <div>
                 <p class="text-muted-foreground">Account Name</p>

@@ -24,13 +24,18 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions'
 import { useAdminModalState } from '@/composables/useAdminModalState'
 import { toastSuccess, toastInfo, toastWarning, toastError, extractErrorMessage } from '@/composables/useToast'
 import { cn } from '@/utils'
+import {
+  RULE_CATEGORY_OPTIONS,
+  RULE_SEVERITY_OPTIONS,
+  DOMAIN_MATCH_TYPE_OPTIONS
+} from '@/constants/content-security-rules'
 import type { UiTableColumn } from '@/components/ui/UiTable.vue'
 import type {
   DomainRule,
   DomainRuleDetail,
   DomainRulesQueryParams,
   DomainMatchType,
-  KeywordCategory,
+  RuleCategory,
   KeywordSeverity,
   UpdateDomainRulePayload
 } from '@/types'
@@ -106,7 +111,7 @@ const fetchDomainRules = async () => {
       params.search = debouncedDomainSearch.value.trim()
     }
     if (domainCategory.value !== 'all') {
-      params.category = domainCategory.value as KeywordCategory
+      params.category = domainCategory.value as RuleCategory
     }
     if (domainSeverity.value !== 'all') {
       params.severity = domainSeverity.value as KeywordSeverity
@@ -212,7 +217,7 @@ const deletingDomainRule = ref<{ id: number; domain: string } | null>(null)
 
 const domainEditForm = ref<{
   domain: string
-  category: KeywordCategory
+  category: RuleCategory
   severity: KeywordSeverity
   match_type: DomainMatchType
   is_enabled: boolean
@@ -228,7 +233,7 @@ const domainEditForm = ref<{
 
 const originalDomainRuleData = ref<{
   domain: string
-  category: KeywordCategory
+  category: RuleCategory
   severity: KeywordSeverity
   match_type: DomainMatchType
   is_enabled: boolean
@@ -500,14 +505,7 @@ const submitUpdateDomainRule = async () => {
           class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
         >
           <option value="all">All Categories</option>
-          <option value="SPAM">Spam</option>
-          <option value="PHISHING">Phishing</option>
-          <option value="MALWARE">Malware</option>
-          <option value="SCAM">Scam</option>
-          <option value="ADULT">Adult</option>
-          <option value="DRUG">Drug</option>
-          <option value="GAMBLING">Gambling</option>
-          <option value="INJECTION">Injection</option>
+          <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
 
         <select 
@@ -515,11 +513,7 @@ const submitUpdateDomainRule = async () => {
           class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
         >
           <option value="all">All Severities</option>
-          <option value="CRITICAL">Critical</option>
-          <option value="HIGH">High</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="LOW">Low</option>
-          <option value="INFO">Info</option>
+          <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
 
         <select 
@@ -527,10 +521,7 @@ const submitUpdateDomainRule = async () => {
           class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
         >
           <option value="all">All Match Types</option>
-          <option value="EXACT">Exact Host</option>
-          <option value="SUBDOMAIN">Subdomains & Host</option>
-          <option value="SUFFIX">TLD / Suffix</option>
-          <option value="REGEX">Regular Expression</option>
+          <option v-for="opt in DOMAIN_MATCH_TYPE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
 
         <button 
@@ -851,14 +842,7 @@ const submitUpdateDomainRule = async () => {
               v-model="domainEditForm.category"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="SPAM">Spam</option>
-              <option value="PHISHING">Phishing</option>
-              <option value="MALWARE">Malware</option>
-              <option value="SCAM">Scam</option>
-              <option value="ADULT">Adult</option>
-              <option value="DRUG">Drug</option>
-              <option value="GAMBLING">Gambling</option>
-              <option value="INJECTION">Injection</option>
+              <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
 
@@ -868,11 +852,7 @@ const submitUpdateDomainRule = async () => {
               v-model="domainEditForm.severity"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-              <option value="INFO">Info</option>
+              <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
         </div>
@@ -883,10 +863,7 @@ const submitUpdateDomainRule = async () => {
             v-model="domainEditForm.match_type"
             class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
           >
-            <option value="EXACT">Exact Host</option>
-            <option value="SUBDOMAIN">Subdomains & Host</option>
-            <option value="SUFFIX">TLD / Suffix</option>
-            <option value="REGEX">Regular Expression</option>
+            <option v-for="opt in DOMAIN_MATCH_TYPE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
           </select>
         </div>
 

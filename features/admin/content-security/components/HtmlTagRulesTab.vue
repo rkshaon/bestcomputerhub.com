@@ -24,12 +24,16 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions'
 import { useAdminModalState } from '@/composables/useAdminModalState'
 import { toastSuccess, toastInfo, toastWarning, toastError, extractErrorMessage } from '@/composables/useToast'
 import { cn } from '@/utils'
+import {
+  RULE_CATEGORY_OPTIONS,
+  RULE_SEVERITY_OPTIONS
+} from '@/constants/content-security-rules'
 import type { UiTableColumn } from '@/components/ui/UiTable.vue'
 import type {
   HtmlTagRule,
   HtmlTagRuleDetail,
   HtmlTagRulesQueryParams,
-  KeywordCategory,
+  RuleCategory,
   KeywordSeverity,
   UpdateHtmlTagRulePayload
 } from '@/types'
@@ -102,7 +106,7 @@ const fetchHtmlTagRules = async () => {
       params.search = debouncedHtmlTagSearch.value.trim()
     }
     if (htmlTagCategory.value !== 'all') {
-      params.category = htmlTagCategory.value as KeywordCategory
+      params.category = htmlTagCategory.value as RuleCategory
     }
     if (htmlTagSeverity.value !== 'all') {
       params.severity = htmlTagSeverity.value as KeywordSeverity
@@ -204,7 +208,7 @@ const deletingHtmlTagRule = ref<{ id: number; name: string } | null>(null)
 
 const htmlTagEditForm = ref<{
   tag_name: string
-  category: KeywordCategory
+  category: RuleCategory
   severity: KeywordSeverity
   is_enabled: boolean
   description: string
@@ -218,7 +222,7 @@ const htmlTagEditForm = ref<{
 
 const originalHtmlTagRuleData = ref<{
   tag_name: string
-  category: KeywordCategory
+  category: RuleCategory
   severity: KeywordSeverity
   is_enabled: boolean
   description: string
@@ -333,14 +337,14 @@ const closeHtmlTagEditModal = async () => {
   await htmlTagModalState.closeModal()
 }
 
-const openDeleteHtmlTagRuleModal = async (rule: { id: number; tag_name?: string }) => {
+const openDeleteHtmlTagRuleModal = async (rule: { id: number; tag?: string }) => {
   if (!canDeleteHtmlTagRule.value) {
     toastError('You do not have permission to delete HTML tag rules.')
     return
   }
   deletingHtmlTagRule.value = {
     id: rule.id,
-    name: rule.tag_name || `Rule #${rule.id}`
+    name: rule.tag || `Rule #${rule.id}`
   }
   await htmlTagModalState.openDelete(rule.id)
 }
@@ -396,7 +400,7 @@ const submitUpdateHtmlTagRule = async () => {
 
   const trimmedName = htmlTagEditForm.value.tag_name.trim()
   if (!trimmedName) {
-    toastError('Tag name is required.')
+    toastError('Enter a plain tag name such as script.')
     return
   }
 
@@ -483,14 +487,7 @@ const submitUpdateHtmlTagRule = async () => {
           class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
         >
           <option value="all">All Categories</option>
-          <option value="SPAM">Spam</option>
-          <option value="PHISHING">Phishing</option>
-          <option value="MALWARE">Malware</option>
-          <option value="SCAM">Scam</option>
-          <option value="ADULT">Adult</option>
-          <option value="DRUG">Drug</option>
-          <option value="GAMBLING">Gambling</option>
-          <option value="INJECTION">Injection</option>
+          <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
 
         <select 
@@ -498,11 +495,7 @@ const submitUpdateHtmlTagRule = async () => {
           class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
         >
           <option value="all">All Severities</option>
-          <option value="CRITICAL">Critical</option>
-          <option value="HIGH">High</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="LOW">Low</option>
-          <option value="INFO">Info</option>
+          <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
 
         <button 
@@ -560,7 +553,7 @@ const submitUpdateHtmlTagRule = async () => {
         <template #cell(tag)="{ item }">
           <div class="flex items-center gap-2">
             <span class="font-mono text-xs font-bold text-foreground bg-muted px-2 py-0.5 rounded border border-border">
-              &lt;{{ item.tag || item.pattern }}&gt;
+              &lt;{{ item.tag }}&gt;
             </span>
           </div>
         </template>
@@ -681,7 +674,7 @@ const submitUpdateHtmlTagRule = async () => {
               <span class="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">HTML Tag Name</span>
             </div>
             <div class="font-mono text-base sm:text-lg font-bold text-foreground bg-background px-3 py-1.5 rounded-xl border border-border shadow-2xs inline-block break-all">
-              &lt;{{ selectedHtmlTagRule.tag || selectedHtmlTagRule.pattern }}&gt;
+              &lt;{{ selectedHtmlTagRule.tag }}&gt;
             </div>
           </div>
 
@@ -814,14 +807,7 @@ const submitUpdateHtmlTagRule = async () => {
               v-model="htmlTagEditForm.category"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="SPAM">Spam</option>
-              <option value="PHISHING">Phishing</option>
-              <option value="MALWARE">Malware</option>
-              <option value="SCAM">Scam</option>
-              <option value="ADULT">Adult</option>
-              <option value="DRUG">Drug</option>
-              <option value="GAMBLING">Gambling</option>
-              <option value="INJECTION">Injection</option>
+              <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
 
@@ -831,11 +817,7 @@ const submitUpdateHtmlTagRule = async () => {
               v-model="htmlTagEditForm.severity"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-              <option value="INFO">Info</option>
+              <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
         </div>
@@ -897,7 +879,7 @@ const submitUpdateHtmlTagRule = async () => {
           <div class="space-y-1">
             <p class="text-xs font-bold text-destructive">Irreversible Action</p>
             <p class="text-xs text-muted-foreground leading-relaxed">
-              Deleting HTML tag rule <strong class="text-foreground font-mono">&lt;{{ deletingHtmlTagRule?.name || `#${htmlTagModalState.activeId.value}` }}&gt;</strong> will remove its tag matching capabilities during catalog scans.
+              Deleting HTML tag rule <strong class="text-foreground font-mono">&lt;{{ deletingHtmlTagRule?.name || `#${htmlTagModalState.activeId.value}` }}&gt;</strong> will stop that tag from being flagged during content scans.
             </p>
           </div>
         </div>

@@ -322,19 +322,19 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/cms/pages/{id}/` | GET | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/` | PUT | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/` | DELETE | CMS | `useCmsService` |
-| `/api/v1/cms/pages/{id}/sections/` | GET | CMS | `useCmsService` (no matching backend route) |
 | `/api/v1/cms/pages/{id}/sections/` | POST | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/sections/{sectionId}/` | PATCH | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/sections/{sectionId}/` | DELETE | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/sections/{sectionId}/duplicate/` | POST | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/sections/reorder/` | PUT | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/revisions/` | GET | CMS | `useCmsService` |
-| `/api/v1/cms/pages/{id}/revisions/{revisionId}/rollback/` | POST | CMS | `useCmsService` (no matching backend route) |
+| `/api/v1/cms/pages/{id}/rollback/` | POST | CMS | `useCmsService` (`rollbackPageRevision`; body `{ revision_id }`) |
 | `/api/v1/cms/pages/{id}/publish/` | POST | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/unpublish/` | POST | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/archive/` | POST | CMS | `useCmsService` |
 | `/api/v1/cms/pages/{id}/restore/` | POST | CMS | `useCmsService` |
-| `/api/v1/cms/pages/{id}/preview/` | GET | CMS | `useCmsService` (no matching backend route) |
+| `/api/v1/cms/pages/{id}/preview-token/` | POST | CMS | `useCmsService` (`createPagePreviewToken`; optional `{ revision_id }`) |
+| `/api/v1/cms/public/preview/{token}/` | GET | CMS | `useCmsService` (`getPreviewByToken`; token-gated) |
 | `/api/v1/cms/navigation/` | GET | CMS | `useCmsService` |
 | `/api/v1/cms/navigation/` | POST | CMS | `useCmsService` |
 | `/api/v1/cms/navigation/{id}/` | GET | CMS | `useCmsService` |
@@ -349,12 +349,10 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/cms/media/images/` | POST | CMS | `useCmsService` (multipart) |
 | `/api/v1/cms/media/images/{id}/` | DELETE | CMS | `useCmsService` |
 | `/api/v1/cms/media/documents/` | GET | CMS | `useCmsService` |
-| `/api/v1/cms/media/documents/` | POST | CMS | `useCmsService` (multipart) |
+| `/api/v1/cms/media/documents/` | POST | CMS | `useCmsService` (multipart, form key `file`) |
 | `/api/v1/cms/media/documents/{id}/` | DELETE | CMS | `useCmsService` |
 | `/api/v1/cms/audit-logs/` | GET | CMS | `useCmsService` |
-| `/api/v1/cms/redirects/` | GET | CMS | `useCmsService` |
-| `/api/v1/cms/redirects/` | POST | CMS | `useCmsService` (no matching backend route) |
-| `/api/v1/cms/redirects/{id}/` | DELETE | CMS | `useCmsService` (no matching backend route) |
+| `/api/v1/cms/redirects/` | GET | CMS | `useCmsService` (read-only: the backend creates redirects itself when a published page's slug changes) |
 | `/api/v1/cms/public/pages/` | GET | CMS | `useCmsService` (public; `path` or `slug`) |
 | `/api/v1/cms/public/navigation/{key}/` | GET | CMS | `useCmsService` (public) |
 | `/api/v1/cms/public/sitemap/` | GET | CMS | `useCmsService` (public) |
@@ -937,10 +935,16 @@ This document serves as the authoritative inventory of all API operations for th
 #### Content Security Rules (Keyword, Domain, Hidden, Obfuscation)
 - **Endpoints**: `/api/v1/content-security/{rule_type}/` (GET, POST), `/api/v1/content-security/{rule_type}/{id}/` (GET, PATCH, DELETE)
 - **Rule Types**: `keyword-rules`, `domain-rules`, `hidden-content-rules`, `obfuscation-rules`
-- **Method**: GET, POST, PATCH, DELETE
-- **Request Body**: `Create{Type}RulePayload`, `Update{Type}RulePayload`
-- **Response Structure**: `{Type}Rule`, `{Type}RuleDetail`
-- **Note**: backend verification required for full schema; these manage security heuristics for content filtering.
+- **Query Parameters** (list): `page`, `page_size`, `search`, `ordering`, `category`, `severity`, `is_enabled`, `is_active`. Backend search/ordering fields per type: keyword → `keyword`, domain → `domain`, hidden-content → `pattern` (all also search `description`), obfuscation → ordering by `indicator`, search over `description` only (ordering also accepts `created_at`, `id`). Type-specific filters: `match_type` (keyword, domain), `indicator` (obfuscation).
+- **Body** (create/update; update is `PATCH`):
+  - Common: `category`, `severity`, `is_enabled`, `description`.
+  - `keyword-rules`: `keyword` (required, non-blank), `match_type` (`WORD` default | `SUBSTRING`; case insensitive, no regular expression).
+  - `domain-rules`: `domain` (bare host, lower-cased, no `/` or spaces), `match_type` (`SUBDOMAIN` default | `EXACT`).
+  - `hidden-content-rules`: `pattern` (a CSS declaration containing `:`, e.g. `display:none`).
+  - `obfuscation-rules`: `indicator` (`HTML_ENTITY` | `PERCENT_ENCODING` | `JS_ESCAPE` | `BASE64`; one active rule per indicator), `min_length` (optional, `BASE64` only, ignored by the others; the backend default is 40). The list rows carry `indicator` only; the detail adds `min_length`. There is no `pattern`.
+  - `category` and `severity` use the same choices as the section below.
+- **Response Structure**: `{Type}Rule` list rows, `{Type}RuleDetail`; paginated as `Paginated{Type}Rules`.
+- **Frontend payloads**: `useContentSecurityService` sends only the fields above. Keyword and domain create calls refuse a match type outside the backend lists; the obfuscation calls refuse an unknown indicator and send `min_length` only for `BASE64`. Choice lists live in `constants/content-security-rules.ts`.
 
 #### Redirect, HTML Tag & HTML Attribute Rules
 - **Endpoints**: `/api/v1/content-security/{rule_type}/` (GET, POST), `/api/v1/content-security/{rule_type}/{id}/` (GET, PATCH, DELETE)
@@ -956,7 +960,7 @@ This document serves as the authoritative inventory of all API operations for th
 - **Delete**: soft delete; responds `204`.
 - **Permission**: Django model permissions on the rule model (`content_security_api.view_*` / `add_*` / `change_*` / `delete_*`), so each rule type is gated independently.
 - **Used By**: Admin → Content Security → Detection Rules tabs.
-- **Frontend/backend mismatch (verified in code)**: the composable's create payloads send `pattern` (redirect) and `attribute` (html-attribute), whereas the backend fields are `mechanism` and `pattern`. `useContentSecurityService` does not yet map them, so these two forms do not match the backend contract above.
+- **Frontend payloads**: `useContentSecurityService.createRedirectRule` / `updateRedirectRule` send `mechanism` and `mechanism_type`, and `createHtmlAttributeRule` / `updateHtmlAttributeRule` send `pattern` and `pattern_type`, plus the common fields; nothing else. A blank `mechanism` / `pattern` is refused client-side with the backend wording (`A redirect rule needs a mechanism.` / `An attribute rule needs a pattern.`). The list filters `mechanism_type` and `pattern_type` are sent when chosen. The choice lists (11 categories, 5 severities, the two type lists) live in `constants/content-security-rules.ts`.
 
 #### Detection Rules Summary
 - **Endpoint**: `/api/v1/content-security/detection-rules/summary/`

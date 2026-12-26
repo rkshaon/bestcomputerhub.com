@@ -121,24 +121,23 @@ const getCategoryBlogUrl = (slug?: string | null): string => {
 </script>
 
 <template>
-  <div class="min-h-screen pb-20">
-    <!-- Header -->
-    <section class="bg-card border-b py-12 md:py-16 relative overflow-hidden">
-      <div class="absolute inset-0 bg-primary/[0.02] pointer-events-none"></div>
-      <div class="container mx-auto px-4 relative z-10 space-y-6">
+  <div class="min-h-screen pb-2">
+    <!-- Breadcrumbs & Title band -->
+    <section class="bg-card border-b py-6">
+      <div class="container mx-auto px-4 space-y-2 sm:space-y-2.5">
         <UiBreadcrumbs :items="breadcrumbItems" />
 
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div class="space-y-2 max-w-2xl">
             <div class="flex items-center gap-3 flex-wrap">
-              <h1 class="text-3xl md:text-5xl font-display font-extrabold tracking-tight text-foreground">
+              <h1 class="text-2xl sm:text-[26px] font-display font-bold tracking-tight text-foreground">
                 Blog Categories
               </h1>
               <UiBadge v-if="!isLoading && totalCount > 0" variant="primary" size="sm" class="tabular-nums">
                 {{ totalCount }} {{ totalCount === 1 ? 'Category' : 'Categories' }}
               </UiBadge>
             </div>
-            <p class="text-sm md:text-base text-muted-foreground">
+            <p class="text-sm text-muted-foreground">
               Browse all editorial topics and hardware guide categories published on Best Computer Hub.
             </p>
           </div>
@@ -155,7 +154,7 @@ const getCategoryBlogUrl = (slug?: string | null): string => {
     </section>
 
     <!-- Content Area -->
-    <section class="container mx-auto px-4 py-12 md:py-16">
+    <section class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8 pb-6">
       <!-- Error State -->
       <div v-if="errorMessage" class="bg-destructive/10 border border-destructive/20 text-destructive rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 mb-8">
         <div class="flex items-center gap-3">

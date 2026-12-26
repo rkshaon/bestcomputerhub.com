@@ -45,14 +45,14 @@ const handleCancelOrder = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen py-20 bg-muted/20">
-    <div v-if="isLoading" class="container mx-auto px-4 text-center">Loading...</div>
-    <div v-else-if="order" class="container mx-auto px-4 max-w-4xl space-y-8 animate-in fade-in duration-700">
+  <div>
+    <div v-if="isLoading" class="text-center text-muted-foreground">Loading...</div>
+    <div v-else-if="order" class="space-y-8 animate-in fade-in duration-700">
       <div class="flex items-center gap-4">
         <NuxtLink to="/my-account/orders" class="w-10 h-10 border rounded-xl flex items-center justify-center text-muted-foreground hover:text-primary">
           <ChevronLeft class="w-5 h-5" />
         </NuxtLink>
-        <h1 class="text-3xl font-display font-extrabold">Order Details: {{ order.orderNumber }}</h1>
+        <h1 class="text-2xl sm:text-[26px] font-display font-bold">Order Details: {{ order.orderNumber }}</h1>
       </div>
       <OrderInvoiceButtons :order="order" scope="customer" />
       <OrderDetailView :order="order" @cancel="showCancelModal = true" />

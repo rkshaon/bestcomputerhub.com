@@ -85,7 +85,7 @@ const handleSelect = () => {
       </div>
 
       <NuxtLink :to="productUrl" class="block group/link" @click="handleSelect">
-        <h3 class="font-bold text-xs sm:text-sm line-clamp-2 min-h-[32px] sm:min-h-[36px] group-hover/link:text-primary transition-colors mb-2 sm:mb-3 leading-snug">
+        <h3 class="font-bold text-sm line-clamp-3 min-h-[3.6rem] group-hover/link:text-primary transition-colors mb-2 sm:mb-3 leading-snug">
           {{ decodeHtmlEntities(product.name) }}
         </h3>
       </NuxtLink>
