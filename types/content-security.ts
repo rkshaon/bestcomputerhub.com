@@ -321,10 +321,36 @@ export interface UpdateObfuscationRulePayload {
   description?: string;
 }
 
+export type RuleCategory =
+  | 'GAMBLING'
+  | 'ADULT'
+  | 'DRUG'
+  | 'MALWARE'
+  | 'SCAM'
+  | 'SPAM'
+  | 'PHISHING'
+  | 'REDIRECT'
+  | 'INJECTION'
+  | 'OBFUSCATION'
+  | 'HIDDEN_CONTENT';
+
+export type RedirectMechanismType = 'JAVASCRIPT' | 'META_REFRESH';
+
+export type HtmlAttributePatternType = 'ATTRIBUTE' | 'SCHEME';
+
+type RuleUser = {
+  id: number;
+  username?: string;
+  email?: string;
+  first_name?: string;
+  last_name?: string;
+} | string | number | null;
+
 export interface RedirectRule {
   id: number;
-  pattern: string;
-  category: KeywordCategory;
+  mechanism: string;
+  mechanism_type: RedirectMechanismType;
+  category: RuleCategory;
   severity: KeywordSeverity;
   is_enabled: boolean;
   is_active: boolean;
@@ -333,8 +359,9 @@ export interface RedirectRule {
 
 export interface RedirectRulesQueryParams {
   search?: string;
-  category?: KeywordCategory;
+  category?: RuleCategory;
   severity?: KeywordSeverity;
+  mechanism_type?: RedirectMechanismType;
   is_active?: boolean;
   is_enabled?: boolean;
   ordering?: string;
@@ -352,104 +379,61 @@ export interface PaginatedRedirectRules {
 }
 
 export interface CreateRedirectRulePayload {
-  pattern: string;
-  category: KeywordCategory;
+  mechanism: string;
+  mechanism_type: RedirectMechanismType;
+  category: RuleCategory;
   severity: KeywordSeverity;
   is_enabled?: boolean;
   description?: string;
 }
 
 export interface UpdateRedirectRulePayload {
-  pattern?: string;
-  category?: KeywordCategory;
+  mechanism?: string;
+  mechanism_type?: RedirectMechanismType;
+  category?: RuleCategory;
   severity?: KeywordSeverity;
   is_enabled?: boolean;
   description?: string;
 }
 
-export interface RedirectRuleDetail {
-  id: number;
-  pattern: string;
-  category: KeywordCategory;
-  severity: KeywordSeverity;
-  is_enabled: boolean;
+export interface RedirectRuleDetail extends RedirectRule {
   description?: string | null;
-  is_active: boolean;
-  created_at: string;
   updated_at: string;
-  created_by?: {
-    id: number;
-    username?: string;
-    email?: string;
-    first_name?: string;
-    last_name?: string;
-  } | string | number | null;
-  updated_by?: {
-    id: number;
-    username?: string;
-    email?: string;
-    first_name?: string;
-    last_name?: string;
-  } | string | number | null;
+  created_by?: RuleUser;
+  updated_by?: RuleUser;
 }
 
 export interface HtmlAttributeRule {
   id: number;
-  attribute?: string;
-  pattern?: string;
-  attribute_name?: string;
-  attribute_value?: string;
-  category: KeywordCategory;
+  pattern: string;
+  pattern_type: HtmlAttributePatternType;
+  category: RuleCategory;
   severity: KeywordSeverity;
   is_enabled: boolean;
   is_active: boolean;
   created_at: string;
 }
 
-export interface HtmlAttributeRuleDetail {
-  id: number;
-  attribute?: string;
-  pattern?: string;
-  attribute_name?: string;
-  attribute_value?: string;
-  category: KeywordCategory;
-  severity: KeywordSeverity;
-  is_enabled: boolean;
+export interface HtmlAttributeRuleDetail extends HtmlAttributeRule {
   description?: string | null;
-  is_active: boolean;
-  created_at: string;
   updated_at: string;
-  created_by?: {
-    id: number;
-    username?: string;
-    email?: string;
-    first_name?: string;
-    last_name?: string;
-  } | string | number | null;
-  updated_by?: {
-    id: number;
-    username?: string;
-    email?: string;
-    first_name?: string;
-    last_name?: string;
-  } | string | number | null;
+  created_by?: RuleUser;
+  updated_by?: RuleUser;
 }
 
 export interface CreateHtmlAttributeRulePayload {
-  attribute?: string;
-  attribute_name?: string;
-  attribute_value?: string;
-  category: KeywordCategory;
+  pattern: string;
+  pattern_type: HtmlAttributePatternType;
+  category: RuleCategory;
   severity: KeywordSeverity;
   is_enabled?: boolean;
   description?: string;
 }
 
 export interface UpdateHtmlAttributeRulePayload {
-  attribute?: string;
-  attribute_name?: string;
-  attribute_value?: string;
-  category?: KeywordCategory;
+  pattern?: string;
+  pattern_type?: HtmlAttributePatternType;
+  category?: RuleCategory;
   severity?: KeywordSeverity;
   is_enabled?: boolean;
   description?: string;
@@ -457,9 +441,9 @@ export interface UpdateHtmlAttributeRulePayload {
 
 export interface HtmlAttributeRulesQueryParams {
   search?: string;
-  category?: KeywordCategory;
+  category?: RuleCategory;
   severity?: KeywordSeverity;
-  attribute_name?: string;
+  pattern_type?: HtmlAttributePatternType;
   is_active?: boolean;
   is_enabled?: boolean;
   ordering?: string;

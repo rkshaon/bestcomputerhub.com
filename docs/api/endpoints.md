@@ -954,7 +954,7 @@ This document serves as the authoritative inventory of all API operations for th
 - **Delete**: soft delete; responds `204`.
 - **Permission**: Django model permissions on the rule model (`content_security_api.view_*` / `add_*` / `change_*` / `delete_*`), so each rule type is gated independently.
 - **Used By**: Admin → Content Security → Detection Rules tabs.
-- **Frontend/backend mismatch (verified in code)**: the composable's create payloads send `pattern` (redirect) and `attribute` (html-attribute), whereas the backend fields are `mechanism` and `pattern`. `useContentSecurityService` does not yet map them, so these two forms do not match the backend contract above.
+- **Frontend payloads**: `useContentSecurityService.createRedirectRule` / `updateRedirectRule` send `mechanism` and `mechanism_type`, and `createHtmlAttributeRule` / `updateHtmlAttributeRule` send `pattern` and `pattern_type`, plus the common fields; nothing else. A blank `mechanism` / `pattern` is refused client-side with the backend wording (`A redirect rule needs a mechanism.` / `An attribute rule needs a pattern.`). The list filters `mechanism_type` and `pattern_type` are sent when chosen. The choice lists (11 categories, 5 severities, the two type lists) live in `constants/content-security-rules.ts`.
 
 #### Detection Rules Summary
 - **Endpoint**: `/api/v1/content-security/detection-rules/summary/`

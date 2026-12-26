@@ -3,6 +3,10 @@ import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import { extractErrorMessage } from './useToast';
 import { isMockModeEnabled } from '@/utils/mockMode';
+import {
+  HTML_ATTRIBUTE_PATTERN_TYPE_OPTIONS,
+  REDIRECT_MECHANISM_TYPE_OPTIONS
+} from '@/constants/content-security-rules';
 import type {
   KeywordRule,
   KeywordRuleDetail,
@@ -29,12 +33,14 @@ import type {
   ObfuscationRulesQueryParams,
   PaginatedObfuscationRules,
   RedirectRule,
+  RedirectMechanismType,
   RedirectRuleDetail,
   CreateRedirectRulePayload,
   UpdateRedirectRulePayload,
   RedirectRulesQueryParams,
   PaginatedRedirectRules,
   HtmlAttributeRule,
+  HtmlAttributePatternType,
   HtmlAttributeRuleDetail,
   CreateHtmlAttributeRulePayload,
   UpdateHtmlAttributeRulePayload,
@@ -61,6 +67,9 @@ import type {
   PaginatedContentScanFindings,
   DetectionRulesSummary
 } from '@/types';
+
+const REDIRECT_MECHANISM_TYPES: RedirectMechanismType[] = REDIRECT_MECHANISM_TYPE_OPTIONS.map((o) => o.value);
+const HTML_ATTRIBUTE_PATTERN_TYPES: HtmlAttributePatternType[] = HTML_ATTRIBUTE_PATTERN_TYPE_OPTIONS.map((o) => o.value);
 
 export const useContentSecurityService = () => {
   const apiClient = useApiClient();
@@ -1439,7 +1448,8 @@ export const useContentSecurityService = () => {
     return [
       {
         id: 1,
-        pattern: 'http-equiv="refresh"',
+        mechanism: 'refresh',
+        mechanism_type: 'META_REFRESH',
         category: 'REDIRECT',
         severity: 'CRITICAL',
         is_enabled: true,
@@ -1448,7 +1458,8 @@ export const useContentSecurityService = () => {
       },
       {
         id: 2,
-        pattern: 'window\\.location',
+        mechanism: 'window.location',
+        mechanism_type: 'JAVASCRIPT',
         category: 'REDIRECT',
         severity: 'CRITICAL',
         is_enabled: true,
@@ -1457,16 +1468,8 @@ export const useContentSecurityService = () => {
       },
       {
         id: 3,
-        pattern: 'bit\\.ly/|tinyurl\\.com/',
-        category: 'REDIRECT',
-        severity: 'MEDIUM',
-        is_enabled: true,
-        is_active: true,
-        created_at: '2026-08-14T09:00:00Z'
-      },
-      {
-        id: 4,
-        pattern: 'document\\.location\\.replace',
+        mechanism: 'document.location.replace',
+        mechanism_type: 'JAVASCRIPT',
         category: 'REDIRECT',
         severity: 'CRITICAL',
         is_enabled: true,
@@ -1474,12 +1477,13 @@ export const useContentSecurityService = () => {
         created_at: '2026-08-10T11:20:00Z'
       },
       {
-        id: 5,
-        pattern: 'top\\.location\\.href',
+        id: 4,
+        mechanism: 'top.location.href',
+        mechanism_type: 'JAVASCRIPT',
         category: 'REDIRECT',
         severity: 'HIGH',
         is_enabled: false,
-        is_active: false,
+        is_active: true,
         created_at: '2026-08-05T16:45:00Z'
       }
     ];
@@ -1497,13 +1501,16 @@ export const useContentSecurityService = () => {
 
       if (params?.search) {
         const q = params.search.toLowerCase().trim();
-        results = results.filter((r) => r.pattern.toLowerCase().includes(q));
+        results = results.filter((r) => r.mechanism.toLowerCase().includes(q) || r.mechanism_type.toLowerCase().includes(q));
       }
       if (params?.category) {
         results = results.filter((r) => r.category === params.category);
       }
       if (params?.severity) {
         results = results.filter((r) => r.severity === params.severity);
+      }
+      if (params?.mechanism_type) {
+        results = results.filter((r) => r.mechanism_type === params.mechanism_type);
       }
       if (params?.is_active !== undefined) {
         results = results.filter((r) => r.is_active === params.is_active);
@@ -1538,6 +1545,7 @@ export const useContentSecurityService = () => {
       if (params?.search) queryObj.search = params.search;
       if (params?.category) queryObj.category = params.category;
       if (params?.severity) queryObj.severity = params.severity;
+      if (params?.mechanism_type) queryObj.mechanism_type = params.mechanism_type;
       if (params?.is_active !== undefined) queryObj.is_active = params.is_active;
       if (params?.is_enabled !== undefined) queryObj.is_enabled = params.is_enabled;
       if (params?.ordering) queryObj.ordering = params.ordering;
@@ -1592,16 +1600,25 @@ export const useContentSecurityService = () => {
     isLoading.value = true;
     errorMsg.value = null;
 
-    const trimmedPattern = payload.pattern?.trim();
-    if (!trimmedPattern) {
-      const err = new Error('Pattern is required.');
+    const trimmedMechanism = payload.mechanism?.trim();
+    if (!trimmedMechanism) {
+      const err = new Error('A redirect rule needs a mechanism.');
+      errorMsg.value = err.message;
+      isLoading.value = false;
+      throw err;
+    }
+
+    const mechanismType = payload.mechanism_type || 'JAVASCRIPT';
+    if (!REDIRECT_MECHANISM_TYPES.includes(mechanismType)) {
+      const err = new Error('Select a valid mechanism type.');
       errorMsg.value = err.message;
       isLoading.value = false;
       throw err;
     }
 
     const cleanPayload: CreateRedirectRulePayload = {
-      pattern: trimmedPattern,
+      mechanism: trimmedMechanism,
+      mechanism_type: mechanismType,
       category: payload.category,
       severity: payload.severity,
       is_enabled: Boolean(payload.is_enabled),
@@ -1614,7 +1631,8 @@ export const useContentSecurityService = () => {
       await new Promise((resolve) => setTimeout(resolve, 500));
       const newRule: RedirectRule = {
         id: Math.floor(1000 + Math.random() * 9000),
-        pattern: cleanPayload.pattern,
+        mechanism: cleanPayload.mechanism,
+        mechanism_type: cleanPayload.mechanism_type,
         category: cleanPayload.category,
         severity: cleanPayload.severity,
         is_enabled: cleanPayload.is_enabled ?? true,
@@ -1663,7 +1681,8 @@ export const useContentSecurityService = () => {
 
       return {
         id: found.id,
-        pattern: found.pattern,
+        mechanism: found.mechanism,
+        mechanism_type: found.mechanism_type,
         category: found.category,
         severity: found.severity,
         is_enabled: found.is_enabled,
@@ -1700,6 +1719,16 @@ export const useContentSecurityService = () => {
     isLoading.value = true;
     errorMsg.value = null;
 
+    if (payload.mechanism !== undefined) {
+      payload = { ...payload, mechanism: payload.mechanism.trim() };
+      if (!payload.mechanism) {
+        const err = new Error('A redirect rule needs a mechanism.');
+        errorMsg.value = err.message;
+        isLoading.value = false;
+        throw err;
+      }
+    }
+
     if (checkMockMode()) {
       await new Promise((resolve) => setTimeout(resolve, 400));
       isLoading.value = false;
@@ -1715,7 +1744,8 @@ export const useContentSecurityService = () => {
 
       const updated: RedirectRule = {
         ...existing,
-        pattern: payload.pattern !== undefined ? payload.pattern.trim() : existing.pattern,
+        mechanism: payload.mechanism !== undefined ? payload.mechanism.trim() : existing.mechanism,
+        mechanism_type: payload.mechanism_type !== undefined ? payload.mechanism_type : existing.mechanism_type,
         category: payload.category !== undefined ? payload.category : existing.category,
         severity: payload.severity !== undefined ? payload.severity : existing.severity,
         is_enabled: payload.is_enabled !== undefined ? payload.is_enabled : existing.is_enabled
@@ -2132,8 +2162,8 @@ export const useContentSecurityService = () => {
     return [
       {
         id: 1,
-        attribute: 'onerror',
         pattern: 'onerror',
+        pattern_type: 'ATTRIBUTE',
         category: 'INJECTION',
         severity: 'CRITICAL',
         is_enabled: true,
@@ -2142,8 +2172,8 @@ export const useContentSecurityService = () => {
       },
       {
         id: 2,
-        attribute: 'onclick',
         pattern: 'onclick',
+        pattern_type: 'ATTRIBUTE',
         category: 'INJECTION',
         severity: 'CRITICAL',
         is_enabled: true,
@@ -2152,8 +2182,8 @@ export const useContentSecurityService = () => {
       },
       {
         id: 3,
-        attribute: 'onload',
         pattern: 'onload',
+        pattern_type: 'ATTRIBUTE',
         category: 'INJECTION',
         severity: 'CRITICAL',
         is_enabled: true,
@@ -2162,8 +2192,8 @@ export const useContentSecurityService = () => {
       },
       {
         id: 4,
-        attribute: 'javascript:',
         pattern: 'javascript:',
+        pattern_type: 'SCHEME',
         category: 'PHISHING',
         severity: 'CRITICAL',
         is_enabled: true,
@@ -2172,12 +2202,12 @@ export const useContentSecurityService = () => {
       },
       {
         id: 5,
-        attribute: 'formaction',
         pattern: 'formaction',
+        pattern_type: 'ATTRIBUTE',
         category: 'REDIRECT',
         severity: 'HIGH',
         is_enabled: false,
-        is_active: false,
+        is_active: true,
         created_at: '2026-08-08T16:00:00Z'
       }
     ];
@@ -2195,13 +2225,16 @@ export const useContentSecurityService = () => {
 
       if (params?.search) {
         const q = params.search.toLowerCase().trim();
-        results = results.filter((r) => (r.attribute || r.pattern || '').toLowerCase().includes(q));
+        results = results.filter((r) => r.pattern.toLowerCase().includes(q));
       }
       if (params?.category) {
         results = results.filter((r) => r.category === params.category);
       }
       if (params?.severity) {
         results = results.filter((r) => r.severity === params.severity);
+      }
+      if (params?.pattern_type) {
+        results = results.filter((r) => r.pattern_type === params.pattern_type);
       }
       if (params?.is_active !== undefined) {
         results = results.filter((r) => r.is_active === params.is_active);
@@ -2236,6 +2269,7 @@ export const useContentSecurityService = () => {
       if (params?.search) queryObj.search = params.search;
       if (params?.category) queryObj.category = params.category;
       if (params?.severity) queryObj.severity = params.severity;
+      if (params?.pattern_type) queryObj.pattern_type = params.pattern_type;
       if (params?.is_active !== undefined) queryObj.is_active = params.is_active;
       if (params?.is_enabled !== undefined) queryObj.is_enabled = params.is_enabled;
       if (params?.ordering) queryObj.ordering = params.ordering;
@@ -2283,16 +2317,25 @@ export const useContentSecurityService = () => {
     isLoading.value = true;
     errorMsg.value = null;
 
-    const trimmedAttribute = payload.attribute?.trim();
-    if (!trimmedAttribute) {
-      const err = new Error('Attribute / pattern is required.');
+    const trimmedPattern = payload.pattern?.trim();
+    if (!trimmedPattern) {
+      const err = new Error('An attribute rule needs a pattern.');
+      errorMsg.value = err.message;
+      isLoading.value = false;
+      throw err;
+    }
+
+    const patternType = payload.pattern_type || 'ATTRIBUTE';
+    if (!HTML_ATTRIBUTE_PATTERN_TYPES.includes(patternType)) {
+      const err = new Error('Select a valid pattern type.');
       errorMsg.value = err.message;
       isLoading.value = false;
       throw err;
     }
 
     const cleanPayload: CreateHtmlAttributeRulePayload = {
-      attribute: trimmedAttribute,
+      pattern: trimmedPattern,
+      pattern_type: patternType,
       category: payload.category,
       severity: payload.severity,
       is_enabled: Boolean(payload.is_enabled),
@@ -2305,7 +2348,8 @@ export const useContentSecurityService = () => {
       await new Promise((resolve) => setTimeout(resolve, 500));
       const newRule: HtmlAttributeRule = {
         id: Math.floor(1000 + Math.random() * 9000),
-        attribute: cleanPayload.attribute,
+        pattern: cleanPayload.pattern,
+        pattern_type: cleanPayload.pattern_type,
         category: cleanPayload.category,
         severity: cleanPayload.severity,
         is_enabled: cleanPayload.is_enabled ?? true,
@@ -2354,8 +2398,8 @@ export const useContentSecurityService = () => {
 
       return {
         id: found.id,
-        attribute: found.attribute || found.pattern,
-        pattern: found.pattern || found.attribute,
+        pattern: found.pattern,
+        pattern_type: found.pattern_type,
         category: found.category,
         severity: found.severity,
         is_enabled: found.is_enabled,
@@ -2392,6 +2436,16 @@ export const useContentSecurityService = () => {
     isLoading.value = true;
     errorMsg.value = null;
 
+    if (payload.pattern !== undefined) {
+      payload = { ...payload, pattern: payload.pattern.trim() };
+      if (!payload.pattern) {
+        const err = new Error('An attribute rule needs a pattern.');
+        errorMsg.value = err.message;
+        isLoading.value = false;
+        throw err;
+      }
+    }
+
     if (checkMockMode()) {
       await new Promise((resolve) => setTimeout(resolve, 400));
       isLoading.value = false;
@@ -2407,8 +2461,8 @@ export const useContentSecurityService = () => {
 
       const updated: HtmlAttributeRule = {
         ...existing,
-        attribute: payload.attribute !== undefined ? payload.attribute.trim() : (existing.attribute || existing.pattern),
-        pattern: payload.attribute !== undefined ? payload.attribute.trim() : (existing.pattern || existing.attribute),
+        pattern: payload.pattern !== undefined ? payload.pattern.trim() : existing.pattern,
+        pattern_type: payload.pattern_type !== undefined ? payload.pattern_type : existing.pattern_type,
         category: payload.category !== undefined ? payload.category : existing.category,
         severity: payload.severity !== undefined ? payload.severity : existing.severity,
         is_enabled: payload.is_enabled !== undefined ? payload.is_enabled : existing.is_enabled

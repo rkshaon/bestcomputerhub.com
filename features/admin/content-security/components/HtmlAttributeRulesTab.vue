@@ -24,13 +24,19 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions'
 import { useAdminModalState } from '@/composables/useAdminModalState'
 import { toastSuccess, toastInfo, toastWarning, toastError, extractErrorMessage } from '@/composables/useToast'
 import { cn } from '@/utils'
+import {
+  RULE_CATEGORY_OPTIONS,
+  RULE_SEVERITY_OPTIONS,
+  HTML_ATTRIBUTE_PATTERN_TYPE_OPTIONS
+} from '@/constants/content-security-rules'
 import type { UiTableColumn } from '@/components/ui/UiTable.vue'
 import type {
   HtmlAttributeRule,
   HtmlAttributeRuleDetail,
   HtmlAttributeRulesQueryParams,
-  KeywordCategory,
+  RuleCategory,
   KeywordSeverity,
+  HtmlAttributePatternType,
   UpdateHtmlAttributeRulePayload
 } from '@/types'
 
@@ -55,6 +61,7 @@ const htmlAttributeError = ref<string | null>(null)
 const htmlAttributeSearchQuery = ref('')
 const debouncedHtmlAttributeSearch = refDebounced(htmlAttributeSearchQuery, 300)
 const htmlAttributeCategory = ref<string>('all')
+const htmlAttributePatternType = ref<string>('all')
 const htmlAttributeSeverity = ref<string>('all')
 const htmlAttributeIsActive = ref<string>('all')
 const htmlAttributeIsEnabled = ref<string>('all')
@@ -66,8 +73,8 @@ const htmlAttributeRulesCount = ref(0)
 const htmlAttributeRulesPages = ref(1)
 
 const htmlAttributeRuleColumns: UiTableColumn<HtmlAttributeRule>[] = [
-  { key: 'attribute', label: 'Attribute Name', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 font-mono text-sm font-bold text-foreground' },
-  { key: 'pattern', label: 'Attribute Value / Pattern', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 font-mono text-xs text-muted-foreground' },
+  { key: 'pattern', label: 'Pattern', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 font-mono text-sm font-bold text-foreground' },
+  { key: 'pattern_type', label: 'Pattern Type', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 whitespace-nowrap' },
   { key: 'category', label: 'Category', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 whitespace-nowrap' },
   { key: 'severity', label: 'Severity', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 whitespace-nowrap' },
   { key: 'is_enabled', label: 'Enabled', headerClass: 'px-4 py-3 whitespace-nowrap', cellClass: 'px-4 py-3 whitespace-nowrap' },
@@ -76,9 +83,13 @@ const htmlAttributeRuleColumns: UiTableColumn<HtmlAttributeRule>[] = [
   { key: 'actions', label: 'Actions', align: 'right' as const, width: '80px', headerClass: 'px-4 py-3 text-right whitespace-nowrap', cellClass: 'px-4 py-3 text-right whitespace-nowrap' }
 ]
 
+const getPatternTypeLabel = (type?: string): string =>
+  HTML_ATTRIBUTE_PATTERN_TYPE_OPTIONS.find((o) => o.value === type)?.label || type || 'N/A'
+
 const resetHtmlAttributeFilters = () => {
   htmlAttributeSearchQuery.value = ''
   htmlAttributeCategory.value = 'all'
+  htmlAttributePatternType.value = 'all'
   htmlAttributeSeverity.value = 'all'
   htmlAttributeIsActive.value = 'all'
   htmlAttributeIsEnabled.value = 'all'
@@ -103,7 +114,10 @@ const fetchHtmlAttributeRules = async () => {
       params.search = debouncedHtmlAttributeSearch.value.trim()
     }
     if (htmlAttributeCategory.value !== 'all') {
-      params.category = htmlAttributeCategory.value as KeywordCategory
+      params.category = htmlAttributeCategory.value as RuleCategory
+    }
+    if (htmlAttributePatternType.value !== 'all') {
+      params.pattern_type = htmlAttributePatternType.value as HtmlAttributePatternType
     }
     if (htmlAttributeSeverity.value !== 'all') {
       params.severity = htmlAttributeSeverity.value as KeywordSeverity
@@ -130,6 +144,7 @@ watch(
   [
     debouncedHtmlAttributeSearch,
     htmlAttributeCategory,
+    htmlAttributePatternType,
     htmlAttributeSeverity,
     htmlAttributeIsActive,
     htmlAttributeIsEnabled,
@@ -204,15 +219,15 @@ const isDeletingHtmlAttributeRule = ref(false)
 const deletingHtmlAttributeRule = ref<{ id: number; name: string } | null>(null)
 
 const htmlAttributeEditForm = ref<{
-  attribute_name: string
-  attribute_value: string
-  category: KeywordCategory
+  pattern: string
+  pattern_type: HtmlAttributePatternType
+  category: RuleCategory
   severity: KeywordSeverity
   is_enabled: boolean
   description: string
 }>({
-  attribute_name: '',
-  attribute_value: '',
+  pattern: '',
+  pattern_type: 'ATTRIBUTE',
   category: 'INJECTION',
   severity: 'HIGH',
   is_enabled: true,
@@ -220,9 +235,9 @@ const htmlAttributeEditForm = ref<{
 })
 
 const originalHtmlAttributeRuleData = ref<{
-  attribute_name: string
-  attribute_value: string
-  category: KeywordCategory
+  pattern: string
+  pattern_type: HtmlAttributePatternType
+  category: RuleCategory
   severity: KeywordSeverity
   is_enabled: boolean
   description: string
@@ -260,16 +275,16 @@ watch(() => htmlAttributeModalState.activeEntity.value, (newEntity) => {
       }
       editingHtmlAttributeRuleId.value = newEntity.id
       htmlAttributeEditForm.value = {
-        attribute_name: newEntity.attribute || '',
-        attribute_value: newEntity.pattern || '',
+        pattern: newEntity.pattern || '',
+        pattern_type: newEntity.pattern_type || 'ATTRIBUTE',
         category: newEntity.category || 'INJECTION',
         severity: newEntity.severity || 'HIGH',
         is_enabled: newEntity.is_enabled ?? true,
         description: newEntity.description || ''
       }
       originalHtmlAttributeRuleData.value = {
-        attribute_name: newEntity.attribute || '',
-        attribute_value: newEntity.pattern || '',
+        pattern: newEntity.pattern || '',
+        pattern_type: newEntity.pattern_type || 'ATTRIBUTE',
         category: newEntity.category || 'INJECTION',
         severity: newEntity.severity || 'HIGH',
         is_enabled: newEntity.is_enabled ?? true,
@@ -286,7 +301,7 @@ watch(() => htmlAttributeModalState.activeEntity.value, (newEntity) => {
       if (!deletingHtmlAttributeRule.value) {
         deletingHtmlAttributeRule.value = {
           id: newEntity.id,
-          name: newEntity.attribute || `Rule #${newEntity.id}`
+          name: newEntity.pattern || `Rule #${newEntity.id}`
         }
       }
     }
@@ -339,14 +354,14 @@ const closeHtmlAttributeEditModal = async () => {
   await htmlAttributeModalState.closeModal()
 }
 
-const openDeleteHtmlAttributeRuleModal = async (rule: { id: number; attribute_name?: string }) => {
+const openDeleteHtmlAttributeRuleModal = async (rule: { id: number; pattern?: string }) => {
   if (!canDeleteHtmlAttributeRule.value) {
     toastError('You do not have permission to delete HTML attribute rules.')
     return
   }
   deletingHtmlAttributeRule.value = {
     id: rule.id,
-    name: rule.attribute_name || `Rule #${rule.id}`
+    name: rule.pattern || `Rule #${rule.id}`
   }
   await htmlAttributeModalState.openDelete(rule.id)
 }
@@ -400,9 +415,9 @@ const submitUpdateHtmlAttributeRule = async () => {
     return
   }
 
-  const trimmedName = htmlAttributeEditForm.value.attribute_name.trim()
-  if (!trimmedName) {
-    toastError('Attribute name is required.')
+  const trimmedPattern = htmlAttributeEditForm.value.pattern.trim()
+  if (!trimmedPattern) {
+    toastError('An attribute rule needs a pattern.')
     return
   }
 
@@ -411,8 +426,11 @@ const submitUpdateHtmlAttributeRule = async () => {
   const current = htmlAttributeEditForm.value
 
   if (orig) {
-    if (trimmedName !== orig.attribute_name.trim()) {
-      payload.attribute = trimmedName
+    if (trimmedPattern !== orig.pattern.trim()) {
+      payload.pattern = trimmedPattern
+    }
+    if (current.pattern_type !== orig.pattern_type) {
+      payload.pattern_type = current.pattern_type
     }
     if (current.category !== orig.category) {
       payload.category = current.category
@@ -429,7 +447,8 @@ const submitUpdateHtmlAttributeRule = async () => {
       payload.description = currentDesc
     }
   } else {
-    payload.attribute = trimmedName
+    payload.pattern = trimmedPattern
+    payload.pattern_type = current.pattern_type
     payload.category = current.category
     payload.severity = current.severity
     payload.is_enabled = current.is_enabled
@@ -472,7 +491,7 @@ const submitUpdateHtmlAttributeRule = async () => {
           <input 
             v-model="htmlAttributeSearchQuery"
             type="text" 
-            placeholder="Search attribute names or values..." 
+            placeholder="Search attribute patterns..." 
             class="w-full h-9 pl-9 pr-8 bg-background border border-input rounded-xl text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all"
           />
           <button 
@@ -489,14 +508,15 @@ const submitUpdateHtmlAttributeRule = async () => {
           class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
         >
           <option value="all">All Categories</option>
-          <option value="SPAM">Spam</option>
-          <option value="PHISHING">Phishing</option>
-          <option value="MALWARE">Malware</option>
-          <option value="SCAM">Scam</option>
-          <option value="ADULT">Adult</option>
-          <option value="DRUG">Drug</option>
-          <option value="GAMBLING">Gambling</option>
-          <option value="INJECTION">Injection</option>
+          <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+        </select>
+
+        <select 
+          v-model="htmlAttributePatternType"
+          class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
+        >
+          <option value="all">All Pattern Types</option>
+          <option v-for="opt in HTML_ATTRIBUTE_PATTERN_TYPE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
 
         <select 
@@ -504,11 +524,7 @@ const submitUpdateHtmlAttributeRule = async () => {
           class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
         >
           <option value="all">All Severities</option>
-          <option value="CRITICAL">Critical</option>
-          <option value="HIGH">High</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="LOW">Low</option>
-          <option value="INFO">Info</option>
+          <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
 
         <button 
@@ -536,8 +552,8 @@ const submitUpdateHtmlAttributeRule = async () => {
         >
           <option value="-created_at">Newest First</option>
           <option value="created_at">Oldest First</option>
-          <option value="attribute_name">Attribute Name (A-Z)</option>
-          <option value="-attribute_name">Attribute Name (Z-A)</option>
+          <option value="pattern">Pattern (A-Z)</option>
+          <option value="-pattern">Pattern (Z-A)</option>
         </select>
 
         <button 
@@ -563,17 +579,17 @@ const submitUpdateHtmlAttributeRule = async () => {
         :data="htmlAttributeRulesData" 
         :loading="isHtmlAttributeLoading"
       >
-        <template #cell(attribute)="{ item }">
+        <template #cell(pattern)="{ item }">
           <div class="flex items-center gap-2">
             <span class="font-mono text-xs font-bold text-foreground bg-muted px-2 py-0.5 rounded border border-border">
-              {{ item.attribute }}
+              {{ item.pattern }}
             </span>
           </div>
         </template>
 
-        <template #cell(pattern)="{ item }">
-          <span class="font-mono text-xs text-muted-foreground truncate max-w-[200px] block">
-            {{ item.pattern || '(any value)' }}
+        <template #cell(pattern_type)="{ item }">
+          <span class="text-xs font-medium text-foreground">
+            {{ getPatternTypeLabel(item.pattern_type) }}
           </span>
         </template>
 
@@ -690,11 +706,12 @@ const submitUpdateHtmlAttributeRule = async () => {
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 bg-muted/40 rounded-2xl border border-border">
           <div class="space-y-1.5 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Attribute Name & Value</span>
+              <span class="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Pattern</span>
             </div>
             <div class="font-mono text-base sm:text-lg font-bold text-foreground bg-background px-3 py-1.5 rounded-xl border border-border shadow-2xs inline-block break-all">
-              {{ selectedHtmlAttributeRule.attribute }}<span v-if="selectedHtmlAttributeRule.pattern && selectedHtmlAttributeRule.pattern !== selectedHtmlAttributeRule.attribute"> (Pattern: "{{ selectedHtmlAttributeRule.pattern }}")</span>
+              {{ selectedHtmlAttributeRule.pattern }}
             </div>
+            <p class="text-[11px] font-medium text-muted-foreground">{{ getPatternTypeLabel(selectedHtmlAttributeRule.pattern_type) }}</p>
           </div>
 
           <div class="flex items-center gap-2 shrink-0 flex-wrap">
@@ -808,25 +825,28 @@ const submitUpdateHtmlAttributeRule = async () => {
       <form @submit.prevent="submitUpdateHtmlAttributeRule" class="p-6 space-y-4">
         <div class="space-y-1.5">
           <label class="text-xs font-bold text-foreground">
-            Attribute Name <span class="text-rose-500">*</span>
+            Pattern <span class="text-rose-500">*</span>
           </label>
           <input 
-            v-model="htmlAttributeEditForm.attribute_name"
+            v-model="htmlAttributeEditForm.pattern"
             type="text" 
-            placeholder="e.g. onerror or onload"
+            placeholder="e.g. onerror or javascript:"
             required
             class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-mono font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all"
           />
         </div>
 
         <div class="space-y-1.5">
-          <label class="text-xs font-bold text-foreground">Attribute Value (Optional)</label>
-          <input 
-            v-model="htmlAttributeEditForm.attribute_value"
-            type="text" 
-            placeholder="e.g. alert(1) or leave empty for any value"
-            class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-mono font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all"
-          />
+          <label class="text-xs font-bold text-foreground">Pattern Type <span class="text-rose-500">*</span></label>
+          <select 
+            v-model="htmlAttributeEditForm.pattern_type"
+            class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
+          >
+            <option v-for="opt in HTML_ATTRIBUTE_PATTERN_TYPE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+          </select>
+          <p class="text-[10px] text-muted-foreground font-medium">
+            {{ HTML_ATTRIBUTE_PATTERN_TYPE_OPTIONS.find((o) => o.value === htmlAttributeEditForm.pattern_type)?.hint }}
+          </p>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -836,14 +856,7 @@ const submitUpdateHtmlAttributeRule = async () => {
               v-model="htmlAttributeEditForm.category"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="SPAM">Spam</option>
-              <option value="PHISHING">Phishing</option>
-              <option value="MALWARE">Malware</option>
-              <option value="SCAM">Scam</option>
-              <option value="ADULT">Adult</option>
-              <option value="DRUG">Drug</option>
-              <option value="GAMBLING">Gambling</option>
-              <option value="INJECTION">Injection</option>
+              <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
 
@@ -853,11 +866,7 @@ const submitUpdateHtmlAttributeRule = async () => {
               v-model="htmlAttributeEditForm.severity"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-              <option value="INFO">Info</option>
+              <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
         </div>
