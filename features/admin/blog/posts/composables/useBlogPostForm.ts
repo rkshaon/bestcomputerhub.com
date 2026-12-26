@@ -37,6 +37,7 @@ export function useBlogPostForm(options: UseBlogPostFormOptions) {
   // Form state variables
   const formTitle = ref('');
   const formContent = ref('');
+  const formSummary = ref('');
   const formAuthorId = ref<number | null>(null);
   const formFeaturedImage = ref('');
   const originalFeaturedImage = ref('');
@@ -502,6 +503,7 @@ export function useBlogPostForm(options: UseBlogPostFormOptions) {
   const resetForm = () => {
     formTitle.value = '';
     formContent.value = '';
+    formSummary.value = '';
     isAuthorManuallyModified.value = false;
     formAuthorId.value = resolveDefaultAuthorId();
     formFeaturedImage.value = '';
@@ -607,6 +609,7 @@ export function useBlogPostForm(options: UseBlogPostFormOptions) {
         formFeaturedImageAltText.value = post.featured_image_alt_text || '';
         formSelectedCategories.value = post.categories ? post.categories.map((c: any) => Number(c?.id ?? c)) : [];
         formSelectedTags.value = post.tags ? post.tags.map((t: any) => Number(t.id)) : [];
+        formSummary.value = post.summary || '';
         formSeoTitle.value = post.seo_title || '';
         formSeoDescription.value = post.seo_description || '';
         formSeoFocusKeyword.value = post.seo_focus_keyword || '';
@@ -653,6 +656,7 @@ export function useBlogPostForm(options: UseBlogPostFormOptions) {
       const payload: Record<string, any> = {
         title: formTitle.value,
         content: formContent.value,
+        summary: formSummary.value,
         featured_image: featuredImageFile.value,
         featured_image_alt_text: formFeaturedImageAltText.value,
         tags: formSelectedTags.value,
@@ -739,6 +743,7 @@ export function useBlogPostForm(options: UseBlogPostFormOptions) {
     formFeaturedImageAltText,
     formSelectedCategories,
     formSelectedTags,
+    formSummary,
     formSeoDescription,
     formSeoFocusKeyword,
     formSeoNofollow,

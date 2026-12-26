@@ -232,6 +232,9 @@ export const useBlogService = () => {
     if (payload.content !== undefined) {
       formData.append('content', payload.content);
     }
+    if (payload.summary !== undefined) {
+      formData.append('summary', payload.summary.trim());
+    }
     if (payload.author !== undefined && payload.author !== null) {
       formData.append('author', payload.author.toString());
     }

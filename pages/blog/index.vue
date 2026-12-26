@@ -407,6 +407,12 @@ const clearSearch = () => {
                     {{ decodeHtmlEntities(post.title) }}
                   </h2>
                 </NuxtLink>
+                <p
+                  v-if="post.card_summary"
+                  class="text-sm leading-5 text-muted-foreground line-clamp-3"
+                >
+                  {{ decodeHtmlEntities(post.card_summary) }}
+                </p>
               </div>
 
               <!-- Card Footer -->

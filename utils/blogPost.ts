@@ -8,6 +8,9 @@ export const getStorefrontBlogUrl = (post?: BlogPostItem | null): string => {
   return `/blog/${encodeURIComponent(slug)}/`;
 };
 
+/** Longest blog post summary the API accepts. */
+export const BLOG_SUMMARY_MAX_LENGTH = 160;
+
 /** A date like "Jan 5, 2026", or an em dash when missing or invalid. */
 export const formatBlogDate = (dateString: string | null) => {
   if (!dateString) return '—';
