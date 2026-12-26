@@ -590,7 +590,7 @@ if (process.client) {
             aria-label="Admin Panel"
           >
             <ShieldCheck class="w-4 h-4 text-header-foreground shrink-0" />
-            <span>Admin</span>
+            <span class="hidden lg:inline">Admin</span>
           </NuxtLink>
 
           <!-- Promotional Actions (Offers, New Arrivals, Flash Sale, Happy Hours) -->

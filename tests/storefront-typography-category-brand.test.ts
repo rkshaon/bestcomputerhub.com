@@ -36,12 +36,13 @@ test('brand filter sidebar uses the same H3 20px and H4 18px titles as the categ
   assert.doesNotMatch(brand, /text-\[10px\] font-extrabold uppercase tracking-widest text-muted-foreground">(Search Brand|Price Threshold)/);
 });
 
-test('rich text blocks share one set of rules: 24/20/18 headings and 14/20 text with 12px after a paragraph', () => {
-  const style = (s: string) => s.slice(s.indexOf('<style>'), s.indexOf('</style>'));
-  assert.equal(style(category), style(brand));
-  assert.match(style(category), /\.prose h2 \{\s+@apply text-\[24px\] font-bold/);
-  assert.match(style(category), /\.prose h3 \{\s+@apply text-\[20px\] font-bold/);
-  assert.match(style(category), /\.prose h4 \{\s+@apply text-\[18px\] font-bold/);
-  assert.match(style(category), /\.prose p \{\s+@apply mb-3 text-muted-foreground leading-5 text-sm;/);
-  assert.match(style(category), /\.prose li \{\s+@apply text-muted-foreground text-sm leading-5;/);
+test('rich text rules live in the shared stylesheet, not in either page (#737)', () => {
+  assert.doesNotMatch(category, /<style/);
+  assert.doesNotMatch(brand, /<style/);
+  const css = read('assets/css/main.css');
+  assert.match(css, /\.prose h2 \{\s+@apply text-\[24px\] font-bold/);
+  assert.match(css, /\.prose h3 \{\s+@apply text-\[20px\] font-bold/);
+  assert.match(css, /\.prose h4 \{\s+@apply text-\[18px\] font-bold/);
+  assert.match(css, /\.prose p \{\s+@apply mb-3 text-muted-foreground leading-5 text-sm;/);
+  assert.match(css, /\.prose li \{\s+@apply text-muted-foreground text-sm leading-5;/);
 });
