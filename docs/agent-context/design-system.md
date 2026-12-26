@@ -339,7 +339,7 @@ Applies to every storefront page, including the dynamic routes (product, product
 | :--- | :--- | :--- |
 | **Page container** | Centered, 1280px max, 16px side padding | `container mx-auto px-4` |
 | **Header** | A grey breadcrumb strip on every page: full-width `bg-muted/30 border-b`, with the breadcrumb in a container using 10px vertical padding | `bg-muted/30 border-b` + `container mx-auto px-4 py-2 sm:py-2.5` |
-| **Title band** | Only on listing pages (product category, brand): the page title sits in a `bg-card border-b` band with 24px vertical padding. It is not taller than that, and carries no hero styling. | `bg-card border-b py-6` |
+| **Title band** | Only on listing pages (product category, brand, blog, blog categories, all categories): the page title sits in a `bg-card border-b` band with 24px vertical padding. It is not taller than that, and carries no hero styling. | `bg-card border-b py-6` |
 | **Space under the header** | 16px on phones, 24px from `sm`, 32px from `lg` | `mt-4 sm:mt-6 lg:mt-8` |
 | **Gap between page blocks** | 24px; 32px between major sections (filters sidebar and results, content and sidebar) | `space-y-6` / `gap-6`; `space-y-8` / `gap-8` |
 | **Card padding** | 24px; 40px for a long-form article card | `p-6`; `p-6 sm:p-10` |
