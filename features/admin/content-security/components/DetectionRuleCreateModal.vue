@@ -4,8 +4,17 @@ import { RefreshCw } from 'lucide-vue-next'
 import UiAdminModal from '@/components/ui/UiAdminModal.vue'
 import { useContentSecurityService } from '@/composables/useContentSecurityService'
 import { toastSuccess, toastError, extractErrorMessage } from '@/composables/useToast'
+import {
+  RULE_CATEGORY_OPTIONS,
+  RULE_SEVERITY_OPTIONS,
+  REDIRECT_MECHANISM_TYPE_OPTIONS,
+  HTML_ATTRIBUTE_PATTERN_TYPE_OPTIONS
+} from '@/constants/content-security-rules'
 import type {
   KeywordCategory,
+  RuleCategory,
+  RedirectMechanismType,
+  HtmlAttributePatternType,
   KeywordSeverity,
   KeywordMatchType,
   DomainMatchType,
@@ -97,13 +106,15 @@ const obfuscationForm = ref<{
 })
 
 const redirectForm = ref<{
-  pattern: string
-  category: KeywordCategory
+  mechanism: string
+  mechanism_type: RedirectMechanismType
+  category: RuleCategory
   severity: KeywordSeverity
   is_enabled: boolean
   description: string
 }>({
-  pattern: '',
+  mechanism: '',
+  mechanism_type: 'JAVASCRIPT',
   category: 'REDIRECT',
   severity: 'HIGH',
   is_enabled: true,
@@ -111,13 +122,15 @@ const redirectForm = ref<{
 })
 
 const htmlAttributeForm = ref<{
-  attribute: string
-  category: KeywordCategory
+  pattern: string
+  pattern_type: HtmlAttributePatternType
+  category: RuleCategory
   severity: KeywordSeverity
   is_enabled: boolean
   description: string
 }>({
-  attribute: '',
+  pattern: '',
+  pattern_type: 'ATTRIBUTE',
   category: 'INJECTION',
   severity: 'CRITICAL',
   is_enabled: true,
@@ -179,14 +192,16 @@ const resetForms = () => {
     description: ''
   }
   redirectForm.value = {
-    pattern: '',
+    mechanism: '',
+    mechanism_type: 'JAVASCRIPT',
     category: 'REDIRECT',
     severity: 'HIGH',
     is_enabled: true,
     description: ''
   }
   htmlAttributeForm.value = {
-    attribute: '',
+    pattern: '',
+    pattern_type: 'ATTRIBUTE',
     category: 'INJECTION',
     severity: 'CRITICAL',
     is_enabled: true,
@@ -253,7 +268,8 @@ const handleSubmit = async () => {
       toastSuccess('Obfuscation Rule created successfully.')
     } else if (selectedType.value === 'redirect') {
       const payload: CreateRedirectRulePayload = {
-        pattern: redirectForm.value.pattern.trim(),
+        mechanism: redirectForm.value.mechanism.trim(),
+        mechanism_type: redirectForm.value.mechanism_type,
         category: redirectForm.value.category,
         severity: redirectForm.value.severity,
         is_enabled: redirectForm.value.is_enabled,
@@ -263,7 +279,8 @@ const handleSubmit = async () => {
       toastSuccess('Redirect Rule created successfully.')
     } else if (selectedType.value === 'attribute') {
       const payload: CreateHtmlAttributeRulePayload = {
-        attribute: htmlAttributeForm.value.attribute.trim(),
+        pattern: htmlAttributeForm.value.pattern.trim(),
+        pattern_type: htmlAttributeForm.value.pattern_type,
         category: htmlAttributeForm.value.category,
         severity: htmlAttributeForm.value.severity,
         is_enabled: htmlAttributeForm.value.is_enabled,
@@ -360,11 +377,7 @@ const handleSubmit = async () => {
               v-model="keywordForm.severity"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-              <option value="INFO">Info</option>
+              <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
         </div>
@@ -461,11 +474,7 @@ const handleSubmit = async () => {
               v-model="domainForm.severity"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-              <option value="INFO">Info</option>
+              <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
         </div>
@@ -698,15 +707,28 @@ const handleSubmit = async () => {
       <form v-else-if="selectedType === 'redirect'" @submit.prevent="handleSubmit" class="space-y-4">
         <div class="space-y-1.5">
           <label class="text-xs font-bold text-foreground">
-            Pattern / Token <span class="text-rose-500">*</span>
+            Mechanism <span class="text-rose-500">*</span>
           </label>
           <input 
-            v-model="redirectForm.pattern"
+            v-model="redirectForm.mechanism"
             type="text" 
-            placeholder="e.g. http-equiv=&quot;refresh&quot;"
+            placeholder="e.g. window.location or refresh"
             required
             class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-mono font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all"
           />
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-xs font-bold text-foreground">Mechanism Type <span class="text-rose-500">*</span></label>
+          <select 
+            v-model="redirectForm.mechanism_type"
+            class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
+          >
+            <option v-for="opt in REDIRECT_MECHANISM_TYPE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+          </select>
+          <p class="text-[10px] text-muted-foreground font-medium">
+            {{ REDIRECT_MECHANISM_TYPE_OPTIONS.find((o) => o.value === redirectForm.mechanism_type)?.hint }}
+          </p>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -716,9 +738,7 @@ const handleSubmit = async () => {
               v-model="redirectForm.category"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="REDIRECT">Redirect</option>
-              <option value="PHISHING">Phishing</option>
-              <option value="SCAM">Scam</option>
+              <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
 
@@ -742,7 +762,7 @@ const handleSubmit = async () => {
           <textarea 
             v-model="redirectForm.description"
             rows="2"
-            placeholder="Explain why this redirect pattern is flagged..."
+            placeholder="Explain why this redirect mechanism is flagged..."
             class="w-full p-3 bg-background border border-input rounded-xl text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20"
           ></textarea>
         </div>
@@ -783,15 +803,28 @@ const handleSubmit = async () => {
       <form v-else-if="selectedType === 'attribute'" @submit.prevent="handleSubmit" class="space-y-4">
         <div class="space-y-1.5">
           <label class="text-xs font-bold text-foreground">
-            Attribute / Pattern <span class="text-rose-500">*</span>
+            Pattern <span class="text-rose-500">*</span>
           </label>
           <input 
-            v-model="htmlAttributeForm.attribute"
+            v-model="htmlAttributeForm.pattern"
             type="text" 
-            placeholder="e.g. onerror, onclick, onload, javascript:"
+            placeholder="e.g. onerror, onclick, javascript:"
             required
             class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-mono font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all"
           />
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-xs font-bold text-foreground">Pattern Type <span class="text-rose-500">*</span></label>
+          <select 
+            v-model="htmlAttributeForm.pattern_type"
+            class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
+          >
+            <option v-for="opt in HTML_ATTRIBUTE_PATTERN_TYPE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+          </select>
+          <p class="text-[10px] text-muted-foreground font-medium">
+            {{ HTML_ATTRIBUTE_PATTERN_TYPE_OPTIONS.find((o) => o.value === htmlAttributeForm.pattern_type)?.hint }}
+          </p>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -801,11 +834,7 @@ const handleSubmit = async () => {
               v-model="htmlAttributeForm.category"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="INJECTION">Injection</option>
-              <option value="PHISHING">Phishing</option>
-              <option value="MALWARE">Malware</option>
-              <option value="OBFUSCATION">Obfuscation</option>
-              <option value="REDIRECT">Redirect</option>
+              <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
 
