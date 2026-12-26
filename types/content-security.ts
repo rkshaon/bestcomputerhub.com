@@ -1,21 +1,17 @@
 // File: /types/content-security.ts
 
-export type KeywordCategory =
+export type RuleCategory =
+  | 'GAMBLING'
   | 'ADULT'
   | 'DRUG'
-  | 'GAMBLING'
-  | 'HIDDEN_CONTENT'
-  | 'INJECTION'
   | 'MALWARE'
-  | 'OBFUSCATION'
-  | 'PHISHING'
-  | 'REDIRECT'
   | 'SCAM'
   | 'SPAM'
-  | 'DANGEROUS_TAGS'
-  | 'EMBEDDED_CONTENT'
-  | 'PLUGIN_OBJECTS'
-  | 'DOM_HIJACKING';
+  | 'PHISHING'
+  | 'REDIRECT'
+  | 'INJECTION'
+  | 'OBFUSCATION'
+  | 'HIDDEN_CONTENT';
 
 export type KeywordSeverity = 'CRITICAL' | 'HIGH' | 'INFO' | 'LOW' | 'MEDIUM';
 
@@ -23,7 +19,7 @@ export type KeywordMatchType = 'SUBSTRING' | 'WORD';
 
 export interface KeywordRule {
   id: number;
-  category: KeywordCategory;
+  category: RuleCategory;
   severity: KeywordSeverity;
   is_enabled: boolean;
   is_active: boolean;
@@ -34,7 +30,7 @@ export interface KeywordRule {
 
 export interface KeywordRuleDetail {
   id: number;
-  category: KeywordCategory;
+  category: RuleCategory;
   severity: KeywordSeverity;
   is_enabled: boolean;
   description?: string | null;
@@ -60,7 +56,7 @@ export interface KeywordRuleDetail {
 }
 
 export interface CreateKeywordRulePayload {
-  category: KeywordCategory;
+  category: RuleCategory;
   severity: KeywordSeverity;
   is_enabled: boolean;
   description?: string;
@@ -69,7 +65,7 @@ export interface CreateKeywordRulePayload {
 }
 
 export interface UpdateKeywordRulePayload {
-  category?: KeywordCategory;
+  category?: RuleCategory;
   severity?: KeywordSeverity;
   is_enabled?: boolean;
   description?: string;
@@ -79,7 +75,7 @@ export interface UpdateKeywordRulePayload {
 
 export interface KeywordRulesQueryParams {
   search?: string;
-  category?: KeywordCategory;
+  category?: RuleCategory;
   severity?: KeywordSeverity;
   match_type?: KeywordMatchType;
   is_active?: boolean;
@@ -102,7 +98,7 @@ export type DomainMatchType = 'EXACT' | 'SUBDOMAIN';
 
 export interface DomainRule {
   id: number;
-  category: KeywordCategory;
+  category: RuleCategory;
   severity: KeywordSeverity;
   is_enabled: boolean;
   is_active: boolean;
@@ -114,7 +110,7 @@ export interface DomainRule {
 export interface DomainRuleDetail {
   id: number;
   domain: string;
-  category: KeywordCategory;
+  category: RuleCategory;
   severity: KeywordSeverity;
   match_type: DomainMatchType;
   is_enabled: boolean;
@@ -140,7 +136,7 @@ export interface DomainRuleDetail {
 
 export interface CreateDomainRulePayload {
   domain: string;
-  category: KeywordCategory;
+  category: RuleCategory;
   severity: KeywordSeverity;
   match_type: DomainMatchType;
   is_enabled?: boolean;
@@ -149,7 +145,7 @@ export interface CreateDomainRulePayload {
 
 export interface UpdateDomainRulePayload {
   domain?: string;
-  category?: KeywordCategory;
+  category?: RuleCategory;
   severity?: KeywordSeverity;
   match_type?: DomainMatchType;
   is_enabled?: boolean;
@@ -158,7 +154,7 @@ export interface UpdateDomainRulePayload {
 
 export interface DomainRulesQueryParams {
   search?: string;
-  category?: KeywordCategory;
+  category?: RuleCategory;
   severity?: KeywordSeverity;
   match_type?: DomainMatchType;
   is_active?: boolean;
@@ -179,7 +175,7 @@ export interface PaginatedDomainRules {
 
 export interface HiddenContentRule {
   id: number;
-  category: KeywordCategory;
+  category: RuleCategory;
   severity: KeywordSeverity;
   is_enabled: boolean;
   is_active: boolean;
@@ -190,7 +186,7 @@ export interface HiddenContentRule {
 export interface HiddenContentRuleDetail {
   id: number;
   pattern: string;
-  category: KeywordCategory;
+  category: RuleCategory;
   severity: KeywordSeverity;
   is_enabled: boolean;
   description?: string | null;
@@ -215,7 +211,7 @@ export interface HiddenContentRuleDetail {
 
 export interface CreateHiddenContentRulePayload {
   pattern: string;
-  category: KeywordCategory;
+  category: RuleCategory;
   severity: KeywordSeverity;
   is_enabled?: boolean;
   description?: string;
@@ -223,7 +219,7 @@ export interface CreateHiddenContentRulePayload {
 
 export interface UpdateHiddenContentRulePayload {
   pattern?: string;
-  category?: KeywordCategory;
+  category?: RuleCategory;
   severity?: KeywordSeverity;
   is_enabled?: boolean;
   description?: string;
@@ -231,7 +227,7 @@ export interface UpdateHiddenContentRulePayload {
 
 export interface HiddenContentRulesQueryParams {
   search?: string;
-  category?: KeywordCategory;
+  category?: RuleCategory;
   severity?: KeywordSeverity;
   is_active?: boolean;
   is_enabled?: boolean;
@@ -249,10 +245,12 @@ export interface PaginatedHiddenContentRules {
   previous?: string | null;
 }
 
+export type ObfuscationIndicator = 'HTML_ENTITY' | 'PERCENT_ENCODING' | 'JS_ESCAPE' | 'BASE64';
+
 export interface ObfuscationRule {
   id: number;
-  pattern: string;
-  category: KeywordCategory;
+  indicator: ObfuscationIndicator;
+  category: RuleCategory;
   severity: KeywordSeverity;
   is_enabled: boolean;
   is_active: boolean;
@@ -261,7 +259,8 @@ export interface ObfuscationRule {
 
 export interface ObfuscationRulesQueryParams {
   search?: string;
-  category?: KeywordCategory;
+  category?: RuleCategory;
+  indicator?: ObfuscationIndicator;
   severity?: KeywordSeverity;
   is_active?: boolean;
   is_enabled?: boolean;
@@ -279,60 +278,31 @@ export interface PaginatedObfuscationRules {
   previous?: string | null;
 }
 
-export interface ObfuscationRuleDetail {
-  id: number;
-  pattern: string;
-  category: KeywordCategory;
-  severity: KeywordSeverity;
-  is_enabled: boolean;
+export interface ObfuscationRuleDetail extends ObfuscationRule {
+  min_length?: number | null;
   description?: string | null;
-  is_active: boolean;
-  created_at: string;
   updated_at: string;
-  created_by?: {
-    id: number;
-    username?: string;
-    email?: string;
-    first_name?: string;
-    last_name?: string;
-  } | string | number | null;
-  updated_by?: {
-    id: number;
-    username?: string;
-    email?: string;
-    first_name?: string;
-    last_name?: string;
-  } | string | number | null;
+  created_by?: RuleUser;
+  updated_by?: RuleUser;
 }
 
 export interface CreateObfuscationRulePayload {
-  pattern: string;
-  category: KeywordCategory;
+  indicator: ObfuscationIndicator;
+  min_length?: number | null;
+  category: RuleCategory;
   severity: KeywordSeverity;
   is_enabled?: boolean;
   description?: string;
 }
 
 export interface UpdateObfuscationRulePayload {
-  pattern?: string;
-  category?: KeywordCategory;
+  indicator?: ObfuscationIndicator;
+  min_length?: number | null;
+  category?: RuleCategory;
   severity?: KeywordSeverity;
   is_enabled?: boolean;
   description?: string;
 }
-
-export type RuleCategory =
-  | 'GAMBLING'
-  | 'ADULT'
-  | 'DRUG'
-  | 'MALWARE'
-  | 'SCAM'
-  | 'SPAM'
-  | 'PHISHING'
-  | 'REDIRECT'
-  | 'INJECTION'
-  | 'OBFUSCATION'
-  | 'HIDDEN_CONTENT';
 
 export type RedirectMechanismType = 'JAVASCRIPT' | 'META_REFRESH';
 
@@ -462,48 +432,24 @@ export interface PaginatedHtmlAttributeRules {
 
 export interface HtmlTagRule {
   id: number;
-  tag?: string;
-  tag_name?: string;
-  pattern?: string;
-  category: KeywordCategory;
+  tag: string;
+  category: RuleCategory;
   severity: KeywordSeverity;
   is_enabled: boolean;
   is_active: boolean;
   created_at: string;
 }
 
-export interface HtmlTagRuleDetail {
-  id: number;
-  tag?: string;
-  tag_name?: string;
-  pattern?: string;
-  category: KeywordCategory;
-  severity: KeywordSeverity;
-  is_enabled: boolean;
+export interface HtmlTagRuleDetail extends HtmlTagRule {
   description?: string | null;
-  is_active: boolean;
-  created_at: string;
   updated_at: string;
-  created_by?: {
-    id: number;
-    username?: string;
-    email?: string;
-    first_name?: string;
-    last_name?: string;
-  } | string | number | null;
-  updated_by?: {
-    id: number;
-    username?: string;
-    email?: string;
-    first_name?: string;
-    last_name?: string;
-  } | string | number | null;
+  created_by?: RuleUser;
+  updated_by?: RuleUser;
 }
 
 export interface CreateHtmlTagRulePayload {
-  tag?: string;
-  tag_name?: string;
-  category: KeywordCategory;
+  tag: string;
+  category: RuleCategory;
   severity: KeywordSeverity;
   is_enabled?: boolean;
   description?: string;
@@ -511,8 +457,7 @@ export interface CreateHtmlTagRulePayload {
 
 export interface UpdateHtmlTagRulePayload {
   tag?: string;
-  tag_name?: string;
-  category?: KeywordCategory;
+  category?: RuleCategory;
   severity?: KeywordSeverity;
   is_enabled?: boolean;
   description?: string;
@@ -520,7 +465,7 @@ export interface UpdateHtmlTagRulePayload {
 
 export interface HtmlTagRulesQueryParams {
   search?: string;
-  category?: KeywordCategory;
+  category?: RuleCategory;
   severity?: KeywordSeverity;
   is_active?: boolean;
   is_enabled?: boolean;
@@ -575,7 +520,7 @@ export interface ContentScanFindingListItem {
   object_id: number;
   field_name: string;
   detector: string;
-  category: KeywordCategory | string;
+  category: RuleCategory | string;
   severity: KeywordSeverity | string;
   rule_value: string;
   matched_value: string;
@@ -617,7 +562,7 @@ export interface ContentScanFindingDetail {
   detector: string;
   rule_id_value: string;
   rule_value: string;
-  category: KeywordCategory | string;
+  category: RuleCategory | string;
   severity: KeywordSeverity | string;
   matched_value: string;
   message: string;

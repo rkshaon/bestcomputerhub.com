@@ -24,12 +24,16 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions'
 import { useAdminModalState } from '@/composables/useAdminModalState'
 import { toastSuccess, toastInfo, toastWarning, toastError, extractErrorMessage } from '@/composables/useToast'
 import { cn } from '@/utils'
+import {
+  RULE_CATEGORY_OPTIONS,
+  RULE_SEVERITY_OPTIONS
+} from '@/constants/content-security-rules'
 import type { UiTableColumn } from '@/components/ui/UiTable.vue'
 import type {
   HiddenContentRule,
   HiddenContentRuleDetail,
   HiddenContentRulesQueryParams,
-  KeywordCategory,
+  RuleCategory,
   KeywordSeverity,
   UpdateHiddenContentRulePayload
 } from '@/types'
@@ -102,7 +106,7 @@ const fetchHiddenContentRules = async () => {
       params.search = debouncedHiddenContentSearch.value.trim()
     }
     if (hiddenContentCategory.value !== 'all') {
-      params.category = hiddenContentCategory.value as KeywordCategory
+      params.category = hiddenContentCategory.value as RuleCategory
     }
     if (hiddenContentSeverity.value !== 'all') {
       params.severity = hiddenContentSeverity.value as KeywordSeverity
@@ -204,13 +208,13 @@ const deletingHiddenContentRule = ref<{ id: number; pattern: string } | null>(nu
 
 const hiddenContentEditForm = ref<{
   pattern: string
-  category: KeywordCategory
+  category: RuleCategory
   severity: KeywordSeverity
   is_enabled: boolean
   description: string
 }>({
   pattern: '',
-  category: 'SPAM',
+  category: 'HIDDEN_CONTENT',
   severity: 'HIGH',
   is_enabled: true,
   description: ''
@@ -218,7 +222,7 @@ const hiddenContentEditForm = ref<{
 
 const originalHiddenContentRuleData = ref<{
   pattern: string
-  category: KeywordCategory
+  category: RuleCategory
   severity: KeywordSeverity
   is_enabled: boolean
   description: string
@@ -257,14 +261,14 @@ watch(() => hiddenContentModalState.activeEntity.value, (newEntity) => {
       editingHiddenContentRuleId.value = newEntity.id
       hiddenContentEditForm.value = {
         pattern: newEntity.pattern || '',
-        category: newEntity.category || 'SPAM',
+        category: newEntity.category || 'HIDDEN_CONTENT',
         severity: newEntity.severity || 'HIGH',
         is_enabled: newEntity.is_enabled ?? true,
         description: newEntity.description || ''
       }
       originalHiddenContentRuleData.value = {
         pattern: newEntity.pattern || '',
-        category: newEntity.category || 'SPAM',
+        category: newEntity.category || 'HIDDEN_CONTENT',
         severity: newEntity.severity || 'HIGH',
         is_enabled: newEntity.is_enabled ?? true,
         description: newEntity.description || ''
@@ -483,14 +487,7 @@ const submitUpdateHiddenContentRule = async () => {
           class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
         >
           <option value="all">All Categories</option>
-          <option value="SPAM">Spam</option>
-          <option value="PHISHING">Phishing</option>
-          <option value="MALWARE">Malware</option>
-          <option value="SCAM">Scam</option>
-          <option value="ADULT">Adult</option>
-          <option value="DRUG">Drug</option>
-          <option value="GAMBLING">Gambling</option>
-          <option value="INJECTION">Injection</option>
+          <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
 
         <select 
@@ -498,11 +495,7 @@ const submitUpdateHiddenContentRule = async () => {
           class="h-9 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
         >
           <option value="all">All Severities</option>
-          <option value="CRITICAL">Critical</option>
-          <option value="HIGH">High</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="LOW">Low</option>
-          <option value="INFO">Info</option>
+          <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
 
         <button 
@@ -814,14 +807,7 @@ const submitUpdateHiddenContentRule = async () => {
               v-model="hiddenContentEditForm.category"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="SPAM">Spam</option>
-              <option value="PHISHING">Phishing</option>
-              <option value="MALWARE">Malware</option>
-              <option value="SCAM">Scam</option>
-              <option value="ADULT">Adult</option>
-              <option value="DRUG">Drug</option>
-              <option value="GAMBLING">Gambling</option>
-              <option value="INJECTION">Injection</option>
+              <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
 
@@ -831,11 +817,7 @@ const submitUpdateHiddenContentRule = async () => {
               v-model="hiddenContentEditForm.severity"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-              <option value="INFO">Info</option>
+              <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
         </div>

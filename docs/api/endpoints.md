@@ -935,10 +935,16 @@ This document serves as the authoritative inventory of all API operations for th
 #### Content Security Rules (Keyword, Domain, Hidden, Obfuscation)
 - **Endpoints**: `/api/v1/content-security/{rule_type}/` (GET, POST), `/api/v1/content-security/{rule_type}/{id}/` (GET, PATCH, DELETE)
 - **Rule Types**: `keyword-rules`, `domain-rules`, `hidden-content-rules`, `obfuscation-rules`
-- **Method**: GET, POST, PATCH, DELETE
-- **Request Body**: `Create{Type}RulePayload`, `Update{Type}RulePayload`
-- **Response Structure**: `{Type}Rule`, `{Type}RuleDetail`
-- **Note**: backend verification required for full schema; these manage security heuristics for content filtering.
+- **Query Parameters** (list): `page`, `page_size`, `search`, `ordering`, `category`, `severity`, `is_enabled`, `is_active`. Backend search/ordering fields per type: keyword → `keyword`, domain → `domain`, hidden-content → `pattern` (all also search `description`), obfuscation → ordering by `indicator`, search over `description` only (ordering also accepts `created_at`, `id`). Type-specific filters: `match_type` (keyword, domain), `indicator` (obfuscation).
+- **Body** (create/update; update is `PATCH`):
+  - Common: `category`, `severity`, `is_enabled`, `description`.
+  - `keyword-rules`: `keyword` (required, non-blank), `match_type` (`WORD` default | `SUBSTRING`; case insensitive, no regular expression).
+  - `domain-rules`: `domain` (bare host, lower-cased, no `/` or spaces), `match_type` (`SUBDOMAIN` default | `EXACT`).
+  - `hidden-content-rules`: `pattern` (a CSS declaration containing `:`, e.g. `display:none`).
+  - `obfuscation-rules`: `indicator` (`HTML_ENTITY` | `PERCENT_ENCODING` | `JS_ESCAPE` | `BASE64`; one active rule per indicator), `min_length` (optional, `BASE64` only, ignored by the others; the backend default is 40). The list rows carry `indicator` only; the detail adds `min_length`. There is no `pattern`.
+  - `category` and `severity` use the same choices as the section below.
+- **Response Structure**: `{Type}Rule` list rows, `{Type}RuleDetail`; paginated as `Paginated{Type}Rules`.
+- **Frontend payloads**: `useContentSecurityService` sends only the fields above. Keyword and domain create calls refuse a match type outside the backend lists; the obfuscation calls refuse an unknown indicator and send `min_length` only for `BASE64`. Choice lists live in `constants/content-security-rules.ts`.
 
 #### Redirect, HTML Tag & HTML Attribute Rules
 - **Endpoints**: `/api/v1/content-security/{rule_type}/` (GET, POST), `/api/v1/content-security/{rule_type}/{id}/` (GET, PATCH, DELETE)

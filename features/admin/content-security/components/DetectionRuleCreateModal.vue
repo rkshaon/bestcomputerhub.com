@@ -8,11 +8,14 @@ import {
   RULE_CATEGORY_OPTIONS,
   RULE_SEVERITY_OPTIONS,
   REDIRECT_MECHANISM_TYPE_OPTIONS,
-  HTML_ATTRIBUTE_PATTERN_TYPE_OPTIONS
+  HTML_ATTRIBUTE_PATTERN_TYPE_OPTIONS,
+  KEYWORD_MATCH_TYPE_OPTIONS,
+  DOMAIN_MATCH_TYPE_OPTIONS,
+  OBFUSCATION_INDICATOR_OPTIONS
 } from '@/constants/content-security-rules'
 import type {
-  KeywordCategory,
   RuleCategory,
+  ObfuscationIndicator,
   RedirectMechanismType,
   HtmlAttributePatternType,
   KeywordSeverity,
@@ -47,7 +50,7 @@ const isSubmitting = ref(false)
 // Form states
 const keywordForm = ref<{
   keyword: string
-  category: KeywordCategory
+  category: RuleCategory
   severity: KeywordSeverity
   match_type: KeywordMatchType
   is_enabled: boolean
@@ -63,7 +66,7 @@ const keywordForm = ref<{
 
 const domainForm = ref<{
   domain: string
-  category: KeywordCategory
+  category: RuleCategory
   severity: KeywordSeverity
   match_type: DomainMatchType
   is_enabled: boolean
@@ -79,7 +82,7 @@ const domainForm = ref<{
 
 const hiddenContentForm = ref<{
   pattern: string
-  category: KeywordCategory
+  category: RuleCategory
   severity: KeywordSeverity
   is_enabled: boolean
   description: string
@@ -92,13 +95,15 @@ const hiddenContentForm = ref<{
 })
 
 const obfuscationForm = ref<{
-  pattern: string
-  category: KeywordCategory
+  indicator: ObfuscationIndicator
+  min_length: number | null
+  category: RuleCategory
   severity: KeywordSeverity
   is_enabled: boolean
   description: string
 }>({
-  pattern: '',
+  indicator: 'HTML_ENTITY',
+  min_length: null,
   category: 'OBFUSCATION',
   severity: 'HIGH',
   is_enabled: true,
@@ -139,13 +144,13 @@ const htmlAttributeForm = ref<{
 
 const htmlTagForm = ref<{
   tag: string
-  category: KeywordCategory
+  category: RuleCategory
   severity: KeywordSeverity
   is_enabled: boolean
   description: string
 }>({
   tag: '',
-  category: 'DANGEROUS_TAGS',
+  category: 'INJECTION',
   severity: 'CRITICAL',
   is_enabled: true,
   description: ''
@@ -185,7 +190,8 @@ const resetForms = () => {
     description: ''
   }
   obfuscationForm.value = {
-    pattern: '',
+    indicator: 'HTML_ENTITY',
+    min_length: null,
     category: 'OBFUSCATION',
     severity: 'HIGH',
     is_enabled: true,
@@ -209,7 +215,7 @@ const resetForms = () => {
   }
   htmlTagForm.value = {
     tag: '',
-    category: 'DANGEROUS_TAGS',
+    category: 'INJECTION',
     severity: 'CRITICAL',
     is_enabled: true,
     description: ''
@@ -258,7 +264,10 @@ const handleSubmit = async () => {
       toastSuccess('Hidden Content Rule created successfully.')
     } else if (selectedType.value === 'obfuscation') {
       const payload: CreateObfuscationRulePayload = {
-        pattern: obfuscationForm.value.pattern.trim(),
+        indicator: obfuscationForm.value.indicator,
+        ...(obfuscationForm.value.indicator === 'BASE64' && typeof obfuscationForm.value.min_length === 'number'
+          ? { min_length: obfuscationForm.value.min_length }
+          : {}),
         category: obfuscationForm.value.category,
         severity: obfuscationForm.value.severity,
         is_enabled: obfuscationForm.value.is_enabled,
@@ -360,14 +369,7 @@ const handleSubmit = async () => {
               v-model="keywordForm.category"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="SPAM">Spam</option>
-              <option value="PHISHING">Phishing</option>
-              <option value="MALWARE">Malware</option>
-              <option value="SCAM">Scam</option>
-              <option value="ADULT">Adult</option>
-              <option value="DRUG">Drug</option>
-              <option value="GAMBLING">Gambling</option>
-              <option value="INJECTION">Injection</option>
+              <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
 
@@ -388,11 +390,11 @@ const handleSubmit = async () => {
             v-model="keywordForm.match_type"
             class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
           >
-            <option value="EXACT">Exact Match</option>
-            <option value="WORD">Word Boundary</option>
-            <option value="CONTAINS">Contains Substring</option>
-            <option value="REGEX">Regular Expression</option>
+            <option v-for="opt in KEYWORD_MATCH_TYPE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
           </select>
+          <p class="text-[10px] text-muted-foreground font-medium">
+            {{ KEYWORD_MATCH_TYPE_OPTIONS.find((o) => o.value === keywordForm.match_type)?.hint }}
+          </p>
         </div>
 
         <div class="space-y-1.5">
@@ -459,12 +461,7 @@ const handleSubmit = async () => {
               v-model="domainForm.category"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="MALWARE">Malware</option>
-              <option value="PHISHING">Phishing</option>
-              <option value="SCAM">Scam</option>
-              <option value="SPAM">Spam</option>
-              <option value="ADULT">Adult</option>
-              <option value="GAMBLING">Gambling</option>
+              <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
 
@@ -485,10 +482,11 @@ const handleSubmit = async () => {
             v-model="domainForm.match_type"
             class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
           >
-            <option value="EXACT">Exact Domain Only</option>
-            <option value="SUBDOMAIN">Domain and All Subdomains</option>
-            <option value="SUFFIX">Suffix Match</option>
+            <option v-for="opt in DOMAIN_MATCH_TYPE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
           </select>
+          <p class="text-[10px] text-muted-foreground font-medium">
+            {{ DOMAIN_MATCH_TYPE_OPTIONS.find((o) => o.value === domainForm.match_type)?.hint }}
+          </p>
         </div>
 
         <div class="space-y-1.5">
@@ -555,9 +553,7 @@ const handleSubmit = async () => {
               v-model="hiddenContentForm.category"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="HIDDEN_CONTENT">Hidden Content</option>
-              <option value="SPAM">Spam</option>
-              <option value="OBFUSCATION">Obfuscation</option>
+              <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
 
@@ -567,11 +563,7 @@ const handleSubmit = async () => {
               v-model="hiddenContentForm.severity"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-              <option value="INFO">Info</option>
+              <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
         </div>
@@ -621,16 +613,27 @@ const handleSubmit = async () => {
       <!-- OBFUSCATION FORM -->
       <form v-else-if="selectedType === 'obfuscation'" @submit.prevent="handleSubmit" class="space-y-4">
         <div class="space-y-1.5">
-          <label class="text-xs font-bold text-foreground">
-            Pattern / Token <span class="text-rose-500">*</span>
-          </label>
+          <label class="text-xs font-bold text-foreground">Indicator <span class="text-rose-500">*</span></label>
+          <select 
+            v-model="obfuscationForm.indicator"
+            class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
+          >
+            <option v-for="opt in OBFUSCATION_INDICATOR_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+          </select>
+          <p class="text-[10px] text-muted-foreground font-medium">Each indicator can have one active rule.</p>
+        </div>
+
+        <div v-if="obfuscationForm.indicator === 'BASE64'" class="space-y-1.5">
+          <label class="text-xs font-bold text-foreground">Minimum Length</label>
           <input 
-            v-model="obfuscationForm.pattern"
-            type="text" 
-            placeholder="e.g. data:text/html;base64"
-            required
+            v-model.number="obfuscationForm.min_length"
+            type="number"
+            min="0"
+            max="32767"
+            placeholder="40"
             class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-mono font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20 transition-all"
           />
+          <p class="text-[10px] text-muted-foreground font-medium">Shortest run of base64-like characters that is flagged. Leave empty to use the default.</p>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -640,9 +643,7 @@ const handleSubmit = async () => {
               v-model="obfuscationForm.category"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="OBFUSCATION">Obfuscation</option>
-              <option value="INJECTION">Injection</option>
-              <option value="MALWARE">Malware</option>
+              <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
 
@@ -652,11 +653,7 @@ const handleSubmit = async () => {
               v-model="obfuscationForm.severity"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-              <option value="INFO">Info</option>
+              <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
         </div>
@@ -666,7 +663,7 @@ const handleSubmit = async () => {
           <textarea 
             v-model="obfuscationForm.description"
             rows="2"
-            placeholder="Explain why this obfuscation pattern is flagged..."
+            placeholder="Explain why this obfuscation indicator is flagged..."
             class="w-full p-3 bg-background border border-input rounded-xl text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20"
           ></textarea>
         </div>
@@ -748,11 +745,7 @@ const handleSubmit = async () => {
               v-model="redirectForm.severity"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-              <option value="INFO">Info</option>
+              <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
         </div>
@@ -844,11 +837,7 @@ const handleSubmit = async () => {
               v-model="htmlAttributeForm.severity"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-              <option value="INFO">Info</option>
+              <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
         </div>
@@ -917,11 +906,7 @@ const handleSubmit = async () => {
               v-model="htmlTagForm.category"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="DANGEROUS_TAGS">Dangerous Tags</option>
-              <option value="EMBEDDED_CONTENT">Embedded Content</option>
-              <option value="PLUGIN_OBJECTS">Plugin Objects</option>
-              <option value="DOM_HIJACKING">DOM Hijacking</option>
-              <option value="INJECTION">Injection</option>
+              <option v-for="opt in RULE_CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
 
@@ -931,11 +916,7 @@ const handleSubmit = async () => {
               v-model="htmlTagForm.severity"
               class="w-full h-10 px-3 bg-background border border-input rounded-xl text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-              <option value="INFO">Info</option>
+              <option v-for="opt in RULE_SEVERITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
           </div>
         </div>
