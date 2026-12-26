@@ -352,7 +352,7 @@ const inputClass = (hasError?: string) =>
   <div class="space-y-6 animate-in fade-in duration-500">
     <!-- Page Header -->
     <div class="flex flex-wrap items-center justify-between gap-4">
-      <h2 class="text-2xl font-display font-bold">Saved Addresses</h2>
+      <h1 class="text-2xl sm:text-[26px] font-display font-bold">Saved Addresses</h1>
       <UiButton
         v-if="!isFormOpen"
         type="button"

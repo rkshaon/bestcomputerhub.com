@@ -51,7 +51,7 @@ onMounted(fetchOrders);
 <template>
   <div class="space-y-6 animate-in fade-in duration-500">
     <div class="flex items-center justify-between">
-      <h2 class="text-2xl font-display font-bold">Recent Orders</h2>
+      <h1 class="text-2xl sm:text-[26px] font-display font-bold">Recent Orders</h1>
       <select
         v-if="orders.length > 0"
         v-model="statusFilter"
