@@ -16,15 +16,16 @@ const getSubCategories = (parentId: string) => {
 </script>
 
 <template>
-  <div class="min-h-screen pb-20">
-    <!-- Header -->
-    <section class="bg-muted/30 py-16 border-b">
+  <div class="min-h-screen pb-2">
+    <!-- Breadcrumbs & Title band -->
+    <section class="bg-card border-b py-6">
       <div class="container mx-auto px-4">
+        <UiBreadcrumbs class="mb-2 sm:mb-2.5" :items="[{ name: 'Categories', url: '/category/' }]" />
         <div class="max-w-2xl">
-          <h1 class="text-4xl md:text-6xl font-display font-extrabold tracking-tight mb-4">
+          <h1 class="text-2xl sm:text-[26px] font-display font-bold tracking-tight mb-2">
             Curated <span class="text-primary italic">Collections</span>
           </h1>
-          <p class="text-lg text-muted-foreground">
+          <p class="text-sm text-muted-foreground">
             Explore our comprehensive catalog of high-performance components and enterprise-grade technology.
           </p>
         </div>
@@ -32,7 +33,7 @@ const getSubCategories = (parentId: string) => {
     </section>
 
     <!-- Categories list -->
-    <section class="container mx-auto px-4 py-16">
+    <section class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8 pb-6">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div 
           v-for="cat in categories" 
