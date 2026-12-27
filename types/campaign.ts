@@ -37,7 +37,10 @@ export interface CampaignListItem {
   end_at: string | null;
   discount_type: CampaignDiscountType;
   discount_value: string;
+  /** Every product the selection matched and stored. */
   product_count: number;
+  /** How many of them the campaign actually discounts. */
+  discounted_count: number;
   created_at: string;
   updated_at: string;
 }

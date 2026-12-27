@@ -17,6 +17,7 @@ import {
   CAMPAIGN_PERMISSIONS,
   buildCampaignPayload,
   campaignPhaseBadgeClass,
+  bannerPickerLabel,
   campaignPhaseLabel,
   emptyCampaignForm,
   extractCampaignConflicts,
@@ -327,7 +328,7 @@ const card = 'bg-card border border-border rounded-2xl p-5 sm:p-6 space-y-4';
           <p v-if="banners.length === 0" class="text-xs text-muted-foreground">No banners yet.</p>
           <label v-for="banner in banners" :key="banner.id" class="flex items-center gap-2 text-sm font-medium text-foreground">
             <input v-model="form.bannerIds" type="checkbox" :value="banner.id" class="rounded border-input" />
-            {{ banner.title || `Banner #${banner.id}` }}
+            {{ bannerPickerLabel(banner) }}
           </label>
         </fieldset>
       </section>
