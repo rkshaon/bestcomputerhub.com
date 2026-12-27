@@ -72,9 +72,14 @@ test('actions follow the phase and the permissions', () => {
       [false, false, false, false, false, true],
       phase
     );
+    // Only the links can still be removed, and only with the change permission.
+    assert.equal(done.unlink, true, phase);
+    assert.equal(getCampaignActions(phase, nothing).unlink, false, phase);
   }
+  assert.equal(getCampaignActions('LIVE', everything).unlink, false);
+  assert.equal(getCampaignActions('DRAFT', everything).unlink, false);
   const none = getCampaignActions('DRAFT', nothing);
-  assert.deepEqual(Object.values(none), [false, false, false, false, false, false]);
+  assert.deepEqual(Object.values(none), [false, false, false, false, false, false, false]);
 });
 
 test('publish and cancel permissions are independent', () => {
@@ -154,6 +159,10 @@ test('a new or draft campaign sends everything; a live one only its editable fie
   assert.deepEqual(full.banners, [7]);
   assert.equal(full.cms_page, 11);
   assert.equal(buildCampaignPayload(filled(), 'DRAFT').selections?.length, 5);
+
+  for (const phase of ['ENDED', 'CANCELLED'] as const) {
+    assert.deepEqual(buildCampaignPayload(filled(), phase), { banners: [7], cms_page: 11 }, phase);
+  }
 
   const live = buildCampaignPayload(filled(), 'LIVE');
   assert.deepEqual(

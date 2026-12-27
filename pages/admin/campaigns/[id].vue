@@ -73,6 +73,16 @@ const canSave = computed(() =>
   isNew.value ? can.value.add : !!actions.value?.edit
 );
 const lockEverything = computed(() => !canSave.value || finished.value);
+// An ended or cancelled campaign can only lose its banner and page links.
+const canUnlink = computed(() => !isNew.value && !!actions.value?.unlink);
+const linkedBannerIds = computed(() => campaign.value?.banners?.map((b) => b.id) ?? []);
+const linkedPageId = computed(() => campaign.value?.cms_page?.id ?? null);
+const visiblePages = computed(() =>
+  finished.value ? pages.value.filter((p) => p.id === linkedPageId.value) : pages.value
+);
+const visibleBanners = computed(() =>
+  finished.value ? banners.value.filter((b) => linkedBannerIds.value.includes(b.id)) : banners.value
+);
 const lockRule = computed(() => lockEverything.value || isLive.value);
 
 const load = async () => {
@@ -126,8 +136,8 @@ onMounted(async () => {
 });
 
 const save = async () => {
-  if (isSaving.value || lockEverything.value) return;
-  errors.value = isLive.value ? {} : validateCampaignForm(form.value);
+  if (isSaving.value || (lockEverything.value && !canUnlink.value)) return;
+  errors.value = finished.value ? {} : isLive.value ? {} : validateCampaignForm(form.value);
   if (isLive.value && !form.value.name.trim()) errors.value = { name: 'Enter a campaign name.' };
   if (Object.keys(errors.value).length > 0) return;
   isSaving.value = true;
@@ -221,6 +231,7 @@ const card = 'bg-card border border-border rounded-2xl p-5 sm:p-6 space-y-4';
     <form v-else class="space-y-6" @submit.prevent="save">
       <p v-if="finished" class="text-sm font-medium text-muted-foreground rounded-xl border border-border bg-muted/30 px-4 py-3">
         This campaign is {{ campaignPhaseLabel(phase).toLowerCase() }}, so it is read-only. Clone it to run it again.
+        <template v-if="canUnlink">You can still unlink its banners and page below.</template>
       </p>
       <p v-else-if="isLive" class="text-sm font-medium text-amber-700 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
         This campaign is live. Its rule, start and products are locked so prices do not change under customers; you can edit the name, text, banners, page and end time.
@@ -318,15 +329,15 @@ const card = 'bg-card border border-border rounded-2xl p-5 sm:p-6 space-y-4';
         </p>
         <div class="space-y-1.5">
           <label for="campaign-page" :class="labelClass">Landing page content (CMS page)</label>
-          <select id="campaign-page" v-model="form.cmsPageId" :class="fieldClass" :disabled="lockEverything">
+          <select id="campaign-page" v-model="form.cmsPageId" :class="fieldClass" :disabled="lockEverything && !canUnlink">
             <option :value="null">No page: countdown and products only</option>
-            <option v-for="page in pages" :key="page.id" :value="page.id">{{ page.title }}</option>
+            <option v-for="page in visiblePages" :key="page.id" :value="page.id">{{ page.title }}</option>
           </select>
         </div>
-        <fieldset class="space-y-2" :disabled="lockEverything">
+        <fieldset class="space-y-2" :disabled="lockEverything && !canUnlink">
           <legend :class="labelClass">Banners</legend>
-          <p v-if="banners.length === 0" class="text-xs text-muted-foreground">No banners yet.</p>
-          <label v-for="banner in banners" :key="banner.id" class="flex items-center gap-2 text-sm font-medium text-foreground">
+          <p v-if="visibleBanners.length === 0" class="text-xs text-muted-foreground">{{ finished ? 'No banners are linked.' : 'No banners yet.' }}</p>
+          <label v-for="banner in visibleBanners" :key="banner.id" class="flex items-center gap-2 text-sm font-medium text-foreground">
             <input v-model="form.bannerIds" type="checkbox" :value="banner.id" class="rounded border-input" />
             {{ bannerPickerLabel(banner) }}
           </label>
@@ -344,11 +355,11 @@ const card = 'bg-card border border-border rounded-2xl p-5 sm:p-6 space-y-4';
 
       <CampaignSkippedList :items="leftOut" heading="Left out of this campaign (in another campaign)" />
 
-      <div v-if="!lockEverything" class="flex justify-end">
+      <div v-if="!lockEverything || canUnlink" class="flex justify-end">
         <UiButton type="submit" class="rounded-xl h-10 px-6 text-xs font-bold gap-2" :disabled="isSaving">
           <Loader2 v-if="isSaving" class="w-4 h-4 animate-spin" />
           <Save v-else class="w-4 h-4" />
-          {{ isNew ? 'Create draft' : 'Save changes' }}
+          {{ isNew ? 'Create draft' : finished ? 'Save links' : 'Save changes' }}
         </UiButton>
       </div>
     </form>
