@@ -28,6 +28,14 @@ test('a permanent percentage discount sends no dates', () => {
   assert.deepEqual(payload, { discount_type: 'PERCENTAGE', discount_value: '15' });
 });
 
+test('an amount typed into a number input arrives as a number and still works', () => {
+  const { payload, errors } = buildDiscountPayload({ ...emptyDiscountForm(), value: 15 });
+  assert.deepEqual(errors, {});
+  assert.deepEqual(payload, { discount_type: 'PERCENTAGE', discount_value: '15' });
+  assert.ok(buildDiscountPayload({ ...emptyDiscountForm(), value: 0 }).errors.value);
+  assert.equal(buildDiscountPayload({ ...emptyDiscountForm(), type: 'FLAT', value: 999 }, 1000).payload?.discount_value, '999');
+});
+
 test('a scheduled discount sends both dates as ISO times', () => {
   const { payload } = buildDiscountPayload({
     type: 'FLAT', value: '500', scheduled: true, startsAt: '2026-12-28T09:00', endsAt: '2026-12-30T18:30'
