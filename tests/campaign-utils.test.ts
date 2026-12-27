@@ -119,7 +119,7 @@ test('the form validates the name, rule, window and overrides', () => {
   bad.name = ' ';
   bad.discountValue = 100;
   bad.endAt = '2026-12-29T09:00';
-  bad.products[1].overrideValue = '';
+  bad.products[1]!.overrideValue = '';
   const errors = validateCampaignForm(bad);
   assert.ok(errors.name);
   assert.match(errors.discountValue ?? '', /below 100/);
@@ -196,9 +196,9 @@ test('the edit form is rebuilt from the API detail', () => {
   assert.equal(form.discountType, 'FLAT');
   assert.equal(form.cmsPageId, 8);
   assert.deepEqual(form.bannerIds, [2]);
-  assert.equal(form.products[0].overrideType, 'PERCENTAGE');
-  assert.equal(form.categories[0].name, 'Phones');
-  assert.equal(form.excludes[0].id, 11);
+  assert.equal(form.products[0]?.overrideType, 'PERCENTAGE');
+  assert.equal(form.categories[0]?.name, 'Phones');
+  assert.equal(form.excludes[0]?.id, 11);
   assert.equal(buildSelectionPayloads(form).length, 3);
 });
 
@@ -206,7 +206,7 @@ test('clash details are read from a refused date change', () => {
   const error = {
     data: { errors: { conflicts: [{ product_id: '1', product_name: 'P', campaign_id: '2', campaign_name: 'Other' }] } }
   };
-  assert.equal(extractCampaignConflicts(error)[0].campaign_name, 'Other');
+  assert.equal(extractCampaignConflicts(error)[0]?.campaign_name, 'Other');
   assert.deepEqual(extractCampaignConflicts(new Error('x')), []);
   assert.deepEqual(extractCampaignConflicts(null), []);
 });

@@ -55,7 +55,8 @@ import {
   Mails,
   Building2,
   BookOpenCheck,
-  ShoppingBag
+  ShoppingBag,
+  Megaphone
 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useUIStore } from '@/stores/ui';
@@ -145,7 +146,8 @@ const iconMap = {
   Mails,
   Building2,
   BookOpenCheck,
-  ShoppingBag
+  ShoppingBag,
+  Megaphone
 };
 
 type IconKey = keyof typeof iconMap;
@@ -197,6 +199,7 @@ const navigationGroups: AdminNavGroup[] = [
     defaultExpanded: true,
     items: [
       { name: 'Products', iconKey: 'Package', href: '/admin/products' },
+      { name: 'Campaigns', iconKey: 'Megaphone', href: '/admin/campaigns' },
       { name: 'Product Images', iconKey: 'ImageIcon', href: '/admin/product-images' },
       { name: 'Categories', iconKey: 'FolderTree', href: '/admin/categories' },
       { name: 'Brands', iconKey: 'Award', href: '/admin/brands' },
