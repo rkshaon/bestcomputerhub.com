@@ -42,7 +42,7 @@ const availability = computed(() => getProductAvailability(props.product));
       <!-- Badges -->
       <div class="absolute top-2 left-2 flex flex-col gap-1">
         <span v-if="product.isNew" class="bg-primary text-primary-foreground px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">New</span>
-        <span v-if="product.onSale" class="bg-destructive text-destructive-foreground px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">Sale</span>
+        <span v-if="product.onSale && availability.priceVisible" class="bg-destructive text-destructive-foreground px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">{{ product.discount_percent ? `-${product.discount_percent}%` : 'Sale' }}</span>
         <span v-if="availability.badge" class="bg-muted text-muted-foreground px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border border-border">{{ availability.badge }}</span>
       </div>
     </div>

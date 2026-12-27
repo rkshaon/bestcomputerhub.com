@@ -26,6 +26,8 @@ import ProductImageGallery from '@/components/admin/ProductImageGallery.vue';
 import ProductPriceHistory from '@/components/admin/ProductPriceHistory.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import ProductAttributesEditor from './ProductAttributesEditor.vue';
+import ProductDiscountSection from './ProductDiscountSection.vue';
+import { SET_PRODUCT_DISCOUNT_PERMISSION } from '@/utils/productDiscount';
 
 interface Props {
   isOpen: boolean;
@@ -59,6 +61,8 @@ const { canCreateInModule, canEditInModule, hasPermission } = useAdminPermission
 
 const canCreateProduct = computed(() => hasPermission('product_api.add_product') || canCreateInModule('/admin/products'));
 const canEditProduct = computed(() => hasPermission('product_api.change_product') || canEditInModule('/admin/products'));
+// Only users who may set discounts see the discount section (edit mode only).
+const canSetDiscount = computed(() => hasPermission(SET_PRODUCT_DISCOUNT_PERMISSION));
 
 // Form State
 const modalProductName = ref('');
@@ -1176,6 +1180,12 @@ onUnmounted(() => {
             class="pt-2"
           />
         </div>
+
+        <ProductDiscountSection
+          v-if="mode === 'edit' && product && canSetDiscount"
+          :product="product"
+          @changed="emit('saved')"
+        />
 
         <!-- Price History (Read-Only): loaded from its own endpoint, not the product details -->
         <ProductPriceHistory v-if="mode === 'edit' && product" :product-id="product.id" :active="isOpen" />

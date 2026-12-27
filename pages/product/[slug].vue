@@ -56,6 +56,7 @@ import UiButton from '@/components/ui/Button.vue';
 import ProductStickyBuyBar from '@/components/product/ProductStickyBuyBar.vue';
 import ProductDisclaimer from '@/components/product/ProductDisclaimer.vue';
 import { useAnalytics } from '@/composables/useAnalytics';
+import { formatDiscountEndsIn } from '@/utils/productPrice';
 
 const route = useRoute();
 const productService = useProductService();
@@ -614,6 +615,21 @@ const availability = computed(() =>
 // when the price shows normally.
 const pricePlaceholderLabel = computed(() => availability.value?.priceLabel ?? null);
 
+// "Ends in 2 days" for a scheduled discount. Set after mount only, so the
+// server-rendered HTML and the first client render match.
+const discountNow = ref<Date | null>(null);
+let discountTimer: ReturnType<typeof setInterval> | null = null;
+onMounted(() => {
+  discountNow.value = new Date();
+  discountTimer = setInterval(() => { discountNow.value = new Date(); }, 60000);
+});
+onUnmounted(() => { if (discountTimer) clearInterval(discountTimer); });
+const discountEndsIn = computed(() =>
+  discountNow.value && !pricePlaceholderLabel.value
+    ? formatDiscountEndsIn(product.value?.discount_ends_at, discountNow.value)
+    : null
+);
+
 // Storefront Product Editing state & permission-checks
 const authStore = useAuthStore();
 const { hasPermission, canEditInModule } = useAdminPermissions();
@@ -818,6 +834,13 @@ const saveField = async (field: 'name' | 'short_description' | 'description' | '
       } else if (field === 'price') {
         if (updated.current_selling_price !== undefined) {
           product.value.current_selling_price = updated.current_selling_price;
+          // The price shown is the one a customer pays, which a discount may lower.
+          product.value.price = updated.price;
+          product.value.originalPrice = updated.originalPrice;
+          product.value.effective_price = updated.effective_price;
+          product.value.discount_percent = updated.discount_percent;
+          product.value.discount_ends_at = updated.discount_ends_at;
+          product.value.is_on_sale = updated.is_on_sale;
         }
       }
     }
@@ -1063,7 +1086,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                   <!-- Badges -->
                   <div class="absolute top-3 left-3 sm:top-6 sm:left-6 flex flex-col gap-2 sm:gap-3">
                     <span v-if="product.isNew" class="bg-primary text-primary-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">New Arrival</span>
-                    <span v-if="!pricePlaceholderLabel && (product.onSale || (product.originalPrice && product.originalPrice > product.price))" class="bg-destructive text-destructive-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">Promotional Pricing</span>
+                    <span v-if="!pricePlaceholderLabel && (product.onSale || (product.originalPrice && product.originalPrice > product.price))" class="bg-destructive text-destructive-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">{{ product.discount_percent ? `${product.discount_percent}% off` : 'Promotional Pricing' }}</span>
                     <span v-if="isItemInCart || product.in_cart" class="bg-emerald-600 text-white px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl flex items-center gap-1">
                       <Check class="w-3 h-3" /> In Cart
                     </span>
@@ -1279,22 +1302,25 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                   <template v-else>
                     <div class="flex items-center gap-2">
                       <span class="text-xl sm:text-2xl font-display font-bold text-foreground group-hover/edit:text-primary transition-colors">
-                        {{ formatCurrency(product.current_selling_price || product.price) }}
+                        {{ formatCurrency(product.price) }}
                       </span>
                       <button 
                         v-if="canEditProductFromStorefront"
                         @click="startEditing('price')"
                         class="opacity-0 group-hover/edit:opacity-100 p-1.5 sm:p-2 bg-muted hover:bg-primary/20 rounded-lg text-muted-foreground hover:text-primary transition-all cursor-pointer"
-                        title="Edit Price"
+                        title="Edit regular price"
                       >
                         <Edit2 class="w-4 h-4" />
                       </button>
                     </div>
-                    <span v-if="product.originalPrice && product.originalPrice > (product.current_selling_price || product.price)" class="text-xs sm:text-sm text-muted-foreground line-through decoration-destructive/30">
+                    <span v-if="product.originalPrice && product.originalPrice > product.price" class="text-xs sm:text-sm text-muted-foreground line-through decoration-destructive/30">
                       {{ formatCurrency(product.originalPrice) }}
                     </span>
-                    <span v-if="product.originalPrice && product.originalPrice > (product.current_selling_price || product.price)" class="px-2 py-0.5 bg-green-500/10 text-green-600 dark:text-green-400 text-[11px] font-bold rounded-md">
-                      SAVE {{ Math.round((1 - (product.current_selling_price || product.price) / product.originalPrice) * 100) }}%
+                    <span v-if="product.originalPrice && product.originalPrice > product.price" class="px-2 py-0.5 bg-green-500/10 text-green-600 dark:text-green-400 text-[11px] font-bold rounded-md">
+                      SAVE {{ product.discount_percent ?? Math.floor((1 - product.price / product.originalPrice) * 100) }}%
+                    </span>
+                    <span v-if="discountEndsIn" class="text-xs font-semibold text-destructive">
+                      {{ discountEndsIn }}
                     </span>
                   </template>
                 </div>
@@ -1597,7 +1623,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
     <ProductStickyBuyBar
       v-if="product && !isUnavailable"
       :visible="!isBuyRowVisible"
-      :price="Number(product.current_selling_price || product.price)"
+      :price="Number(product.price)"
       :in-cart="isItemInCart"
       :out-of-stock="product.is_out_of_stock"
       :upcoming="product.is_upcoming"

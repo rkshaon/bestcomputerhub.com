@@ -1,4 +1,5 @@
 // File: /composables/useCartService.ts
+import { getProductPriceInfo } from '@/utils/productPrice';
 import { useApiClient } from './useApiClient';
 import type { CartItem } from '@/types';
 
@@ -27,6 +28,8 @@ export const useCartService = () => {
       const priceVal = p.current_selling_price !== undefined && p.current_selling_price !== null 
         ? Number(p.current_selling_price) 
         : Number(p.price ?? 0);
+      // `priceVal` is the regular price; `price` is what the customer pays.
+      const priceInfo = getProductPriceInfo(p);
 
       let primaryImgUrl = '';
       const defaultImg = p.default_image || null;
@@ -48,8 +51,13 @@ export const useCartService = () => {
         ...item,
         product: {
           ...p,
-          price: priceVal,
+          price: priceInfo.isOnSale ? priceInfo.price : priceVal,
           current_selling_price: priceVal,
+          originalPrice: priceInfo.originalPrice ?? undefined,
+          effective_price: priceInfo.price,
+          discount_percent: priceInfo.discountPercent,
+          discount_ends_at: priceInfo.endsAt,
+          is_on_sale: priceInfo.isOnSale,
           images: finalImages
         }
       };

@@ -118,5 +118,5 @@ test('Wizard offers Save as PDF/JPG/PNG, disabled until a component is chosen, w
   assert.match(source, /finally \{\s*exportingFormat\.value = null;\s*sheetData\.value = null;/);
 
   // Prices come from the backend product (sale price when present); no client-side discounts.
-  assert.match(source, /const getUnitPrice = \(selection: StepSelection\): number =>\s*selection\.product\.current_selling_price \?\? selection\.product\.price;/);
+  assert.match(source, /const getUnitPrice = \(selection: StepSelection\): number =>\s*getEffectivePrice\(selection\.product\);/);
 });

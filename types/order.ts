@@ -30,6 +30,8 @@ export interface OrderItem {
   };
   quantity: number;
   price: number;
+  /** The regular unit price when a product discount applied to this line; unset otherwise. */
+  originalPrice?: number;
   lineTotal?: number;
   sku?: string | null;
   /** Variant name (e.g. a colour or size), when the backend sends one. */

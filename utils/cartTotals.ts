@@ -7,9 +7,17 @@
 // price out of the totals and let the store replace the saved copy with the
 // backend's current answer. No Vue, no API client, so they are testable alone.
 
+import { getEffectivePrice } from '@/utils/productPrice';
+
 export interface CartProductLike {
   price?: number | null;
   current_selling_price?: number | null;
+  /** Price after any applying discount; the regular price when none. */
+  effective_price?: number | null;
+  originalPrice?: number | null;
+  discount_percent?: number | null;
+  discount_ends_at?: string | null;
+  is_on_sale?: boolean | null;
   is_upcoming?: boolean;
   is_out_of_stock?: boolean;
 }
@@ -23,11 +31,9 @@ export interface CartItemLike {
 export const UPCOMING_CART_NOTE =
   'Items with a price to be announced are not included in the total and cannot be ordered yet.';
 
-const unitPrice = (product: CartProductLike | null | undefined): number => {
-  const raw = product?.current_selling_price ?? product?.price ?? 0;
-  const value = Number(raw);
-  return Number.isFinite(value) ? value : 0;
-};
+// What the customer pays for one unit: the effective price (a discount that
+// applies now), not the regular price.
+const unitPrice = (product: CartProductLike | null | undefined): number => getEffectivePrice(product);
 
 export function hasUpcomingItems(items: CartItemLike[] | null | undefined): boolean {
   return (Array.isArray(items) ? items : []).some(item => Boolean(item?.product?.is_upcoming));
@@ -57,10 +63,19 @@ export function applyFreshAvailability<T extends CartProductLike>(saved: T, fres
     next.price = 0;
     next.current_selling_price = 0;
   } else {
-    const price = Number(fresh.current_selling_price ?? fresh.price);
-    if (Number.isFinite(price)) {
-      next.price = price;
-      next.current_selling_price = price;
+    const regular = Number(fresh.current_selling_price ?? fresh.price);
+    if (Number.isFinite(regular)) {
+      // The saved copy follows the backend's answer, discount included, so a
+      // discount that ended (or started) since the product was added is not
+      // charged from stale browser data.
+      const paid = getEffectivePrice(fresh);
+      next.current_selling_price = regular;
+      next.effective_price = paid;
+      next.price = paid;
+      next.originalPrice = fresh.is_on_sale && regular > paid ? regular : null;
+      next.discount_percent = fresh.is_on_sale ? (fresh.discount_percent ?? null) : null;
+      next.discount_ends_at = fresh.is_on_sale ? (fresh.discount_ends_at ?? null) : null;
+      next.is_on_sale = Boolean(fresh.is_on_sale);
     }
   }
   return next;

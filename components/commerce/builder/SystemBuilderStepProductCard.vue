@@ -1,5 +1,6 @@
 <!-- File: /components/commerce/builder/SystemBuilderStepProductCard.vue -->
 <script setup lang="ts">
+import { getEffectivePrice } from '@/utils/productPrice';
 import { computed } from 'vue';
 import { Star, Package, Check, ExternalLink } from 'lucide-vue-next';
 import type { Product } from '@/types';
@@ -66,7 +67,7 @@ const availability = computed(() => getProductAvailability(props.product));
       </div>
 
       <p class="text-base font-bold text-foreground mt-auto">
-        {{ availability.priceVisible ? formatCurrency(product.current_selling_price ?? product.price) : availability.priceLabel }}
+        {{ availability.priceVisible ? formatCurrency(getEffectivePrice(product)) : availability.priceLabel }}
       </p>
 
       <div class="flex items-center gap-2 mt-1">
