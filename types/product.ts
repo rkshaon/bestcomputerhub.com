@@ -208,6 +208,8 @@ export interface ProductFilters {
   has_warranty?: boolean;
   /** `true` lists products with a discount applying now, `false` those without. */
   on_sale?: boolean;
+  /** A live campaign's slug: lists only the products it discounts right now. */
+  campaign?: string;
   /** Attribute filters, sent as `attr_<attribute-slug>=<value-slug>,…`. */
   attributes?: AttributeSelections;
 }

@@ -446,6 +446,10 @@ export const useProductService = () => {
         qParams.append('search', search);
       }
 
+      if (params.campaign) {
+        qParams.append('campaign', params.campaign);
+      }
+
       // Forward brand filter (backend requires: brands=<id>, never brand=<slug>)
       const brandsVal = params.brands !== undefined && params.brands !== null && String(params.brands).trim() !== ''
         ? String(params.brands).trim()

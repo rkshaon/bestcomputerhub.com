@@ -57,6 +57,7 @@ import ProductStickyBuyBar from '@/components/product/ProductStickyBuyBar.vue';
 import ProductDisclaimer from '@/components/product/ProductDisclaimer.vue';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { formatDiscountEndsIn } from '@/utils/productPrice';
+import { campaignBadgeText } from '@/utils/campaign';
 
 const route = useRoute();
 const productService = useProductService();
@@ -626,7 +627,9 @@ onMounted(() => {
 onUnmounted(() => { if (discountTimer) clearInterval(discountTimer); });
 const discountEndsIn = computed(() =>
   discountNow.value && !pricePlaceholderLabel.value
-    ? formatDiscountEndsIn(product.value?.discount_ends_at, discountNow.value)
+    // A live campaign's own end time wins: staff holding the discount permission
+    // receive the product's raw discount end on `discount_ends_at`.
+    ? formatDiscountEndsIn(product.value?.campaign?.ends_at ?? product.value?.discount_ends_at, discountNow.value)
     : null
 );
 
@@ -841,6 +844,7 @@ const saveField = async (field: 'name' | 'short_description' | 'description' | '
           product.value.discount_percent = updated.discount_percent;
           product.value.discount_ends_at = updated.discount_ends_at;
           product.value.is_on_sale = updated.is_on_sale;
+          product.value.campaign = updated.campaign;
         }
       }
     }
@@ -1086,7 +1090,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                   <!-- Badges -->
                   <div class="absolute top-3 left-3 sm:top-6 sm:left-6 flex flex-col gap-2 sm:gap-3">
                     <span v-if="product.isNew" class="bg-primary text-primary-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">New Arrival</span>
-                    <span v-if="!pricePlaceholderLabel && (product.onSale || (product.originalPrice && product.originalPrice > product.price))" class="bg-destructive text-destructive-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">{{ product.discount_percent ? `${product.discount_percent}% off` : 'Promotional Pricing' }}</span>
+                    <span v-if="!pricePlaceholderLabel && (product.onSale || (product.originalPrice && product.originalPrice > product.price))" class="bg-destructive text-destructive-foreground px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl">{{ product.campaign ? campaignBadgeText(product.campaign.name, product.discount_percent) : (product.discount_percent ? `${product.discount_percent}% off` : 'Promotional Pricing') }}</span>
                     <span v-if="isItemInCart || product.in_cart" class="bg-emerald-600 text-white px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-xl flex items-center gap-1">
                       <Check class="w-3 h-3" /> In Cart
                     </span>

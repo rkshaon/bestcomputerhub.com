@@ -115,13 +115,16 @@ export const useCampaignService = () => {
 
   /** Live campaigns, for the footer and homepage links. */
   const getLiveCampaigns = (): Promise<LiveCampaign[]> =>
-    apiClient.request<LiveCampaign[]>(`${CAMPAIGNS_ENDPOINT}public/live/`, { method: 'GET' });
+    apiClient.request<LiveCampaign[]>(`${CAMPAIGNS_ENDPOINT}public/live/`, {
+      method: 'GET',
+      isPublic: true
+    });
 
   /** A live campaign's landing data; 404 before it starts and after it ends. */
   const getPublicCampaign = (slug: string): Promise<PublicCampaign> =>
     apiClient.request<PublicCampaign>(
       `${CAMPAIGNS_ENDPOINT}public/${encodeURIComponent(slug)}/`,
-      { method: 'GET' }
+      { method: 'GET', isPublic: true }
     );
 
   return {
