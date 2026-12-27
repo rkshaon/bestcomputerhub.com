@@ -388,7 +388,9 @@ export const getCountdown = (endsAt: string | null | undefined, now: Date = new 
 
 /**
  * A readable name for a banner in a picker: its title, else its subtitle or
- * button text, with the placement so untitled banners can be told apart.
+ * button text, with the placement when the API gives one. A banner with no
+ * text at all (common) falls back to its image file name, which every banner
+ * has, so banners can still be told apart.
  */
 export const bannerPickerLabel = (banner: {
   id: number;
@@ -396,11 +398,20 @@ export const bannerPickerLabel = (banner: {
   subtitle?: string | null;
   cta_text?: string | null;
   placement_name?: string | null;
+  image?: string | null;
 }): string => {
   const text = [banner.title, banner.subtitle, banner.cta_text]
     .map((part) => (part ?? '').trim())
     .find((part) => part !== '');
   const where = (banner.placement_name ?? '').trim();
   if (text) return where ? `${text} (${where})` : text;
-  return where ? `${where} banner #${banner.id}` : `Banner #${banner.id}`;
+  const path = (banner.image ?? '').split('?')[0] ?? '';
+  let file = path.split('/').pop() ?? '';
+  try {
+    file = decodeURIComponent(file);
+  } catch {
+    // keep the raw name
+  }
+  const base = `${where ? `${where} banner` : 'Banner'} #${banner.id}`;
+  return file ? `${base} (${file})` : base;
 };
