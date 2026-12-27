@@ -125,6 +125,8 @@ export interface BackendOrderItem {
   unit_price: ApiMoney;
   /** The regular price when the order was placed; null for orders without a product discount (and older ones). */
   original_unit_price?: ApiMoney | null;
+  /** The sales campaign whose price this line was sold at; empty or absent otherwise. */
+  campaign_name?: string | null;
   line_total: ApiMoney;
 }
 

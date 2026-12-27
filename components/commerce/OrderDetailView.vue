@@ -129,6 +129,7 @@ const currentStatus = computed(() => {
             </template>
           </p>
           <p v-if="item.variantName" class="text-xs text-muted-foreground">{{ item.variantName }}</p>
+          <p v-if="item.campaignName" class="text-[10px] font-bold uppercase tracking-wider text-destructive" data-testid="order-item-campaign">Campaign: {{ item.campaignName }}</p>
           <p class="text-xs text-muted-foreground">SKU: {{ item.sku || 'N/A' }} | Qty: {{ item.quantity }}</p>
         </div>
         <div class="text-right">

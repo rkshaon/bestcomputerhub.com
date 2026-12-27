@@ -6,6 +6,7 @@ import type { Product } from '@/types';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
 import { productImageAttrs } from '@/utils/productImageSrcset';
 import { getProductAvailability } from '@/utils/productAvailability';
+import { campaignBadgeText } from '@/utils/campaign';
 import { useCartStore } from '@/stores/cart';
 
 const props = defineProps<{
@@ -42,7 +43,7 @@ const availability = computed(() => getProductAvailability(props.product));
       <!-- Badges -->
       <div class="absolute top-2 left-2 flex flex-col gap-1">
         <span v-if="product.isNew" class="bg-primary text-primary-foreground px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">New</span>
-        <span v-if="product.onSale && availability.priceVisible" class="bg-destructive text-destructive-foreground px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">{{ product.discount_percent ? `-${product.discount_percent}%` : 'Sale' }}</span>
+        <span v-if="product.onSale && availability.priceVisible" class="bg-destructive text-destructive-foreground px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">{{ product.campaign ? campaignBadgeText(product.campaign.name, product.discount_percent) : (product.discount_percent ? `-${product.discount_percent}%` : 'Sale') }}</span>
         <span v-if="availability.badge" class="bg-muted text-muted-foreground px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border border-border">{{ availability.badge }}</span>
       </div>
     </div>

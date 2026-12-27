@@ -206,6 +206,8 @@ export const mapProductResponse = (p: any): Product => {
     discount_percent: priceInfo.discountPercent,
     discount_ends_at: priceInfo.endsAt,
     is_on_sale: priceInfo.isOnSale,
+    campaign: p.campaign ?? null,
+    scheduled_campaign: p.scheduled_campaign ?? null,
     discount_type: p.discount_type ?? null,
     discount_value: p.discount_value ?? null,
     discount_starts_at: p.discount_starts_at ?? null,
@@ -442,6 +444,10 @@ export const useProductService = () => {
       // Forward search keywords
       if (search) {
         qParams.append('search', search);
+      }
+
+      if (params.campaign) {
+        qParams.append('campaign', params.campaign);
       }
 
       // Forward brand filter (backend requires: brands=<id>, never brand=<slug>)

@@ -6,7 +6,7 @@ import { useSiteConfig } from '#imports';
 import { useCmsService } from '@/composables/useCmsService';
 import { useBlogService } from '@/composables/useBlogService';
 import { decodeHtmlEntities } from '@/utils';
-import { getRichTextBlockValue, normalizeCmsPath, resolveOriginFromUrl, sanitizeCmsHtml } from '@/utils/cms';
+import { collectRichTextBlocks, normalizeCmsPath, resolveOriginFromUrl } from '@/utils/cms';
 import type { PublicCmsPage } from '@/types/cms';
 import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
 import CmsRichTextSection from '@/components/cms/CmsRichTextSection.vue';
@@ -170,36 +170,9 @@ const normalizedPagePath = computed(() => {
   return cmsPath.value;
 });
 
-const richTextBlocks = computed(() => {
-  const sections = cmsPage.value?.sections;
-  if (!Array.isArray(sections)) return [];
-
-  const blocks: Array<{ key: string; body: string; alignment: string }> = [];
-
-  sections.forEach((sec, secIdx) => {
-    if (!sec) return;
-    const secRecord = sec as Record<string, any>;
-    if (secRecord.archived === true || Boolean(secRecord.archived_at) || secRecord.is_active === false) {
-      return;
-    }
-    if (!Array.isArray(sec.content)) return;
-
-    sec.content.forEach((block, blockIdx) => {
-      if (block?.type !== 'rich_text') return;
-      const { body, alignment } = getRichTextBlockValue(block.value);
-      const sanitizedPreview = sanitizeCmsHtml(body, { mediaOrigin: mediaOrigin.value });
-      if (sanitizedPreview) {
-        blocks.push({
-          key: `rich-text-${secIdx}-${blockIdx}`,
-          body,
-          alignment
-        });
-      }
-    });
-  });
-
-  return blocks;
-});
+const richTextBlocks = computed(() =>
+  collectRichTextBlocks(cmsPage.value?.sections, { mediaOrigin: mediaOrigin.value })
+);
 
 const breadcrumbs = computed(() => [
   {

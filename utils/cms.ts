@@ -506,3 +506,47 @@ export function normalizeCmsRichTextHtml(rawHtml: string | null | undefined): st
 
   return body.innerHTML.trim();
 }
+
+export interface CmsRichTextBlockItem {
+  key: string;
+  body: string;
+  alignment: string;
+}
+
+interface CmsBlockLike {
+  type?: string;
+  value?: unknown;
+}
+
+interface CmsSectionLike {
+  archived?: boolean;
+  archived_at?: string | null;
+  is_active?: boolean;
+  content?: ReadonlyArray<CmsBlockLike | null | undefined> | null;
+}
+
+/**
+ * The visible rich-text blocks of a public page's sections, in order.
+ * Archived and inactive sections are skipped, and so are blocks whose HTML is
+ * empty after sanitizing. Shared by the CMS page and the campaign page.
+ */
+export function collectRichTextBlocks(
+  sections: ReadonlyArray<CmsSectionLike | null | undefined> | null | undefined,
+  options: { mediaOrigin?: string } = {}
+): CmsRichTextBlockItem[] {
+  if (!Array.isArray(sections)) return [];
+  const blocks: CmsRichTextBlockItem[] = [];
+  sections.forEach((sec, secIdx) => {
+    if (!sec) return;
+    if (sec.archived === true || Boolean(sec.archived_at) || sec.is_active === false) return;
+    if (!Array.isArray(sec.content)) return;
+    sec.content.forEach((block: CmsBlockLike | null | undefined, blockIdx: number) => {
+      if (block?.type !== 'rich_text') return;
+      const { body, alignment } = getRichTextBlockValue(block.value as Record<string, unknown>);
+      if (sanitizeCmsHtml(body, { mediaOrigin: options.mediaOrigin })) {
+        blocks.push({ key: `rich-text-${secIdx}-${blockIdx}`, body, alignment });
+      }
+    });
+  });
+  return blocks;
+}

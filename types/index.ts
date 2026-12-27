@@ -32,3 +32,4 @@ export * from './productQuestion';
 export * from './priceWatch';
 export * from './sms';
 export * from './email';
+export * from './campaign';

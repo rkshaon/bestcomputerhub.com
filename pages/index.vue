@@ -148,6 +148,9 @@ const homepageRichText = `
     <!-- Hero Section -->
     <HomeHeroSection />
 
+    <!-- Campaigns running now (renders nothing when there are none) -->
+    <HomeLiveCampaigns />
+
     <!-- Announcement Marquee -->
     <HomeAnnouncementMarquee :messages="homeCmsContent.marqueeMessages" />
 
