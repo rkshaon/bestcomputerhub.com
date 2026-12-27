@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  bannerPickerLabel,
   buildCampaignPayload,
   buildSelectionPayloads,
   campaignBadgeText,
@@ -221,4 +222,12 @@ test('the countdown counts to the end time from the given clock', () => {
   assert.equal(getCountdown(end, new Date('2026-12-31T10:00:00Z')).ended, true);
   assert.equal(getCountdown(end, new Date('2027-01-01T00:00:00Z')).ended, true);
   assert.equal(getCountdown(null).ended, true);
+});
+
+test('bannerPickerLabel tells untitled banners apart', () => {
+  assert.equal(bannerPickerLabel({ id: 4, title: 'Eid Sale', placement_name: 'Home hero' }), 'Eid Sale (Home hero)');
+  assert.equal(bannerPickerLabel({ id: 4, title: '', subtitle: 'Up to 20% off' }), 'Up to 20% off');
+  assert.equal(bannerPickerLabel({ id: 4, title: ' ', subtitle: '', cta_text: 'Shop now', placement_name: 'Home' }), 'Shop now (Home)');
+  assert.equal(bannerPickerLabel({ id: 4, title: '', placement_name: 'Home' }), 'Home banner #4');
+  assert.equal(bannerPickerLabel({ id: 4 }), 'Banner #4');
 });

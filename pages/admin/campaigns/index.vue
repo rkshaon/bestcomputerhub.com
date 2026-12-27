@@ -158,7 +158,8 @@ const iconButton = 'h-8 w-8 inline-flex items-center justify-center rounded-lg b
           <span class="text-xs font-semibold">{{ campaignRuleLabel(item.discount_type, item.discount_value) }}</span>
         </template>
         <template #cell-products="{ item }">
-          <span class="text-xs font-semibold">{{ item.product_count }}</span>
+          <span class="text-xs font-semibold" data-testid="campaign-discounted-count">{{ item.discounted_count }}</span>
+          <span v-if="item.discounted_count !== item.product_count" class="block text-[11px] text-muted-foreground">of {{ item.product_count }} matched</span>
         </template>
         <template #cell-actions="{ item }">
           <div class="flex justify-end gap-1.5">

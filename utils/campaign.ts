@@ -385,3 +385,22 @@ export const getCountdown = (endsAt: string | null | undefined, now: Date = new 
     ended: false
   };
 };
+
+/**
+ * A readable name for a banner in a picker: its title, else its subtitle or
+ * button text, with the placement so untitled banners can be told apart.
+ */
+export const bannerPickerLabel = (banner: {
+  id: number;
+  title?: string | null;
+  subtitle?: string | null;
+  cta_text?: string | null;
+  placement_name?: string | null;
+}): string => {
+  const text = [banner.title, banner.subtitle, banner.cta_text]
+    .map((part) => (part ?? '').trim())
+    .find((part) => part !== '');
+  const where = (banner.placement_name ?? '').trim();
+  if (text) return where ? `${text} (${where})` : text;
+  return where ? `${where} banner #${banner.id}` : `Banner #${banner.id}`;
+};

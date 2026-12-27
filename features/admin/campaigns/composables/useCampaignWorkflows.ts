@@ -96,7 +96,7 @@ export const useCampaignWorkflows = (onChanged: () => void | Promise<void>) => {
         const result = await campaignService.refreshCampaignProducts(target.id);
         const left = result.left_out.length;
         toastSuccess(
-          `Products refreshed: ${result.product_count} in the campaign` +
+          `Products refreshed: ${result.discounted_count} discounted of ${result.product_count} matched` +
             (left ? `, ${left} left out (in another campaign).` : '.')
         );
       } else {

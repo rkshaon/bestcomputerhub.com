@@ -581,11 +581,11 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
-### `cartTotalPrice`, `hasUpcomingItems`, `applyFreshAvailability`, `UPCOMING_CART_NOTE`
+### `cartTotalPrice`, `hasUpcomingItems`, `applyFreshAvailability`, `getCartLinePricing`, `UPCOMING_CART_NOTE`
 - **File Location**: `/utils/cartTotals.ts`
 - **Category**: Pure logic (no Vue, no API client)
 - **Scope**: Storefront cart (`/stores/cart.ts`, `<CartDrawer>`, `/pages/cart.vue`)
-- **Purpose**: Keeps an upcoming product's price out of the cart. `cartTotalPrice(items)` sums price times quantity over the lines that can be ordered; an upcoming line adds nothing. `hasUpcomingItems(items)` is true when any line is upcoming (the screens then show `UPCOMING_CART_NOTE`). `applyFreshAvailability(saved, fresh)` returns a guest cart's saved product copy updated with the backend's current `is_upcoming`, `is_out_of_stock` and price; when the product is now upcoming the stored price is dropped (set to 0), so it is no longer kept in the browser.
+- **Purpose**: Keeps an upcoming product's price out of the cart. `cartTotalPrice(items)` sums price times quantity over the lines that can be ordered; an upcoming line adds nothing. `hasUpcomingItems(items)` is true when any line is upcoming (the screens then show `UPCOMING_CART_NOTE`). `applyFreshAvailability(saved, fresh)` returns a guest cart's saved product copy updated with the backend's current `is_upcoming`, `is_out_of_stock` and price; when the product is now upcoming the stored price is dropped (set to 0), so it is no longer kept in the browser; it also keeps the live `campaign` on the saved copy, dropped when the discount ends. `getCartLinePricing(product)` gives a line's display values (`paid`, the struck-through `original` only while a discount applies, and the `campaignName`); display only, the totals stay the backend's.
 - **Files or Features Currently Using It**: `useCartStore` (`totalPrice`, `hasUpcomingItems`, `refreshGuestCartAvailability`), `<CartDrawer>`, the Cart page. Tests: `/tests/cart-totals.test.ts`.
 - **What It Explicitly Does Not Do**: Does not call the API (the store loads the fresh product) and does not decide what is upcoming (the backend flag does). A logged-in cart needs no refresh: the backend already hides an upcoming price in the cart response.
 
@@ -1314,7 +1314,7 @@ When selecting or implementing helper functions, agents must respect these struc
 - **File Location**: `/utils/campaign.ts`
 - **Category**: Pure helpers (admin and storefront)
 - **Scope**: Sales campaigns (`/admin/campaigns`, `/campaign/[slug]`, product badges)
-- **Purpose**: Labels and badge classes for a phase, skip-reason wording, `campaignBadgeText(name, percent)`, which actions to show per phase and permission, the form state and request body (`buildCampaignPayload(form, phase)` sends only the editable fields for a `LIVE` campaign), `datetime-local` ⇄ ISO, `extractCampaignConflicts(err)` (the 400 `errors.conflicts`), and `getCountdown(endsAt, now)`.
+- **Purpose**: Labels and badge classes for a phase, skip-reason wording, `campaignBadgeText(name, percent)`, which actions to show per phase and permission, the form state and request body (`buildCampaignPayload(form, phase)` sends only the editable fields for a `LIVE` campaign), `datetime-local` ⇄ ISO, `extractCampaignConflicts(err)` (the 400 `errors.conflicts`), `getCountdown(endsAt, now)`, and `bannerPickerLabel(banner)` (a readable banner name for the campaign picker: title, else subtitle or button text, with the placement).
 - **Never does**: work out a phase from the clock or a discounted price; the backend owns both.
 - **Files or Features Currently Using It**: the admin campaign pages, `<CampaignCountdown>`, `ProductCard`, `RelatedProductCard`, `/pages/product/[slug].vue`. Tests: `/tests/campaign-utils.test.ts`.
 
