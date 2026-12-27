@@ -123,6 +123,8 @@ export interface BackendOrderItem {
   product?: BackendOrderItemProductRef | string | null;
   quantity: number;
   unit_price: ApiMoney;
+  /** The regular price when the order was placed; null for orders without a product discount (and older ones). */
+  original_unit_price?: ApiMoney | null;
   line_total: ApiMoney;
 }
 
