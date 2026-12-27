@@ -13,7 +13,7 @@ defineProps<{
   <div class="text-sm font-extrabold tracking-tight text-foreground">
     {{ formatCurrency(getProductPrice(product)) }}
   </div>
-  <div v-if="product.originalPrice && product.originalPrice > getProductPrice(product)" class="text-[10px] text-rose-500 line-through font-bold">
-    {{ formatCurrency(product.originalPrice) }}
+  <div v-if="product.is_on_sale" class="text-[10px] text-rose-500 font-bold" title="Customers pay this price while the discount applies">
+    Sale {{ formatCurrency(Number(product.effective_price ?? product.price)) }}<span v-if="product.discount_percent"> (-{{ product.discount_percent }}%)</span>
   </div>
 </template>
