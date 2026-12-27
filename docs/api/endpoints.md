@@ -5,11 +5,11 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 411 |
-| GET | 175 |
-| POST | 134 |
-| PATCH | 47 |
-| DELETE | 48 |
+| Total Unique Operations | 423 |
+| GET | 179 |
+| POST | 140 |
+| PATCH | 48 |
+| DELETE | 49 |
 | PUT | 7 |
 
 ## 1. API Architecture
@@ -89,6 +89,18 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/products/bulk-set-discount/` | POST | Products | `useProductService` (`bulkSetProductDiscount`; needs `product_api.set_product_discount`) |
 | `/api/v1/products/bulk-remove-discount/` | POST | Products | `useProductService` (`bulkRemoveProductDiscount`; needs `product_api.set_product_discount`) |
 | `/api/v1/products/{id}/` | PATCH | Products | `useProductService` |
+| `/api/v1/campaigns/` | GET | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/{id}/` | GET | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/` | POST | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/{id}/` | PATCH | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/{id}/` | DELETE | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/{id}/preview/` | POST | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/{id}/publish/` | POST | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/{id}/refresh-products/` | POST | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/{id}/cancel/` | POST | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/{id}/clone/` | POST | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/public/live/` | GET | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/public/{slug}/` | GET | Campaigns | `useCampaignService` |
 | `/api/v1/banners/` | GET | Banners | `useBannerService` |
 | `/api/v1/banners/{id}/` | GET | Banners | `useBannerService` |
 | `/api/v1/banners/` | POST | Banners | `useBannerService` |
@@ -512,6 +524,19 @@ This document serves as the authoritative inventory of all API operations for th
 - **Response Structure**: whitelist only: `invoice_number`, `sale_date`, `created_at`, `status`, `status_label`, `subtotal_amount`, `discount_amount`, `tax_amount`, `shipping_amount`, `total_amount`, `shipping_method_snapshot`, `items` (`product_name`, `variant_name`, `sku`, `quantity`, `unit_price`, `line_total`). Customer identity, addresses, notes and payment information are never returned.
 - **Errors**: `404` for an unknown or inactive invoice.
 - **Used By**: `useSalesService.trackOrderByInvoice` (maps the response to `TrackedOrder`)
+
+### Domain: Campaigns (`useCampaignService`)
+
+#### Staff: list, detail, create, edit, delete
+- **Endpoints**: `/api/v1/campaigns/` (`GET` list with `phase`/`search`, `POST`), `/api/v1/campaigns/{id}/` (`GET`, `PATCH` only, `DELETE` drafts only)
+- **Permissions**: Django model permissions (`campaign_api.view/add/change/delete_campaign`). `PATCH` of a **live** campaign accepts only `name`, `description`, `note`, `banners`, `cms_page` and `end_at`; the rule, start and selections are locked. The `phase` (`DRAFT`/`SCHEDULED`/`LIVE`/`ENDED`/`CANCELLED`) comes from the backend clock, never computed here. `PATCH` returns the detail plus `left_out` (products kept out by another campaign); a refused date change is a 400 with `errors.conflicts`.
+
+#### Staff actions
+- **Endpoints**: `.../{id}/preview/` (`POST`, no changes), `.../{id}/publish/` (`POST` `{ start_now }`, behind `campaign_api.publish_campaign`), `.../{id}/refresh-products/` (`POST`, `publish_campaign`), `.../{id}/cancel/` (`POST`, behind `campaign_api.cancel_campaign`), `.../{id}/clone/` (`POST`, `add_campaign`)
+- **Response**: preview `{ matched_count, discounted_count, skipped: [{ product_id, product_name, reason, campaign_name? }], dates_checked }`; publish and refresh `{ campaign, product_count, discounted_count, left_out }`.
+
+#### Public
+- **Endpoints**: `/api/v1/campaigns/public/live/` (`GET`, live campaigns for footer/homepage links), `/api/v1/campaigns/public/{slug}/` (`GET`, landing data incl. `cms_page.path`, `ends_at`, `server_time`; **404 before start and after end or cancel**). Products of a campaign: `GET /api/v1/products/?campaign=<slug>` (live only, upcoming and out-of-stock excluded).
 
 ### Domain: Competitor Price Watch (`usePriceWatchService`, admin only)
 

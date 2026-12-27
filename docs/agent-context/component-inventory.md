@@ -3583,3 +3583,12 @@ Components are classified using four standard metadata properties:
 - **Props**: `productId`, `active` (fetch only while true, so nothing loads on the Products list or on page load).
 - **Used by**: `ProductDetailsModal` (`active = isOpen && !isResolving`) and the edit mode of `ProductFormModal` (`active = isOpen`). The product details response no longer carries `price_histories`, and the storefront product page has no price history card.
 - **Tests**: `/tests/product-price-history.test.ts`.
+
+---
+
+### Sales campaigns (#751)
+- **Admin pages**: `/pages/admin/campaigns/index.vue` (list: phase badge, schedule, rule, product count, actions by phase and permission) and `/pages/admin/campaigns/[id].vue` (create at `/admin/campaigns/new`, edit; a live campaign locks rule/start/products, ended and cancelled are read-only; shows the 400 `errors.conflicts` and `left_out`).
+- **Admin components** (`/features/admin/campaigns/components/`): `CampaignSelectionPicker` (products with per-product override, categories with sub-categories, brands, excludes) built on `CampaignEntitySearch` (debounced type-ahead); `CampaignPublishModal` (preview first, then publish and report `left_out`); `CampaignConfirmModal` (cancel, delete, refresh, clone); `CampaignWorkflowModals` (both modals driven by `useCampaignWorkflows` in `/features/admin/campaigns/composables/`); `CampaignSkippedList` (skip reasons from the API).
+- **Storefront**: `/pages/campaign/[slug].vue` (linked CMS text first via `collectRichTextBlocks`, then countdown and the `?campaign=<slug>` product grid; the API's 404 shows the not-found page), `/components/commerce/CampaignCountdown.vue` (server-time offset, `ended` event), `/components/home/HomeLiveCampaigns.vue` and a "Live campaigns" row in `/components/layout/Footer.vue` (both via `useLiveCampaigns`; hidden when none).
+- **Changed**: `ProductCard`, `RelatedProductCard` and the product page badge read "<campaign> -N%" when `product.campaign` is set; the product page counts down to `campaign.ends_at`; `OrderDetailView` prints "Campaign: <name>" on a line sold under one (customer and staff; never in public tracking); `ProductPriceCell` links the live and scheduled campaign.
+- **Calls API**: Yes (`useCampaignService`). **Tests**: `/tests/campaign-utils.test.ts`, `/tests/campaign-wiring.test.ts`.

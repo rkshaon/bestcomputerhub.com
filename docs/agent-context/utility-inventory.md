@@ -1307,3 +1307,17 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Purpose**: `getBrandProductCount(brand)` for the Products column on `/admin/brands` (#697): the API's `product_count`, else mock-mode `productCount`, else 0. The cell used to read only `productCount`, so every real brand showed 0.
 - **Files or Features Currently Using It**: `/admin/brands`. Tests: `/tests/brand-product-count.test.ts`.
 - **Side Effects**: None (pure function).
+
+---
+
+### Campaign helpers (`campaignPhaseLabel`, `getCampaignActions`, `buildCampaignPayload`, `getCountdown`, …)
+- **File Location**: `/utils/campaign.ts`
+- **Category**: Pure helpers (admin and storefront)
+- **Scope**: Sales campaigns (`/admin/campaigns`, `/campaign/[slug]`, product badges)
+- **Purpose**: Labels and badge classes for a phase, skip-reason wording, `campaignBadgeText(name, percent)`, which actions to show per phase and permission, the form state and request body (`buildCampaignPayload(form, phase)` sends only the editable fields for a `LIVE` campaign), `datetime-local` ⇄ ISO, `extractCampaignConflicts(err)` (the 400 `errors.conflicts`), and `getCountdown(endsAt, now)`.
+- **Never does**: work out a phase from the clock or a discounted price; the backend owns both.
+- **Files or Features Currently Using It**: the admin campaign pages, `<CampaignCountdown>`, `ProductCard`, `RelatedProductCard`, `/pages/product/[slug].vue`. Tests: `/tests/campaign-utils.test.ts`.
+
+### `collectRichTextBlocks`
+- **File Location**: `/utils/cms.ts`
+- **Purpose**: The visible rich-text blocks of a public page's sections (skips archived/inactive sections and blocks empty after sanitizing). Extracted from `/pages/[slug].vue`; also used by `/pages/campaign/[slug].vue`.
