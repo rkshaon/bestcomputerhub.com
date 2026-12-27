@@ -206,6 +206,7 @@ function mapOrderItem(item: BackendOrderItem): OrderItem {
     quantity: item.quantity,
     price: unitPrice,
     ...(originalPrice > unitPrice ? { originalPrice } : {}),
+    ...(item.campaign_name?.trim() ? { campaignName: item.campaign_name.trim() } : {}),
     lineTotal: toMoney(item.line_total),
     sku: item.product_variant?.sku || undefined,
     variantName: item.product_variant?.name || undefined

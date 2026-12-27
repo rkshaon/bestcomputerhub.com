@@ -6,6 +6,8 @@ import { Facebook, Twitter, Linkedin, Youtube, Instagram, Phone, Mail, MapPin } 
 import { useCmsService } from '@/composables/useCmsService';
 import type { PublicCmsNavigationItem } from '@/types/cms';
 import { normalizeCmsPath } from '@/utils/cms';
+import { useLiveCampaigns } from '@/composables/useLiveCampaigns';
+import { decodeHtmlEntities } from '@/utils';
 import FooterNavList, { type FooterNavLinkItem } from '@/components/layout/FooterNavList.vue';
 
 interface FooterSectionColumn {
@@ -153,6 +155,7 @@ const normalizeNavNode = (
 };
 
 const cmsService = useCmsService();
+const liveCampaigns = useLiveCampaigns();
 
 const { data: footerNavItems, error: footerNavError, refresh: refreshFooterNav } = await useAsyncData<PublicCmsNavigationItem[]>(
   'storefront-footer-navigation',
@@ -284,6 +287,23 @@ const getResponsiveColumnAlignClass = (alignClass: FooterSectionColumn['alignCla
             :align-class="section.alignClass"
           />
         </div>
+      </div>
+
+      <!-- Campaigns running now; hidden when there are none -->
+      <div
+        v-if="liveCampaigns && liveCampaigns.length > 0"
+        class="w-full lg:w-[90%] mx-auto mb-6 sm:mb-8 flex flex-wrap items-center gap-x-5 gap-y-2"
+        data-testid="footer-live-campaigns"
+      >
+        <h4 class="font-bold text-xs sm:text-sm uppercase tracking-widest text-header-foreground">Live campaigns</h4>
+        <NuxtLink
+          v-for="campaign in liveCampaigns"
+          :key="campaign.id"
+          :to="`/campaign/${campaign.slug}/`"
+          class="text-xs sm:text-sm text-header-muted-foreground hover:text-header-primary transition-colors"
+        >
+          {{ decodeHtmlEntities(campaign.name) }}
+        </NuxtLink>
       </div>
 
       <!-- TEMPORARILY DISABLED: Footer Newsletter Subscription -->
