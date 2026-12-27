@@ -136,3 +136,11 @@ test('the admin campaigns list headlines the discounted count and the refresh me
   assert.match(read('features/admin/campaigns/composables/useCampaignWorkflows.ts'), /result\.discounted_count/);
   assert.match(read('pages/admin/campaigns/[id].vue'), /bannerPickerLabel\(banner\)/);
 });
+
+test('a finished campaign page lets staff unlink banners and the page but add nothing', () => {
+  const page = read('pages/admin/campaigns/[id].vue');
+  assert.match(page, /const canUnlink = computed/);
+  assert.match(page, /finished\.value \? pages\.value\.filter/);
+  assert.match(page, /finished\.value \? banners\.value\.filter/);
+  assert.match(page, /lockEverything && !canUnlink/);
+});
