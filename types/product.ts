@@ -1,5 +1,6 @@
 // File: /types/product.ts
 import type { AttributeSelections, ProductAttribute } from './attribute';
+import type { ProductCampaign } from './campaign';
 
 export interface ProductImageProductRef {
   id: string | number;
@@ -75,6 +76,10 @@ export interface Product {
   /** When the applying discount ends; null for a permanent one or none. */
   discount_ends_at?: string | null;
   is_on_sale?: boolean;
+  /** The live sales campaign whose price applies now; null otherwise. */
+  campaign?: ProductCampaign | null;
+  /** A scheduled campaign the product is in; staff with view_campaign only. */
+  scheduled_campaign?: ProductCampaign | null;
   /** Raw discount settings, returned only to users who can set discounts. */
   discount_type?: ProductDiscountType | null;
   discount_value?: string | null;
