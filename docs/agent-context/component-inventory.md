@@ -2994,11 +2994,40 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/products/components/ProductBulkBrandBar.vue`
 - **Component Type**: Admin / Action bar
 - **Scope**: Admin
-- **Purpose**: Bulk action bar of `/admin/products`, shown while products are selected ("N products selected", "Change brand", "Change warranty", "Clear").
+- **Purpose**: Bulk action bar of `/admin/products`, shown while products are selected ("N products selected", "Change brand", "Change warranty", and, with `canDiscount`, "Set discount" / "Remove discount", "Clear").
 - **Routes/Pages Used**: `/admin/products/` (table header slot, `variant="bar"`; above the grid, `variant="card"`), only for users with `product_api.change_product`.
 - **What It Explicitly Does Not Own**: The selection (`useRowSelection`, in the page) and the dialog.
 - **State Owned**: None (props and events).
 - **Calls API**: No
+- **Reusability Level**: Low (page-specific).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductBulkDiscountModal>`
+- **Exact File Location**: `/features/admin/products/components/ProductBulkDiscountModal.vue`
+- **Component Type**: Admin / Modal
+- **Scope**: Admin
+- **Purpose**: "Set discount" / "Remove discount" dialog for the selected products (`mode` `set` | `remove`). Set: step 1 is the discount form (type, value, permanent or scheduled with start/end, validated by `buildDiscountPayload`), step 2 the server dry-run preview. Remove: the dry-run preview is the only step. Products the server refuses (upcoming, out of stock, amount not below the price, no effect) are listed with the server's reason and Apply is disabled.
+- **Routes/Pages Used**: `/admin/products/`, only for users with `product_api.set_product_discount`.
+- **Main Responsibilities**: Emit `preview` / `back` / `apply` / `close`; render the preview and the blocked list the page passes in.
+- **What It Explicitly Does Not Own**: The bulk API calls, the selection and the refresh (the page does them; the change is all-or-nothing on the server).
+- **State Owned**: The form values.
+- **Calls API**: No
+- **Reusability Level**: Low (page-specific).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductDiscountSection>`
+- **Exact File Location**: `/features/admin/products/components/ProductDiscountSection.vue`
+- **Component Type**: Admin / Form section
+- **Scope**: Admin
+- **Purpose**: Discount of one product inside the product edit form: current state ("15% off is live now: customers pay Tk 850", or not applying), type, value, permanent or scheduled (browser local time), "Set / Update discount" and "Remove discount". Saves on its own, separately from the rest of the form; the regular price is never changed here.
+- **Routes/Pages Used**: `<ProductFormModal>` (edit mode only), only for users with `product_api.set_product_discount`.
+- **Main Responsibilities**: Validate with `buildDiscountPayload`, call `useProductService().setProductDiscount` / `removeProductDiscount`, show server errors, emit `changed` so the list refreshes. For an upcoming or out-of-stock product it shows why a discount is not allowed instead of the form.
+- **State Owned**: The form values and the last product returned by the server.
+- **Calls API**: Yes (`PUT` / `DELETE /api/v1/products/{id}/discount/`).
 - **Reusability Level**: Low (page-specific).
 - **Known Architectural Risks**: None.
 

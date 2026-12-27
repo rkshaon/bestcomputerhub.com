@@ -85,6 +85,9 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/products/` | POST | Products | `useProductService` |
 | `/api/v1/products/bulk-update-brand/` | POST | Products | `useProductService` (`bulkUpdateProductBrand`: set or clear the brand of up to 100 checked products, preview then apply; needs `product_api.change_product`) |
 | `/api/v1/products/bulk-update-warranty/` | POST | Products | `useProductService` (`bulkUpdateProductWarranty`: set or clear the warranty of up to 100 checked products, preview then apply; needs `product_api.change_product`) |
+| `/api/v1/products/{id}/discount/` | PUT / DELETE | Products | `useProductService` (`setProductDiscount`, `removeProductDiscount`; needs `product_api.set_product_discount`) |
+| `/api/v1/products/bulk-set-discount/` | POST | Products | `useProductService` (`bulkSetProductDiscount`; needs `product_api.set_product_discount`) |
+| `/api/v1/products/bulk-remove-discount/` | POST | Products | `useProductService` (`bulkRemoveProductDiscount`; needs `product_api.set_product_discount`) |
 | `/api/v1/products/{id}/` | PATCH | Products | `useProductService` |
 | `/api/v1/banners/` | GET | Banners | `useBannerService` |
 | `/api/v1/banners/{id}/` | GET | Banners | `useBannerService` |
@@ -568,6 +571,14 @@ This document serves as the authoritative inventory of all API operations for th
 - **Purpose**: Set or clear the warranty text of the checked products on `/admin/products`, with the same preview-then-apply flow as the brand.
 - **Response Structure**: `ProductBulkWarrantyResult` (`warranty`, `dry_run`, `to_change: [{ id, name, current_warranty }]`, `unchanged`, `updated`).
 - **Behavior**: Same all-or-nothing rules as the bulk brand change.
+
+#### Product Discount Prices
+- **Fields (list and detail)**: `current_selling_price` is the regular price and is never changed by a discount. `effective_price` is what the customer pays (the regular price unless a discount applies now), `discount_percent` (whole percent, rounded down, `null` without a discount), `discount_ends_at` (only while a discount applies; `null` for a permanent one) and `is_on_sale`. For an upcoming product hidden from the viewer these are `null`/`false`. Users with `product_api.set_product_discount` also get the raw `discount_type`, `discount_value`, `discount_starts_at`.
+- **Storefront mapping**: `useProductService.mapProductResponse` sets `price` to the price the customer pays and `originalPrice` to the regular price only while a discount applies; `current_selling_price` stays the regular price (admin forms edit it). The cart, checkout, JSON-LD, analytics and System Builder all use `getEffectivePrice`.
+- **Set / replace one product's discount**: `PUT /api/v1/products/{id}/discount/` with `{ discount_type: 'FLAT' | 'PERCENTAGE', discount_value, starts_at?, ends_at? }` (give both dates for a scheduled discount, neither for a permanent one). Returns the product detail. `DELETE` removes it. Permission `product_api.set_product_discount`.
+- **Bulk**: `POST /api/v1/products/bulk-set-discount/` (`product_ids` 1-100, the same discount fields, `dry_run?`) returns `{ dry_run, to_change, blocked, updated }`; applying with any blocked product fails with 400 and `errors.blocked: [{ id, name, reason, message }]` and changes nothing. `POST /api/v1/products/bulk-remove-discount/` returns `{ dry_run, to_change, unchanged, updated }`.
+- **List filter**: `GET /api/v1/products/?on_sale=true|false`.
+- **Orders**: order items carry `original_unit_price` (the regular price when a discount applied, else `null`); `unit_price` is what was paid.
 
 #### Product Warranty (field)
 - `Product.warranty` is short free text (max 100 characters, empty when none). It is returned on the product list and detail, and accepted on `POST /api/v1/products/` and `PATCH /api/v1/products/{id}/` (an empty string clears it; leaving it out keeps it).

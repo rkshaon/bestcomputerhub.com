@@ -486,6 +486,38 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `getProductPriceInfo`, `getEffectivePrice`, `getRegularPrice` & `formatDiscountEndsIn`
+- **File Location**: `/utils/productPrice.ts`
+- **Category**: Pure helpers (pricing)
+- **Scope**: Storefront and admin (product mapper, cart, JSON-LD, analytics, System Builder)
+- **Purpose**: One place for the discount-price rule on the client. The API keeps `current_selling_price` as the regular price and returns the price a customer pays as `effective_price`.
+- **Parameters & Return Value**:
+  - `getEffectivePrice(product)`: `effective_price`, else `current_selling_price`, else `price`, else 0. Use it for anything charged or displayed as "the price".
+  - `getRegularPrice(product)`: the regular price, ignoring any discount.
+  - `getProductPriceInfo(product)`: `{ price, originalPrice, isOnSale, discountPercent, endsAt }`; `originalPrice` is set only while a discount applies.
+  - `formatDiscountEndsIn(endsAt, now?)`: "Ends in 3 days" / hours / minutes, or `null` with no end or once ended.
+- **Files or Features Currently Using It**: `useProductService` (mapper: `price` is what the customer pays, `originalPrice` the regular price while on sale), `useCartService`, `utils/cartTotals.ts`, `utils/productJsonLd.ts`, `utils/analytics.ts`, the System Builder components, the product page "Ends in" text. Tests: `/tests/product-discount-price.test.ts`.
+- **Side Effects**: None (pure functions).
+- **Accesses Browser State**: No.
+
+---
+
+### `buildDiscountPayload`, `SET_PRODUCT_DISCOUNT_PERMISSION` & the discount preview helpers
+- **File Location**: `/utils/productDiscount.ts`
+- **Category**: Pure helpers (admin)
+- **Scope**: Admin discount tools (`<ProductDiscountSection>`, `<ProductBulkDiscountModal>`, `/admin/products`)
+- **Purpose**: Build and check the discount request body, convert `datetime-local` text to and from ISO (browser local time), and word the previews.
+- **Parameters & Return Value**:
+  - `SET_PRODUCT_DISCOUNT_PERMISSION`: `product_api.set_product_discount`, the permission that gates every discount control.
+  - `buildDiscountPayload(form, regularPrice?)`: `{ payload, errors }`; refuses an amount ≤ 0, a percentage ≥ 100, a flat amount not below the price (when given), a scheduled discount without both dates or with the end not after the start. A permanent discount sends no dates.
+  - `localInputToIso`, `isoToLocalInput`, `describeDiscountAmount`, `describeBulkSetPreview`, `describeBulkRemovePreview`, `describeBulkSetResult`, `describeBulkRemoveResult`, `describeBlockedItem`.
+  - `extractBlockedItems(err)`: the `errors.blocked` list of a failed bulk apply, else `[]`.
+- **Files or Features Currently Using It**: `/pages/admin/products/index.vue`, `<ProductDiscountSection>`, `<ProductBulkDiscountModal>`. Tests: `/tests/product-discount-admin.test.ts`.
+- **Side Effects**: None (pure functions).
+- **Accesses Browser State**: No (uses the browser's time zone through `Date`).
+
+---
+
 ### `MAX_WARRANTY_LENGTH`, `describeBulkWarrantyPreview` & `describeBulkWarrantyResult`
 - **File Location**: `/utils/productBulkWarranty.ts`
 - **Category**: Formatter / Pure helpers
