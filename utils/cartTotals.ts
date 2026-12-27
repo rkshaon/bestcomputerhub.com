@@ -27,6 +27,16 @@ export interface CartItemLike {
   quantity?: number;
 }
 
+/**
+ * The id the cart store expects for a line. For a signed-in customer the store
+ * sends it to `/api/v1/cart/items/{id}/`, which wants the cart item id, so a
+ * line's own id comes before the product id. (A guest line has no backend id;
+ * the store matches it by product id.) Every cart control must use this.
+ */
+export function cartItemKey(item: { id?: number | string | null; productId?: number | string | null; product?: { id?: number | string | null } | null } | null | undefined): number {
+  return Number(item?.productId || item?.id || item?.product?.id);
+}
+
 /** Shown next to a total that leaves upcoming items out. */
 export const UPCOMING_CART_NOTE =
   'Items with a price to be announced are not included in the total and cannot be ordered yet.';

@@ -5,7 +5,7 @@ import { decodeHtmlEntities } from '@/utils';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-vue-next';
 import { formatCurrency } from '@/utils';
 import { UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
-import { UPCOMING_CART_NOTE } from '@/utils/cartTotals';
+import { UPCOMING_CART_NOTE, cartItemKey } from '@/utils/cartTotals';
 import { useUIStore } from '@/stores/ui';
 import { useCartStore } from '@/stores/cart';
 
@@ -90,7 +90,7 @@ const handleCheckout = () => {
                 </NuxtLink>
               </h4>
               <button 
-                @click="cartStore.removeFromCart(Number(item.productId || item.id || item.product?.id))"
+                @click="cartStore.removeFromCart(cartItemKey(item))"
                 class="text-muted-foreground hover:text-destructive transition-colors p-1 shrink-0"
                 title="Remove item"
                 aria-label="Remove item"
@@ -102,7 +102,7 @@ const handleCheckout = () => {
             <div class="flex items-center justify-between mt-2 sm:mt-3 gap-2">
               <div class="flex items-center gap-1 sm:gap-3 bg-muted rounded-lg p-1 shrink-0">
                 <button 
-                  @click="cartStore.updateQuantity(Number(item.productId || item.id || item.product?.id), item.quantity - 1)"
+                  @click="cartStore.updateQuantity(cartItemKey(item), item.quantity - 1)"
                   class="p-1 hover:bg-background rounded transition-colors disabled:opacity-30"
                   :disabled="item.quantity <= 1"
                   title="Decrease quantity"
@@ -112,7 +112,7 @@ const handleCheckout = () => {
                 </button>
                 <span class="text-xs font-bold w-4 text-center">{{ item.quantity }}</span>
                 <button 
-                  @click="cartStore.updateQuantity(Number(item.productId || item.id || item.product?.id), item.quantity + 1)"
+                  @click="cartStore.updateQuantity(cartItemKey(item), item.quantity + 1)"
                   class="p-1 hover:bg-background rounded transition-colors"
                   title="Increase quantity"
                   aria-label="Increase quantity"
