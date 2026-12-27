@@ -4,6 +4,7 @@ import type { Product, CartItem } from '@/types';
 import type { OrderItem } from '@/types/order';
 import type { AnalyticsItem } from '@/types/analytics';
 import { decodeHtmlEntities } from '@/utils';
+import { getEffectivePrice } from '@/utils/productPrice';
 
 /** Storefront prices are in Bangladeshi Taka. */
 export const ANALYTICS_CURRENCY = 'BDT';
@@ -30,7 +31,7 @@ export function productToAnalyticsItem(
     item_name: decodeHtmlEntities(product.name),
     ...(brand ? { item_brand: brand } : {}),
     ...(category ? { item_category: category } : {}),
-    price: toPrice(product.current_selling_price ?? product.price),
+    price: toPrice(getEffectivePrice(product)),
     ...extras
   };
 }
