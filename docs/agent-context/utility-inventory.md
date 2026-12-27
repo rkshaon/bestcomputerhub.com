@@ -1314,7 +1314,7 @@ When selecting or implementing helper functions, agents must respect these struc
 - **File Location**: `/utils/campaign.ts`
 - **Category**: Pure helpers (admin and storefront)
 - **Scope**: Sales campaigns (`/admin/campaigns`, `/campaign/[slug]`, product badges)
-- **Purpose**: Labels and badge classes for a phase, skip-reason wording, `campaignBadgeText(name, percent)`, which actions to show per phase and permission, the form state and request body (`buildCampaignPayload(form, phase)` sends only the editable fields for a `LIVE` campaign), `datetime-local` ⇄ ISO, `extractCampaignConflicts(err)` (the 400 `errors.conflicts`), `getCountdown(endsAt, now)`, and `bannerPickerLabel(banner)` (a readable banner name for the campaign picker: title, else subtitle or button text, with the placement).
+- **Purpose**: Labels and badge classes for a phase, skip-reason wording, `campaignBadgeText(name, percent)`, which actions to show per phase and permission, the form state and request body (`buildCampaignPayload(form, phase)` sends only the editable fields for a `LIVE` campaign), `datetime-local` ⇄ ISO, `extractCampaignConflicts(err)` (the 400 `errors.conflicts`), `getCountdown(endsAt, now)`, and `bannerPickerLabel(banner)` (a readable banner name for the campaign picker: title, else subtitle or button text, with the placement; a banner with no text falls back to its image file name).
 - **Never does**: work out a phase from the clock or a discounted price; the backend owns both.
 - **Files or Features Currently Using It**: the admin campaign pages, `<CampaignCountdown>`, `ProductCard`, `RelatedProductCard`, `/pages/product/[slug].vue`. Tests: `/tests/campaign-utils.test.ts`.
 
