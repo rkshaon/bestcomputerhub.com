@@ -16,7 +16,8 @@ export const SET_PRODUCT_DISCOUNT_PERMISSION = 'product_api.set_product_discount
 
 export interface DiscountFormState {
   type: ProductDiscountType;
-  value: string;
+  /** A `type="number"` input makes Vue hand back a number, so accept both. */
+  value: string | number;
   scheduled: boolean;
   /** `datetime-local` value (browser local time), e.g. `2026-12-28T09:00`. */
   startsAt: string;
@@ -59,9 +60,10 @@ export interface DiscountFormResult {
  */
 export function buildDiscountPayload(form: DiscountFormState, regularPrice?: number): DiscountFormResult {
   const errors: DiscountFormResult['errors'] = {};
-  const amount = Number(form.value);
+  const raw = String(form.value ?? '').trim();
+  const amount = Number(raw);
 
-  if (form.value.trim() === '' || !Number.isFinite(amount) || amount <= 0) {
+  if (raw === '' || !Number.isFinite(amount) || amount <= 0) {
     errors.value = 'Enter an amount greater than 0.';
   } else if (form.type === 'PERCENTAGE' && amount >= 100) {
     errors.value = 'A percentage must be below 100.';
@@ -86,7 +88,7 @@ export function buildDiscountPayload(form: DiscountFormState, regularPrice?: num
     errors,
     payload: {
       discount_type: form.type,
-      discount_value: form.value.trim(),
+      discount_value: raw,
       ...(form.scheduled ? { starts_at: startsAt, ends_at: endsAt } : {})
     }
   };
