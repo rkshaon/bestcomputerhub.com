@@ -70,21 +70,28 @@ const { data: pageBlocks } = await useAsyncData(`campaign-page-${slug.value}`, a
 
 const PAGE_SIZE = 12;
 const currentPage = ref(1);
-const products = ref<Product[]>([]);
-const totalCount = ref(0);
 const isLoadingProducts = ref(false);
-const productsError = ref(false);
 const ended = ref(false);
+
+const fetchProducts = (page: number) =>
+  productService.getProductsList({ campaign: slug.value, page, page_size: PAGE_SIZE });
+
+// The first page is the async-data result, so it is part of the server
+// payload and survives hydration; plain refs filled inside the handler would
+// come up empty in the browser. `null` means the request failed.
+const { data: firstPage } = await useAsyncData(`campaign-products-${slug.value}`, () =>
+  fetchProducts(1).catch(() => null)
+);
+
+const products = ref<Product[]>(firstPage.value?.results ?? []);
+const totalCount = ref(firstPage.value?.count ?? products.value.length);
+const productsError = ref(firstPage.value === null);
 
 const loadProducts = async () => {
   isLoadingProducts.value = true;
   productsError.value = false;
   try {
-    const response = await productService.getProductsList({
-      campaign: slug.value,
-      page: currentPage.value,
-      page_size: PAGE_SIZE
-    });
+    const response = await fetchProducts(currentPage.value);
     products.value = response.results ?? [];
     totalCount.value = response.count ?? products.value.length;
   } catch {
@@ -93,12 +100,6 @@ const loadProducts = async () => {
     isLoadingProducts.value = false;
   }
 };
-
-const { error: productsLoadError } = await useAsyncData(`campaign-products-${slug.value}-1`, async () => {
-  await loadProducts();
-  return true;
-});
-void productsLoadError;
 
 const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / PAGE_SIZE)));
 

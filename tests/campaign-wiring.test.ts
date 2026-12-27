@@ -115,3 +115,11 @@ test('an order line keeps its campaign name', () => {
   assert.equal(order.items[1]?.campaignName, undefined);
   assert.match(read('components/commerce/OrderDetailView.vue'), /item\.campaignName/);
 });
+
+test('the campaign page seeds its first products page from the async data, so it survives hydration', () => {
+  const page = read('pages/campaign/[slug].vue');
+  assert.match(page, /const \{ data: firstPage \} = await useAsyncData\(/);
+  assert.match(page, /ref<Product\[\]>\(firstPage\.value\?\.results \?\? \[\]\)/);
+  // Plain refs filled inside an async-data handler are empty after hydration.
+  assert.doesNotMatch(page, /await loadProducts\(\);\s*return true/);
+});
