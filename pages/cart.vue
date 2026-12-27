@@ -6,7 +6,7 @@ import { useAnalytics } from '@/composables/useAnalytics';
 import type { CartItem } from '@/types';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
 import { UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
-import { UPCOMING_CART_NOTE, cartItemKey } from '@/utils/cartTotals';
+import { UPCOMING_CART_NOTE, cartItemKey, getCartLinePricing } from '@/utils/cartTotals';
 
 useSeoMeta({
   title: 'Shopping Cart',
@@ -83,7 +83,17 @@ const updateQty = (item: CartItem, delta: number) => {
               <p class="text-xs text-muted-foreground mt-1 uppercase tracking-wider font-semibold">SKU: {{ item.product?.sku || 'N/A' }}</p>
               <div class="font-black text-base sm:text-lg mt-2" :class="item.product?.is_upcoming ? 'text-muted-foreground' : 'text-primary'">
                 {{ item.product?.is_upcoming ? UPCOMING_PRICE_LABEL : formatCurrency(item.product?.price || 0) }}
+                <span
+                  v-if="!item.product?.is_upcoming && getCartLinePricing(item.product).original !== null"
+                  class="ml-2 text-xs font-medium text-muted-foreground line-through"
+                  data-testid="cart-original-price"
+                >{{ formatCurrency(getCartLinePricing(item.product).original as number) }}</span>
               </div>
+              <p
+                v-if="!item.product?.is_upcoming && getCartLinePricing(item.product).campaignName"
+                class="text-[11px] font-bold uppercase tracking-wider text-destructive mt-1"
+                data-testid="cart-campaign-name"
+              >{{ getCartLinePricing(item.product).campaignName }}</p>
             </div>
 
             <div class="flex items-center gap-4 shrink-0 mt-2 sm:mt-0">

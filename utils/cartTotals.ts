@@ -20,6 +20,8 @@ export interface CartProductLike {
   is_on_sale?: boolean | null;
   is_upcoming?: boolean;
   is_out_of_stock?: boolean;
+  /** The live sales campaign whose price applies now, when there is one. */
+  campaign?: { name?: string | null } | null;
 }
 
 export interface CartItemLike {
@@ -86,7 +88,30 @@ export function applyFreshAvailability<T extends CartProductLike>(saved: T, fres
       next.discount_percent = fresh.is_on_sale ? (fresh.discount_percent ?? null) : null;
       next.discount_ends_at = fresh.is_on_sale ? (fresh.discount_ends_at ?? null) : null;
       next.is_on_sale = Boolean(fresh.is_on_sale);
+      next.campaign = fresh.is_on_sale ? (fresh.campaign ?? null) : null;
     }
   }
   return next;
+}
+
+export interface CartLinePricing {
+  /** The unit price the customer pays. */
+  paid: number;
+  /** The regular unit price, only when a discount applies; else null. */
+  original: number | null;
+  /** The live campaign behind the discount, when there is one. */
+  campaignName: string | null;
+}
+
+/**
+ * What a cart line shows for one unit: the price paid, the regular price
+ * struck through while a discount applies, and the campaign name. Display
+ * only; the totals still come from the backend's price.
+ */
+export function getCartLinePricing(product: CartProductLike | null | undefined): CartLinePricing {
+  const paid = Number(product?.price ?? 0);
+  const regular = Number(product?.originalPrice ?? 0);
+  const original = Number.isFinite(regular) && regular > paid && paid > 0 ? regular : null;
+  const name = (product?.campaign?.name ?? '').trim();
+  return { paid, original, campaignName: original !== null && name ? name : null };
 }
