@@ -104,6 +104,8 @@ export interface CampaignActionPermissions {
 
 export interface CampaignActions {
   edit: boolean;
+  /** Remove banner and page links from an ended or cancelled campaign. */
+  unlink: boolean;
   publish: boolean;
   refresh: boolean;
   cancel: boolean;
@@ -114,7 +116,8 @@ export interface CampaignActions {
 /**
  * Which row/page actions to show. Buttons are a convenience: the API
  * enforces the same rules (a live campaign locks its rule, only a draft can
- * be deleted, ended and cancelled campaigns are read-only).
+ * be deleted, ended and cancelled campaigns are read-only, except that their
+ * banner and page links can be removed).
  */
 export const getCampaignActions = (
   phase: CampaignPhase | string,
@@ -124,6 +127,7 @@ export const getCampaignActions = (
   const running = phase === 'SCHEDULED' || phase === 'LIVE';
   return {
     edit: can.change && editable,
+    unlink: can.change && (phase === 'ENDED' || phase === 'CANCELLED'),
     publish: can.publish && phase === 'DRAFT',
     refresh: can.publish && running,
     cancel: can.cancel && running,
@@ -329,6 +333,10 @@ export const buildCampaignPayload = (
     cms_page: form.cmsPageId,
     end_at: fromLocalInput(form.endAt)
   };
+  if (phase === 'ENDED' || phase === 'CANCELLED') {
+    // A finished campaign takes only removed links; nothing else is sent.
+    return { banners: editable.banners, cms_page: editable.cms_page };
+  }
   if (phase === 'LIVE') return editable;
   const payload: CampaignPayload = {
     ...editable,
