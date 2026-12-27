@@ -230,4 +230,12 @@ test('bannerPickerLabel tells untitled banners apart', () => {
   assert.equal(bannerPickerLabel({ id: 4, title: ' ', subtitle: '', cta_text: 'Shop now', placement_name: 'Home' }), 'Shop now (Home)');
   assert.equal(bannerPickerLabel({ id: 4, title: '', placement_name: 'Home' }), 'Home banner #4');
   assert.equal(bannerPickerLabel({ id: 4 }), 'Banner #4');
+  assert.equal(
+    bannerPickerLabel({ id: 7, title: '', image: 'https://api.example.com/media/banners/zJ90C.jpg?x=1' }),
+    'Banner #7 (zJ90C.jpg)'
+  );
+  assert.equal(
+    bannerPickerLabel({ id: 8, image: '/media/AI%20Laptop.png', placement_name: 'Home' }),
+    'Home banner #8 (AI Laptop.png)'
+  );
 });
