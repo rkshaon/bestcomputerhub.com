@@ -3,9 +3,10 @@
 import { ShoppingBag, ArrowRight, Trash2, Plus, Minus, ArrowLeft, ShieldCheck, Truck } from 'lucide-vue-next';
 import { useCartStore } from '@/stores/cart';
 import { useAnalytics } from '@/composables/useAnalytics';
+import type { CartItem } from '@/types';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
 import { UPCOMING_PRICE_LABEL } from '@/utils/productAvailability';
-import { UPCOMING_CART_NOTE } from '@/utils/cartTotals';
+import { UPCOMING_CART_NOTE, cartItemKey } from '@/utils/cartTotals';
 
 useSeoMeta({
   title: 'Shopping Cart',
@@ -30,15 +31,12 @@ onMounted(() => {
   );
 });
 
-const updateQty = (id: string, delta: number) => {
-  const item = cartStore.items.find(i => i.product.id === id);
-  if (item) {
-    const newQty = item.quantity + delta;
-    if (newQty <= 0) {
-      cartStore.removeFromCart(Number(id));
-    } else {
-      cartStore.updateQuantity(Number(id), newQty);
-    }
+const updateQty = (item: CartItem, delta: number) => {
+  const newQty = item.quantity + delta;
+  if (newQty <= 0) {
+    cartStore.removeFromCart(cartItemKey(item));
+  } else {
+    cartStore.updateQuantity(cartItemKey(item), newQty);
   }
 };
 </script>
@@ -93,7 +91,7 @@ const updateQty = (id: string, delta: number) => {
                 <button 
                   type="button"
                   class="w-8 h-8 flex items-center justify-center hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                  @click="updateQty(item.product.id, -1)"
+                  @click="updateQty(item, -1)"
                   title="Decrease quantity"
                   aria-label="Decrease quantity"
                 >
@@ -103,7 +101,7 @@ const updateQty = (id: string, delta: number) => {
                 <button 
                   type="button"
                   class="w-8 h-8 flex items-center justify-center hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                  @click="updateQty(item.product.id, 1)"
+                  @click="updateQty(item, 1)"
                   title="Increase quantity"
                   aria-label="Increase quantity"
                 >
@@ -116,7 +114,7 @@ const updateQty = (id: string, delta: number) => {
                 class="p-2 text-muted-foreground hover:text-destructive transition-colors rounded-lg hover:bg-destructive/10"
                 title="Remove item"
                 aria-label="Remove item"
-                @click="cartStore.removeFromCart(Number(item.product.id))"
+                @click="cartStore.removeFromCart(cartItemKey(item))"
               >
                 <Trash2 class="w-4 h-4" />
               </button>

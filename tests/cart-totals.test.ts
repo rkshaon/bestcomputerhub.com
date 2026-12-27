@@ -64,3 +64,27 @@ test('an unusable fresh price keeps the saved one', () => {
   const next = applyFreshAvailability(saved, { is_upcoming: false, price: undefined, current_selling_price: undefined });
   assert.equal(next.price, 100);
 });
+
+// #749: the cart page sent the product id where the API wants the cart item id.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { cartItemKey } from '../utils/cartTotals.ts';
+
+test('the cart key is the line id, not the product id, for a backend cart line', () => {
+  assert.equal(cartItemKey({ id: 127, product: { id: 3465 } }), 127);
+});
+
+test('a guest line is keyed by its product id when it has no line id', () => {
+  assert.equal(cartItemKey({ productId: 55, product: { id: 55 } }), 55);
+  assert.equal(cartItemKey({ product: { id: 9 } }), 9);
+  assert.ok(Number.isNaN(cartItemKey(null)));
+});
+
+test('the cart page and the drawer both use the shared key for remove and quantity', () => {
+  for (const file of ['pages/cart.vue', 'components/commerce/CartDrawer.vue']) {
+    const src = readFileSync(resolve(process.cwd(), file), 'utf8');
+    assert.match(src, /cartItemKey\(item\)/, file);
+    assert.doesNotMatch(src, /removeFromCart\(Number\(item\.product\.id\)\)/, file);
+    assert.doesNotMatch(src, /updateQty\(item\.product\.id/, file);
+  }
+});
