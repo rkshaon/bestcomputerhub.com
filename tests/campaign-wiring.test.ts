@@ -123,3 +123,16 @@ test('the campaign page seeds its first products page from the async data, so it
   // Plain refs filled inside an async-data handler are empty after hydration.
   assert.doesNotMatch(page, /await loadProducts\(\);\s*return true/);
 });
+
+test('the cart page and drawer show the struck-through price and the campaign name', () => {
+  const page = read('pages/cart.vue');
+  assert.match(page, /getCartLinePricing\(item\.product\)/);
+  assert.match(page, /data-testid="cart-campaign-name"/);
+  assert.match(read('components/commerce/CartDrawer.vue'), /line-through/);
+});
+
+test('the admin campaigns list headlines the discounted count and the refresh message reports it', () => {
+  assert.match(read('pages/admin/campaigns/index.vue'), /item\.discounted_count/);
+  assert.match(read('features/admin/campaigns/composables/useCampaignWorkflows.ts'), /result\.discounted_count/);
+  assert.match(read('pages/admin/campaigns/[id].vue'), /bannerPickerLabel\(banner\)/);
+});

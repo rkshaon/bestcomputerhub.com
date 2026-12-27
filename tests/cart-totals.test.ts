@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   applyFreshAvailability,
   cartTotalPrice,
+  getCartLinePricing,
   hasUpcomingItems
 } from '../utils/cartTotals.ts';
 
@@ -87,4 +88,25 @@ test('the cart page and the drawer both use the shared key for remove and quanti
     assert.doesNotMatch(src, /removeFromCart\(Number\(item\.product\.id\)\)/, file);
     assert.doesNotMatch(src, /updateQty\(item\.product\.id/, file);
   }
+});
+
+test('a cart line shows the regular price and the campaign only while a discount applies', () => {
+  const sale = getCartLinePricing({ price: 4560, originalPrice: 5700, campaign: { name: 'Eid Sale' } });
+  assert.deepEqual(sale, { paid: 4560, original: 5700, campaignName: 'Eid Sale' });
+  const own = getCartLinePricing({ price: 450, originalPrice: 500 });
+  assert.deepEqual(own, { paid: 450, original: 500, campaignName: null });
+  const plain = getCartLinePricing({ price: 500, originalPrice: null, campaign: { name: 'Old' } });
+  assert.deepEqual(plain, { paid: 500, original: null, campaignName: null });
+  assert.equal(getCartLinePricing(null).original, null);
+});
+
+test('a refreshed cart copy follows the live campaign and drops it when it ends', () => {
+  const saved = { price: 4560, current_selling_price: 5700, campaign: { name: 'Eid Sale' } };
+  const on = applyFreshAvailability(saved, {
+    current_selling_price: 5700, effective_price: 4560, is_on_sale: true, campaign: { name: 'Eid Sale' }
+  });
+  assert.equal(on.campaign?.name, 'Eid Sale');
+  const off = applyFreshAvailability(saved, { current_selling_price: 5700, is_on_sale: false, campaign: null });
+  assert.equal(off.campaign, null);
+  assert.equal(off.price, 5700);
 });
