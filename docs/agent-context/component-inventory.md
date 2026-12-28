@@ -2604,9 +2604,9 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/brands/composables/useBrandLogoUpload.ts`, `/features/admin/brands/composables/useBrandReorder.ts`
 - **Component Type**: Admin composables
 - **Scope**: Admin
-- **Purpose**: `useBrandLogoUpload(formError)` holds the brand form's logo file, preview URL (blob or saved URL) and dropzone state, validates type (image) and size (5 MB) and writes messages to `formError`. `useBrandReorder({ brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView })` owns the drag state, the grid/list drag handlers, the optimistic display-order permutation, persistence through `updateBrand`, and the table row class/attrs helpers.
+- **Purpose**: `useBrandLogoUpload(formError)` holds the brand form's logo file, preview URL (blob or saved URL) and dropzone state, validates type (image) and size (5 MB) and writes messages to `formError`. `useBrandReorder({ brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView })` owns the drag state, the grid/list drag handlers, the optimistic display-order permutation, persistence through one `reorderBrands` call, and the table row class/attrs helpers.
 - **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`).
-- **Calls API**: `useBrandReorder` through the page's `brandService` (`updateBrand`); `useBrandLogoUpload` does not.
+- **Calls API**: `useBrandReorder` through the page's `brandService` (`reorderBrands`, `POST /api/v1/brands/reorder/`); `useBrandLogoUpload` does not.
 - **Important Behavior to Preserve**: A failed reorder save refreshes the active view; the page's service instance is passed in so its error state is kept.
 - **Known Architectural Risks**: None.
 

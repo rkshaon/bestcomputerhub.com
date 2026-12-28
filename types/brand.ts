@@ -37,6 +37,12 @@ export interface UpdateBrandPayload {
 }
 
 
+// One entry of the POST /api/v1/brands/reorder/ response: the brand's new position.
+export interface BrandReorderResult {
+  id: number;
+  display_order: number;
+}
+
 export interface BrandFormPayload {
   id: string;
   name: string;

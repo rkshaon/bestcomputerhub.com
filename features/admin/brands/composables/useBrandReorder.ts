@@ -20,8 +20,8 @@ interface Options {
 
 /**
  * Drag-and-drop display-order reordering shared by the grid cards and the
- * list table rows. The list is permuted locally first, then the changed
- * display orders are persisted; on failure the view is refreshed.
+ * list table rows. The list is permuted locally first, then the new order is
+ * saved with one atomic request; on failure the view is refreshed.
  */
 export function useBrandReorder(options: Options) {
   const { brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView, canEdit } = options;
@@ -71,30 +71,6 @@ export function useBrandReorder(options: Options) {
     if (!movedItem) return;
     currentList.splice(targetIdx, 0, movedItem);
 
-    // Extract and sort current display_order values
-    const sortedOrders = currentList
-      .map((b, idx) => b.display_order !== undefined ? b.display_order : idx + 1)
-      .sort((a, b) => a - b);
-
-    // Match the new visual layout with the display order list
-    const updates: { id: BrandId; display_order: number; name: string; slug: string; description: string }[] = [];
-
-    for (let i = 0; i < currentList.length; i++) {
-      const newOrder = sortedOrders[i];
-      const brand = currentList[i];
-      if (!brand || newOrder === undefined) continue;
-      if (brand.display_order !== newOrder) {
-        brand.display_order = newOrder;
-        updates.push({
-          id: brand.id,
-          display_order: newOrder,
-          name: brand.name,
-          slug: brand.slug,
-          description: brand.description || ''
-        });
-      }
-    }
-
     // Update local reactive list immediately
     if (viewMode.value === 'grid') {
       gridBrands.value = currentList;
@@ -102,26 +78,22 @@ export function useBrandReorder(options: Options) {
       brandsList.value = currentList;
     }
 
-    // Persist modifications to backend service
-    if (updates.length > 0) {
-      isLoading.value = true;
-      try {
-        await Promise.all(updates.map(item => 
-          brandService.updateBrand(item.id, {
-            name: item.name,
-            slug: item.slug,
-            description: item.description,
-            display_order: item.display_order
-          })
-        ));
-        toastSuccess('Brand hierarchy reordered successfully.');
-      } catch (err: any) {
-        const msg = extractErrorMessage(err, 'Failed to save updated brand order.');
-        toastError(msg);
-        await refreshActiveView(); // Revert to database truth on failure
-      } finally {
-        isLoading.value = false;
-      }
+    // Persist the new order in one atomic request; the server numbers the brands
+    isLoading.value = true;
+    try {
+      const saved = await brandService.reorderBrands(currentList.map(b => b.id));
+      const orders = new Map(saved.map(r => [Number(r.id), r.display_order]));
+      currentList.forEach(b => {
+        const order = orders.get(Number(b.id));
+        if (order !== undefined) b.display_order = order;
+      });
+      toastSuccess('Brand hierarchy reordered successfully.');
+    } catch (err: any) {
+      const msg = extractErrorMessage(err, 'Failed to save updated brand order.');
+      toastError(msg);
+      await refreshActiveView(); // Revert to database truth on failure
+    } finally {
+      isLoading.value = false;
     }
   };
 
