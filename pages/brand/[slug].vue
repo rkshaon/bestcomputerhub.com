@@ -30,6 +30,7 @@ import {
 import { PRODUCT_SORT_OPTIONS, DEFAULT_PRODUCT_SORT } from '@/utils/productSort';
 import { flattenCategoryTree, categoryIndentClass } from '@/utils/categoryTree';
 import { parseListingOrdering, parseListingPage } from '@/utils/listingQuery';
+import { buildListingLocation } from '@/utils/listingLocation';
 import type { Product, Brand, Category, AttributeFacet, AttributeSelections } from '@/types';
 import CommerceProductCard from '@/components/commerce/ProductCard.vue';
 import CommerceCategoryAttributeFilters from '@/components/commerce/CategoryAttributeFilters.vue';
@@ -55,6 +56,10 @@ const brandSlug = computed(() => (route.params.slug as string) || '');
 // Brand details fetched from GET /api/v1/brands/{brand-slug}/
 const brandDetail = ref<Brand | null>(null);
 const isBrandLoading = ref(true);
+// Set when the lookup threw, so a failed request is never reported as "not found".
+const brandLookupFailed = ref(false);
+// The lookup finished and returned nothing: the slug is not a known brand.
+const isBrandNotFound = computed(() => !isBrandLoading.value && !brandLookupFailed.value && !brandDetail.value);
 
 const isOwnerOrStaff = computed(() => {
   if (!authStore.isLoggedIn || !authStore.user) return false;
@@ -237,8 +242,9 @@ const cleanShortDescription = computed(() => {
   return stripped;
 });
 
-const pageTitle = computed(() => `${brandTitle.value} Products`);
+const pageTitle = computed(() => (isBrandNotFound.value ? 'Brand not found' : `${brandTitle.value} Products`));
 const pageDescription = computed(() => {
+  if (isBrandNotFound.value) return 'This brand does not exist or is no longer available.';
   return metaDescription(
     brandDetail.value?.description,
     `Explore authentic ${brandTitle.value} products at Best Computer Hub. Official warranty, verified specifications, and competitive prices.`
@@ -249,7 +255,8 @@ useSeoMeta({
   title: pageTitle,
   description: pageDescription,
   ogTitle: pageTitle,
-  ogDescription: pageDescription
+  ogDescription: pageDescription,
+  robots: computed(() => (isBrandNotFound.value ? 'noindex, follow' : undefined))
 });
 useHead({
   link: [{ rel: 'canonical', href: computed(() => `https://bestcomputerhub.com${route.path}`) }]
@@ -260,7 +267,7 @@ const breadcrumbs = computed(() => {
   return [
     { name: 'Home', url: '/' },
     { name: 'Products', url: '/products/' },
-    { name: brandTitle.value, url: `/brand/${brandSlug.value}/` }
+    { name: isBrandNotFound.value ? 'Brand not found' : brandTitle.value, url: `/brand/${brandSlug.value}/` }
   ];
 });
 
@@ -370,12 +377,14 @@ const fetchBrandDetails = async () => {
   if (!brandSlug.value) return;
   brandDetail.value = null; // Clear stale state to prevent using old brand ID during transition
   isBrandLoading.value = true;
+  brandLookupFailed.value = false;
   try {
     const data = await brandService.getBrandDetails(brandSlug.value);
     brandDetail.value = data;
   } catch (err: unknown) {
     console.warn('Could not fetch brand details via slug endpoint:', err);
     brandDetail.value = null;
+    brandLookupFailed.value = true;
   } finally {
     isBrandLoading.value = false;
   }
@@ -533,12 +542,14 @@ watch(
     if (isResolvingBrand.value) return;
     currentPage.value = 1;
     const { page: _droppedPage, ...queryWithoutPage } = route.query;
-    router.replace({
-      query: mergeAttributeSelectionsIntoQuery(
+    router.replace(buildListingLocation(
+      route.path,
+      mergeAttributeSelectionsIntoQuery(
         { ...queryWithoutPage, ordering: filters.sort },
         appliedAttributeSelections.value
-      ) as typeof route.query
-    });
+      ) as typeof route.query,
+      route.hash
+    ));
     fetchBrandProducts();
     fetchAttributeFacets();
   }
@@ -550,7 +561,7 @@ const handlePageChange = (newPage: number) => {
   const query: Record<string, unknown> = { ...route.query };
   if (newPage > 1) query.page = String(newPage);
   else delete query.page;
-  router.replace({ query: query as typeof route.query });
+  router.replace(buildListingLocation(route.path, query as typeof route.query, route.hash));
   fetchBrandProducts();
   if (typeof window !== 'undefined') {
     window.scrollTo({ top: 300, behavior: 'smooth' });
@@ -642,9 +653,9 @@ onMounted(() => {
                 </template>
                 <template v-else>
                   <h1 class="text-2xl sm:text-[26px] font-display font-bold tracking-tight text-foreground transition-all flex items-center gap-2.5">
-                    <span>{{ brandTitle }}</span>
+                    <span>{{ isBrandNotFound ? 'Brand not found' : brandTitle }}</span>
                     <button
-                      v-if="canEditBrandFromStorefront"
+                      v-if="canEditBrandFromStorefront && !isBrandNotFound"
                       @click="startEditing('name')"
                       class="p-1 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0 cursor-pointer"
                       title="Edit Brand Name"
@@ -657,7 +668,7 @@ onMounted(() => {
               </div>
 
               <p class="w-full text-muted-foreground text-sm text-[14px] leading-relaxed break-words">
-                {{ cleanShortDescription }}
+                {{ isBrandNotFound ? 'This brand does not exist or is no longer available.' : cleanShortDescription }}
               </p>
 
               <!-- Inactive Status Notice -->
@@ -682,7 +693,7 @@ onMounted(() => {
     </div>
 
     <!-- Main Section -->
-    <div class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8 pb-6">
+    <div v-if="!isBrandNotFound" class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8 pb-6">
       <div class="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
         <!-- Sidebar Filters -->
         <CommerceListingFilters
