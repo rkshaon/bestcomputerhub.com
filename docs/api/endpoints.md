@@ -137,6 +137,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/brands/{id or slug}/categories/` | GET | Brands | `useBrandService` (`getCategoriesByBrand`: plain list of `{ id, name, slug, parent }` for categories holding the brand's products plus their ancestors; feeds the brand page "Categories" filter) |
 | `/api/v1/brands/` | POST | Brands | `useBrandService` |
 | `/api/v1/brands/{id}/` | PATCH | Brands | `useBrandService` |
+| `/api/v1/brands/reorder/` | POST | Brands | `useBrandService` (`reorderBrands`: body `{ brand_ids }` in the new order, needs `change_brand`; atomic; a page's worth of ids is allowed; returns `[{ id, display_order }]`; used by the admin brand drag-and-drop) |
 | `/api/v1/brands/{id}/` | DELETE | Brands | `useBrandService` |
 | `/api/v1/categories/` | GET | Categories | `useCategoryService` |
 | `/api/v1/categories/summary/` | GET | Categories | `useCategoryService` |
