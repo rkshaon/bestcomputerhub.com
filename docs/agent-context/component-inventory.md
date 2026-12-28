@@ -815,7 +815,7 @@ Components are classified using four standard metadata properties:
 - **State Owned**: Mobile open/closed state only.
 - **Calls API**: No.
 - **Reusability Level**: High (any product listing).
-- **Important Behavior to Preserve**: Panel is always visible from `lg`; hidden on mobile until toggled.
+- **Important Behavior to Preserve**: Panel is always visible from `lg`; hidden on mobile until toggled. `searchQuery` and `maxPrice` are `defineModel`s bound with `v-model` on the native inputs, so the search box keeps Vue's IME-safe text handling (no update mid-composition); do not replace them with `:value` + `@input`.
 - **Known Architectural Risks**: None.
 
 ---
@@ -828,7 +828,7 @@ Components are classified using four standard metadata properties:
 - **Routes/Pages Used**: Category page; brand page.
 - **Props / Events**: `title`, `pageSize` (`v-model:page-size`), `sort` (`v-model:sort`), `sortOptions`, `pageSizeOptions?` (default 16/24/48/96), `showViewToggle?` (default false), `viewMode?` (`v-model:view-mode`); emits `update:pageSize`, `update:sort`, `update:viewMode`.
 - **What It Explicitly Does Not Own**: Which sort values the backend accepts (use `PRODUCT_SORT_OPTIONS` from `/utils/productSort.ts`), view-mode rendering of the grid.
-- **State Owned**: None.
+- **State Owned**: None (`pageSize`, `sort`, `viewMode` are `defineModel`s).
 - **Calls API**: No.
 - **Reusability Level**: High.
 - **Known Architectural Risks**: None.

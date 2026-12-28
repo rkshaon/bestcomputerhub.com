@@ -7,8 +7,6 @@ import { cn } from '@/utils';
 const props = withDefaults(defineProps<{
   searchTitle: string;
   searchPlaceholder?: string;
-  searchQuery: string;
-  maxPrice: number | string;
   minPriceLimit: number;
   maxPriceLimit: number;
   priceSliderDisabled: boolean;
@@ -20,19 +18,15 @@ const props = withDefaults(defineProps<{
 });
 
 const emit = defineEmits<{
-  'update:searchQuery': [value: string];
-  'update:maxPrice': [value: number | string];
   reset: [];
 }>();
 
-const isMobileFiltersOpen = ref(false);
+// v-model on the native inputs keeps Vue's text-input handling (it waits for
+// IME composition to finish before updating the search query).
+const searchQuery = defineModel<string>('searchQuery', { required: true });
+const maxPrice = defineModel<number | string>('maxPrice', { required: true });
 
-const onSearch = (event: Event) => {
-  emit('update:searchQuery', (event.target as HTMLInputElement).value);
-};
-const onMaxPrice = (event: Event) => {
-  emit('update:maxPrice', (event.target as HTMLInputElement).value);
-};
+const isMobileFiltersOpen = ref(false);
 </script>
 
 <template>
@@ -69,11 +63,10 @@ const onMaxPrice = (event: Event) => {
         <div class="relative">
           <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
-            :value="props.searchQuery"
+            v-model="searchQuery"
             type="text"
             :placeholder="props.searchPlaceholder"
             class="w-full h-11 bg-background border border-border/85 rounded-xl pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
-            @input="onSearch"
           />
         </div>
       </div>
@@ -83,17 +76,16 @@ const onMaxPrice = (event: Event) => {
         <div class="space-y-4">
           <input
             type="range"
-            :value="props.maxPrice"
+            v-model="maxPrice"
             :min="props.minPriceLimit"
             :max="props.maxPriceLimit"
             :disabled="props.priceSliderDisabled"
             step="100"
             class="w-full h-2 bg-muted rounded-full appearance-none cursor-pointer accent-primary disabled:opacity-50 disabled:cursor-not-allowed"
-            @input="onMaxPrice"
           />
           <div class="flex items-center justify-between text-xs font-bold">
             <span class="bg-muted px-3 py-1 rounded-md">Tk {{ props.minPriceLimit }}</span>
-            <span v-if="!props.priceSliderDisabled" class="text-primary bg-primary/10 px-3 py-1 rounded-md">Up to Tk {{ props.maxPrice }}</span>
+            <span v-if="!props.priceSliderDisabled" class="text-primary bg-primary/10 px-3 py-1 rounded-md">Up to Tk {{ maxPrice }}</span>
             <span v-else class="text-muted-foreground bg-muted px-3 py-1 rounded-md">No priced items</span>
           </div>
         </div>

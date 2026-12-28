@@ -20,12 +20,16 @@ test('the sort constant has the seven category options and the default', () => {
 });
 
 test('ListingFilters exposes the contract props, emits and slots', () => {
-  for (const prop of ['searchTitle', 'searchPlaceholder', 'searchQuery', 'maxPrice', 'minPriceLimit', 'maxPriceLimit', 'priceSliderDisabled', 'activeFilterCount', 'panelId']) {
+  for (const prop of ['searchTitle', 'searchPlaceholder', 'minPriceLimit', 'maxPriceLimit', 'priceSliderDisabled', 'activeFilterCount', 'panelId']) {
     assert.match(filters, new RegExp(`\\b${prop}\\??:`));
   }
-  for (const evt of ['update:searchQuery', 'update:maxPrice', 'reset']) {
-    assert.ok(filters.includes(`'${evt}'`) || filters.includes(`${evt}:`), evt);
-  }
+  // v-model props go through defineModel so the native inputs keep Vue's IME-safe v-model.
+  assert.match(filters, /defineModel<string>\('searchQuery'/);
+  assert.match(filters, /defineModel<number \| string>\('maxPrice'/);
+  assert.match(filters, /v-model="searchQuery"/);
+  assert.match(filters, /v-model="maxPrice"/);
+  assert.doesNotMatch(filters, /@input=/);
+  assert.match(filters, /reset: \[\]/);
   assert.match(filters, /<slot name="extra"/);
   assert.match(filters, /<slot name="attributes"/);
   assert.match(filters, /'Search collection\.\.\.'/);
@@ -33,12 +37,14 @@ test('ListingFilters exposes the contract props, emits and slots', () => {
 });
 
 test('ListingToolbar exposes the contract props, emits and the view toggle', () => {
-  for (const prop of ['title', 'pageSize', 'sort', 'sortOptions', 'pageSizeOptions', 'showViewToggle', 'viewMode']) {
+  for (const prop of ['title', 'sortOptions', 'pageSizeOptions', 'showViewToggle']) {
     assert.match(toolbar, new RegExp(`\\b${prop}\\??:`));
   }
-  for (const evt of ['update:pageSize', 'update:sort', 'update:viewMode']) {
-    assert.ok(toolbar.includes(`'${evt}'`), evt);
-  }
+  assert.match(toolbar, /defineModel<number>\('pageSize'/);
+  assert.match(toolbar, /defineModel<string>\('sort'/);
+  assert.match(toolbar, /defineModel<'grid' \| 'list'>\('viewMode'/);
+  assert.match(toolbar, /v-model="pageSize"/);
+  assert.match(toolbar, /v-model="sort"/);
   assert.match(toolbar, /\[16, 24, 48, 96\]/);
   assert.match(toolbar, /aria-label="Grid view"/);
   assert.match(toolbar, /aria-label="List view"/);
