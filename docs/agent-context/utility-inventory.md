@@ -455,6 +455,17 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `PRODUCT_SORT_OPTIONS` & `DEFAULT_PRODUCT_SORT`
+- **File Location**: `/utils/productSort.ts`
+- **Category**: Constant
+- **Scope**: Storefront product listings
+- **Purpose**: The one list of sort options (`price_low`, `price_high`, `popularity`, `rating`, `latest`, `name_asc`, `name_desc`, with labels) and the default (`price_high`) sent as `ordering` to the products API.
+- **Files or Features Currently Using It**: Category page and `<CommerceListingToolbar>`. Tests: `/tests/listing-components.test.ts`.
+- **Side Effects**: None.
+- **Accesses Browser State**: No.
+
+---
+
 ### `daysSince`, `formatDaysAgo` & `formatReturnRate`
 - **File Location**: `/utils/customerSummary.ts`
 - **Category**: Formatter
