@@ -11,6 +11,8 @@ export interface Category {
   short_description_title?: string | null;
   description?: string;
   parentCategoryId?: string;
+  /** Parent category id on flat lists such as GET /api/v1/brands/{id}/categories/. */
+  parent?: number | string | null;
   subCategories?: string[];
   order?: number;
   display_order?: number;
