@@ -803,6 +803,38 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<CommerceListingFilters>`
+- **Exact File Location**: `/components/commerce/ListingFilters.vue`
+- **Component Type**: Domain component / Filter UI
+- **Scope**: Storefront
+- **Purpose**: Shared product-listing filter sidebar: "Advanced Filters" header, Reset All, mobile Show/Hide toggle (with active count), search box and price slider.
+- **Routes/Pages Used**: Category page (`/product-category/[...slug]/`); brand page (`/brand/[slug]/`).
+- **Props / Events**: `searchTitle`, `searchPlaceholder?` (default "Search collection..."), `searchQuery` (`v-model:search-query`), `maxPrice` (`v-model:max-price`), `minPriceLimit`, `maxPriceLimit`, `priceSliderDisabled`, `activeFilterCount`, `panelId?` (default `listing-filter-panel`); emits `update:searchQuery`, `update:maxPrice`, `reset`.
+- **Slots**: `extra` (page-specific filter such as a Brands or Categories list, after the price block) and `attributes` (last; the attribute facet component).
+- **What It Explicitly Does Not Own**: Filter state, debouncing, data fetching or URL sync (the page owns them).
+- **State Owned**: Mobile open/closed state only.
+- **Calls API**: No.
+- **Reusability Level**: High (any product listing).
+- **Important Behavior to Preserve**: Panel is always visible from `lg`; hidden on mobile until toggled.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CommerceListingToolbar>`
+- **Exact File Location**: `/components/commerce/ListingToolbar.vue`
+- **Component Type**: Domain component / Listing UI
+- **Scope**: Storefront
+- **Purpose**: Shared product-listing toolbar: title, page-size select, optional Grid/List toggle and sort select.
+- **Routes/Pages Used**: Category page; brand page.
+- **Props / Events**: `title`, `pageSize` (`v-model:page-size`), `sort` (`v-model:sort`), `sortOptions`, `pageSizeOptions?` (default 16/24/48/96), `showViewToggle?` (default false), `viewMode?` (`v-model:view-mode`); emits `update:pageSize`, `update:sort`, `update:viewMode`.
+- **What It Explicitly Does Not Own**: Which sort values the backend accepts (use `PRODUCT_SORT_OPTIONS` from `/utils/productSort.ts`), view-mode rendering of the grid.
+- **State Owned**: None.
+- **Calls API**: No.
+- **Reusability Level**: High.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<CommerceCategoryAttributeFilters>`
 - **Exact File Location**: `/components/commerce/CategoryAttributeFilters.vue`
 - **Component Type**: Domain component / Filter UI
