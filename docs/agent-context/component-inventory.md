@@ -808,7 +808,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Domain component / Filter UI
 - **Scope**: Storefront
 - **Purpose**: Renders backend attribute facets (e.g. "RAM Type: DDR4 (12)") as checkbox groups in a listing sidebar, plus "Active Filters" chips with a Clear action.
-- **Routes/Pages Used**: Category page (`/product-category/[...slug]/`).
+- **Routes/Pages Used**: Category page (`/product-category/[...slug]/`), Brand page (`/brand/[slug]/`, facets scoped with `brands=<id>`).
 - **Props / Events**: `facets: AttributeFacet[]`, `selections: AttributeSelections`, `loading?`, `visibleValueLimit?` (default 6, then "Show all N"); emits `toggle(attributeSlug, valueSlug)` and `clear`.
 - **Main Responsibilities**:
   - One collapsible group per facet (`aria-expanded`), checkbox per value with the backend `count`; zero-count unselected values are disabled.

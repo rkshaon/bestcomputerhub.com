@@ -133,6 +133,8 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/brands/` | GET | Brands | `useBrandService` (`getAllBrands` follows the pages with `page_size=100` for the home brand marquee) |
 | `/api/v1/brands/category/{categoryId}/` | GET | Brands | `useBrandService` |
 | `/api/v1/brands/{id}/` | GET | Brands | `useBrandService` |
+| `/api/v1/brands/{id or slug}/price-range/` | GET | Brands | `useBrandService` (`getBrandPriceRange`: min/max effective price of the brand's products, `{ brand_id, min_price, max_price }`, prices as decimal strings or `null`; sets the brand page price slider) |
+| `/api/v1/brands/{id or slug}/categories/` | GET | Brands | `useBrandService` (`getCategoriesByBrand`: plain list of `{ id, name, slug, parent }` for categories holding the brand's products plus their ancestors; feeds the brand page "Categories" filter) |
 | `/api/v1/brands/` | POST | Brands | `useBrandService` |
 | `/api/v1/brands/{id}/` | PATCH | Brands | `useBrandService` |
 | `/api/v1/brands/{id}/` | DELETE | Brands | `useBrandService` |
