@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { decodeHtmlEntities } from '@/utils';
 import { ref, computed, reactive, onMounted, watch, nextTick, toRef, defineAsyncComponent } from 'vue';
-import { SlidersHorizontal, Search, ChevronRight, ChevronDown, Home, ArrowLeft, Menu, Loader2, Edit2, Save, Plus } from 'lucide-vue-next';
+import { Search, ChevronRight, Home, ArrowLeft, Menu, Loader2, Edit2, Save, Plus } from 'lucide-vue-next';
 import { useRoute, useRouter } from 'vue-router';
 import { refDebounced, useDebounceFn } from '@vueuse/core';
 import { useProductService } from '@/composables/useProductService';
@@ -24,10 +24,13 @@ import {
 import type { Category, Product, Brand, CategoryPathItem, AttributeFacet, AttributeSelections } from '@/types';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import CommerceProductCard from '@/components/commerce/ProductCard.vue';
+import CommerceListingFilters from '@/components/commerce/ListingFilters.vue';
+import CommerceListingToolbar from '@/components/commerce/ListingToolbar.vue';
 import CommerceCategoryAttributeFilters from '@/components/commerce/CategoryAttributeFilters.vue';
 import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
 import UiAdminModal from '@/components/ui/UiAdminModal.vue';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
+import { PRODUCT_SORT_OPTIONS, DEFAULT_PRODUCT_SORT } from '@/utils/productSort';
 import { metaDescription } from '@/utils/seoText';
 
 const route = useRoute();
@@ -744,13 +747,13 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 });
 
 const initialSort = (route.query.ordering || route.query.sort) as string;
-const validOrderingValues = ['price_low', 'price_high', 'popularity', 'rating', 'latest', 'name_asc', 'name_desc'];
+const validOrderingValues = PRODUCT_SORT_OPTIONS.map((option) => option.value);
 
 const filters = reactive({
   brand: '' as string | number,
   minPrice: 0,
   maxPrice: 10000,
-  sort: validOrderingValues.includes(initialSort) ? initialSort : 'price_high'
+  sort: validOrderingValues.includes(initialSort) ? initialSort : DEFAULT_PRODUCT_SORT
 });
 
 const minPriceLimit = ref(0);
@@ -780,7 +783,6 @@ watch(attributeSelections, () => applyAttributeSelections());
 const attributeFacets = ref<AttributeFacet[]>([]);
 const isFacetsLoading = ref(false);
 const activeAttributeFilterCount = computed(() => countAttributeSelections(attributeSelections.value));
-const isMobileFiltersOpen = ref(false);
 let lastFacetsKey = '';
 let facetsRequestId = 0;
 
@@ -1154,7 +1156,7 @@ const resetFilters = () => {
   filters.brand = '';
   filters.minPrice = minPriceLimit.value;
   filters.maxPrice = maxPriceLimit.value;
-  filters.sort = 'price_high';
+  filters.sort = DEFAULT_PRODUCT_SORT;
   searchQuery.value = '';
   attributeSelections.value = {};
 };
@@ -1327,172 +1329,88 @@ const resetFilters = () => {
     <div class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8 pb-6">
       <div class="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
         <!-- Sidebar Filters -->
-        <aside class="w-full lg:w-64 xl:w-72 shrink-0 space-y-8">
-          <div class="flex items-center justify-between gap-4 pb-6 border-b border-border/60">
-            <h3 class="h-11 font-display font-bold tracking-tight text-[20px] text-foreground flex items-center gap-2">
-              <SlidersHorizontal class="w-4.5 h-4.5 text-primary" />
-              Advanced Filters
-            </h3>
-            <div class="flex items-center gap-3">
-              <button
-                type="button"
-                @click="resetFilters"
-                class="text-xs font-bold uppercase tracking-wider text-primary hover:underline transition-all"
-              >
-                Reset All
-              </button>
-              <button
-                type="button"
-                class="lg:hidden inline-flex items-center gap-1.5 h-11 px-3 rounded-xl border border-border/85 text-xs font-bold uppercase tracking-wider text-foreground"
-                :aria-expanded="isMobileFiltersOpen"
-                aria-controls="category-filter-panel"
-                @click="isMobileFiltersOpen = !isMobileFiltersOpen"
-              >
-                {{ isMobileFiltersOpen ? 'Hide' : 'Show' }}<span v-if="activeAttributeFilterCount > 0"> ({{ activeAttributeFilterCount }})</span>
-                <ChevronDown :class="cn('w-4 h-4 transition-transform', isMobileFiltersOpen && 'rotate-180')" />
-              </button>
-            </div>
-          </div>
-
-          <div id="category-filter-panel" :class="cn('space-y-8', isMobileFiltersOpen ? 'block' : 'hidden lg:block')">
-          <!-- Search in this Category -->
-          <div class="space-y-3">
-            <h4 class="text-[18px] font-bold tracking-tight text-foreground">Search Category</h4>
-            <div class="relative">
-              <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <input 
-                v-model="searchQuery"
-                type="text" 
-                placeholder="Search collection..." 
-                class="w-full h-11 bg-background border border-border/85 rounded-xl pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
-              />
-            </div>
-          </div>
-
-          <!-- Price Threshold -->
-          <div class="space-y-3">
-            <h4 class="text-[18px] font-bold tracking-tight text-foreground">Price Threshold</h4>
-            <div class="space-y-4">
-              <input 
-                type="range" 
-                v-model="filters.maxPrice" 
-                :min="minPriceLimit" 
-                :max="maxPriceLimit" 
-                :disabled="isPriceSliderDisabled"
-                step="100" 
-                class="w-full h-2 bg-muted rounded-full appearance-none cursor-pointer accent-primary disabled:opacity-50 disabled:cursor-not-allowed" 
-              />
-              <div class="flex items-center justify-between text-xs font-bold">
-                <span class="bg-muted px-3 py-1 rounded-md">Tk {{ minPriceLimit }}</span>
-                <span v-if="!isPriceSliderDisabled" class="text-primary bg-primary/10 px-3 py-1 rounded-md">Up to Tk {{ filters.maxPrice }}</span>
-                <span v-else class="text-muted-foreground bg-muted px-3 py-1 rounded-md">No priced items</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Brands Selection -->
-          <div class="space-y-3">
-            <h4 class="text-[18px] font-bold tracking-tight text-foreground">Brands</h4>
+        <CommerceListingFilters
+          search-title="Search Category"
+          v-model:search-query="searchQuery"
+          v-model:max-price="filters.maxPrice"
+          :min-price-limit="minPriceLimit"
+          :max-price-limit="maxPriceLimit"
+          :price-slider-disabled="isPriceSliderDisabled"
+          :active-filter-count="activeAttributeFilterCount"
+          panel-id="category-filter-panel"
+          @reset="resetFilters"
+        >
+          <template #extra>
+    <!-- Brands Selection -->
+              <div class="space-y-3">
+                <h4 class="text-[18px] font-bold tracking-tight text-foreground">Brands</h4>
             
-            <!-- Loading State -->
-            <div v-if="isBrandsLoading" class="space-y-2 py-1">
-              <div v-for="i in 4" :key="i" class="flex items-center gap-3 animate-pulse">
-                <div class="w-4 h-4 rounded-full bg-muted"></div>
-                <div class="h-3.5 bg-muted rounded w-24"></div>
+                <!-- Loading State -->
+                <div v-if="isBrandsLoading" class="space-y-2 py-1">
+                  <div v-for="i in 4" :key="i" class="flex items-center gap-3 animate-pulse">
+                    <div class="w-4 h-4 rounded-full bg-muted"></div>
+                    <div class="h-3.5 bg-muted rounded w-24"></div>
+                  </div>
+                </div>
+
+                <!-- Dynamic Brands List -->
+                <div v-else-if="categoryBrands.length > 0" class="space-y-2">
+                  <label 
+                    v-for="brand in categoryBrands" 
+                    :key="brand.id || brand.slug || brand.name" 
+                    class="flex items-center gap-3 cursor-pointer group/label"
+                  >
+                    <input 
+                      type="radio" 
+                      name="brand_filter" 
+                      :value="brand.id" 
+                      v-model="filters.brand"
+                      class="w-4 h-4 rounded-full border-muted text-primary focus:ring-primary" 
+                    />
+                    <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground group-hover/label:text-foreground transition-colors">
+                      {{ brand.name }}
+                    </span>
+                  </label>
+                  <label class="flex items-center gap-3 cursor-pointer group/label">
+                    <input 
+                      type="radio" 
+                      name="brand_filter" 
+                      value="" 
+                      v-model="filters.brand"
+                      class="w-4 h-4 rounded-full border-muted text-primary focus:ring-primary" 
+                    />
+                    <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground group-hover/label:text-foreground transition-colors">
+                      All Brands
+                    </span>
+                  </label>
+                </div>
+
+                <!-- Empty State -->
+                <div v-else class="text-sm text-muted-foreground py-1">
+                  No brand filters for this category.
+                </div>
               </div>
-            </div>
-
-            <!-- Dynamic Brands List -->
-            <div v-else-if="categoryBrands.length > 0" class="space-y-2">
-              <label 
-                v-for="brand in categoryBrands" 
-                :key="brand.id || brand.slug || brand.name" 
-                class="flex items-center gap-3 cursor-pointer group/label"
-              >
-                <input 
-                  type="radio" 
-                  name="brand_filter" 
-                  :value="brand.id" 
-                  v-model="filters.brand"
-                  class="w-4 h-4 rounded-full border-muted text-primary focus:ring-primary" 
-                />
-                <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground group-hover/label:text-foreground transition-colors">
-                  {{ brand.name }}
-                </span>
-              </label>
-              <label class="flex items-center gap-3 cursor-pointer group/label">
-                <input 
-                  type="radio" 
-                  name="brand_filter" 
-                  value="" 
-                  v-model="filters.brand"
-                  class="w-4 h-4 rounded-full border-muted text-primary focus:ring-primary" 
-                />
-                <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground group-hover/label:text-foreground transition-colors">
-                  All Brands
-                </span>
-              </label>
-            </div>
-
-            <!-- Empty State -->
-            <div v-else class="text-sm text-muted-foreground py-1">
-              No brand filters for this category.
-            </div>
-          </div>
-
-          <!-- Attribute Filters (backend facets) -->
-          <CommerceCategoryAttributeFilters
-            :facets="attributeFacets"
-            :selections="attributeSelections"
-            :loading="isFacetsLoading"
-            @toggle="handleAttributeToggle"
-            @clear="clearAttributeFilters"
-          />
-          </div>
-        </aside>
+          </template>
+          <template #attributes>
+            <!-- Attribute Filters (backend facets) -->
+            <CommerceCategoryAttributeFilters
+              :facets="attributeFacets"
+              :selections="attributeSelections"
+              :loading="isFacetsLoading"
+              @toggle="handleAttributeToggle"
+              @clear="clearAttributeFilters"
+            />
+          </template>
+        </CommerceListingFilters>
 
         <!-- Product Grid Area -->
         <div class="flex-1 min-w-0 w-full space-y-8">
-          <!-- Product Toolbar Area -->
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border/60">
-            <!-- Category Title -->
-            <h2 class="text-2xl font-display font-bold tracking-tight text-foreground">
-              {{ pageTitle }}
-            </h2>
-
-            <!-- Controls: Page-Size & Sorting -->
-            <div class="flex items-center gap-2 sm:gap-3 flex-wrap shrink-0">
-              <!-- Page Size Selector -->
-              <div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                <span class="hidden sm:inline">Show:</span>
-                <select 
-                  v-model="pageSize"
-                  class="h-11 bg-background border border-border/85 rounded-xl px-3 text-xs font-bold uppercase tracking-wider outline-none cursor-pointer focus:ring-2 focus:ring-primary/20 shrink-0"
-                  aria-label="Show items per page"
-                >
-                  <option :value="16">16 / page</option>
-                  <option :value="24">24 / page</option>
-                  <option :value="48">48 / page</option>
-                  <option :value="96">96 / page</option>
-                </select>
-              </div>
-
-              <!-- Sorting Selector -->
-              <select 
-                v-model="filters.sort"
-                class="h-11 bg-background border border-border/85 rounded-xl px-3 sm:px-4 text-xs font-bold uppercase tracking-wider outline-none cursor-pointer focus:ring-2 focus:ring-primary/20 shrink-0"
-                aria-label="Sort products"
-              >
-                <option value="price_low">Price: Low to High</option>
-                <option value="price_high">Price: High to Low</option>
-                <option value="popularity">Popularity</option>
-                <option value="rating">Rating</option>
-                <option value="latest">Latest</option>
-                <option value="name_asc">Name: A to Z</option>
-                <option value="name_desc">Name: Z to A</option>
-              </select>
-            </div>
-          </div>
+          <CommerceListingToolbar
+            :title="pageTitle"
+            v-model:page-size="pageSize"
+            v-model:sort="filters.sort"
+            :sort-options="PRODUCT_SORT_OPTIONS"
+          />
 
           <!-- Grid of Products / Skeletons -->
           <div 
