@@ -5,7 +5,7 @@ import { useProductService } from './useProductService';
 import { extractErrorMessage } from './useToast';
 import { isMockModeEnabled } from '@/utils/mockMode';
 import { fetchAllPages } from '@/utils/fetchAllPages';
-import type { Brand, BrandPriceRange, Category, CreateBrandPayload, UpdateBrandPayload, PaginatedResponse } from '@/types';
+import type { Brand, BrandPriceRange, BrandReorderResult, Category, CreateBrandPayload, UpdateBrandPayload, PaginatedResponse } from '@/types';
 
 const BRANDS_STORAGE_KEY = 'techcore_mock_brands_registry';
 
@@ -632,6 +632,38 @@ export const useBrandService = () => {
     }
   };
 
+  // 6. Reorder brands: POST /api/v1/brands/reorder/ (needs product_api.change_brand).
+  // `brandIds` is the new order of the brands the caller shows (all of them or one page); the
+  // server saves it all-or-nothing and returns each given brand's new display_order.
+  const reorderBrands = async (brandIds: Array<string | number>): Promise<BrandReorderResult[]> => {
+    errorMsg.value = null;
+
+    if (checkMockMode()) {
+      const ids = brandIds.map(Number);
+      const all = getMockBrands().sort((a, b) => (a.display_order ?? 999999) - (b.display_order ?? 999999));
+      const wanted = new Set(ids);
+      const byId = new Map(all.map(b => [Number(b.id), b]));
+      const positions = all.flatMap((b, i) => (wanted.has(Number(b.id)) ? [i] : []));
+      positions.forEach((pos, i) => {
+        const brand = byId.get(ids[i] as number);
+        if (brand) all[pos] = brand;
+      });
+      all.forEach((b, i) => { b.display_order = i + 1; });
+      saveMockBrands(all);
+      return ids.map(id => ({ id, display_order: byId.get(id)?.display_order ?? 0 }));
+    }
+
+    try {
+      return await apiClient.request<BrandReorderResult[]>('/api/v1/brands/reorder/', {
+        method: 'POST',
+        body: { brand_ids: brandIds.map(Number) }
+      });
+    } catch (err: any) {
+      errorMsg.value = extractErrorMessage(err, 'Failed to save updated brand order.');
+      throw err;
+    }
+  };
+
   return {
     getBrandsList,
     getAllBrands,
@@ -643,6 +675,7 @@ export const useBrandService = () => {
     createBrand,
     updateBrand,
     deleteBrand,
+    reorderBrands,
     isLoading,
     errorMsg
   };
