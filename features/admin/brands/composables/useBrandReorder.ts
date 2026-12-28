@@ -39,6 +39,12 @@ export function useBrandReorder(options: Options) {
   };
 
   const onDragOver = (event: DragEvent, id: BrandId) => {
+    // A browser fires `drop` only on a target whose `dragover` was cancelled.
+    if (draggedBrandId.value === null) return;
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'move';
+    }
     if (draggedBrandId.value !== id) {
       dragOverBrandId.value = id;
     }
