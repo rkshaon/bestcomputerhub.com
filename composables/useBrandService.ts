@@ -5,7 +5,7 @@ import { useProductService } from './useProductService';
 import { extractErrorMessage } from './useToast';
 import { isMockModeEnabled } from '@/utils/mockMode';
 import { fetchAllPages } from '@/utils/fetchAllPages';
-import type { Brand, CreateBrandPayload, UpdateBrandPayload, PaginatedResponse } from '@/types';
+import type { Brand, BrandPriceRange, Category, CreateBrandPayload, UpdateBrandPayload, PaginatedResponse } from '@/types';
 
 const BRANDS_STORAGE_KEY = 'techcore_mock_brands_registry';
 
@@ -352,6 +352,75 @@ export const useBrandService = () => {
     }
   };
 
+  // 1.4 Price range (min/max effective price) of a brand's products
+  const getBrandPriceRange = async (idOrSlug: string | number): Promise<BrandPriceRange | null> => {
+    if (!idOrSlug) return null;
+
+    const mockRange = (): BrandPriceRange => {
+      const prices = productService
+        .getProducts({ brand: String(idOrSlug) })
+        .map(p => p.price)
+        .filter(p => typeof p === 'number' && !isNaN(p));
+      return {
+        brand_id: String(idOrSlug),
+        min_price: prices.length > 0 ? Math.min(...prices) : null,
+        max_price: prices.length > 0 ? Math.max(...prices) : null
+      };
+    };
+
+    if (checkMockMode()) {
+      await new Promise(resolve => setTimeout(resolve, 200));
+      return mockRange();
+    }
+
+    try {
+      return await apiClient.request<BrandPriceRange>(`/api/v1/brands/${idOrSlug}/price-range/`, {
+        method: 'GET'
+      });
+    } catch (err: any) {
+      errorMsg.value = extractErrorMessage(err, 'Failed to retrieve brand price range.');
+      return mockRange();
+    }
+  };
+
+  // 1.5 Categories that contain at least one product of a brand
+  const getCategoriesByBrand = async (idOrSlug: string | number): Promise<Category[]> => {
+    if (!idOrSlug) return [];
+
+    const mockCategories = (): Category[] => {
+      const wanted = new Set<string>();
+      productService.getProducts({ brand: String(idOrSlug) }).forEach(p => {
+        (Array.isArray(p.categories) ? p.categories : []).forEach(c => {
+          wanted.add(String(typeof c === 'object' ? (c.id ?? c.slug ?? '') : c).toLowerCase());
+        });
+        if (p.category) wanted.add(String(p.category).toLowerCase());
+      });
+      return productService
+        .getCategories()
+        .filter(c => wanted.has(String(c.id).toLowerCase()) || wanted.has(String(c.slug).toLowerCase()));
+    };
+
+    if (checkMockMode()) {
+      await new Promise(resolve => setTimeout(resolve, 200));
+      return mockCategories();
+    }
+
+    try {
+      const data = await apiClient.request<any>(`/api/v1/brands/${idOrSlug}/categories/`, {
+        method: 'GET'
+      });
+      if (Array.isArray(data)) return data;
+      if (data && typeof data === 'object') {
+        if (Array.isArray(data.results)) return data.results;
+        if (Array.isArray(data.data)) return data.data;
+      }
+      return [];
+    } catch (err: any) {
+      errorMsg.value = extractErrorMessage(err, 'Failed to retrieve brand categories.');
+      return mockCategories();
+    }
+  };
+
   // 2. Fetch Brand Details
   const getBrandDetails = async (id: string | number): Promise<Brand | null> => {
     isLoading.value = true;
@@ -568,6 +637,8 @@ export const useBrandService = () => {
     getAllBrands,
     getBrandsPaginatedList,
     getBrandsByCategory,
+    getBrandPriceRange,
+    getCategoriesByBrand,
     getBrandDetails,
     createBrand,
     updateBrand,

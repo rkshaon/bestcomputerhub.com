@@ -13,6 +13,13 @@ export interface Brand {
   display_order?: number;
 }
 
+export interface BrandPriceRange {
+  brand_id: number | string;
+  // The API returns decimal strings ("500.00"); mock mode returns numbers.
+  min_price: number | string | null;
+  max_price: number | string | null;
+}
+
 export interface CreateBrandPayload {
   name: string;
   logo?: File | null;
