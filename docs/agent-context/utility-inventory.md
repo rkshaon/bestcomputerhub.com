@@ -1343,6 +1343,14 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `buildListingLocation` / `withTrailingSlash`
+- **Exact File Location**: `/utils/listingLocation.ts`
+- **Purpose**: Location for `router.replace` that changes only the query of a listing page while keeping the trailing slash. A query-only location is rebuilt from the route params, which drops the slash on a single-param route such as `/brand/:slug` (a catch-all keeps it).
+- **Files or Features Currently Using It**: Brand page (`/brand/[slug]/`). Tests: `/tests/brand-trailing-slash-not-found.test.ts`.
+- **Important Behavior to Preserve**: Pure; always returns the path with exactly one trailing slash and carries the hash.
+
+---
+
 ### `flattenCategoryTree` / `categoryIndentClass`
 - **Exact File Location**: `/utils/categoryTree.ts`
 - **Purpose**: Order a flat category list whose entries carry `parent` (as returned by `GET /api/v1/brands/{id}/categories/`) depth first, and map a depth to a Tailwind left margin (capped at `ml-9`).
