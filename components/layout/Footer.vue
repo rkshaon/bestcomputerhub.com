@@ -206,7 +206,7 @@ const getResponsiveColumnAlignClass = (alignClass: FooterSectionColumn['alignCla
 </script>
 
 <template>
-  <footer v-if="!isAuthRoute" class="bg-header text-header-foreground border-header-border pt-7 sm:pt-9 lg:pt-12 pb-[calc(8.5rem_+_env(safe-area-inset-bottom,0px))] md:pb-8 border-t">
+  <footer v-if="!isAuthRoute" class="bg-header text-header-foreground border-header-border pt-7 sm:pt-9 lg:pt-12 pb-[calc(4.5rem_+_env(safe-area-inset-bottom,0px))] md:pb-8 border-t">
     <div class="container mx-auto px-4">
       <div class="w-full lg:w-[90%] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-x-8 sm:gap-y-7 lg:gap-8 mb-6 sm:mb-8 lg:mb-10">
         <!-- Brand -->
