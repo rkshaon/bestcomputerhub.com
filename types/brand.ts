@@ -18,6 +18,9 @@ export interface BrandSummary {
   total: number;
   active: number;
   inactive: number;
+  // Brands with / without an active product. Missing until the backend that adds them is deployed.
+  with_products?: number;
+  without_products?: number;
 }
 
 export interface BrandPriceRange {

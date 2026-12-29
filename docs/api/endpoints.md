@@ -139,7 +139,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/brands/{id}/` | PATCH | Brands | `useBrandService` |
 | `/api/v1/brands/reorder/` | POST | Brands | `useBrandService` (`reorderBrands`: body `{ brand_ids }` in the new order, needs `change_brand`; atomic; a page's worth of ids is allowed; returns `[{ id, display_order }]`; used by the admin brand drag-and-drop) |
 | `/api/v1/brands/{id}/deactivate/`, `/activate/` | POST | Brands | `useBrandService` (`setBrandActive`: needs `change_brand`; an inactive brand disappears from the storefront and every active-brand list; activating puts it last) |
-| `/api/v1/brands/summary/` | GET | Brands | `useBrandService` (`getBrandSummary`: `{ total, active, inactive }`, needs `view_brand`; feeds the admin brand cards) |
+| `/api/v1/brands/summary/` | GET | Brands | `useBrandService` (`getBrandSummary`: `{ total, active, inactive, with_products, without_products }`, needs `view_brand`; feeds the admin brand cards and the dashboard "Needs attention" brands item) |
 | `/api/v1/brands/{id}/` | DELETE | Brands | `useBrandService` |
 | `/api/v1/categories/` | GET | Categories | `useCategoryService` |
 | `/api/v1/categories/summary/` | GET | Categories | `useCategoryService` |

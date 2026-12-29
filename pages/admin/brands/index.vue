@@ -492,7 +492,7 @@ const tableColumns: UiTableColumn<Brand>[] = [
 
       <template v-else>
       <!-- Active Analytics row -->
-      <BrandStatCards :total="brandSummary.total" :active="brandSummary.active" :inactive="brandSummary.inactive" />
+      <BrandStatCards :total="brandSummary.total" :active="brandSummary.active" :inactive="brandSummary.inactive" :with-products="brandSummary.with_products" :without-products="brandSummary.without_products" />
 
       <!-- Filters framework -->
       <BrandFilterBar
