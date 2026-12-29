@@ -1364,3 +1364,11 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Purpose**: The storefront page of a brand (`/brand/{slug}/`), or `null` for an inactive brand, whose page returns 404 because the storefront hides it.
 - **Files or Features Currently Using It**: Admin brands list row actions and grid card ("View on Storefront" link).
 - **Important Behavior to Preserve**: Trailing slash; `null` when `is_active === false`.
+
+---
+
+### `buildBrandAttentionItems`
+- **Exact File Location**: `/utils/brandOverview.ts`
+- **Purpose**: Dashboard "Needs attention" item from `GET /api/v1/brands/summary/`: "Brands with no products" (`without_products`), linking to `/admin/brands?no_product=true`. A zero or missing count adds nothing.
+- **Files or Features Currently Using It**: `useDashboardAttention` (fetched only with `product_api.view_brand`, independently of the product source).
+- **Important Behavior to Preserve**: Same `AttentionItem` shape as `buildProductAttentionItems`; the link opens the brands page with the filter already on.

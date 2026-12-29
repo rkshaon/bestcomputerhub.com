@@ -2496,7 +2496,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/brands/components/BrandStatCards.vue`
 - **Component Type**: Admin summary cards (presentational)
 - **Scope**: Admin
-- **Purpose**: The three summary cards at the top of the brands page (total, active and inactive brands). The page feeds it from `GET /api/v1/brands/summary/` (real totals), not from the loaded rows.
+- **Purpose**: The three summary cards at the top of the brands page (total, active and inactive brands). The page feeds it from `GET /api/v1/brands/summary/` (real totals), not from the loaded rows. Also shows "With Products" and "Without Products" (`withProducts` / `withoutProducts` props, `—` until the backend sends them).
 - **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `total`, `active`, `inactive`.
 - **What It Explicitly Does Not Own**: Computing the counts; the page derives them from the active view.
 - **Important Behavior to Preserve**: The markup is that of the former inline cards.
