@@ -55,6 +55,7 @@ const isLoading = ref(false);
 const searchQuery = ref(route.query.search ? String(route.query.search) : '');
 const debouncedSearchQuery = refDebounced(searchQuery, 300);
 const statusFilter = ref<'all' | 'active' | 'inactive'>((route.query.status as 'all' | 'active' | 'inactive') || 'all');
+const noProductFilter = ref<boolean>(route.query.no_product === 'true');
 const currentPage = ref(route.query.page ? parseInt(String(route.query.page)) || 1 : 1);
 const itemsPerPage = ref(route.query.pageSize ? parseInt(String(route.query.pageSize)) || 10 : 10);
 const viewMode = ref<'grid' | 'list'>('list');
@@ -157,7 +158,8 @@ const {
       page_size: 12,
       search: searchQuery.value,
       status: statusFilter.value,
-      includeInactive: true
+      includeInactive: true,
+      noProduct: noProductFilter.value
     });
     const results: Brand[] = res.results.map(b => ({
       ...b,
@@ -173,7 +175,7 @@ const {
     };
   },
   search: searchQuery,
-  extraParams: computed(() => ({ status: statusFilter.value })),
+  extraParams: computed(() => ({ status: statusFilter.value, no_product: noProductFilter.value })),
   autoFetch: false
 });
 
@@ -203,7 +205,8 @@ const fetchRegistry = async () => {
       page_size: itemsPerPage.value,
       search: debouncedSearchQuery.value,
       status: statusFilter.value,
-      includeInactive: true
+      includeInactive: true,
+      noProduct: noProductFilter.value
     });
     // Default the is_active if undefined
     brandsList.value = (res.results || []).map(b => ({
@@ -248,7 +251,7 @@ watch(viewMode, async (newMode) => {
 });
 
 // Refetch when debounced search query or status filter changes in List View
-watch([debouncedSearchQuery, statusFilter], async () => {
+watch([debouncedSearchQuery, statusFilter, noProductFilter], async () => {
   if (viewMode.value === 'list') {
     currentPage.value = 1;
     await fetchRegistry();
@@ -273,7 +276,7 @@ watch(itemsPerPage, () => {
 });
 
 // Update URL parameters when state changes
-watch([searchQuery, statusFilter, currentPage, itemsPerPage, viewMode], () => {
+watch([searchQuery, statusFilter, noProductFilter, currentPage, itemsPerPage, viewMode], () => {
   const query: Record<string, any> = { ...route.query };
 
   if (searchQuery.value) query.search = searchQuery.value;
@@ -281,6 +284,9 @@ watch([searchQuery, statusFilter, currentPage, itemsPerPage, viewMode], () => {
 
   if (statusFilter.value !== 'all') query.status = statusFilter.value;
   else delete query.status;
+
+  if (noProductFilter.value) query.no_product = 'true';
+  else delete query.no_product;
 
   if (viewMode.value === 'list' && currentPage.value !== 1) query.page = String(currentPage.value);
   else delete query.page;
@@ -298,6 +304,9 @@ watch(() => route.query, (newQuery) => {
 
   const newStatus = (newQuery.status as any) || 'all';
   if (statusFilter.value !== newStatus) statusFilter.value = newStatus;
+
+  const newNoProduct = newQuery.no_product === 'true';
+  if (noProductFilter.value !== newNoProduct) noProductFilter.value = newNoProduct;
 
   const newPage = newQuery.page ? parseInt(String(newQuery.page)) || 1 : 1;
   if (currentPage.value !== newPage) currentPage.value = newPage;
@@ -489,6 +498,7 @@ const tableColumns: UiTableColumn<Brand>[] = [
         v-model:search-query="searchQuery"
         v-model:view-mode="viewMode"
         v-model:status-filter="statusFilter"
+        v-model:no-product-filter="noProductFilter"
         v-model:items-per-page="itemsPerPage"
       />
 

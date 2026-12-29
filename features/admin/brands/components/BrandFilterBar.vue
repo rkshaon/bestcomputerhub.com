@@ -6,6 +6,7 @@ import UiSearchInput from '@/components/ui/UiSearchInput.vue';
 const searchQuery = defineModel<string>('searchQuery', { required: true });
 const viewMode = defineModel<'grid' | 'list'>('viewMode', { required: true });
 const statusFilter = defineModel<'all' | 'active' | 'inactive'>('statusFilter', { required: true });
+const noProductFilter = defineModel<boolean>('noProductFilter', { required: true });
 const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
 </script>
 
@@ -63,6 +64,21 @@ const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
           <option value="inactive">Inactive</option>
         </select>
       </div>
+
+      <!-- Brands with no products -->
+      <button
+        type="button"
+        @click="noProductFilter = !noProductFilter"
+        :aria-pressed="noProductFilter"
+        :class="[
+          'h-9 px-3 rounded-lg border text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-all focus:ring-2 focus:ring-ring/20 outline-none',
+          noProductFilter
+            ? 'bg-primary text-primary-foreground border-primary'
+            : 'bg-background text-foreground border-input hover:bg-muted'
+        ]"
+      >
+        No products
+      </button>
 
       <!-- Items per page selector (List view only) -->
       <div v-if="viewMode === 'list'" class="flex items-center gap-1.5 border-l border-border pl-2.5">
