@@ -26,11 +26,19 @@ interface Options {
 export function useBrandReorder(options: Options) {
   const { brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView, canEdit } = options;
 
+  const isInactive = (id: BrandId) =>
+    [...gridBrands.value, ...brandsList.value].some(b => b.id === id && b.is_active === false);
+
   const draggedBrandId = ref<BrandId | null>(null);
   const dragOverBrandId = ref<BrandId | null>(null);
 
   const onDragStart = (event: DragEvent, id: BrandId) => {
     if (!canEdit.value) return;
+    // An inactive brand holds no place in the order.
+    if (isInactive(id)) {
+      event.preventDefault();
+      return;
+    }
     draggedBrandId.value = id;
     if (event.dataTransfer) {
       event.dataTransfer.effectAllowed = 'move';
@@ -87,7 +95,7 @@ export function useBrandReorder(options: Options) {
     // Persist the new order in one atomic request; the server numbers the brands
     isLoading.value = true;
     try {
-      const saved = await brandService.reorderBrands(currentList.map(b => b.id));
+      const saved = await brandService.reorderBrands(currentList.filter(b => b.is_active !== false).map(b => b.id));
       const orders = new Map(saved.map(r => [Number(r.id), r.display_order]));
       currentList.forEach(b => {
         const order = orders.get(Number(b.id));
@@ -121,7 +129,7 @@ export function useBrandReorder(options: Options) {
   };
 
   const getTableRowAttrs = (brand: Brand) => ({
-    draggable: canEdit.value,
+    draggable: canEdit.value && brand.is_active !== false,
     onDragstart: (e: DragEvent) => onDragStart(e, brand.id),
     onDragover: (e: DragEvent) => onDragOver(e, brand.id),
     onDragleave: (e: DragEvent) => onDragLeave(e, brand.id),

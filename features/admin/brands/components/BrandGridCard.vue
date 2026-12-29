@@ -1,6 +1,6 @@
 <!-- File: /features/admin/brands/components/BrandGridCard.vue -->
 <script setup lang="ts">
-import { GripVertical, Tag, Eye, Edit2, Trash2 } from 'lucide-vue-next';
+import { GripVertical, Tag, Eye, Edit2, Trash2, Power, PowerOff } from 'lucide-vue-next';
 import { cn, decodeHtmlEntities } from '@/utils';
 import type { Brand } from '@/types';
 
@@ -15,6 +15,7 @@ defineProps<{
 }>();
 
 defineEmits<{
+  (e: 'toggle-active', id: string | number): void;
   (e: 'view', id: string | number): void;
   (e: 'edit', id: string | number): void;
   (e: 'delete', id: string | number): void;
@@ -23,7 +24,7 @@ defineEmits<{
 
 <template>
   <div
-    :draggable="canEdit"
+    :draggable="canEdit && brand.is_active !== false"
     :class="[
       'bg-card text-card-foreground border rounded-2xl p-6 shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-300 flex flex-col justify-between group cursor-grab active:cursor-grabbing',
       isDragged ? 'opacity-40 scale-[0.98]' : '',
@@ -109,6 +110,16 @@ defineEmits<{
           aria-label="Edit brand record"
         >
           <Edit2 class="w-4 h-4" />
+        </button>
+        <button
+          v-if="canEdit"
+          @click="$emit('toggle-active', brand.id)"
+          class="p-2 text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-all cursor-pointer"
+          :title="brand.is_active !== false ? 'Deactivate Brand' : 'Activate Brand'"
+          :aria-label="brand.is_active !== false ? 'Deactivate brand' : 'Activate brand'"
+        >
+          <PowerOff v-if="brand.is_active !== false" class="w-4 h-4" />
+          <Power v-else class="w-4 h-4" />
         </button>
         <button
           v-if="canDelete"
