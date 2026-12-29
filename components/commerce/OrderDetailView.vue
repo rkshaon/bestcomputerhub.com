@@ -129,11 +129,17 @@ const currentStatus = computed(() => {
             </template>
           </p>
           <p v-if="item.variantName" class="text-xs text-muted-foreground">{{ item.variantName }}</p>
+          <p v-if="item.campaignName" class="text-[10px] font-bold uppercase tracking-wider text-destructive" data-testid="order-item-campaign">Campaign: {{ item.campaignName }}</p>
           <p class="text-xs text-muted-foreground">SKU: {{ item.sku || 'N/A' }} | Qty: {{ item.quantity }}</p>
         </div>
         <div class="text-right">
           <p class="font-bold text-sm">{{ formatCurrency(item.lineTotal || 0) }}</p>
-          <p class="text-[10px] text-muted-foreground">@ {{ formatCurrency(item.price || 0) }}</p>
+          <p class="text-[10px] text-muted-foreground">
+            @ <s v-if="item.originalPrice" class="decoration-destructive/40">{{ formatCurrency(item.originalPrice) }}</s> {{ formatCurrency(item.price || 0) }}
+          </p>
+          <p v-if="item.originalPrice" class="text-[10px] font-semibold text-green-600 dark:text-green-400">
+            You saved {{ formatCurrency((item.originalPrice - item.price) * item.quantity) }}
+          </p>
         </div>
       </div>
       <div class="space-y-2 pt-4 border-t text-sm">

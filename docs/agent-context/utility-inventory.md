@@ -455,6 +455,17 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `PRODUCT_SORT_OPTIONS` & `DEFAULT_PRODUCT_SORT`
+- **File Location**: `/utils/productSort.ts`
+- **Category**: Constant
+- **Scope**: Storefront product listings
+- **Purpose**: The one list of sort options (`price_low`, `price_high`, `popularity`, `rating`, `latest`, `name_asc`, `name_desc`, with labels) and the default (`price_high`) sent as `ordering` to the products API.
+- **Files or Features Currently Using It**: Category page and `<CommerceListingToolbar>`. Tests: `/tests/listing-components.test.ts`.
+- **Side Effects**: None.
+- **Accesses Browser State**: No.
+
+---
+
 ### `daysSince`, `formatDaysAgo` & `formatReturnRate`
 - **File Location**: `/utils/customerSummary.ts`
 - **Category**: Formatter
@@ -483,6 +494,38 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Files or Features Currently Using It**: `<ProductOverviewCards>`, `/pages/admin/products/index.vue`, `useDashboardAttention`. Tests: `/tests/product-overview.test.ts`.
 - **Side Effects**: None (pure functions).
 - **Accesses Browser State**: No.
+
+---
+
+### `getProductPriceInfo`, `getEffectivePrice`, `getRegularPrice` & `formatDiscountEndsIn`
+- **File Location**: `/utils/productPrice.ts`
+- **Category**: Pure helpers (pricing)
+- **Scope**: Storefront and admin (product mapper, cart, JSON-LD, analytics, System Builder)
+- **Purpose**: One place for the discount-price rule on the client. The API keeps `current_selling_price` as the regular price and returns the price a customer pays as `effective_price`.
+- **Parameters & Return Value**:
+  - `getEffectivePrice(product)`: `effective_price`, else `current_selling_price`, else `price`, else 0. Use it for anything charged or displayed as "the price".
+  - `getRegularPrice(product)`: the regular price, ignoring any discount.
+  - `getProductPriceInfo(product)`: `{ price, originalPrice, isOnSale, discountPercent, endsAt }`; `originalPrice` is set only while a discount applies.
+  - `formatDiscountEndsIn(endsAt, now?)`: "Ends in 3 days" / hours / minutes, or `null` with no end or once ended.
+- **Files or Features Currently Using It**: `useProductService` (mapper: `price` is what the customer pays, `originalPrice` the regular price while on sale), `useCartService`, `utils/cartTotals.ts`, `utils/productJsonLd.ts`, `utils/analytics.ts`, the System Builder components, the product page "Ends in" text. Tests: `/tests/product-discount-price.test.ts`.
+- **Side Effects**: None (pure functions).
+- **Accesses Browser State**: No.
+
+---
+
+### `buildDiscountPayload`, `SET_PRODUCT_DISCOUNT_PERMISSION` & the discount preview helpers
+- **File Location**: `/utils/productDiscount.ts`
+- **Category**: Pure helpers (admin)
+- **Scope**: Admin discount tools (`<ProductDiscountSection>`, `<ProductBulkDiscountModal>`, `/admin/products`)
+- **Purpose**: Build and check the discount request body, convert `datetime-local` text to and from ISO (browser local time), and word the previews.
+- **Parameters & Return Value**:
+  - `SET_PRODUCT_DISCOUNT_PERMISSION`: `product_api.set_product_discount`, the permission that gates every discount control.
+  - `buildDiscountPayload(form, regularPrice?)`: `{ payload, errors }`; refuses an amount ≤ 0, a percentage ≥ 100, a flat amount not below the price (when given), a scheduled discount without both dates or with the end not after the start. A permanent discount sends no dates.
+  - `localInputToIso`, `isoToLocalInput`, `describeDiscountAmount`, `describeBulkSetPreview`, `describeBulkRemovePreview`, `describeBulkSetResult`, `describeBulkRemoveResult`, `describeBlockedItem`.
+  - `extractBlockedItems(err)`: the `errors.blocked` list of a failed bulk apply, else `[]`.
+- **Files or Features Currently Using It**: `/pages/admin/products/index.vue`, `<ProductDiscountSection>`, `<ProductBulkDiscountModal>`. Tests: `/tests/product-discount-admin.test.ts`.
+- **Side Effects**: None (pure functions).
+- **Accesses Browser State**: No (uses the browser's time zone through `Date`).
 
 ---
 
@@ -549,11 +592,11 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
-### `cartTotalPrice`, `hasUpcomingItems`, `applyFreshAvailability`, `UPCOMING_CART_NOTE`
+### `cartTotalPrice`, `hasUpcomingItems`, `applyFreshAvailability`, `getCartLinePricing`, `UPCOMING_CART_NOTE`
 - **File Location**: `/utils/cartTotals.ts`
 - **Category**: Pure logic (no Vue, no API client)
 - **Scope**: Storefront cart (`/stores/cart.ts`, `<CartDrawer>`, `/pages/cart.vue`)
-- **Purpose**: Keeps an upcoming product's price out of the cart. `cartTotalPrice(items)` sums price times quantity over the lines that can be ordered; an upcoming line adds nothing. `hasUpcomingItems(items)` is true when any line is upcoming (the screens then show `UPCOMING_CART_NOTE`). `applyFreshAvailability(saved, fresh)` returns a guest cart's saved product copy updated with the backend's current `is_upcoming`, `is_out_of_stock` and price; when the product is now upcoming the stored price is dropped (set to 0), so it is no longer kept in the browser.
+- **Purpose**: Keeps an upcoming product's price out of the cart. `cartTotalPrice(items)` sums price times quantity over the lines that can be ordered; an upcoming line adds nothing. `hasUpcomingItems(items)` is true when any line is upcoming (the screens then show `UPCOMING_CART_NOTE`). `applyFreshAvailability(saved, fresh)` returns a guest cart's saved product copy updated with the backend's current `is_upcoming`, `is_out_of_stock` and price; when the product is now upcoming the stored price is dropped (set to 0), so it is no longer kept in the browser; it also keeps the live `campaign` on the saved copy, dropped when the discount ends. `getCartLinePricing(product)` gives a line's display values (`paid`, the struck-through `original` only while a discount applies, and the `campaignName`); display only, the totals stay the backend's.
 - **Files or Features Currently Using It**: `useCartStore` (`totalPrice`, `hasUpcomingItems`, `refreshGuestCartAvailability`), `<CartDrawer>`, the Cart page. Tests: `/tests/cart-totals.test.ts`.
 - **What It Explicitly Does Not Do**: Does not call the API (the store loads the fresh product) and does not decide what is upcoming (the backend flag does). A logged-in cart needs no refresh: the backend already hides an upcoming price in the cart response.
 
@@ -1196,7 +1239,7 @@ When selecting or implementing helper functions, agents must respect these struc
 | `useReviewService` | Product Reviews | `/api/v1/products/{id}/reviews/`, `/api/v1/products/{id}/review-summary/`, `/api/v1/products/{id}/review-eligibility/`, `/api/v1/reviews/`, `/api/v1/reviews/{id}/`, `/api/v1/reviews/{id}/approve/`, `/api/v1/reviews/{id}/reject/` | `getProductReviews(productId, { page, page_size })` (paginated; sent with the session so the customer's own Pending review is included), public `getReviewSummary(productId)` (`isPublic: true`, average and count over approved reviews), `getReviewEligibility(productId)` (authenticated; `{ can_review, reason: 'NOT_PURCHASED' | 'ALREADY_REVIEWED' | null }`), `createReview({ product, rating, title, body })` (authenticated; requires an order of the product; created Pending). Admin: `getAdminReviewsPage({ page, page_size, search, status, rating, product })` and `getAdminReview(id)` (`review_api.view_review`), `approveReview(id)` (`approve_review`), `rejectReview(id)` (`reject_review`). Reviewer is `{ id, full_name }` only. Types in `/types/review.ts`. |
 | `useProductQuestionService` | Product Questions | `/api/v1/products/{id}/questions/`, `/api/v1/product-questions/`, `/api/v1/product-questions/{id}/`, `/api/v1/product-questions/{id}/answer/`, `/api/v1/product-questions/{id}/publish/`, `/api/v1/product-questions/{id}/hide/` | Storefront: `getProductQuestions(productId, { page, page_size })` (paginated; sent with the session so the signed-in asker's own Pending questions are included), `askProductQuestion(productId, { question, name?, email?, phone? })` (open to guests, who send a name and an email or phone; rate-limited, `429`). Admin: `getAdminQuestionsPage({ page, page_size, search, status, source, product })` and `getAdminQuestion(id)` (`view_productquestion`), `createStaffQuestion({ product, question, answer, display_order })` (`add_`; published at once), `updateQuestion(id, { question, answer, display_order })`, `answerQuestion(id, answer)` (publishes), `publishQuestion(id)`, `hideQuestion(id)` (`change_`), `deleteQuestion(id)` (`delete_`). Types in `/types/productQuestion.ts`. |
 | `useCategoryService` | Categories & Tree | `/api/v1/categories/`, `/api/v1/categories/tree/`, `/api/v1/categories/{id-or-slug}/price-range/`, `/api/v1/categories/counts/` | Category hierarchy tree traversal, sibling-level accordion expansion (`expandedCategoryIds`), demand-driven lazy child batching, breadcrumb path construction (`getCategoryPath`), category price range fetching (`getCategoryPriceRange`), batched per-category product/subcategory counts (`getCategoryCounts(ids)`, called only for categories currently on screen — never merged into the list/tree/roots responses), trailing slashes. |
-| `useBrandService` | Brands | `/api/v1/brands/`, `/api/v1/brands/category/{category_id}/` | Brand listing, active status filtering, brand CRUD operations, category-specific brand listing (`getBrandsByCategory`), brand response mapping. |
+| `useBrandService` | Brands | `/api/v1/brands/`, `/api/v1/brands/category/{category_id}/`, `/api/v1/brands/{id or slug}/price-range/`, `/api/v1/brands/{id or slug}/categories/` | Brand listing, active status filtering, brand CRUD operations, category-specific brand listing (`getBrandsByCategory`), the brand's real price range (`getBrandPriceRange`), categories holding the brand's products (`getCategoriesByBrand`), brand response mapping. Both new reads fall back to mock-derived values when the request fails. |
 | `useBlogService` | Blog Posts, Categories & Tags | `/api/v1/blog/posts/`, `/api/v1/blog/posts/{id}/tags/`, `/api/v1/blog/posts/categories/`, `/api/v1/blog/posts/most-viewed/`, `/api/v1/blog/tags/`, `/api/v1/blog/tags/{id}/fix-name/`, `/api/v1/blog/posts/{id}/categories/`, `/api/v1/blog/posts/{id}/categories/{cat_id}/` | Blog post queries by tag/category/author, post detail by ID/slug, per-post tags lookup by ID or slug (`getBlogPostTags`), paginated blog categories (`getBlogCategories`), paginated most viewed blog posts (`getMostViewedBlogPosts`), blog post category assignment (`assignBlogPostCategories`), blog post category removal (`removeBlogPostCategory`), blog tag CRUD operations, inappropriate tag detection (`isBlogTagInappropriate`), and backend tag name fixing (`fixBlogTagName`). |
 | `useUserService` | Users & Staff | `/api/v1/users/` | User account listing, staff management, user CRUD, self-profile updates (`updateSelfProfile` via `PATCH /api/v1/users/me/` typed with `UpdateSelfProfilePayload`), password changes, status updates. |
 | `useCustomerService` | Customer Accounts | `/api/v1/customers/`, `/api/v1/customers/reports/overview/` | Paginated customer account list queries, customer type filtering (`WEBSITE`, `POS`, `FACEBOOK`), active status filtering (`is_active`), search queries, trailing slashes. `convertToStaff(id)` turns a customer account into staff (`POST /api/v1/customers/{id}/convert-to-staff/`). `getMySmsPreferences()` / `updateMySmsPreferences(optOut)` are the signed-in customer's promotional SMS opt-out (`/api/v1/customers/me/sms-preferences/`); `setSmsMarketingOptOut(id, optOut)` is the staff version (`PATCH /api/v1/customers/{id}/`). `getCustomersOverview()` returns the aggregate overview report (`repeat_rate`, `repeat_customers`, `conversion_rate`, etc.) used by `<AdminCustomersOverviewCard>` on `/admin/customers` and reused as-is for Admin Analytics' Retention Rate stat — no separate retention endpoint exists or is needed. |
@@ -1275,3 +1318,57 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Purpose**: `getBrandProductCount(brand)` for the Products column on `/admin/brands` (#697): the API's `product_count`, else mock-mode `productCount`, else 0. The cell used to read only `productCount`, so every real brand showed 0.
 - **Files or Features Currently Using It**: `/admin/brands`. Tests: `/tests/brand-product-count.test.ts`.
 - **Side Effects**: None (pure function).
+
+---
+
+### Campaign helpers (`campaignPhaseLabel`, `getCampaignActions`, `buildCampaignPayload`, `getCountdown`, …)
+- **File Location**: `/utils/campaign.ts`
+- **Category**: Pure helpers (admin and storefront)
+- **Scope**: Sales campaigns (`/admin/campaigns`, `/campaign/[slug]`, product badges)
+- **Purpose**: Labels and badge classes for a phase, skip-reason wording, `campaignBadgeText(name, percent)`, which actions to show per phase and permission (an ended or cancelled campaign offers only `unlink`: its payload is just `banners` and `cms_page`), the form state and request body (`buildCampaignPayload(form, phase)` sends only the editable fields for a `LIVE` campaign), `datetime-local` ⇄ ISO, `extractCampaignConflicts(err)` (the 400 `errors.conflicts`), `getCountdown(endsAt, now)`, and `bannerPickerLabel(banner)` (a readable banner name for the campaign picker: title, else subtitle or button text, with the placement; a banner with no text falls back to its image file name).
+- **Never does**: work out a phase from the clock or a discounted price; the backend owns both.
+- **Files or Features Currently Using It**: the admin campaign pages, `<CampaignCountdown>`, `ProductCard`, `RelatedProductCard`, `/pages/product/[slug].vue`. Tests: `/tests/campaign-utils.test.ts`.
+
+### `collectRichTextBlocks`
+- **File Location**: `/utils/cms.ts`
+- **Purpose**: The visible rich-text blocks of a public page's sections (skips archived/inactive sections and blocks empty after sanitizing). Extracted from `/pages/[slug].vue`; also used by `/pages/campaign/[slug].vue`.
+
+---
+
+### `parseListingOrdering` / `parseListingPage`
+- **Exact File Location**: `/utils/listingQuery.ts`
+- **Purpose**: Read the shared listing state from a route query: `ordering` (or legacy `sort`) restricted to `PRODUCT_SORT_OPTIONS`, else `DEFAULT_PRODUCT_SORT`; `page` as a positive integer, else 1.
+- **Files or Features Currently Using It**: Brand page (`/brand/[slug]/`).
+- **Important Behavior to Preserve**: Pure; imports `productSort.ts` with the `.ts` extension so `node --test` can load it.
+
+---
+
+### `buildListingLocation` / `withTrailingSlash`
+- **Exact File Location**: `/utils/listingLocation.ts`
+- **Purpose**: Location for `router.replace` that changes only the query of a listing page while keeping the trailing slash. A query-only location is rebuilt from the route params, which drops the slash on a single-param route such as `/brand/:slug` (a catch-all keeps it).
+- **Files or Features Currently Using It**: Brand page (`/brand/[slug]/`). Tests: `/tests/brand-trailing-slash-not-found.test.ts`.
+- **Important Behavior to Preserve**: Pure; always returns the path with exactly one trailing slash and carries the hash.
+
+---
+
+### `flattenCategoryTree` / `categoryIndentClass`
+- **Exact File Location**: `/utils/categoryTree.ts`
+- **Purpose**: Order a flat category list whose entries carry `parent` (as returned by `GET /api/v1/brands/{id}/categories/`) depth first, and map a depth to a Tailwind left margin (capped at `ml-9`).
+- **Files or Features Currently Using It**: Brand page "Categories" filter.
+- **Important Behavior to Preserve**: An entry whose parent is missing from the list is a root; cycles cannot loop.
+
+---
+
+### `getStorefrontBrandUrl`
+- **Exact File Location**: `/features/admin/brands/utils/brandDisplay.ts`
+- **Purpose**: The storefront page of a brand (`/brand/{slug}/`), or `null` for an inactive brand, whose page returns 404 because the storefront hides it.
+- **Files or Features Currently Using It**: Admin brands list row actions and grid card ("View on Storefront" link).
+- **Important Behavior to Preserve**: Trailing slash; `null` when `is_active === false`.
+
+---
+
+### `buildBrandAttentionItems`
+- **Exact File Location**: `/utils/brandOverview.ts`
+- **Purpose**: Dashboard "Needs attention" item from `GET /api/v1/brands/summary/`: "Brands with no products" (`without_products`), linking to `/admin/brands?no_product=true`. A zero or missing count adds nothing.
+- **Files or Features Currently Using It**: `useDashboardAttention` (fetched only with `product_api.view_brand`, independently of the product source).
+- **Important Behavior to Preserve**: Same `AttentionItem` shape as `buildProductAttentionItems`; the link opens the brands page with the filter already on.

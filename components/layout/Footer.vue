@@ -6,6 +6,8 @@ import { Facebook, Twitter, Linkedin, Youtube, Instagram, Phone, Mail, MapPin } 
 import { useCmsService } from '@/composables/useCmsService';
 import type { PublicCmsNavigationItem } from '@/types/cms';
 import { normalizeCmsPath } from '@/utils/cms';
+import { useLiveCampaigns } from '@/composables/useLiveCampaigns';
+import { decodeHtmlEntities } from '@/utils';
 import FooterNavList, { type FooterNavLinkItem } from '@/components/layout/FooterNavList.vue';
 
 interface FooterSectionColumn {
@@ -153,6 +155,7 @@ const normalizeNavNode = (
 };
 
 const cmsService = useCmsService();
+const liveCampaigns = useLiveCampaigns();
 
 const { data: footerNavItems, error: footerNavError, refresh: refreshFooterNav } = await useAsyncData<PublicCmsNavigationItem[]>(
   'storefront-footer-navigation',
@@ -203,7 +206,7 @@ const getResponsiveColumnAlignClass = (alignClass: FooterSectionColumn['alignCla
 </script>
 
 <template>
-  <footer v-if="!isAuthRoute" class="bg-header text-header-foreground border-header-border pt-7 sm:pt-9 lg:pt-12 pb-[calc(8.5rem_+_env(safe-area-inset-bottom,0px))] md:pb-8 border-t">
+  <footer v-if="!isAuthRoute" class="bg-header text-header-foreground border-header-border pt-7 sm:pt-9 lg:pt-12 pb-[calc(4.5rem_+_env(safe-area-inset-bottom,0px))] md:pb-8 border-t">
     <div class="container mx-auto px-4">
       <div class="w-full lg:w-[90%] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-x-8 sm:gap-y-7 lg:gap-8 mb-6 sm:mb-8 lg:mb-10">
         <!-- Brand -->
@@ -284,6 +287,23 @@ const getResponsiveColumnAlignClass = (alignClass: FooterSectionColumn['alignCla
             :align-class="section.alignClass"
           />
         </div>
+      </div>
+
+      <!-- Campaigns running now; hidden when there are none -->
+      <div
+        v-if="liveCampaigns && liveCampaigns.length > 0"
+        class="w-full lg:w-[90%] mx-auto mb-6 sm:mb-8 flex flex-wrap items-center gap-x-5 gap-y-2"
+        data-testid="footer-live-campaigns"
+      >
+        <h4 class="font-bold text-xs sm:text-sm uppercase tracking-widest text-header-foreground">Live campaigns</h4>
+        <NuxtLink
+          v-for="campaign in liveCampaigns"
+          :key="campaign.id"
+          :to="`/campaign/${campaign.slug}/`"
+          class="text-xs sm:text-sm text-header-muted-foreground hover:text-header-primary transition-colors"
+        >
+          {{ decodeHtmlEntities(campaign.name) }}
+        </NuxtLink>
       </div>
 
       <!-- TEMPORARILY DISABLED: Footer Newsletter Subscription -->

@@ -5,11 +5,11 @@ This document serves as the authoritative inventory of all API operations for th
 ## Summary Statistics
 | Metric | Value |
 |---|---|
-| Total Unique Operations | 411 |
-| GET | 175 |
-| POST | 134 |
-| PATCH | 47 |
-| DELETE | 48 |
+| Total Unique Operations | 423 |
+| GET | 179 |
+| POST | 140 |
+| PATCH | 48 |
+| DELETE | 49 |
 | PUT | 7 |
 
 ## 1. API Architecture
@@ -85,7 +85,22 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/products/` | POST | Products | `useProductService` |
 | `/api/v1/products/bulk-update-brand/` | POST | Products | `useProductService` (`bulkUpdateProductBrand`: set or clear the brand of up to 100 checked products, preview then apply; needs `product_api.change_product`) |
 | `/api/v1/products/bulk-update-warranty/` | POST | Products | `useProductService` (`bulkUpdateProductWarranty`: set or clear the warranty of up to 100 checked products, preview then apply; needs `product_api.change_product`) |
+| `/api/v1/products/{id}/discount/` | PUT / DELETE | Products | `useProductService` (`setProductDiscount`, `removeProductDiscount`; needs `product_api.set_product_discount`) |
+| `/api/v1/products/bulk-set-discount/` | POST | Products | `useProductService` (`bulkSetProductDiscount`; needs `product_api.set_product_discount`) |
+| `/api/v1/products/bulk-remove-discount/` | POST | Products | `useProductService` (`bulkRemoveProductDiscount`; needs `product_api.set_product_discount`) |
 | `/api/v1/products/{id}/` | PATCH | Products | `useProductService` |
+| `/api/v1/campaigns/` | GET | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/{id}/` | GET | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/` | POST | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/{id}/` | PATCH | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/{id}/` | DELETE | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/{id}/preview/` | POST | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/{id}/publish/` | POST | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/{id}/refresh-products/` | POST | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/{id}/cancel/` | POST | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/{id}/clone/` | POST | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/public/live/` | GET | Campaigns | `useCampaignService` |
+| `/api/v1/campaigns/public/{slug}/` | GET | Campaigns | `useCampaignService` |
 | `/api/v1/banners/` | GET | Banners | `useBannerService` |
 | `/api/v1/banners/{id}/` | GET | Banners | `useBannerService` |
 | `/api/v1/banners/` | POST | Banners | `useBannerService` |
@@ -115,11 +130,16 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/blog/posts/{id}/` | DELETE | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/unpublish/` | POST | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/publish/` | POST | Blog | `useBlogService` |
-| `/api/v1/brands/` | GET | Brands | `useBrandService` (`getAllBrands` follows the pages with `page_size=100` for the home brand marquee) |
+| `/api/v1/brands/` | GET | Brands | `useBrandService` (the admin brands page adds `include_inactive=true` and `is_active=` for the Status filter, honoured only with `view_brand`, and `no_product=true` for the "No products" toggle; `getAllBrands` follows the pages with `page_size=100` for the home brand marquee) |
 | `/api/v1/brands/category/{categoryId}/` | GET | Brands | `useBrandService` |
 | `/api/v1/brands/{id}/` | GET | Brands | `useBrandService` |
+| `/api/v1/brands/{id or slug}/price-range/` | GET | Brands | `useBrandService` (`getBrandPriceRange`: min/max effective price of the brand's products, `{ brand_id, min_price, max_price }`, prices as decimal strings or `null`; sets the brand page price slider) |
+| `/api/v1/brands/{id or slug}/categories/` | GET | Brands | `useBrandService` (`getCategoriesByBrand`: plain list of `{ id, name, slug, parent }` for categories holding the brand's products plus their ancestors; feeds the brand page "Categories" filter) |
 | `/api/v1/brands/` | POST | Brands | `useBrandService` |
 | `/api/v1/brands/{id}/` | PATCH | Brands | `useBrandService` |
+| `/api/v1/brands/reorder/` | POST | Brands | `useBrandService` (`reorderBrands`: body `{ brand_ids }` in the new order, needs `change_brand`; atomic; a page's worth of ids is allowed; returns `[{ id, display_order }]`; used by the admin brand drag-and-drop) |
+| `/api/v1/brands/{id}/deactivate/`, `/activate/` | POST | Brands | `useBrandService` (`setBrandActive`: needs `change_brand`; an inactive brand disappears from the storefront and every active-brand list; activating puts it last) |
+| `/api/v1/brands/summary/` | GET | Brands | `useBrandService` (`getBrandSummary`: `{ total, active, inactive, with_products, without_products }`, needs `view_brand`; feeds the admin brand cards and the dashboard "Needs attention" brands item) |
 | `/api/v1/brands/{id}/` | DELETE | Brands | `useBrandService` |
 | `/api/v1/categories/` | GET | Categories | `useCategoryService` |
 | `/api/v1/categories/summary/` | GET | Categories | `useCategoryService` |
@@ -510,6 +530,19 @@ This document serves as the authoritative inventory of all API operations for th
 - **Errors**: `404` for an unknown or inactive invoice.
 - **Used By**: `useSalesService.trackOrderByInvoice` (maps the response to `TrackedOrder`)
 
+### Domain: Campaigns (`useCampaignService`)
+
+#### Staff: list, detail, create, edit, delete
+- **Endpoints**: `/api/v1/campaigns/` (`GET` list with `phase`/`search`, `POST`), `/api/v1/campaigns/{id}/` (`GET`, `PATCH` only, `DELETE` drafts only)
+- **Permissions**: Django model permissions (`campaign_api.view/add/change/delete_campaign`). `PATCH` of a **live** campaign accepts only `name`, `description`, `note`, `banners`, `cms_page` and `end_at`; the rule, start and selections are locked. The `phase` (`DRAFT`/`SCHEDULED`/`LIVE`/`ENDED`/`CANCELLED`) comes from the backend clock, never computed here. `PATCH` returns the detail plus `left_out` (products kept out by another campaign); a refused date change is a 400 with `errors.conflicts`.
+
+#### Staff actions
+- **Endpoints**: `.../{id}/preview/` (`POST`, no changes), `.../{id}/publish/` (`POST` `{ start_now }`, behind `campaign_api.publish_campaign`), `.../{id}/refresh-products/` (`POST`, `publish_campaign`), `.../{id}/cancel/` (`POST`, behind `campaign_api.cancel_campaign`), `.../{id}/clone/` (`POST`, `add_campaign`)
+- **Response**: preview `{ matched_count, discounted_count, skipped: [{ product_id, product_name, reason, campaign_name? }], dates_checked }`; publish and refresh `{ campaign, product_count, discounted_count, left_out }`.
+
+#### Public
+- **Endpoints**: `/api/v1/campaigns/public/live/` (`GET`, live campaigns for footer/homepage links), `/api/v1/campaigns/public/{slug}/` (`GET`, landing data incl. `cms_page.path`, `ends_at`, `server_time`; **404 before start and after end or cancel**). Products of a campaign: `GET /api/v1/products/?campaign=<slug>` (live only, upcoming and out-of-stock excluded).
+
 ### Domain: Competitor Price Watch (`usePriceWatchService`, admin only)
 
 #### Competitors / Product Links
@@ -568,6 +601,14 @@ This document serves as the authoritative inventory of all API operations for th
 - **Purpose**: Set or clear the warranty text of the checked products on `/admin/products`, with the same preview-then-apply flow as the brand.
 - **Response Structure**: `ProductBulkWarrantyResult` (`warranty`, `dry_run`, `to_change: [{ id, name, current_warranty }]`, `unchanged`, `updated`).
 - **Behavior**: Same all-or-nothing rules as the bulk brand change.
+
+#### Product Discount Prices
+- **Fields (list and detail)**: `current_selling_price` is the regular price and is never changed by a discount. `effective_price` is what the customer pays (the regular price unless a discount applies now), `discount_percent` (whole percent, rounded down, `null` without a discount), `discount_ends_at` (only while a discount applies; `null` for a permanent one) and `is_on_sale`. For an upcoming product hidden from the viewer these are `null`/`false`. Users with `product_api.set_product_discount` also get the raw `discount_type`, `discount_value`, `discount_starts_at`.
+- **Storefront mapping**: `useProductService.mapProductResponse` sets `price` to the price the customer pays and `originalPrice` to the regular price only while a discount applies; `current_selling_price` stays the regular price (admin forms edit it). The cart, checkout, JSON-LD, analytics and System Builder all use `getEffectivePrice`.
+- **Set / replace one product's discount**: `PUT /api/v1/products/{id}/discount/` with `{ discount_type: 'FLAT' | 'PERCENTAGE', discount_value, starts_at?, ends_at? }` (give both dates for a scheduled discount, neither for a permanent one). Returns the product detail. `DELETE` removes it. Permission `product_api.set_product_discount`.
+- **Bulk**: `POST /api/v1/products/bulk-set-discount/` (`product_ids` 1-100, the same discount fields, `dry_run?`) returns `{ dry_run, to_change, blocked, updated }`; applying with any blocked product fails with 400 and `errors.blocked: [{ id, name, reason, message }]` and changes nothing. `POST /api/v1/products/bulk-remove-discount/` returns `{ dry_run, to_change, unchanged, updated }`.
+- **List filter**: `GET /api/v1/products/?on_sale=true|false`.
+- **Orders**: order items carry `original_unit_price` (the regular price when a discount applied, else `null`); `unit_price` is what was paid.
 
 #### Product Warranty (field)
 - `Product.warranty` is short free text (max 100 characters, empty when none). It is returned on the product list and detail, and accepted on `POST /api/v1/products/` and `PATCH /api/v1/products/{id}/` (an empty string clears it; leaving it out keeps it).

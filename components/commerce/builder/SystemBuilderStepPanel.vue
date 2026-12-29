@@ -1,5 +1,6 @@
 <!-- File: /components/commerce/builder/SystemBuilderStepPanel.vue -->
 <script setup lang="ts">
+import { getEffectivePrice } from '@/utils/productPrice';
 import { ref, computed, watch, onMounted } from 'vue';
 import { refDebounced } from '@vueuse/core';
 import { Minus, Plus, X } from 'lucide-vue-next';
@@ -130,7 +131,7 @@ const setQuantity = (quantity: number) => {
         <div class="min-w-0">
           <p class="text-sm font-semibold text-foreground truncate">{{ decodeHtmlEntities(modelValue.product.name) }}</p>
           <p class="text-xs text-muted-foreground">
-            {{ getProductAvailability(modelValue.product).priceVisible ? formatCurrency(modelValue.product.current_selling_price ?? modelValue.product.price) : UPCOMING_PRICE_LABEL }} each
+            {{ getProductAvailability(modelValue.product).priceVisible ? formatCurrency(getEffectivePrice(modelValue.product)) : UPCOMING_PRICE_LABEL }} each
           </p>
         </div>
       </div>

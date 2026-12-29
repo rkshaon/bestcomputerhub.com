@@ -1,4 +1,5 @@
 // File: /composables/useProductService.ts
+import { getProductPriceInfo } from '@/utils/productPrice';
 import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import { products as initialProducts, categories, brands } from '@/mock/data';
@@ -8,6 +9,9 @@ import type {
   ProductOverview,
   ProductBulkBrandResult,
   ProductBulkWarrantyResult,
+  ProductDiscountPayload,
+  ProductBulkDiscountResult,
+  ProductBulkDiscountRemoveResult,
   ProductBrandRef,
   ProductCategoryRef,
   ProductImage,
@@ -107,6 +111,9 @@ export const mapProductResponse = (p: any): Product => {
   const priceVal = p.current_selling_price !== undefined && p.current_selling_price !== null
     ? Number(p.current_selling_price)
     : Number(p.price ?? 0);
+  // `priceVal` is the regular price. A discount that applies now makes `price`
+  // (what the customer pays) lower and exposes the regular price as `originalPrice`.
+  const priceInfo = getProductPriceInfo(p);
 
   let defaultImg: any = p.default_image || null;
   let primaryImgUrl = '';
@@ -191,9 +198,19 @@ export const mapProductResponse = (p: any): Product => {
     legacy_id: p.legacy_id !== undefined ? p.legacy_id : null,
     description: p.description !== undefined && p.description !== null ? String(p.description) : '',
     short_description: p.short_description !== undefined && p.short_description !== null ? String(p.short_description) : '',
-    price: priceVal,
+    price: priceInfo.isOnSale ? priceInfo.price : priceVal,
     current_selling_price: priceVal,
-    originalPrice: p.originalPrice ? Number(p.originalPrice) : (p.original_price ? Number(p.original_price) : undefined),
+    originalPrice: priceInfo.originalPrice
+      ?? (p.originalPrice ? Number(p.originalPrice) : (p.original_price ? Number(p.original_price) : undefined)),
+    effective_price: priceInfo.price,
+    discount_percent: priceInfo.discountPercent,
+    discount_ends_at: priceInfo.endsAt,
+    is_on_sale: priceInfo.isOnSale,
+    campaign: p.campaign ?? null,
+    scheduled_campaign: p.scheduled_campaign ?? null,
+    discount_type: p.discount_type ?? null,
+    discount_value: p.discount_value ?? null,
+    discount_starts_at: p.discount_starts_at ?? null,
     category: catName,
     subCategory: String(p.subCategory ?? p.sub_category ?? ''),
     brand: brandVal,
@@ -218,7 +235,7 @@ export const mapProductResponse = (p: any): Product => {
     features: Array.isArray(p.features) ? p.features : [],
     isNew: Boolean(p.isNew ?? p.is_new ?? false),
     isFeatured: Boolean(p.isFeatured ?? p.is_featured ?? false),
-    onSale: Boolean(p.onSale ?? p.on_sale ?? false),
+    onSale: priceInfo.isOnSale || Boolean(p.onSale ?? p.on_sale ?? false),
     sku: p.sku || `SKU-${p.id || 'N/A'}`,
     created_at: p.created_at || '',
     updated_at: p.updated_at || '',
@@ -429,6 +446,10 @@ export const useProductService = () => {
         qParams.append('search', search);
       }
 
+      if (params.campaign) {
+        qParams.append('campaign', params.campaign);
+      }
+
       // Forward brand filter (backend requires: brands=<id>, never brand=<slug>)
       const brandsVal = params.brands !== undefined && params.brands !== null && String(params.brands).trim() !== ''
         ? String(params.brands).trim()
@@ -461,6 +482,11 @@ export const useProductService = () => {
       // Forward boolean is_zero filter strictly (preserve false; omit when undefined)
       if (typeof params.is_zero === 'boolean') {
         qParams.append('is_zero', String(params.is_zero));
+      }
+
+      // on_sale=true lists products with a discount applying now (omit when undefined)
+      if (typeof params.on_sale === 'boolean') {
+        qParams.append('on_sale', String(params.on_sale));
       }
 
       // Forward boolean is_out_of_stock filter strictly (preserve false; omit when undefined)
@@ -888,6 +914,45 @@ export const useProductService = () => {
     apiClient.request<ProductBulkWarrantyResult>('/api/v1/products/bulk-update-warranty/', {
       method: 'POST',
       body: { product_ids: productIds.map(Number), warranty, dry_run: dryRun }
+    });
+
+  // Product discounts (all need product_api.set_product_discount).
+  // PUT /products/{id}/discount/ sets or replaces one product's discount and
+  // returns the product; DELETE removes it. Give both `starts_at` and `ends_at`
+  // for a scheduled discount, neither for a permanent one.
+  const setProductDiscount = async (id: string | number, payload: ProductDiscountPayload): Promise<Product> => {
+    const response = await apiClient.request<any>(`/api/v1/products/${id}/discount/`, {
+      method: 'PUT',
+      body: payload
+    });
+    return mapProductResponse(response?.data ?? response);
+  };
+
+  const removeProductDiscount = async (id: string | number): Promise<Product> => {
+    const response = await apiClient.request<any>(`/api/v1/products/${id}/discount/`, { method: 'DELETE' });
+    return mapProductResponse(response?.data ?? response);
+  };
+
+  // Bulk set: 1-100 products, all-or-nothing. A dry run reports what would
+  // change and which products are blocked; applying with a blocked product
+  // fails with 400 and changes nothing.
+  const bulkSetProductDiscount = (
+    productIds: Array<string | number>,
+    discount: ProductDiscountPayload,
+    dryRun = false
+  ): Promise<ProductBulkDiscountResult> =>
+    apiClient.request<ProductBulkDiscountResult>('/api/v1/products/bulk-set-discount/', {
+      method: 'POST',
+      body: { product_ids: productIds.map(Number), ...discount, dry_run: dryRun }
+    });
+
+  const bulkRemoveProductDiscount = (
+    productIds: Array<string | number>,
+    dryRun = false
+  ): Promise<ProductBulkDiscountRemoveResult> =>
+    apiClient.request<ProductBulkDiscountRemoveResult>('/api/v1/products/bulk-remove-discount/', {
+      method: 'POST',
+      body: { product_ids: productIds.map(Number), dry_run: dryRun }
     });
 
   // Catalog figures for the products page and dashboard:
@@ -1655,6 +1720,10 @@ export const useProductService = () => {
     getProductsOverview,
     bulkUpdateProductBrand,
     bulkUpdateProductWarranty,
+    setProductDiscount,
+    removeProductDiscount,
+    bulkSetProductDiscount,
+    bulkRemoveProductDiscount,
     getAllProductImages,
     getProductImageSummary,
     getProductImages,

@@ -16,7 +16,7 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useAdminModalState } from '@/composables/useAdminModalState';
 import { toastSuccess, toastError, handleApiError, extractErrorMessage } from '@/composables/useToast';
 import { decodeHtmlEntities } from '@/utils';
-import type { Product, ProductOverview, ProductBulkBrandResult, ProductBulkWarrantyResult, Category, Brand, ProductCategoryRef, PaginatedResponse } from '@/types';
+import type { Product, ProductOverview, ProductBulkBrandResult, ProductBulkWarrantyResult, ProductBulkDiscountResult, ProductBulkDiscountRemoveResult, ProductBulkDiscountBlockedItem, ProductDiscountPayload, Category, Brand, ProductCategoryRef, PaginatedResponse } from '@/types';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiInfiniteScroll from '@/components/ui/UiInfiniteScroll.vue';
 import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
@@ -29,6 +29,8 @@ import AdminActiveFilters, { type ActiveFilterChip } from '@/components/admin/ui
 import ProductBulkBrandBar from '@/features/admin/products/components/ProductBulkBrandBar.vue';
 import ProductBulkBrandModal from '@/features/admin/products/components/ProductBulkBrandModal.vue';
 import ProductBulkWarrantyModal from '@/features/admin/products/components/ProductBulkWarrantyModal.vue';
+import ProductBulkDiscountModal from '@/features/admin/products/components/ProductBulkDiscountModal.vue';
+import { SET_PRODUCT_DISCOUNT_PERMISSION, describeBulkSetResult, describeBulkRemoveResult, extractBlockedItems } from '@/utils/productDiscount';
 import { useRowSelection } from '@/composables/useRowSelection';
 import { MAX_BULK_BRAND_PRODUCTS, canSelectMoreForBulkBrand, describeBulkBrandResult } from '@/utils/productBulkBrand';
 import { describeBulkWarrantyResult } from '@/utils/productBulkWarranty';
@@ -83,6 +85,8 @@ const tableColumns = computed<UiTableColumn<Product>[]>(() => (
     ? [{ key: 'select', width: '48px', align: 'center', headerClass: 'px-4 py-4 w-12', cellClass: 'px-4 py-4 w-12' }, ...baseTableColumns]
     : baseTableColumns
 ));
+// Discount controls (bulk bar, On sale is a plain filter) need their own permission.
+const canSetDiscount = computed(() => hasPermission(SET_PRODUCT_DISCOUNT_PERMISSION));
 const canAddProductImage = computed(() => hasPermission('product_api.add_productimage'));
 const canDeleteProductImage = computed(() => hasPermission('product_api.add_productimage'));
 
@@ -123,6 +127,8 @@ const isUpcomingFilter = ref<boolean>(route.query.is_upcoming === 'true');
 const noImageFilter = ref<boolean>(route.query.no_image === 'true');
 const noCategoryFilter = ref<boolean>(route.query.no_category === 'true');
 const noWarrantyFilter = ref<boolean>(route.query.no_warranty === 'true');
+const onSaleFilter = ref<boolean>(route.query.on_sale === 'true');
+const onSaleParam = computed<boolean | undefined>(() => (onSaleFilter.value ? true : undefined));
 const hasImageParam = computed<boolean | undefined>(() => (noImageFilter.value ? false : undefined));
 const hasCategoryParam = computed<boolean | undefined>(() => (noCategoryFilter.value ? false : undefined));
 const hasWarrantyParam = computed<boolean | undefined>(() => (noWarrantyFilter.value ? false : undefined));
@@ -190,7 +196,8 @@ const {
       is_upcoming: isUpcomingParam.value,
       has_image: hasImageParam.value,
       has_category: hasCategoryParam.value,
-      has_warranty: hasWarrantyParam.value
+      has_warranty: hasWarrantyParam.value,
+      on_sale: onSaleParam.value
     });
 
     if (response.results && response.results.length > 0) {
@@ -208,7 +215,8 @@ const {
     is_upcoming: isUpcomingParam.value,
     has_image: hasImageParam.value,
     has_category: hasCategoryParam.value,
-    has_warranty: hasWarrantyParam.value
+    has_warranty: hasWarrantyParam.value,
+    on_sale: onSaleParam.value
   })),
   pageSize: 12,
   dedupeKey: (p) => String(p.id),
@@ -356,9 +364,10 @@ const clearAllFilters = () => {
   noImageFilter.value = false;
   noCategoryFilter.value = false;
   noWarrantyFilter.value = false;
+  onSaleFilter.value = false;
 };
 
-const hasActiveFilters = computed(() => !!searchQuery.value || selectedCategoryIds.value.length > 0 || selectedBrandIds.value.length > 0 || isZeroFilter.value || isOutOfStockFilter.value || isInStockFilter.value || isUpcomingFilter.value || noImageFilter.value || noCategoryFilter.value || noWarrantyFilter.value);
+const hasActiveFilters = computed(() => !!searchQuery.value || selectedCategoryIds.value.length > 0 || selectedBrandIds.value.length > 0 || isZeroFilter.value || isOutOfStockFilter.value || isInStockFilter.value || isUpcomingFilter.value || noImageFilter.value || noCategoryFilter.value || noWarrantyFilter.value || onSaleFilter.value);
 
 const knownCategoryNames = ref<Record<string, string>>({});
 const knownBrandNames = ref<Record<string, string>>({});
@@ -576,6 +585,87 @@ const applyBulkWarranty = async () => {
   }
 };
 
+// Bulk discount: set (form, then dry-run preview, then apply) or remove
+// (dry-run preview, then apply). All-or-nothing on the server.
+const isBulkDiscountOpen = ref(false);
+const bulkDiscountMode = ref<'set' | 'remove'>('set');
+const bulkDiscountSetPreview = ref<ProductBulkDiscountResult | null>(null);
+const bulkDiscountRemovePreview = ref<ProductBulkDiscountRemoveResult | null>(null);
+const bulkDiscountBlocked = ref<ProductBulkDiscountBlockedItem[]>([]);
+const bulkDiscountPayload = ref<ProductDiscountPayload | null>(null);
+const isBulkDiscountPreviewing = ref(false);
+const isBulkDiscountApplying = ref(false);
+const bulkDiscountError = ref<string | null>(null);
+
+const resetBulkDiscountPreview = () => {
+  bulkDiscountSetPreview.value = null;
+  bulkDiscountRemovePreview.value = null;
+  bulkDiscountBlocked.value = [];
+  bulkDiscountError.value = null;
+};
+
+const previewBulkDiscountRemove = async () => {
+  isBulkDiscountPreviewing.value = true;
+  try {
+    bulkDiscountRemovePreview.value = await productService.bulkRemoveProductDiscount(selectedProductIds.value, true);
+  } catch (err) {
+    bulkDiscountError.value = extractErrorMessage(err, 'The change could not be previewed.');
+  } finally {
+    isBulkDiscountPreviewing.value = false;
+  }
+};
+
+const openBulkDiscount = (mode: 'set' | 'remove') => {
+  bulkDiscountMode.value = mode;
+  bulkDiscountPayload.value = null;
+  resetBulkDiscountPreview();
+  isBulkDiscountOpen.value = true;
+  if (mode === 'remove') void previewBulkDiscountRemove();
+};
+
+const closeBulkDiscount = () => {
+  if (isBulkDiscountApplying.value) return;
+  isBulkDiscountOpen.value = false;
+};
+
+const previewBulkDiscount = async (payload: ProductDiscountPayload) => {
+  if (isBulkDiscountPreviewing.value) return;
+  isBulkDiscountPreviewing.value = true;
+  bulkDiscountError.value = null;
+  try {
+    bulkDiscountPayload.value = payload;
+    bulkDiscountSetPreview.value = await productService.bulkSetProductDiscount(selectedProductIds.value, payload, true);
+  } catch (err) {
+    bulkDiscountError.value = extractErrorMessage(err, 'The discount could not be previewed.');
+  } finally {
+    isBulkDiscountPreviewing.value = false;
+  }
+};
+
+const applyBulkDiscount = async () => {
+  if (isBulkDiscountApplying.value) return;
+  isBulkDiscountApplying.value = true;
+  bulkDiscountError.value = null;
+  try {
+    if (bulkDiscountMode.value === 'set' && bulkDiscountPayload.value) {
+      const result = await productService.bulkSetProductDiscount(selectedProductIds.value, bulkDiscountPayload.value, false);
+      toastSuccess(describeBulkSetResult(result));
+    } else {
+      const result = await productService.bulkRemoveProductDiscount(selectedProductIds.value, false);
+      toastSuccess(describeBulkRemoveResult(result));
+    }
+    isBulkDiscountOpen.value = false;
+    clearProductSelection();
+    await refreshActiveView();
+  } catch (err) {
+    // A product that became blocked since the preview: nothing was changed.
+    bulkDiscountBlocked.value = extractBlockedItems(err);
+    bulkDiscountError.value = extractErrorMessage(err, 'The discount could not be applied. Nothing was changed.');
+  } finally {
+    isBulkDiscountApplying.value = false;
+  }
+};
+
 // Catalog summary cards: whole catalog, independent of the list filters.
 const overview = ref<ProductOverview | null>(null);
 const isLoadingOverview = ref(false);
@@ -692,7 +782,8 @@ const fetchProductsPage = async () => {
       is_upcoming: isUpcomingParam.value,
       has_image: hasImageParam.value,
       has_category: hasCategoryParam.value,
-      has_warranty: hasWarrantyParam.value
+      has_warranty: hasWarrantyParam.value,
+      on_sale: onSaleParam.value
     });
 
     const rawResults = response.results || [];
@@ -738,7 +829,8 @@ const updateRouteAndFetch = () => {
       is_upcoming: isUpcomingFilter.value ? 'true' : undefined,
       no_image: noImageFilter.value ? 'true' : undefined,
       no_category: noCategoryFilter.value ? 'true' : undefined,
-      no_warranty: noWarrantyFilter.value ? 'true' : undefined
+      no_warranty: noWarrantyFilter.value ? 'true' : undefined,
+      on_sale: onSaleFilter.value ? 'true' : undefined
     }
   });
   if (viewMode.value === 'list') {
@@ -771,7 +863,7 @@ watch(viewMode, async (newMode) => {
 });
 
 // Reset pagination to page 1 whenever filters change in list mode and keep URL query synced
-watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), () => selectedBrandIds.value.join(','), isZeroFilter, isOutOfStockFilter, isInStockFilter, isUpcomingFilter, noImageFilter, noCategoryFilter, noWarrantyFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, () => selectedCategoryIds.value.join(','), () => selectedBrandIds.value.join(','), isZeroFilter, isOutOfStockFilter, isInStockFilter, isUpcomingFilter, noImageFilter, noCategoryFilter, noWarrantyFilter, onSaleFilter, itemsPerPage], () => {
   clearProductSelection();
   if (viewMode.value === 'list') {
     if (currentPage.value !== 1) {
@@ -961,6 +1053,7 @@ onMounted(async () => {
         v-model:no-image="noImageFilter"
         v-model:no-category="noCategoryFilter"
         v-model:no-warranty="noWarrantyFilter"
+        v-model:on-sale="onSaleFilter"
         v-model:items-per-page="itemsPerPage"
         :has-active-filters="hasActiveFilters"
         :autofocus-search="!route.query.modal"
@@ -1028,7 +1121,10 @@ onMounted(async () => {
           variant="card"
           :selected-count="selectedProductIds.length"
           @change-brand="openBulkBrand"
+          :can-discount="canSetDiscount"
           @change-warranty="openBulkWarranty"
+          @set-discount="openBulkDiscount('set')"
+          @remove-discount="openBulkDiscount('remove')"
           @clear="clearProductSelection"
         />
 
@@ -1104,7 +1200,10 @@ onMounted(async () => {
           variant="bar"
           :selected-count="selectedProductIds.length"
           @change-brand="openBulkBrand"
+          :can-discount="canSetDiscount"
           @change-warranty="openBulkWarranty"
+          @set-discount="openBulkDiscount('set')"
+          @remove-discount="openBulkDiscount('remove')"
           @clear="clearProductSelection"
         />
       </template>
@@ -1235,6 +1334,22 @@ onMounted(async () => {
       @choose="chooseBulkBrand"
       @back="bulkBrandPreview = null; bulkBrandError = null"
       @apply="applyBulkBrand"
+    />
+
+    <ProductBulkDiscountModal
+      :is-open="isBulkDiscountOpen"
+      :mode="bulkDiscountMode"
+      :selected-count="selectedProductIds.length"
+      :set-preview="bulkDiscountSetPreview"
+      :remove-preview="bulkDiscountRemovePreview"
+      :blocked="bulkDiscountBlocked"
+      :is-previewing="isBulkDiscountPreviewing"
+      :is-applying="isBulkDiscountApplying"
+      :error="bulkDiscountError"
+      @close="closeBulkDiscount"
+      @preview="previewBulkDiscount"
+      @back="bulkDiscountSetPreview = null; bulkDiscountBlocked = []; bulkDiscountError = null"
+      @apply="applyBulkDiscount"
     />
 
     <ProductBulkWarrantyModal

@@ -1,5 +1,6 @@
 // File: /types/product.ts
 import type { AttributeSelections, ProductAttribute } from './attribute';
+import type { ProductCampaign } from './campaign';
 
 export interface ProductImageProductRef {
   id: string | number;
@@ -62,9 +63,27 @@ export interface Product {
   legacy_id?: number | string | null;
   description: string;
   short_description?: string;
+  /** The price a customer pays: the effective price (the regular price unless a discount applies now). */
   price: number;
+  /** The regular price. Admin editors read and write this one. */
   current_selling_price?: number;
+  /** The regular price while a discount applies (struck through next to `price`); otherwise unset. */
   originalPrice?: number;
+  /** Price after any discount that applies now, from the API. */
+  effective_price?: number;
+  /** Saving as a whole percent, rounded down; null when no discount applies. */
+  discount_percent?: number | null;
+  /** When the applying discount ends; null for a permanent one or none. */
+  discount_ends_at?: string | null;
+  is_on_sale?: boolean;
+  /** The live sales campaign whose price applies now; null otherwise. */
+  campaign?: ProductCampaign | null;
+  /** A scheduled campaign the product is in; staff with view_campaign only. */
+  scheduled_campaign?: ProductCampaign | null;
+  /** Raw discount settings, returned only to users who can set discounts. */
+  discount_type?: ProductDiscountType | null;
+  discount_value?: string | null;
+  discount_starts_at?: string | null;
   category: string;
   subCategory?: string;
   brand: string | ProductBrandRef;
@@ -96,6 +115,40 @@ export interface Product {
   deleted_at?: string | null;
   created_by?: number | string | null;
   updated_by?: number | string | null;
+}
+
+export type ProductDiscountType = 'FLAT' | 'PERCENTAGE';
+
+/** Body of `PUT /api/v1/products/{id}/discount/`; give both dates (scheduled) or neither (permanent). */
+export interface ProductDiscountPayload {
+  discount_type: ProductDiscountType;
+  discount_value: number | string;
+  starts_at?: string | null;
+  ends_at?: string | null;
+}
+
+export interface ProductBulkDiscountItem {
+  id: number;
+  name: string;
+}
+
+export interface ProductBulkDiscountBlockedItem extends ProductBulkDiscountItem {
+  reason: 'UPCOMING' | 'OUT_OF_STOCK' | 'AMOUNT_NOT_BELOW_PRICE' | 'NO_EFFECT' | string;
+  message: string;
+}
+
+export interface ProductBulkDiscountResult {
+  dry_run: boolean;
+  to_change: ProductBulkDiscountItem[];
+  blocked: ProductBulkDiscountBlockedItem[];
+  updated: number;
+}
+
+export interface ProductBulkDiscountRemoveResult {
+  dry_run: boolean;
+  to_change: ProductBulkDiscountItem[];
+  unchanged: ProductBulkDiscountItem[];
+  updated: number;
 }
 
 export interface CreateProductPayload {
@@ -153,6 +206,10 @@ export interface ProductFilters {
   has_image?: boolean;
   has_category?: boolean;
   has_warranty?: boolean;
+  /** `true` lists products with a discount applying now, `false` those without. */
+  on_sale?: boolean;
+  /** A live campaign's slug: lists only the products it discounts right now. */
+  campaign?: string;
   /** Attribute filters, sent as `attr_<attribute-slug>=<value-slug>,…`. */
   attributes?: AttributeSelections;
 }

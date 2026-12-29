@@ -1,8 +1,9 @@
 <!-- File: /features/admin/brands/components/BrandGridCard.vue -->
 <script setup lang="ts">
-import { GripVertical, Tag, Eye, Edit2, Trash2 } from 'lucide-vue-next';
+import { GripVertical, Tag, Eye, Edit2, Trash2, Power, PowerOff, ExternalLink } from 'lucide-vue-next';
 import { cn, decodeHtmlEntities } from '@/utils';
 import type { Brand } from '@/types';
+import { getStorefrontBrandUrl } from '../utils/brandDisplay';
 
 // Drag listeners (dragstart, dragover, drop, ...) are passed by the page and
 // fall through to the root element.
@@ -15,6 +16,7 @@ defineProps<{
 }>();
 
 defineEmits<{
+  (e: 'toggle-active', id: string | number): void;
   (e: 'view', id: string | number): void;
   (e: 'edit', id: string | number): void;
   (e: 'delete', id: string | number): void;
@@ -23,7 +25,7 @@ defineEmits<{
 
 <template>
   <div
-    :draggable="canEdit"
+    :draggable="canEdit && brand.is_active !== false"
     :class="[
       'bg-card text-card-foreground border rounded-2xl p-6 shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-300 flex flex-col justify-between group cursor-grab active:cursor-grabbing',
       isDragged ? 'opacity-40 scale-[0.98]' : '',
@@ -93,6 +95,17 @@ defineEmits<{
       </span>
 
       <div class="flex items-center gap-1">
+        <NuxtLink
+          v-if="getStorefrontBrandUrl(brand)"
+          :to="getStorefrontBrandUrl(brand)!"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="p-2 text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-all cursor-pointer inline-flex items-center justify-center"
+          title="View on Storefront"
+          aria-label="View brand on storefront"
+        >
+          <ExternalLink class="w-4 h-4" />
+        </NuxtLink>
         <button 
           @click="$emit('view', brand.id)" 
           class="p-2 text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-all cursor-pointer"
@@ -109,6 +122,16 @@ defineEmits<{
           aria-label="Edit brand record"
         >
           <Edit2 class="w-4 h-4" />
+        </button>
+        <button
+          v-if="canEdit"
+          @click="$emit('toggle-active', brand.id)"
+          class="p-2 text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-all cursor-pointer"
+          :title="brand.is_active !== false ? 'Deactivate Brand' : 'Activate Brand'"
+          :aria-label="brand.is_active !== false ? 'Deactivate brand' : 'Activate brand'"
+        >
+          <PowerOff v-if="brand.is_active !== false" class="w-4 h-4" />
+          <Power v-else class="w-4 h-4" />
         </button>
         <button
           v-if="canDelete"

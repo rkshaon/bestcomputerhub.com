@@ -30,6 +30,10 @@ export interface OrderItem {
   };
   quantity: number;
   price: number;
+  /** The regular unit price when a product discount applied to this line; unset otherwise. */
+  originalPrice?: number;
+  /** The sales campaign this line was sold under, when there was one. */
+  campaignName?: string;
   lineTotal?: number;
   sku?: string | null;
   /** Variant name (e.g. a colour or size), when the backend sends one. */

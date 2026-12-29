@@ -6,6 +6,7 @@ import type { Product } from '@/types';
 import { formatCurrency, decodeHtmlEntities } from '@/utils';
 import { productImageAttrs } from '@/utils/productImageSrcset';
 import { getProductAvailability } from '@/utils/productAvailability';
+import { campaignBadgeText } from '@/utils/campaign';
 import { useCartStore } from '@/stores/cart';
 import { useAnalytics } from '@/composables/useAnalytics';
 
@@ -69,7 +70,7 @@ const handleSelect = () => {
       <!-- Badges -->
       <div class="absolute top-3 left-3 flex flex-col gap-2">
         <span v-if="product.isNew" class="bg-primary text-primary-foreground px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider">New</span>
-        <span v-if="product.onSale" class="bg-destructive text-destructive-foreground px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider">Sale</span>
+        <span v-if="product.onSale && availability.priceVisible" class="bg-destructive text-destructive-foreground px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider">{{ product.campaign ? campaignBadgeText(product.campaign.name, product.discount_percent) : (product.discount_percent ? `-${product.discount_percent}%` : 'Sale') }}</span>
         <span v-if="availability.badge" class="bg-muted text-muted-foreground px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border border-border">{{ availability.badge }}</span>
       </div>
     </NuxtLink>

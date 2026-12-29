@@ -1,5 +1,6 @@
 <!-- File: /components/commerce/builder/SystemBuilderWizard.vue -->
 <script setup lang="ts">
+import { getEffectivePrice } from '@/utils/productPrice';
 import { ref, computed, nextTick } from 'vue';
 import { useRequestURL } from '#app';
 import { ShoppingCart, Loader2, ArrowLeft, Package, X, FileText, FileImage } from 'lucide-vue-next';
@@ -88,7 +89,7 @@ const handlePickerChange = (step: BuilderStep, value: StepSelection | null) => {
 };
 
 const getUnitPrice = (selection: StepSelection): number =>
-  selection.product.current_selling_price ?? selection.product.price;
+  getEffectivePrice(selection.product);
 
 const getSelectionTotal = (selection: StepSelection): number =>
   getUnitPrice(selection) * selection.quantity;

@@ -20,17 +20,25 @@ interface Options {
 
 /**
  * Drag-and-drop display-order reordering shared by the grid cards and the
- * list table rows. The list is permuted locally first, then the changed
- * display orders are persisted; on failure the view is refreshed.
+ * list table rows. The list is permuted locally first, then the new order is
+ * saved with one atomic request; on failure the view is refreshed.
  */
 export function useBrandReorder(options: Options) {
   const { brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView, canEdit } = options;
+
+  const isInactive = (id: BrandId) =>
+    [...gridBrands.value, ...brandsList.value].some(b => b.id === id && b.is_active === false);
 
   const draggedBrandId = ref<BrandId | null>(null);
   const dragOverBrandId = ref<BrandId | null>(null);
 
   const onDragStart = (event: DragEvent, id: BrandId) => {
     if (!canEdit.value) return;
+    // An inactive brand holds no place in the order.
+    if (isInactive(id)) {
+      event.preventDefault();
+      return;
+    }
     draggedBrandId.value = id;
     if (event.dataTransfer) {
       event.dataTransfer.effectAllowed = 'move';
@@ -39,6 +47,12 @@ export function useBrandReorder(options: Options) {
   };
 
   const onDragOver = (event: DragEvent, id: BrandId) => {
+    // A browser fires `drop` only on a target whose `dragover` was cancelled.
+    if (draggedBrandId.value === null) return;
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'move';
+    }
     if (draggedBrandId.value !== id) {
       dragOverBrandId.value = id;
     }
@@ -71,30 +85,6 @@ export function useBrandReorder(options: Options) {
     if (!movedItem) return;
     currentList.splice(targetIdx, 0, movedItem);
 
-    // Extract and sort current display_order values
-    const sortedOrders = currentList
-      .map((b, idx) => b.display_order !== undefined ? b.display_order : idx + 1)
-      .sort((a, b) => a - b);
-
-    // Match the new visual layout with the display order list
-    const updates: { id: BrandId; display_order: number; name: string; slug: string; description: string }[] = [];
-
-    for (let i = 0; i < currentList.length; i++) {
-      const newOrder = sortedOrders[i];
-      const brand = currentList[i];
-      if (!brand || newOrder === undefined) continue;
-      if (brand.display_order !== newOrder) {
-        brand.display_order = newOrder;
-        updates.push({
-          id: brand.id,
-          display_order: newOrder,
-          name: brand.name,
-          slug: brand.slug,
-          description: brand.description || ''
-        });
-      }
-    }
-
     // Update local reactive list immediately
     if (viewMode.value === 'grid') {
       gridBrands.value = currentList;
@@ -102,26 +92,22 @@ export function useBrandReorder(options: Options) {
       brandsList.value = currentList;
     }
 
-    // Persist modifications to backend service
-    if (updates.length > 0) {
-      isLoading.value = true;
-      try {
-        await Promise.all(updates.map(item => 
-          brandService.updateBrand(item.id, {
-            name: item.name,
-            slug: item.slug,
-            description: item.description,
-            display_order: item.display_order
-          })
-        ));
-        toastSuccess('Brand hierarchy reordered successfully.');
-      } catch (err: any) {
-        const msg = extractErrorMessage(err, 'Failed to save updated brand order.');
-        toastError(msg);
-        await refreshActiveView(); // Revert to database truth on failure
-      } finally {
-        isLoading.value = false;
-      }
+    // Persist the new order in one atomic request; the server numbers the brands
+    isLoading.value = true;
+    try {
+      const saved = await brandService.reorderBrands(currentList.filter(b => b.is_active !== false).map(b => b.id));
+      const orders = new Map(saved.map(r => [Number(r.id), r.display_order]));
+      currentList.forEach(b => {
+        const order = orders.get(Number(b.id));
+        if (order !== undefined) b.display_order = order;
+      });
+      toastSuccess('Brand hierarchy reordered successfully.');
+    } catch (err: any) {
+      const msg = extractErrorMessage(err, 'Failed to save updated brand order.');
+      toastError(msg);
+      await refreshActiveView(); // Revert to database truth on failure
+    } finally {
+      isLoading.value = false;
     }
   };
 
@@ -143,7 +129,7 @@ export function useBrandReorder(options: Options) {
   };
 
   const getTableRowAttrs = (brand: Brand) => ({
-    draggable: canEdit.value,
+    draggable: canEdit.value && brand.is_active !== false,
     onDragstart: (e: DragEvent) => onDragStart(e, brand.id),
     onDragover: (e: DragEvent) => onDragOver(e, brand.id),
     onDragleave: (e: DragEvent) => onDragLeave(e, brand.id),

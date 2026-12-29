@@ -803,12 +803,44 @@ Components are classified using four standard metadata properties:
 
 ---
 
+### `<CommerceListingFilters>`
+- **Exact File Location**: `/components/commerce/ListingFilters.vue`
+- **Component Type**: Domain component / Filter UI
+- **Scope**: Storefront
+- **Purpose**: Shared product-listing filter sidebar: "Advanced Filters" header, Reset All, mobile Show/Hide toggle (with active count), search box and price slider.
+- **Routes/Pages Used**: Category page (`/product-category/[...slug]/`); brand page (`/brand/[slug]/`).
+- **Props / Events**: `searchTitle`, `searchPlaceholder?` (default "Search collection..."), `searchQuery` (`v-model:search-query`), `maxPrice` (`v-model:max-price`), `minPriceLimit`, `maxPriceLimit`, `priceSliderDisabled`, `activeFilterCount`, `panelId?` (default `listing-filter-panel`); emits `update:searchQuery`, `update:maxPrice`, `reset`.
+- **Slots**: `extra` (page-specific filter such as a Brands or Categories list, after the price block) and `attributes` (last; the attribute facet component).
+- **What It Explicitly Does Not Own**: Filter state, debouncing, data fetching or URL sync (the page owns them).
+- **State Owned**: Mobile open/closed state only.
+- **Calls API**: No.
+- **Reusability Level**: High (any product listing).
+- **Important Behavior to Preserve**: Panel is always visible from `lg`; hidden on mobile until toggled. `searchQuery` and `maxPrice` are `defineModel`s bound with `v-model` on the native inputs, so the search box keeps Vue's IME-safe text handling (no update mid-composition); do not replace them with `:value` + `@input`.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CommerceListingToolbar>`
+- **Exact File Location**: `/components/commerce/ListingToolbar.vue`
+- **Component Type**: Domain component / Listing UI
+- **Scope**: Storefront
+- **Purpose**: Shared product-listing toolbar: title, page-size select, optional Grid/List toggle and sort select.
+- **Routes/Pages Used**: Category page; brand page.
+- **Props / Events**: `title`, `pageSize` (`v-model:page-size`), `sort` (`v-model:sort`), `sortOptions`, `pageSizeOptions?` (default 16/24/48/96), `showViewToggle?` (default false), `viewMode?` (`v-model:view-mode`); emits `update:pageSize`, `update:sort`, `update:viewMode`.
+- **What It Explicitly Does Not Own**: Which sort values the backend accepts (use `PRODUCT_SORT_OPTIONS` from `/utils/productSort.ts`), view-mode rendering of the grid.
+- **State Owned**: None (`pageSize`, `sort`, `viewMode` are `defineModel`s).
+- **Calls API**: No.
+- **Reusability Level**: High.
+- **Known Architectural Risks**: None.
+
+---
+
 ### `<CommerceCategoryAttributeFilters>`
 - **Exact File Location**: `/components/commerce/CategoryAttributeFilters.vue`
 - **Component Type**: Domain component / Filter UI
 - **Scope**: Storefront
 - **Purpose**: Renders backend attribute facets (e.g. "RAM Type: DDR4 (12)") as checkbox groups in a listing sidebar, plus "Active Filters" chips with a Clear action.
-- **Routes/Pages Used**: Category page (`/product-category/[...slug]/`).
+- **Routes/Pages Used**: Category page (`/product-category/[...slug]/`), Brand page (`/brand/[slug]/`, facets scoped with `brands=<id>`).
 - **Props / Events**: `facets: AttributeFacet[]`, `selections: AttributeSelections`, `loading?`, `visibleValueLimit?` (default 6, then "Show all N"); emits `toggle(attributeSlug, valueSlug)` and `clear`.
 - **Main Responsibilities**:
   - One collapsible group per facet (`aria-expanded`), checkbox per value with the backend `count`; zero-count unselected values are disabled.
@@ -2464,7 +2496,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/brands/components/BrandStatCards.vue`
 - **Component Type**: Admin summary cards (presentational)
 - **Scope**: Admin
-- **Purpose**: The three summary cards at the top of the brands page (total, active and inactive brands).
+- **Purpose**: The three summary cards at the top of the brands page (total, active and inactive brands). The page feeds it from `GET /api/v1/brands/summary/` (real totals), not from the loaded rows. Also shows "With Products" and "Without Products" (`withProducts` / `withoutProducts` props, `—` until the backend sends them).
 - **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `total`, `active`, `inactive`.
 - **What It Explicitly Does Not Own**: Computing the counts; the page derives them from the active view.
 - **Important Behavior to Preserve**: The markup is that of the former inline cards.
@@ -2476,7 +2508,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/brands/components/BrandFilterBar.vue`
 - **Component Type**: Admin filter row (presentational)
 - **Scope**: Admin
-- **Purpose**: Search box, grid/list view toggle, status select and, in list view, the items-per-page select.
+- **Purpose**: Search box, grid/list view toggle, status select and, in list view, the items-per-page select. Has a "No products" toggle (`v-model:no-product-filter`) that the page sends as `no_product=true` and keeps in the URL as `?no_product=true`.
 - **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). `v-model:search-query`, `v-model:view-mode`, `v-model:status-filter`, `v-model:items-per-page`.
 - **What It Explicitly Does Not Own**: URL query sync and refetching; the page watches the models.
 - **Important Behavior to Preserve**: The page-size select is shown in list view only.
@@ -2488,7 +2520,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/brands/components/BrandGridCard.vue`
 - **Component Type**: Admin grid card (presentational)
 - **Scope**: Admin
-- **Purpose**: One brand card of the grid view: logo, status pill, name, slug, description, item count, order and view/edit/delete buttons.
+- **Purpose**: One brand card of the grid view: logo, status pill, name, slug, description, item count, order and view/edit/delete buttons. Has the same activate/deactivate toggle (`toggle-active` event); an inactive brand is not draggable. Shows the same "View on Storefront" link (from `getStorefrontBrandUrl`, hidden for an inactive brand).
 - **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `brand`, `isDragged`, `isDragOver`; emits `view`, `edit`, `delete` with the brand id. Drag listeners passed by the page fall through to the root.
 - **What It Explicitly Does Not Own**: Drag-and-drop state and reordering (see `useBrandReorder`).
 - **Important Behavior to Preserve**: The root is `draggable` and the drag classes follow `isDragged` / `isDragOver`.
@@ -2524,7 +2556,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/brands/components/BrandRowActions.vue`
 - **Component Type**: Admin table row actions (presentational)
 - **Scope**: Admin
-- **Purpose**: View, edit and delete icon buttons of a list table row.
+- **Purpose**: View, edit and delete icon buttons of a list table row. Shows an activate/deactivate toggle (`isActive` prop, `toggle-active` event) for users who can edit. Shows a "View on Storefront" link (`storefrontUrl` prop, hidden when `null`, opens a new tab).
 - **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Emits `view`, `edit`, `delete` (no payload; the page binds the row).
 - **What It Explicitly Does Not Own**: Opening the modals; the page calls `modalState`.
 - **Important Behavior to Preserve**: Button titles and aria labels.
@@ -2572,9 +2604,9 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/brands/composables/useBrandLogoUpload.ts`, `/features/admin/brands/composables/useBrandReorder.ts`
 - **Component Type**: Admin composables
 - **Scope**: Admin
-- **Purpose**: `useBrandLogoUpload(formError)` holds the brand form's logo file, preview URL (blob or saved URL) and dropzone state, validates type (image) and size (5 MB) and writes messages to `formError`. `useBrandReorder({ brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView })` owns the drag state, the grid/list drag handlers, the optimistic display-order permutation, persistence through `updateBrand`, and the table row class/attrs helpers.
+- **Purpose**: `useBrandLogoUpload(formError)` holds the brand form's logo file, preview URL (blob or saved URL) and dropzone state, validates type (image) and size (5 MB) and writes messages to `formError`. `useBrandReorder({ brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView })` owns the drag state, the grid/list drag handlers, the optimistic display-order permutation, persistence through one `reorderBrands` call, and the table row class/attrs helpers.
 - **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`).
-- **Calls API**: `useBrandReorder` through the page's `brandService` (`updateBrand`); `useBrandLogoUpload` does not.
+- **Calls API**: `useBrandReorder` through the page's `brandService` (`reorderBrands`, `POST /api/v1/brands/reorder/`); `useBrandLogoUpload` does not.
 - **Important Behavior to Preserve**: A failed reorder save refreshes the active view; the page's service instance is passed in so its error state is kept.
 - **Known Architectural Risks**: None.
 
@@ -2994,11 +3026,40 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/products/components/ProductBulkBrandBar.vue`
 - **Component Type**: Admin / Action bar
 - **Scope**: Admin
-- **Purpose**: Bulk action bar of `/admin/products`, shown while products are selected ("N products selected", "Change brand", "Change warranty", "Clear").
+- **Purpose**: Bulk action bar of `/admin/products`, shown while products are selected ("N products selected", "Change brand", "Change warranty", and, with `canDiscount`, "Set discount" / "Remove discount", "Clear").
 - **Routes/Pages Used**: `/admin/products/` (table header slot, `variant="bar"`; above the grid, `variant="card"`), only for users with `product_api.change_product`.
 - **What It Explicitly Does Not Own**: The selection (`useRowSelection`, in the page) and the dialog.
 - **State Owned**: None (props and events).
 - **Calls API**: No
+- **Reusability Level**: Low (page-specific).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductBulkDiscountModal>`
+- **Exact File Location**: `/features/admin/products/components/ProductBulkDiscountModal.vue`
+- **Component Type**: Admin / Modal
+- **Scope**: Admin
+- **Purpose**: "Set discount" / "Remove discount" dialog for the selected products (`mode` `set` | `remove`). Set: step 1 is the discount form (type, value, permanent or scheduled with start/end, validated by `buildDiscountPayload`), step 2 the server dry-run preview. Remove: the dry-run preview is the only step. Products the server refuses (upcoming, out of stock, amount not below the price, no effect) are listed with the server's reason and Apply is disabled.
+- **Routes/Pages Used**: `/admin/products/`, only for users with `product_api.set_product_discount`.
+- **Main Responsibilities**: Emit `preview` / `back` / `apply` / `close`; render the preview and the blocked list the page passes in.
+- **What It Explicitly Does Not Own**: The bulk API calls, the selection and the refresh (the page does them; the change is all-or-nothing on the server).
+- **State Owned**: The form values.
+- **Calls API**: No
+- **Reusability Level**: Low (page-specific).
+- **Known Architectural Risks**: None.
+
+---
+
+### `<ProductDiscountSection>`
+- **Exact File Location**: `/features/admin/products/components/ProductDiscountSection.vue`
+- **Component Type**: Admin / Form section
+- **Scope**: Admin
+- **Purpose**: Discount of one product inside the product edit form: current state ("15% off is live now: customers pay Tk 850", or not applying), type, value, permanent or scheduled (browser local time), "Set / Update discount" and "Remove discount". Saves on its own, separately from the rest of the form; the regular price is never changed here.
+- **Routes/Pages Used**: `<ProductFormModal>` (edit mode only), only for users with `product_api.set_product_discount`.
+- **Main Responsibilities**: Validate with `buildDiscountPayload`, call `useProductService().setProductDiscount` / `removeProductDiscount`, show server errors, emit `changed` so the list refreshes. For an upcoming or out-of-stock product it shows why a discount is not allowed instead of the form.
+- **State Owned**: The form values and the last product returned by the server.
+- **Calls API**: Yes (`PUT` / `DELETE /api/v1/products/{id}/discount/`).
 - **Reusability Level**: Low (page-specific).
 - **Known Architectural Risks**: None.
 
@@ -3554,3 +3615,12 @@ Components are classified using four standard metadata properties:
 - **Props**: `productId`, `active` (fetch only while true, so nothing loads on the Products list or on page load).
 - **Used by**: `ProductDetailsModal` (`active = isOpen && !isResolving`) and the edit mode of `ProductFormModal` (`active = isOpen`). The product details response no longer carries `price_histories`, and the storefront product page has no price history card.
 - **Tests**: `/tests/product-price-history.test.ts`.
+
+---
+
+### Sales campaigns (#751)
+- **Admin pages**: `/pages/admin/campaigns/index.vue` (list: phase badge, schedule, rule, product count, actions by phase and permission) and `/pages/admin/campaigns/[id].vue` (create at `/admin/campaigns/new`, edit; a live campaign locks rule/start/products, ended and cancelled are read-only except that banners and the page can be unlinked (nothing can be added); shows the 400 `errors.conflicts` and `left_out`).
+- **Admin components** (`/features/admin/campaigns/components/`): `CampaignSelectionPicker` (products with per-product override, categories with sub-categories, brands, excludes) built on `CampaignEntitySearch` (debounced type-ahead); `CampaignPublishModal` (preview first, then publish and report `left_out`); `CampaignConfirmModal` (cancel, delete, refresh, clone); `CampaignWorkflowModals` (both modals driven by `useCampaignWorkflows` in `/features/admin/campaigns/composables/`); `CampaignSkippedList` (skip reasons from the API).
+- **Storefront**: `/pages/campaign/[slug].vue` (linked CMS text first via `collectRichTextBlocks`, then countdown and the `?campaign=<slug>` product grid; the API's 404 shows the not-found page), `/components/commerce/CampaignCountdown.vue` (server-time offset, `ended` event), `/components/home/HomeLiveCampaigns.vue` and a "Live campaigns" row in `/components/layout/Footer.vue` (both via `useLiveCampaigns`; hidden when none).
+- **Changed**: `ProductCard`, `RelatedProductCard` and the product page badge read "<campaign> -N%" when `product.campaign` is set; the product page counts down to `campaign.ends_at`; `OrderDetailView` prints "Campaign: <name>" on a line sold under one (customer and staff; never in public tracking); `ProductPriceCell` links the live and scheduled campaign.
+- **Calls API**: Yes (`useCampaignService`). **Tests**: `/tests/campaign-utils.test.ts`, `/tests/campaign-wiring.test.ts`.

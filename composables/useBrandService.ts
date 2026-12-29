@@ -5,7 +5,7 @@ import { useProductService } from './useProductService';
 import { extractErrorMessage } from './useToast';
 import { isMockModeEnabled } from '@/utils/mockMode';
 import { fetchAllPages } from '@/utils/fetchAllPages';
-import type { Brand, CreateBrandPayload, UpdateBrandPayload, PaginatedResponse } from '@/types';
+import type { Brand, BrandPriceRange, BrandReorderResult, BrandSummary, Category, CreateBrandPayload, UpdateBrandPayload, PaginatedResponse } from '@/types';
 
 const BRANDS_STORAGE_KEY = 'techcore_mock_brands_registry';
 
@@ -138,7 +138,7 @@ export const useBrandService = () => {
   };
 
   // 1.2 Get Paginated Brands List via Generic paginated response
-  const getBrandsPaginatedList = async (filters: { page?: number; page_size?: number; search?: string; ordering?: string; status?: string } = {}): Promise<PaginatedResponse<Brand>> => {
+  const getBrandsPaginatedList = async (filters: { page?: number; page_size?: number; search?: string; ordering?: string; status?: string; includeInactive?: boolean; noProduct?: boolean } = {}): Promise<PaginatedResponse<Brand>> => {
     isLoading.value = true;
     errorMsg.value = null;
 
@@ -167,6 +167,10 @@ export const useBrandService = () => {
           b.slug.toLowerCase().includes(search.toLowerCase()) || 
           (b.description || '').toLowerCase().includes(search.toLowerCase())
         );
+      }
+
+      if (filters.noProduct) {
+        list = list.filter(b => (b.productCount || 0) === 0);
       }
 
       if (status && status !== 'all') {
@@ -217,7 +221,13 @@ export const useBrandService = () => {
       params.append('page_size', pageSize.toString());
       if (search) params.append('search', search);
       if (ordering) params.append('ordering', ordering);
-      if (status && status !== 'all') params.append('status', status);
+      if (filters.noProduct) params.append('no_product', 'true');
+      // Inactive brands are opt-in (admin brands page only); the server honours it with view_brand.
+      if (filters.includeInactive) {
+        params.append('include_inactive', 'true');
+        if (status === 'active') params.append('is_active', 'true');
+        if (status === 'inactive') params.append('is_active', 'false');
+      }
 
       const endpoint = `/api/v1/brands/?${params.toString()}`;
       const data = await apiClient.request<any>(endpoint, {
@@ -352,8 +362,77 @@ export const useBrandService = () => {
     }
   };
 
+  // 1.4 Price range (min/max effective price) of a brand's products
+  const getBrandPriceRange = async (idOrSlug: string | number): Promise<BrandPriceRange | null> => {
+    if (!idOrSlug) return null;
+
+    const mockRange = (): BrandPriceRange => {
+      const prices = productService
+        .getProducts({ brand: String(idOrSlug) })
+        .map(p => p.price)
+        .filter(p => typeof p === 'number' && !isNaN(p));
+      return {
+        brand_id: String(idOrSlug),
+        min_price: prices.length > 0 ? Math.min(...prices) : null,
+        max_price: prices.length > 0 ? Math.max(...prices) : null
+      };
+    };
+
+    if (checkMockMode()) {
+      await new Promise(resolve => setTimeout(resolve, 200));
+      return mockRange();
+    }
+
+    try {
+      return await apiClient.request<BrandPriceRange>(`/api/v1/brands/${idOrSlug}/price-range/`, {
+        method: 'GET'
+      });
+    } catch (err: any) {
+      errorMsg.value = extractErrorMessage(err, 'Failed to retrieve brand price range.');
+      return mockRange();
+    }
+  };
+
+  // 1.5 Categories that contain at least one product of a brand
+  const getCategoriesByBrand = async (idOrSlug: string | number): Promise<Category[]> => {
+    if (!idOrSlug) return [];
+
+    const mockCategories = (): Category[] => {
+      const wanted = new Set<string>();
+      productService.getProducts({ brand: String(idOrSlug) }).forEach(p => {
+        (Array.isArray(p.categories) ? p.categories : []).forEach(c => {
+          wanted.add(String(typeof c === 'object' ? (c.id ?? c.slug ?? '') : c).toLowerCase());
+        });
+        if (p.category) wanted.add(String(p.category).toLowerCase());
+      });
+      return productService
+        .getCategories()
+        .filter(c => wanted.has(String(c.id).toLowerCase()) || wanted.has(String(c.slug).toLowerCase()));
+    };
+
+    if (checkMockMode()) {
+      await new Promise(resolve => setTimeout(resolve, 200));
+      return mockCategories();
+    }
+
+    try {
+      const data = await apiClient.request<any>(`/api/v1/brands/${idOrSlug}/categories/`, {
+        method: 'GET'
+      });
+      if (Array.isArray(data)) return data;
+      if (data && typeof data === 'object') {
+        if (Array.isArray(data.results)) return data.results;
+        if (Array.isArray(data.data)) return data.data;
+      }
+      return [];
+    } catch (err: any) {
+      errorMsg.value = extractErrorMessage(err, 'Failed to retrieve brand categories.');
+      return mockCategories();
+    }
+  };
+
   // 2. Fetch Brand Details
-  const getBrandDetails = async (id: string | number): Promise<Brand | null> => {
+  const getBrandDetails = async (id: string | number, options: { includeInactive?: boolean } = {}): Promise<Brand | null> => {
     isLoading.value = true;
     errorMsg.value = null;
 
@@ -366,7 +445,8 @@ export const useBrandService = () => {
 
     try {
       const data = await apiClient.request<Brand>(`/api/v1/brands/${id}/`, {
-        method: 'GET'
+        method: 'GET',
+        params: options.includeInactive ? { include_inactive: 'true' } : undefined
       });
       isLoading.value = false;
       return data;
@@ -563,15 +643,85 @@ export const useBrandService = () => {
     }
   };
 
+  // 6. Reorder brands: POST /api/v1/brands/reorder/ (needs product_api.change_brand).
+  // `brandIds` is the new order of the brands the caller shows (all of them or one page); the
+  // server saves it all-or-nothing and returns each given brand's new display_order.
+  const reorderBrands = async (brandIds: Array<string | number>): Promise<BrandReorderResult[]> => {
+    errorMsg.value = null;
+
+    if (checkMockMode()) {
+      const ids = brandIds.map(Number);
+      const all = getMockBrands().sort((a, b) => (a.display_order ?? 999999) - (b.display_order ?? 999999));
+      const wanted = new Set(ids);
+      const byId = new Map(all.map(b => [Number(b.id), b]));
+      const positions = all.flatMap((b, i) => (wanted.has(Number(b.id)) ? [i] : []));
+      positions.forEach((pos, i) => {
+        const brand = byId.get(ids[i] as number);
+        if (brand) all[pos] = brand;
+      });
+      all.forEach((b, i) => { b.display_order = i + 1; });
+      saveMockBrands(all);
+      return ids.map(id => ({ id, display_order: byId.get(id)?.display_order ?? 0 }));
+    }
+
+    try {
+      return await apiClient.request<BrandReorderResult[]>('/api/v1/brands/reorder/', {
+        method: 'POST',
+        body: { brand_ids: brandIds.map(Number) }
+      });
+    } catch (err: any) {
+      errorMsg.value = extractErrorMessage(err, 'Failed to save updated brand order.');
+      throw err;
+    }
+  };
+
+  // 7. Summary counts for the admin cards: GET /api/v1/brands/summary/ (needs view_brand).
+  const getBrandSummary = async (): Promise<BrandSummary> => {
+    if (checkMockMode()) {
+      const list = getMockBrands();
+      const active = list.filter(b => b.is_active !== false).length;
+      return { total: list.length, active, inactive: list.length - active };
+    }
+    return apiClient.request<BrandSummary>('/api/v1/brands/summary/', { method: 'GET' });
+  };
+
+  // 8. Activate or deactivate a brand: POST /api/v1/brands/{id}/activate|deactivate/ (needs change_brand).
+  const setBrandActive = async (id: string | number, active: boolean): Promise<Brand> => {
+    errorMsg.value = null;
+
+    if (checkMockMode()) {
+      const list = getMockBrands();
+      const brand = list.find(b => String(b.id) === String(id));
+      if (!brand) throw new Error('Brand not found in administrative mock node.');
+      brand.is_active = active;
+      saveMockBrands(list);
+      return brand;
+    }
+
+    try {
+      return await apiClient.request<Brand>(`/api/v1/brands/${id}/${active ? 'activate' : 'deactivate'}/`, {
+        method: 'POST'
+      });
+    } catch (err: any) {
+      errorMsg.value = extractErrorMessage(err, `Failed to ${active ? 'activate' : 'deactivate'} the brand.`);
+      throw err;
+    }
+  };
+
   return {
     getBrandsList,
     getAllBrands,
     getBrandsPaginatedList,
     getBrandsByCategory,
+    getBrandPriceRange,
+    getCategoriesByBrand,
     getBrandDetails,
     createBrand,
     updateBrand,
     deleteBrand,
+    reorderBrands,
+    getBrandSummary,
+    setBrandActive,
     isLoading,
     errorMsg
   };

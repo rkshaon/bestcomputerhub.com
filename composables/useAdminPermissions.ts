@@ -41,6 +41,16 @@ export const ADMIN_MODULES: Record<string, AdminModuleConfig> = {
     editPermission: ['price_watch_api.change_competitorproductlink', 'change_competitorproductlink'],
     deletePermission: ['price_watch_api.delete_competitorproductlink', 'delete_competitorproductlink']
   },
+  campaigns: {
+    key: 'campaigns',
+    route: '/admin/campaigns',
+    name: 'Campaigns',
+    iconKey: 'Megaphone',
+    viewPermission: ['campaign_api.view_campaign', 'view_campaign'],
+    createPermission: ['campaign_api.add_campaign', 'add_campaign'],
+    editPermission: ['campaign_api.change_campaign', 'change_campaign'],
+    deletePermission: ['campaign_api.delete_campaign', 'delete_campaign']
+  },
   competitors: {
     key: 'competitors',
     route: '/admin/competitors',

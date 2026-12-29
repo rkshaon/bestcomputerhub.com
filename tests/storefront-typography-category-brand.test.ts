@@ -31,9 +31,19 @@ test('both pages: breadcrumb strip band is py-6 and content sits at the standard
 });
 
 test('brand filter sidebar uses the same H3 20px and H4 18px titles as the category sidebar', () => {
-  assert.match(brand, /<h3 class="font-display font-bold tracking-tight text-\[20px\] text-foreground flex items-center gap-2">/);
-  assert.equal((brand.match(/<h4 class="text-\[18px\] font-bold tracking-tight text-foreground">/g) || []).length, 4);
-  assert.doesNotMatch(brand, /text-\[10px\] font-extrabold uppercase tracking-widest text-muted-foreground">(Search Brand|Price Threshold)/);
+  // The sidebar is the shared ListingFilters component: both pages get the same H3 and the
+  // Search / Price Threshold H4s from it, and each page adds one H4 of its own in the extra slot.
+  const filters = read('components/commerce/ListingFilters.vue');
+  const h3 = /<h3 class="h-11 font-display font-bold tracking-tight text-\[20px\] text-foreground flex items-center gap-2">/;
+  const h4 = /<h4 class="text-\[18px\] font-bold tracking-tight text-foreground">/g;
+  assert.match(filters, h3);
+  assert.equal((filters.match(h4) || []).length, 2);
+  assert.match(brand, /<CommerceListingFilters/);
+  assert.match(category, /<CommerceListingFilters/);
+  assert.equal((brand.match(h4) || []).length, 1);
+  assert.equal((category.match(h4) || []).length, 1);
+  assert.doesNotMatch(filters, /text-\[10px\] font-extrabold uppercase tracking-widest text-muted-foreground">(Search Brand|Price Threshold)/);
+  assert.doesNotMatch(brand, /<aside/);
 });
 
 test('rich text rules live in the shared stylesheet, not in either page (#737)', () => {

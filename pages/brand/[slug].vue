@@ -1,16 +1,9 @@
 <!-- File: /pages/brand/[slug].vue -->
 <script setup lang="ts">
-import { ref, computed, reactive, watch, onMounted, nextTick } from 'vue';
+import { ref, computed, reactive, watch, onMounted, nextTick, toRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { 
-  SlidersHorizontal,
-  Grid, 
-  List, 
-  ArrowUpDown, 
-  RefreshCw, 
-  Package, 
-  ChevronLeft, 
-  ChevronRight,
+import {
+  RefreshCw,
   ArrowLeft,
   Tag,
   AlertCircle,
@@ -18,17 +11,31 @@ import {
   Loader2,
   Edit2
 } from 'lucide-vue-next';
-import { refDebounced } from '@vueuse/core';
+import { refDebounced, useDebounceFn } from '@vueuse/core';
 import { useProductService } from '@/composables/useProductService';
 import { useBrandService } from '@/composables/useBrandService';
-import { useCategoryService } from '@/composables/useCategoryService';
+import { useAttributeService } from '@/composables/useAttributeService';
 import { useAuthStore } from '@/stores/auth';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useToast } from '@/composables/useToast';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { cn, decodeHtmlEntities } from '@/utils';
-import type { Product, Brand, Category } from '@/types';
+import {
+  parseAttributeSelections,
+  mergeAttributeSelectionsIntoQuery,
+  toggleAttributeSelection,
+  countAttributeSelections,
+  attributeSelectionsKey
+} from '@/utils/attributeFilters';
+import { PRODUCT_SORT_OPTIONS, DEFAULT_PRODUCT_SORT } from '@/utils/productSort';
+import { flattenCategoryTree, categoryIndentClass } from '@/utils/categoryTree';
+import { parseListingOrdering, parseListingPage } from '@/utils/listingQuery';
+import { buildListingLocation } from '@/utils/listingLocation';
+import type { Product, Brand, Category, AttributeFacet, AttributeSelections } from '@/types';
 import CommerceProductCard from '@/components/commerce/ProductCard.vue';
+import CommerceCategoryAttributeFilters from '@/components/commerce/CategoryAttributeFilters.vue';
+import CommerceListingFilters from '@/components/commerce/ListingFilters.vue';
+import CommerceListingToolbar from '@/components/commerce/ListingToolbar.vue';
 import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
 import UiRichTextEditor from '@/components/ui/UiRichTextEditor.vue';
@@ -39,7 +46,7 @@ const route = useRoute();
 const router = useRouter();
 const productService = useProductService();
 const brandService = useBrandService();
-const categoryService = useCategoryService();
+const attributeService = useAttributeService();
 const authStore = useAuthStore();
 const { hasPermission } = useAdminPermissions();
 const { toastSuccess, handleApiError } = useToast();
@@ -49,6 +56,10 @@ const brandSlug = computed(() => (route.params.slug as string) || '');
 // Brand details fetched from GET /api/v1/brands/{brand-slug}/
 const brandDetail = ref<Brand | null>(null);
 const isBrandLoading = ref(true);
+// Set when the lookup threw, so a failed request is never reported as "not found".
+const brandLookupFailed = ref(false);
+// The lookup finished and returned nothing: the slug is not a known brand.
+const isBrandNotFound = computed(() => !isBrandLoading.value && !brandLookupFailed.value && !brandDetail.value);
 
 const isOwnerOrStaff = computed(() => {
   if (!authStore.isLoggedIn || !authStore.user) return false;
@@ -231,8 +242,9 @@ const cleanShortDescription = computed(() => {
   return stripped;
 });
 
-const pageTitle = computed(() => `${brandTitle.value} Products`);
+const pageTitle = computed(() => (isBrandNotFound.value ? 'Brand not found' : `${brandTitle.value} Products`));
 const pageDescription = computed(() => {
+  if (isBrandNotFound.value) return 'This brand does not exist or is no longer available.';
   return metaDescription(
     brandDetail.value?.description,
     `Explore authentic ${brandTitle.value} products at Best Computer Hub. Official warranty, verified specifications, and competitive prices.`
@@ -243,7 +255,8 @@ useSeoMeta({
   title: pageTitle,
   description: pageDescription,
   ogTitle: pageTitle,
-  ogDescription: pageDescription
+  ogDescription: pageDescription,
+  robots: computed(() => (isBrandNotFound.value ? 'noindex, follow' : undefined))
 });
 useHead({
   link: [{ rel: 'canonical', href: computed(() => `https://bestcomputerhub.com${route.path}`) }]
@@ -254,48 +267,109 @@ const breadcrumbs = computed(() => {
   return [
     { name: 'Home', url: '/' },
     { name: 'Products', url: '/products/' },
-    { name: brandTitle.value, url: `/brand/${brandSlug.value}/` }
+    { name: isBrandNotFound.value ? 'Brand not found' : brandTitle.value, url: `/brand/${brandSlug.value}/` }
   ];
 });
 
+
 // State for Products
-const products = ref<Product[]>([]);
-const isLoading = ref(true);
+const loadedProducts = ref<Product[]>([]);
+const isProductsLoading = ref(true);
+const isError = ref(false);
+const errorMessage = ref('');
+// URL is the source of truth on load: `ordering`, `page` and `attr_*`.
+const currentPage = ref(parseListingPage(route.query));
+const totalPages = ref(1);
+const totalCount = ref(0);
+const pageSize = ref(16);
+const viewMode = ref<'grid' | 'list'>('grid');
 
 const { trackViewItemList } = useAnalytics();
 const listId = computed(() => `brand:${brandSlug.value}`);
-watch(products, (list) => trackViewItemList(listId.value, brandTitle.value, list), { immediate: true });
-const isError = ref(false);
-const errorMessage = ref('');
-const currentPage = ref(1);
-const totalPages = ref(1);
-const totalCount = ref(0);
-const pageSize = ref(12);
-const viewMode = ref<'grid' | 'list'>('grid');
+watch(loadedProducts, (list) => trackViewItemList(listId.value, pageTitle.value, list), { immediate: true });
 
 const filters = reactive({
-  category: '',
+  category: '' as string | number,
   minPrice: 0,
-  maxPrice: 10000,
-  sort: 'newest'
+  maxPrice: 0,
+  sort: parseListingOrdering(route.query)
+});
+
+// The brand's real price range (GET /api/v1/brands/{id}/price-range/).
+const minPriceLimit = ref(0);
+const maxPriceLimit = ref(0);
+const isResolvingBrand = ref(false);
+
+const isPriceSliderDisabled = computed(() => {
+  return minPriceLimit.value >= maxPriceLimit.value || (minPriceLimit.value === 0 && maxPriceLimit.value === 0);
 });
 
 const searchQuery = ref('');
 const debouncedSearchQuery = refDebounced(searchQuery, 300);
+const debouncedMinPrice = refDebounced(toRef(filters, 'minPrice'), 300);
+const debouncedMaxPrice = refDebounced(toRef(filters, 'maxPrice'), 300);
 
-// Load all categories for filters selection list
-const allCategoriesList = ref<Category[]>([]);
-const loadAllCategories = async () => {
-  try {
-    const listResponse = await categoryService.getCategoriesList({ page_size: 200 });
-    if (listResponse && listResponse.results && listResponse.results.length) {
-      allCategoriesList.value = listResponse.results;
-    } else {
-      allCategoriesList.value = productService.getCategories();
-    }
-  } catch {
-    allCategoriesList.value = productService.getCategories();
+// Categories that contain this brand's products (GET /api/v1/brands/{id}/categories/).
+const brandCategories = ref<Category[]>([]);
+const brandCategoryOptions = computed(() => flattenCategoryTree(brandCategories.value));
+const isCategoriesLoading = ref(false);
+
+// Attribute filters: URL `attr_<attribute>=<value>,<value>` is the source of truth on load.
+const attributeSelections = ref<AttributeSelections>(parseAttributeSelections(route.query));
+// Toggles are debounced (300ms); brand changes and resets apply immediately.
+const appliedAttributeSelections = ref<AttributeSelections>(attributeSelections.value);
+const applyAttributeSelections = useDebounceFn(() => {
+  appliedAttributeSelections.value = attributeSelections.value;
+}, 300);
+watch(attributeSelections, () => applyAttributeSelections());
+const attributeFacets = ref<AttributeFacet[]>([]);
+const isFacetsLoading = ref(false);
+const activeFilterCount = computed(() => countAttributeSelections(attributeSelections.value));
+let lastFacetsKey = '';
+let facetsRequestId = 0;
+
+const fetchAttributeFacets = async () => {
+  const brandId = brandDetail.value?.id;
+  if (!brandId) {
+    attributeFacets.value = [];
+    lastFacetsKey = '';
+    return;
   }
+  const key = JSON.stringify({
+    b: brandId,
+    c: filters.category !== '' ? filters.category : undefined,
+    q: debouncedSearchQuery.value || undefined,
+    a: attributeSelectionsKey(appliedAttributeSelections.value)
+  });
+  if (key === lastFacetsKey) return;
+  lastFacetsKey = key;
+  const requestId = ++facetsRequestId;
+  isFacetsLoading.value = true;
+  try {
+    const facets = await attributeService.getAttributeFacets({
+      brands: brandId,
+      categories: filters.category !== '' ? filters.category : undefined,
+      search: debouncedSearchQuery.value || undefined,
+      attributes: appliedAttributeSelections.value
+    });
+    if (requestId === facetsRequestId) attributeFacets.value = facets;
+  } catch {
+    // Filters are auxiliary: keep the product grid usable and retry on the next change.
+    if (requestId === facetsRequestId) {
+      attributeFacets.value = [];
+      lastFacetsKey = '';
+    }
+  } finally {
+    if (requestId === facetsRequestId) isFacetsLoading.value = false;
+  }
+};
+
+const handleAttributeToggle = (attributeSlug: string, valueSlug: string) => {
+  attributeSelections.value = toggleAttributeSelection(attributeSelections.value, attributeSlug, valueSlug);
+};
+
+const clearAttributeFilters = () => {
+  attributeSelections.value = {};
 };
 
 // Fetch Brand Details (GET /api/v1/brands/{brand-slug}/)
@@ -303,78 +377,191 @@ const fetchBrandDetails = async () => {
   if (!brandSlug.value) return;
   brandDetail.value = null; // Clear stale state to prevent using old brand ID during transition
   isBrandLoading.value = true;
+  brandLookupFailed.value = false;
   try {
     const data = await brandService.getBrandDetails(brandSlug.value);
     brandDetail.value = data;
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.warn('Could not fetch brand details via slug endpoint:', err);
     brandDetail.value = null;
+    brandLookupFailed.value = true;
   } finally {
     isBrandLoading.value = false;
   }
 };
 
-// Fetch Products belonging to the Brand (GET /api/v1/products/?brands={brand-id})
-const fetchBrandProducts = async () => {
-  if (!brandSlug.value) return;
-  
-  // Strictly require resolved Brand ID to avoid sending slug to the Product API
+const fetchBrandCategories = async () => {
   if (!brandDetail.value?.id) {
+    brandCategories.value = [];
     return;
   }
+  isCategoriesLoading.value = true;
+  try {
+    const list = await brandService.getCategoriesByBrand(brandDetail.value.id);
+    brandCategories.value = Array.isArray(list) ? list : [];
+  } catch {
+    brandCategories.value = [];
+  } finally {
+    isCategoriesLoading.value = false;
+  }
+};
 
-  isLoading.value = true;
-  isError.value = false;
-  errorMessage.value = '';
+const fetchBrandPriceRange = async () => {
+  if (!brandDetail.value?.id) {
+    minPriceLimit.value = 0;
+    maxPriceLimit.value = 0;
+    filters.minPrice = 0;
+    filters.maxPrice = 0;
+    return;
+  }
+  try {
+    const range = await brandService.getBrandPriceRange(brandDetail.value.id);
+    if (range && (range.min_price !== null || range.max_price !== null)) {
+      minPriceLimit.value = range.min_price !== null ? Math.floor(Number(range.min_price)) : 0;
+      maxPriceLimit.value = range.max_price !== null ? Math.ceil(Number(range.max_price)) : 0;
+    } else {
+      minPriceLimit.value = 0;
+      maxPriceLimit.value = 0;
+    }
+  } catch (e) {
+    console.error('Failed to load brand price range:', e);
+    minPriceLimit.value = 0;
+    maxPriceLimit.value = 0;
+  }
+  filters.minPrice = minPriceLimit.value;
+  filters.maxPrice = maxPriceLimit.value;
+};
+
+let lastFetchedParams = '';
+
+// Fetch Products belonging to the Brand (GET /api/v1/products/?brands={brand-id})
+const fetchBrandProducts = async () => {
+  if (!brandDetail.value?.id) return;
 
   const brandIdentifier = String(brandDetail.value.id);
+  const maxPrice = Number(filters.maxPrice);
+  const minPriceParam = (!isPriceSliderDisabled.value && filters.minPrice > minPriceLimit.value) ? filters.minPrice : undefined;
+  const maxPriceParam = (!isPriceSliderDisabled.value && maxPrice < maxPriceLimit.value) ? maxPrice : undefined;
+
+  const currentParams = JSON.stringify({
+    brand: brandIdentifier,
+    c: filters.category !== '' ? filters.category : undefined,
+    q: debouncedSearchQuery.value || undefined,
+    min: minPriceParam,
+    max: maxPriceParam,
+    s: filters.sort,
+    a: attributeSelectionsKey(appliedAttributeSelections.value),
+    p: currentPage.value,
+    ps: pageSize.value
+  });
+  if (currentParams === lastFetchedParams) return;
+  lastFetchedParams = currentParams;
+
+  isProductsLoading.value = true;
+  isError.value = false;
+  errorMessage.value = '';
 
   try {
     const response = await productService.getProductsList({
       brands: brandIdentifier,
-      category: filters.category || undefined,
+      categories: filters.category !== '' ? filters.category : undefined,
       query: debouncedSearchQuery.value || undefined,
-      minPrice: filters.minPrice > 0 ? filters.minPrice : undefined,
-      maxPrice: filters.maxPrice < 10000 ? filters.maxPrice : undefined,
+      minPrice: minPriceParam,
+      maxPrice: maxPriceParam,
+      ordering: filters.sort,
+      sort: filters.sort,
+      attributes: appliedAttributeSelections.value,
       page: currentPage.value,
-      page_size: pageSize.value,
-      sort: filters.sort
+      page_size: pageSize.value
     });
 
-    products.value = response.results;
+    loadedProducts.value = response.results;
     totalCount.value = response.count;
     totalPages.value = response.pages;
-  } catch (err: any) {
+  } catch (err: unknown) {
+    lastFetchedParams = '';
     isError.value = true;
-    errorMessage.value = err?.message || 'Failed to load brand products from catalog.';
-    
+    errorMessage.value = (err instanceof Error && err.message) || 'Failed to load brand products from catalog.';
+
     // Fallback sync query in mock mode
     try {
       const fallback = productService.getProducts({
         brand: brandIdentifier,
-        category: filters.category,
+        category: filters.category !== '' ? String(filters.category) : undefined,
         query: debouncedSearchQuery.value,
-        minPrice: filters.minPrice,
-        maxPrice: filters.maxPrice,
+        minPrice: minPriceParam,
+        maxPrice: maxPriceParam,
         sort: filters.sort
       });
-      products.value = fallback;
+      loadedProducts.value = fallback;
       totalCount.value = fallback.length;
       totalPages.value = Math.ceil(fallback.length / pageSize.value) || 1;
       isError.value = false;
     } catch {
-      products.value = [];
+      loadedProducts.value = [];
       totalCount.value = 0;
       totalPages.value = 1;
     }
   } finally {
-    isLoading.value = false;
+    isProductsLoading.value = false;
   }
 };
+
+const retryFetchProducts = () => {
+  lastFetchedParams = '';
+  fetchBrandProducts();
+};
+
+// Once the brand is resolved, load its price range, categories, products and facets.
+watch(() => brandDetail.value?.id, async (newId) => {
+  if (!newId) return;
+  lastFetchedParams = '';
+  lastFacetsKey = '';
+  isResolvingBrand.value = true;
+  filters.category = '';
+  await Promise.all([fetchBrandCategories(), fetchBrandPriceRange()]);
+  fetchBrandProducts();
+  fetchAttributeFacets();
+  // The price range was just written to filters.minPrice/maxPrice; their 300ms
+  // debounce would otherwise fire the filters watcher below as a user change and
+  // reset the page read from the URL. Hold the guard past that window.
+  setTimeout(() => { isResolvingBrand.value = false; }, 350);
+}, { immediate: true });
+
+watch(
+  [
+    debouncedSearchQuery,
+    () => filters.category,
+    debouncedMinPrice,
+    debouncedMaxPrice,
+    () => filters.sort,
+    pageSize,
+    () => attributeSelectionsKey(appliedAttributeSelections.value)
+  ],
+  () => {
+    if (isResolvingBrand.value) return;
+    currentPage.value = 1;
+    const { page: _droppedPage, ...queryWithoutPage } = route.query;
+    router.replace(buildListingLocation(
+      route.path,
+      mergeAttributeSelectionsIntoQuery(
+        { ...queryWithoutPage, ordering: filters.sort },
+        appliedAttributeSelections.value
+      ) as typeof route.query,
+      route.hash
+    ));
+    fetchBrandProducts();
+    fetchAttributeFacets();
+  }
+);
 
 const handlePageChange = (newPage: number) => {
   if (newPage < 1 || newPage > totalPages.value || newPage === currentPage.value) return;
   currentPage.value = newPage;
+  const query: Record<string, unknown> = { ...route.query };
+  if (newPage > 1) query.page = String(newPage);
+  else delete query.page;
+  router.replace(buildListingLocation(route.path, query as typeof route.query, route.hash));
   fetchBrandProducts();
   if (typeof window !== 'undefined') {
     window.scrollTo({ top: 300, behavior: 'smooth' });
@@ -383,35 +570,37 @@ const handlePageChange = (newPage: number) => {
 
 const resetFilters = () => {
   filters.category = '';
-  filters.minPrice = 0;
-  filters.maxPrice = 10000;
-  filters.sort = 'newest';
+  filters.minPrice = minPriceLimit.value;
+  filters.maxPrice = maxPriceLimit.value;
+  filters.sort = DEFAULT_PRODUCT_SORT;
   searchQuery.value = '';
+  attributeSelections.value = {};
 };
 
 const loadBrandData = async () => {
   await fetchBrandDetails();
-  await fetchBrandProducts();
+  if (!brandDetail.value?.id) {
+    // Unknown brand: nothing to list, but never leave the skeleton up.
+    isProductsLoading.value = false;
+  }
 };
 
+// A different brand reuses this page: drop the previous brand's selections.
 watch(
   () => route.params.slug,
   () => {
     currentPage.value = 1;
+    isProductsLoading.value = true;
+    searchQuery.value = '';
+    attributeSelections.value = {};
+    appliedAttributeSelections.value = {};
+    brandCategories.value = [];
+    attributeFacets.value = [];
     loadBrandData();
   }
 );
 
-watch(
-  [debouncedSearchQuery, () => filters.category, () => filters.minPrice, () => filters.maxPrice, () => filters.sort, pageSize],
-  () => {
-    currentPage.value = 1;
-    fetchBrandProducts();
-  }
-);
-
 onMounted(() => {
-  loadAllCategories();
   loadBrandData();
 });
 </script>
@@ -424,30 +613,30 @@ onMounted(() => {
         <!-- Breadcrumbs Navigation -->
         <UiBreadcrumbs class="mb-2 sm:mb-2.5" :items="breadcrumbs" />
 
-        <!-- Brand Header Details -->
-        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
-          <div class="max-w-4xl space-y-4">
-            <div class="flex items-center gap-4">
-              <!-- Brand Logo when available -->
-              <div 
-                v-if="brandDetail?.logo" 
-                class="w-16 h-16 rounded-2xl bg-background p-2 border border-border/80 shadow-sm flex items-center justify-center shrink-0 overflow-hidden"
-              >
-                <img 
-                  :src="brandDetail.logo" 
-                  :alt="brandTitle" 
-                  class="w-full h-full object-contain" 
-                />
-              </div>
-              <div v-else class="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
-                <Tag class="w-7 h-7" />
-              </div>
+        <!-- Brand Title & Info -->
+        <div class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+          <div class="min-w-0 flex-1 flex items-start gap-4">
+            <!-- Brand Logo when available -->
+            <div
+              v-if="brandDetail?.logo"
+              class="w-16 h-16 rounded-2xl bg-background p-2 border border-border/80 shadow-sm flex items-center justify-center shrink-0 overflow-hidden"
+            >
+              <img
+                :src="brandDetail.logo"
+                :alt="brandTitle"
+                class="w-full h-full object-contain"
+              />
+            </div>
+            <div v-else class="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
+              <Tag class="w-7 h-7" />
+            </div>
 
+            <div class="min-w-0 flex-1 space-y-1.5 sm:space-y-2">
               <!-- Brand Name Heading / Editor -->
               <div class="relative group/edit">
                 <template v-if="editingField === 'name'">
                   <div class="flex items-center gap-2">
-                    <input 
+                    <input
                       v-model="editNameValue"
                       ref="nameInputRef"
                       type="text"
@@ -464,35 +653,36 @@ onMounted(() => {
                 </template>
                 <template v-else>
                   <h1 class="text-2xl sm:text-[26px] font-display font-bold tracking-tight text-foreground transition-all flex items-center gap-2.5">
-                    <span>{{ brandTitle }}</span>
-                    <button 
-                      v-if="canEditBrandFromStorefront" 
+                    <span>{{ isBrandNotFound ? 'Brand not found' : brandTitle }}</span>
+                    <button
+                      v-if="canEditBrandFromStorefront && !isBrandNotFound"
                       @click="startEditing('name')"
                       class="p-1 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0 cursor-pointer"
                       title="Edit Brand Name"
+                      aria-label="Edit Brand Name"
                     >
                       <Edit2 class="w-4 h-4 sm:w-5 sm:h-5" />
                     </button>
                   </h1>
                 </template>
               </div>
-            </div>
 
-            <p class="text-muted-foreground text-sm md:text-base max-w-2xl leading-relaxed">
-              {{ cleanShortDescription }}
-            </p>
+              <p class="w-full text-muted-foreground text-sm text-[14px] leading-relaxed break-words">
+                {{ isBrandNotFound ? 'This brand does not exist or is no longer available.' : cleanShortDescription }}
+              </p>
 
-            <!-- Inactive Status Notice -->
-            <div v-if="brandDetail && brandDetail.is_active === false" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-medium">
-              <AlertCircle class="w-4 h-4 shrink-0" />
-              <span>This brand is currently marked as inactive in the catalog system.</span>
+              <!-- Inactive Status Notice -->
+              <div v-if="brandDetail && brandDetail.is_active === false" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-medium">
+                <AlertCircle class="w-4 h-4 shrink-0" />
+                <span>This brand is currently marked as inactive in the catalog system.</span>
+              </div>
             </div>
           </div>
 
-          <div class="flex items-center gap-3 shrink-0">
-            <NuxtLink 
-              to="/products/" 
-              class="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground px-3.5 py-2.5 rounded-xl border border-border/60 hover:bg-muted/50 transition-colors shadow-sm"
+          <div class="shrink-0 flex items-center">
+            <NuxtLink
+              to="/products/"
+              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-muted-foreground hover:text-foreground border border-border/60 hover:bg-muted/50 transition-colors shadow-sm whitespace-nowrap"
             >
               <ArrowLeft class="w-3.5 h-3.5" />
               All Products
@@ -502,169 +692,107 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- Main Content Grid -->
-    <div class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8 pb-6">
+    <!-- Main Section -->
+    <div v-if="!isBrandNotFound" class="container mx-auto px-4 mt-4 sm:mt-6 lg:mt-8 pb-6">
       <div class="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
         <!-- Sidebar Filters -->
-        <aside class="w-full lg:w-64 xl:w-72 shrink-0 space-y-8">
-          <div class="flex items-center justify-between border-b pb-4">
-            <h3 class="font-display font-bold tracking-tight text-[20px] text-foreground flex items-center gap-2">
-              <SlidersHorizontal class="w-4.5 h-4.5 text-primary" />
-              Advanced Filters
-            </h3>
-            <button 
-              @click="resetFilters" 
-              class="text-[10px] font-bold uppercase tracking-widest text-primary hover:underline transition-all"
-            >
-              Reset All
-            </button>
-          </div>
+        <CommerceListingFilters
+          v-model:search-query="searchQuery"
+          :max-price="filters.maxPrice"
+          search-title="Search Brand"
+          :min-price-limit="minPriceLimit"
+          :max-price-limit="maxPriceLimit"
+          :price-slider-disabled="isPriceSliderDisabled"
+          :active-filter-count="activeFilterCount"
+          panel-id="brand-filter-panel"
+          @update:max-price="filters.maxPrice = Number($event)"
+          @reset="resetFilters"
+        >
+          <template #extra>
+            <!-- Categories containing this brand's products -->
+            <div class="space-y-3">
+              <h4 class="text-[18px] font-bold tracking-tight text-foreground">Categories</h4>
 
-          <!-- Search inside Brand Workspace -->
-          <div class="space-y-3">
-            <h4 class="text-[18px] font-bold tracking-tight text-foreground">Search Brand</h4>
-            <div class="relative">
-              <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <input 
-                v-model="searchQuery"
-                type="text" 
-                placeholder="Search collection..." 
-                class="w-full h-11 bg-muted/60 border rounded-xl pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium border-border/85"
-              />
-            </div>
-          </div>
+              <!-- Loading State -->
+              <div v-if="isCategoriesLoading" class="space-y-2 py-1">
+                <div v-for="i in 4" :key="i" class="flex items-center gap-3 animate-pulse">
+                  <div class="w-4 h-4 rounded-full bg-muted"></div>
+                  <div class="h-3.5 bg-muted rounded w-24"></div>
+                </div>
+              </div>
 
-          <!-- Price Threshold -->
-          <div class="space-y-3">
-            <h4 class="text-[18px] font-bold tracking-tight text-foreground">Price Threshold</h4>
-            <div class="space-y-4">
-              <input 
-                type="range" 
-                v-model="filters.maxPrice" 
-                min="0" 
-                max="10000" 
-                step="100" 
-                class="w-full h-2 bg-muted rounded-full appearance-none cursor-pointer accent-primary" 
-              />
-              <div class="flex items-center justify-between text-xs font-bold">
-                <span class="bg-muted px-2.5 py-1 rounded-md">Tk 0</span>
-                <span class="text-primary bg-primary/10 px-3 py-1 rounded-md">Up to Tk {{ filters.maxPrice }}</span>
+              <!-- Dynamic Categories List -->
+              <div v-else-if="brandCategoryOptions.length > 0" class="space-y-2">
+                <label
+                  v-for="{ category: cat, depth } in brandCategoryOptions"
+                  :key="cat.id || cat.slug || cat.name"
+                  :class="cn('flex items-center gap-3 cursor-pointer group/label', categoryIndentClass(depth))"
+                >
+                  <input
+                    type="radio"
+                    name="category_filter"
+                    :value="cat.id"
+                    v-model="filters.category"
+                    class="w-4 h-4 rounded-full border-muted text-primary focus:ring-primary"
+                  />
+                  <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground group-hover/label:text-foreground transition-colors">
+                    {{ decodeHtmlEntities(cat.name) }}
+                  </span>
+                </label>
+                <label class="flex items-center gap-3 cursor-pointer group/label">
+                  <input
+                    type="radio"
+                    name="category_filter"
+                    value=""
+                    v-model="filters.category"
+                    class="w-4 h-4 rounded-full border-muted text-primary focus:ring-primary"
+                  />
+                  <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground group-hover/label:text-foreground transition-colors">
+                    All Categories
+                  </span>
+                </label>
+              </div>
+
+              <!-- Empty State -->
+              <div v-else class="text-sm text-muted-foreground py-1">
+                No category filters for this brand.
               </div>
             </div>
-          </div>
+          </template>
 
-          <!-- Brand Locked Workspace Indicator -->
-          <div class="space-y-3">
-            <h4 class="text-[18px] font-bold tracking-tight text-foreground">Brand Workspace</h4>
-            <div class="bg-muted/40 border border-border/60 rounded-xl p-3.5 space-y-1 shadow-sm">
-              <span class="text-xs font-extrabold text-foreground block truncate">
-                {{ brandTitle }}
-              </span>
-              <span class="text-[10px] text-muted-foreground uppercase font-extrabold tracking-widest">
-                Strictly Scoped
-              </span>
-            </div>
-          </div>
+          <template #attributes>
+            <!-- Attribute Filters (backend facets) -->
+            <CommerceCategoryAttributeFilters
+              :facets="attributeFacets"
+              :selections="attributeSelections"
+              :loading="isFacetsLoading"
+              @toggle="handleAttributeToggle"
+              @clear="clearAttributeFilters"
+            />
+          </template>
+        </CommerceListingFilters>
 
-          <!-- Strategic Categories list filter -->
-          <div v-if="allCategoriesList.length > 0" class="space-y-3">
-            <h4 class="text-[18px] font-bold tracking-tight text-foreground">Strategic Categories</h4>
-            <div class="space-y-2 max-h-[220px] overflow-y-auto pr-1 custom-submenu-scrollbar">
-              <label class="flex items-center gap-3 cursor-pointer group/label">
-                <input 
-                  type="radio" 
-                  name="category_filter" 
-                  value="" 
-                  v-model="filters.category"
-                  class="w-4 h-4 rounded-full border-muted text-primary focus:ring-primary" 
-                />
-                <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground group-hover/label:text-foreground transition-colors">
-                  All Categories
-                </span>
-              </label>
-              <label 
-                v-for="cat in allCategoriesList" 
-                :key="cat.id" 
-                class="flex items-center gap-3 cursor-pointer group/label"
-              >
-                <input 
-                  type="radio" 
-                  name="category_filter" 
-                  :value="cat.id" 
-                  v-model="filters.category"
-                  class="w-4 h-4 rounded-full border-muted text-primary focus:ring-primary" 
-                />
-                <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground group-hover/label:text-foreground transition-colors block truncate">
-                  {{ decodeHtmlEntities(cat.name) }}
-                </span>
-              </label>
-            </div>
-          </div>
-        </aside>
-
-        <!-- Product Listing & Toolbar -->
+        <!-- Product Grid Area -->
         <div class="flex-1 min-w-0 w-full space-y-8">
-          <!-- Toolbar -->
-          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pb-6 border-b">
-            <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Displaying <span class="text-foreground font-extrabold">{{ totalCount }}</span> optimal results
-            </span>
-            
-             <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-start">
-              <!-- Page Size Selector -->
-              <div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                <span class="hidden sm:inline">Show:</span>
-                <select 
-                  v-model="pageSize"
-                  class="h-11 bg-background border border-border/85 rounded-xl px-3 text-xs font-bold uppercase tracking-wider outline-none cursor-pointer focus:ring-2 focus:ring-primary/20 shrink-0"
-                  aria-label="Show items per page"
-                >
-                  <option :value="16">16 / page</option>
-                  <option :value="24">24 / page</option>
-                  <option :value="48">48 / page</option>
-                  <option :value="96">96 / page</option>
-                </select>
-              </div>
+          <!-- Product Toolbar Area -->
+          <CommerceListingToolbar
+            v-model:page-size="pageSize"
+            v-model:sort="filters.sort"
+            v-model:view-mode="viewMode"
+            :title="pageTitle"
+            :sort-options="PRODUCT_SORT_OPTIONS"
+            show-view-toggle
+          />
 
-              <div class="flex items-center border rounded-lg overflow-hidden">
-                <button 
-                  @click="viewMode = 'grid'"
-                  :class="cn('p-2.5 transition-all shrink-0 cursor-pointer', viewMode === 'grid' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted')" 
-                  title="Grid view" 
-                  aria-label="Grid view"
-                >
-                  <Grid class="w-4 h-4" />
-                </button>
-                <button 
-                  @click="viewMode = 'list'"
-                  :class="cn('p-2.5 transition-all shrink-0 cursor-pointer', viewMode === 'list' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted')" 
-                  title="List view" 
-                  aria-label="List view"
-                >
-                  <List class="w-4 h-4" />
-                </button>
-              </div>
-              <select 
-                v-model="filters.sort"
-                class="h-11 bg-background border border-border/85 rounded-xl px-4 text-xs font-bold uppercase tracking-wider outline-none cursor-pointer focus:ring-2 focus:ring-primary/20 shrink-0"
-              >
-                <option value="newest">Latest Arrivals</option>
-                <option value="price-low-high">Price: Low to High</option>
-                <option value="price-high-low">Price: High to Low</option>
-                <option value="rating">Top Performance</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Loading State Skeletons -->
-          <div 
-            v-if="isLoading" 
+          <!-- Grid of Products / Skeletons -->
+          <div
+            v-if="isProductsLoading"
             :class="cn(
-              'grid gap-6',
-              viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1'
+              'grid gap-3 sm:gap-6',
+              viewMode === 'grid' ? 'grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1'
             )"
           >
-            <div v-for="i in 10" :key="i" class="bg-card rounded-2xl border p-6 space-y-4 animate-pulse">
+            <div v-for="i in 10" :key="i" class="bg-card rounded-2xl border p-3 sm:p-6 space-y-4 animate-pulse">
               <div class="aspect-video bg-muted rounded-xl w-full"></div>
               <div class="space-y-2">
                 <div class="h-4 bg-muted rounded w-1/3"></div>
@@ -684,8 +812,8 @@ onMounted(() => {
             </div>
             <h2 class="text-2xl font-bold font-display text-foreground">Unable to Load Products</h2>
             <p class="text-xs text-muted-foreground leading-relaxed">{{ errorMessage }}</p>
-            <button 
-              @click="fetchBrandProducts" 
+            <button
+              @click="retryFetchProducts"
               class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors cursor-pointer"
             >
               <RefreshCw class="w-4 h-4" /> Try Again
@@ -693,25 +821,26 @@ onMounted(() => {
           </div>
 
           <!-- Products Listing Render -->
-          <div v-else-if="products.length > 0" class="space-y-12">
-            <div 
+          <div v-else-if="loadedProducts.length > 0">
+            <div
               :class="cn(
-                'grid gap-6',
-                viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1'
+                'grid gap-3 sm:gap-6',
+                viewMode === 'grid' ? 'grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1'
               )"
             >
               <CommerceProductCard
-                v-for="(product, index) in products"
+                v-for="(product, index) in loadedProducts"
                 :key="product.id"
                 :product="product"
+                :show-description="true"
                 :list-id="listId"
-                :list-name="brandTitle"
+                :list-name="pageTitle"
                 :list-index="index"
               />
             </div>
 
             <!-- Modern Paginated Controls using UiPagination -->
-            <UiPagination 
+            <UiPagination
               v-if="totalPages > 1"
               :current-page="currentPage"
               @update:current-page="handlePageChange"
@@ -724,7 +853,7 @@ onMounted(() => {
           </div>
 
           <!-- Empty State -->
-          <div v-else class="py-24 flex flex-col items-center justify-center text-center space-y-6 bg-card border border-dashed rounded-2xl p-12 max-w-2xl mx-auto shadow-sm">
+          <div v-else class="py-24 flex flex-col items-center justify-center text-center space-y-6 bg-card border border-dashed rounded-2xl p-12 max-w-2xl mx-auto">
             <div class="w-16 h-16 bg-muted rounded-full flex items-center justify-center">
               <Search class="w-6 h-6 text-muted-foreground animate-pulse" />
             </div>
@@ -736,57 +865,58 @@ onMounted(() => {
             </div>
             <UiButton variant="outline" @click="resetFilters">Clear All Filters</UiButton>
           </div>
-        </div>
-      </div>
 
-      <!-- Bottom Rich Brand Details Section -->
-      <div 
-        v-if="canEditBrandFromStorefront || (brandDetail?.description && (brandDetail.description.includes('<') || brandDetail.description.length > 200))" 
-        class="bg-card border border-border/80 rounded-2xl p-6 space-y-4 shadow-2xs"
-      >
-        <div class="flex items-center justify-between border-b pb-4">
-          <h2 class="text-2xl font-display font-bold tracking-tight text-foreground">
-            Detailed Guide to {{ brandDetail?.name || 'this Brand' }}
-          </h2>
-          
-          <div v-if="canEditBrandFromStorefront" class="shrink-0">
-            <button 
-              v-if="editingField !== 'description'"
-              @click="startEditing('description')"
-              class="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
-              title="Edit Description"
-            >
-              <Edit2 class="w-3.5 h-3.5" />
-              <span>Edit Description</span>
-            </button>
-            <div v-else-if="isFieldSaving === 'description'" class="flex items-center gap-1.5 text-xs text-amber-500 font-bold uppercase tracking-wider">
-              <Loader2 class="w-3.5 h-3.5 animate-spin" /> Saving...
+          <!-- Bottom Rich Brand Details Section -->
+          <div
+            v-if="canEditBrandFromStorefront || (brandDetail?.description && (brandDetail.description.includes('<') || brandDetail.description.length > 200))"
+            class="bg-card border border-border/80 rounded-2xl p-6 space-y-4 shadow-2xs"
+          >
+            <div class="flex items-center justify-between border-b pb-4">
+              <h2 class="text-2xl font-display font-bold tracking-tight text-foreground">
+                Detailed Guide to {{ brandDetail?.name || 'this Brand' }}
+              </h2>
+
+              <div v-if="canEditBrandFromStorefront" class="shrink-0">
+                <button
+                  v-if="editingField !== 'description'"
+                  @click="startEditing('description')"
+                  class="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+                  title="Edit Description"
+                >
+                  <Edit2 class="w-3.5 h-3.5" />
+                  <span>Edit Description</span>
+                </button>
+                <div v-else-if="isFieldSaving === 'description'" class="flex items-center gap-1.5 text-xs text-amber-500 font-bold uppercase tracking-wider">
+                  <Loader2 class="w-3.5 h-3.5 animate-spin" /> Saving...
+                </div>
+              </div>
+            </div>
+
+            <div v-if="editingField === 'description'">
+              <div @focusout="handleFocusOut($event, 'description')" class="w-full">
+                <UiRichTextEditor
+                  v-model="editDescValue"
+                  min-height="min-h-[220px]"
+                  :disabled="isFieldSaving === 'description'"
+                  placeholder="Enter brand detailed description..."
+                />
+              </div>
+            </div>
+            <div v-else>
+              <div
+                v-if="brandDetail?.description"
+                class="prose prose-slate dark:prose-invert max-w-none"
+                v-html="brandDetail.description"
+              />
+              <p v-else class="text-sm text-muted-foreground italic">
+                No detailed description available. Click "Edit Description" to add one.
+              </p>
             </div>
           </div>
         </div>
-
-        <div v-if="editingField === 'description'">
-          <div @focusout="handleFocusOut($event, 'description')" class="w-full">
-            <UiRichTextEditor 
-              v-model="editDescValue"
-              min-height="min-h-[220px]"
-              :disabled="isFieldSaving === 'description'"
-              placeholder="Enter brand detailed description..."
-            />
-          </div>
-        </div>
-        <div v-else>
-          <div 
-            v-if="brandDetail?.description"
-            class="prose prose-slate dark:prose-invert max-w-none"
-            v-html="brandDetail.description"
-          />
-          <p v-else class="text-sm text-muted-foreground italic">
-            No detailed description available. Click "Edit Description" to add one.
-          </p>
-        </div>
       </div>
     </div>
+
     <!-- Save Confirmation Modal -->
     <UiAdminModal
       :is-open="isSaveConfirmOpen"

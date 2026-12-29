@@ -1,6 +1,7 @@
 // File: /utils/productJsonLd.ts
 import type { Product } from '@/types';
 import { toPlainText } from '@/utils/seoText';
+import { getEffectivePrice } from '@/utils/productPrice';
 
 export interface ProductJsonLdOptions {
   /** Absolute URL of the product page. */
@@ -20,7 +21,8 @@ export interface ProductJsonLdOptions {
  */
 export const buildProductJsonLd = (product: Product, options: ProductJsonLdOptions): Record<string, unknown> => {
   const brandName = typeof product.brand === 'string' ? product.brand : product.brand?.name;
-  const price = Number(product.current_selling_price || product.price);
+  // What a customer pays now: the effective price (a discount that applies now).
+  const price = getEffectivePrice(product);
   const description = toPlainText(product.short_description) || toPlainText(product.description);
   const reviewCount = Number(product.total_reviews ?? product.reviewCount ?? 0);
   const rating = Number(product.average_rating ?? product.rating ?? 0);

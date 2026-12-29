@@ -26,15 +26,16 @@ const { hasPermission } = useAdminPermissions();
 const canViewSalesPerformance = computed(() => hasPermission('sale_api.view_sale'));
 const canViewCustomerReport = computed(() => hasPermission('customer_api.view_customerprofile'));
 
-// The attention panel's products source needs the catalog view permission.
+// The attention panel's sources need their own view permission.
 const canViewProductAttention = computed(() => hasPermission('product_api.view_product'));
+const canViewBrandAttention = computed(() => hasPermission('product_api.view_brand'));
 const {
   items: attentionItems,
   isLoading: isAttentionLoading,
   error: attentionError,
   hasLoaded: hasLoadedAttention,
   fetchAttention
-} = useDashboardAttention({ canViewProducts: canViewProductAttention });
+} = useDashboardAttention({ canViewProducts: canViewProductAttention, canViewBrands: canViewBrandAttention });
 
 const performanceDays = ref<number>(90);
 

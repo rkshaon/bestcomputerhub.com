@@ -10,7 +10,7 @@ import {
 import { refDebounced } from '@vueuse/core';
 import { useBrandService } from '@/composables/useBrandService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
-import type { Brand, BrandFormPayload } from '@/types';
+import type { Brand, BrandFormPayload, BrandSummary } from '@/types';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import { toastSuccess, toastError, toastInfo, extractErrorMessage } from '@/composables/useToast';
 import Button from '@/components/ui/Button.vue';
@@ -31,6 +31,7 @@ import BrandViewModal from '@/features/admin/brands/components/BrandViewModal.vu
 import BrandDeleteModal from '@/features/admin/brands/components/BrandDeleteModal.vue';
 import { useBrandLogoUpload } from '@/features/admin/brands/composables/useBrandLogoUpload';
 import { useBrandReorder } from '@/features/admin/brands/composables/useBrandReorder';
+import { getStorefrontBrandUrl } from '@/features/admin/brands/utils/brandDisplay';
 import { getBrandProductCount } from '@/utils/brandProductCount';
 
 definePageMeta({
@@ -55,6 +56,7 @@ const isLoading = ref(false);
 const searchQuery = ref(route.query.search ? String(route.query.search) : '');
 const debouncedSearchQuery = refDebounced(searchQuery, 300);
 const statusFilter = ref<'all' | 'active' | 'inactive'>((route.query.status as 'all' | 'active' | 'inactive') || 'all');
+const noProductFilter = ref<boolean>(route.query.no_product === 'true');
 const currentPage = ref(route.query.page ? parseInt(String(route.query.page)) || 1 : 1);
 const itemsPerPage = ref(route.query.pageSize ? parseInt(String(route.query.pageSize)) || 10 : 10);
 const viewMode = ref<'grid' | 'list'>('list');
@@ -63,7 +65,7 @@ const isSubmitPending = ref(false);
 // Reusable URL-driven modal state infrastructure
 const modalState = useAdminModalState<Brand>({
   getItems: async (id) => {
-    return await brandService.getBrandDetails(id);
+    return await brandService.getBrandDetails(id, { includeInactive: true });
   },
   onResolveError: (id) => {
     toastError(`Brand #${id} could not be resolved.`);
@@ -155,18 +157,15 @@ const {
     const res = await brandService.getBrandsPaginatedList({
       page: params.page,
       page_size: 12,
-      search: searchQuery.value
+      search: searchQuery.value,
+      status: statusFilter.value,
+      includeInactive: true,
+      noProduct: noProductFilter.value
     });
-    let results: Brand[] = res.results.map(b => ({
+    const results: Brand[] = res.results.map(b => ({
       ...b,
       is_active: b.is_active !== undefined ? b.is_active : true
     }));
-    if (statusFilter.value !== 'all') {
-      results = results.filter(b => 
-        (statusFilter.value === 'active' && b.is_active) ||
-        (statusFilter.value === 'inactive' && !b.is_active)
-      );
-    }
     const pageNum = res.page ?? params.page;
     const totalPagesNum = res.pages ?? (Math.ceil(res.count / 12) || 1);
     return {
@@ -177,9 +176,20 @@ const {
     };
   },
   search: searchQuery,
-  extraParams: computed(() => ({ status: statusFilter.value })),
+  extraParams: computed(() => ({ status: statusFilter.value, no_product: noProductFilter.value })),
   autoFetch: false
 });
+
+// Summary cards: real totals from the backend, not the rows currently loaded.
+const brandSummary = ref<BrandSummary>({ total: 0, active: 0, inactive: 0 });
+const fetchSummary = async () => {
+  if (!canView.value) return;
+  try {
+    brandSummary.value = await brandService.getBrandSummary();
+  } catch {
+    // The cards keep their last values; the list reports its own errors.
+  }
+};
 
 // Data integration lifecycles
 const fetchRegistry = async () => {
@@ -195,7 +205,9 @@ const fetchRegistry = async () => {
       page: currentPage.value,
       page_size: itemsPerPage.value,
       search: debouncedSearchQuery.value,
-      status: statusFilter.value
+      status: statusFilter.value,
+      includeInactive: true,
+      noProduct: noProductFilter.value
     });
     // Default the is_active if undefined
     brandsList.value = (res.results || []).map(b => ({
@@ -211,6 +223,7 @@ const fetchRegistry = async () => {
 };
 
 const refreshActiveView = async () => {
+  void fetchSummary();
   if (viewMode.value === 'grid') {
     await refreshGridPagination();
   } else {
@@ -219,6 +232,7 @@ const refreshActiveView = async () => {
 };
 
 onMounted(async () => {
+  void fetchSummary();
   if (viewMode.value === 'grid') {
     await fetchGridFirstPage();
   } else {
@@ -238,7 +252,7 @@ watch(viewMode, async (newMode) => {
 });
 
 // Refetch when debounced search query or status filter changes in List View
-watch([debouncedSearchQuery, statusFilter], async () => {
+watch([debouncedSearchQuery, statusFilter, noProductFilter], async () => {
   if (viewMode.value === 'list') {
     currentPage.value = 1;
     await fetchRegistry();
@@ -263,7 +277,7 @@ watch(itemsPerPage, () => {
 });
 
 // Update URL parameters when state changes
-watch([searchQuery, statusFilter, currentPage, itemsPerPage, viewMode], () => {
+watch([searchQuery, statusFilter, noProductFilter, currentPage, itemsPerPage, viewMode], () => {
   const query: Record<string, any> = { ...route.query };
 
   if (searchQuery.value) query.search = searchQuery.value;
@@ -271,6 +285,9 @@ watch([searchQuery, statusFilter, currentPage, itemsPerPage, viewMode], () => {
 
   if (statusFilter.value !== 'all') query.status = statusFilter.value;
   else delete query.status;
+
+  if (noProductFilter.value) query.no_product = 'true';
+  else delete query.no_product;
 
   if (viewMode.value === 'list' && currentPage.value !== 1) query.page = String(currentPage.value);
   else delete query.page;
@@ -288,6 +305,9 @@ watch(() => route.query, (newQuery) => {
 
   const newStatus = (newQuery.status as any) || 'all';
   if (statusFilter.value !== newStatus) statusFilter.value = newStatus;
+
+  const newNoProduct = newQuery.no_product === 'true';
+  if (noProductFilter.value !== newNoProduct) noProductFilter.value = newNoProduct;
 
   const newPage = newQuery.page ? parseInt(String(newQuery.page)) || 1 : 1;
   if (currentPage.value !== newPage) currentPage.value = newPage;
@@ -413,23 +433,18 @@ const {
   getTableRowAttrs
 } = useBrandReorder({ brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView, canEdit });
 
-// --- STATS COMPUTED AGGREGATES ---
-const totalBrandsCount = computed(() => {
-  if (viewMode.value === 'grid') {
-    return gridTotalCount.value;
+// --- ACTIVATE / DEACTIVATE ---
+const toggleBrandActive = async (brand: Brand) => {
+  if (!canEdit.value) return;
+  const activate = brand.is_active === false;
+  try {
+    await brandService.setBrandActive(brand.id, activate);
+    triggerToast(`Brand [${brand.name}] ${activate ? 'activated' : 'deactivated'}.`, 'info');
+    await refreshActiveView();
+  } catch (err: any) {
+    triggerToast(extractErrorMessage(err, `Failed to ${activate ? 'activate' : 'deactivate'} the brand.`), 'error');
   }
-  return brandsList.value.length;
-});
-
-const activeBrandsCount = computed(() => {
-  const source = viewMode.value === 'grid' ? gridBrands.value : brandsList.value;
-  return source.filter(b => b.is_active !== false).length;
-});
-
-const inactiveBrandsCount = computed(() => {
-  const source = viewMode.value === 'grid' ? gridBrands.value : brandsList.value;
-  return source.filter(b => b.is_active === false).length;
-});
+};
 
 // --- REUSABLE TABLE CONFIGURATION ---
 const tableColumns: UiTableColumn<Brand>[] = [
@@ -477,13 +492,14 @@ const tableColumns: UiTableColumn<Brand>[] = [
 
       <template v-else>
       <!-- Active Analytics row -->
-      <BrandStatCards :total="totalBrandsCount" :active="activeBrandsCount" :inactive="inactiveBrandsCount" />
+      <BrandStatCards :total="brandSummary.total" :active="brandSummary.active" :inactive="brandSummary.inactive" :with-products="brandSummary.with_products" :without-products="brandSummary.without_products" />
 
       <!-- Filters framework -->
       <BrandFilterBar
         v-model:search-query="searchQuery"
         v-model:view-mode="viewMode"
         v-model:status-filter="statusFilter"
+        v-model:no-product-filter="noProductFilter"
         v-model:items-per-page="itemsPerPage"
       />
 
@@ -522,6 +538,7 @@ const tableColumns: UiTableColumn<Brand>[] = [
           @dragleave="onDragLeave($event, brand.id)"
           @drop="onDrop($event, brand.id)"
           @dragend="onDragEnd($event)"
+          @toggle-active="toggleBrandActive(brand)"
           @view="modalState.openView"
           @edit="modalState.openEdit"
           @delete="modalState.openDelete"
@@ -598,6 +615,9 @@ const tableColumns: UiTableColumn<Brand>[] = [
         <BrandRowActions
           :can-edit="canEdit"
           :can-delete="canDelete"
+          :is-active="brand.is_active !== false"
+          :storefront-url="getStorefrontBrandUrl(brand)"
+          @toggle-active="toggleBrandActive(brand)"
           @view="modalState.openView(brand.id)"
           @edit="modalState.openEdit(brand.id)"
           @delete="modalState.openDelete(brand.id)"

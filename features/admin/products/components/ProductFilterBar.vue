@@ -24,6 +24,7 @@ const isUpcomingFilter = defineModel<boolean>('isUpcoming', { required: true });
 const noImageFilter = defineModel<boolean>('noImage', { required: true });
 const noCategoryFilter = defineModel<boolean>('noCategory', { required: true });
 const noWarrantyFilter = defineModel<boolean>('noWarranty', { required: true });
+const onSaleFilter = defineModel<boolean>('onSale', { required: true });
 const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
 </script>
 
@@ -125,6 +126,13 @@ const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
           label="No Warranty"
           title="Filter to products with no warranty"
           @click="noWarrantyFilter = !noWarrantyFilter"
+        />
+        <AdminFilterToggle
+          id="products-on-sale-filter"
+          :pressed="onSaleFilter"
+          label="On Sale"
+          title="Filter to products with a discount applying now"
+          @click="onSaleFilter = !onSaleFilter"
         />
       </div>
     </div>
