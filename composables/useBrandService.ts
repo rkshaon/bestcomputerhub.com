@@ -5,7 +5,7 @@ import { useProductService } from './useProductService';
 import { extractErrorMessage } from './useToast';
 import { isMockModeEnabled } from '@/utils/mockMode';
 import { fetchAllPages } from '@/utils/fetchAllPages';
-import type { Brand, BrandPriceRange, BrandReorderResult, Category, CreateBrandPayload, UpdateBrandPayload, PaginatedResponse } from '@/types';
+import type { Brand, BrandPriceRange, BrandReorderResult, BrandSummary, Category, CreateBrandPayload, UpdateBrandPayload, PaginatedResponse } from '@/types';
 
 const BRANDS_STORAGE_KEY = 'techcore_mock_brands_registry';
 
@@ -138,7 +138,7 @@ export const useBrandService = () => {
   };
 
   // 1.2 Get Paginated Brands List via Generic paginated response
-  const getBrandsPaginatedList = async (filters: { page?: number; page_size?: number; search?: string; ordering?: string; status?: string } = {}): Promise<PaginatedResponse<Brand>> => {
+  const getBrandsPaginatedList = async (filters: { page?: number; page_size?: number; search?: string; ordering?: string; status?: string; includeInactive?: boolean } = {}): Promise<PaginatedResponse<Brand>> => {
     isLoading.value = true;
     errorMsg.value = null;
 
@@ -217,7 +217,12 @@ export const useBrandService = () => {
       params.append('page_size', pageSize.toString());
       if (search) params.append('search', search);
       if (ordering) params.append('ordering', ordering);
-      if (status && status !== 'all') params.append('status', status);
+      // Inactive brands are opt-in (admin brands page only); the server honours it with view_brand.
+      if (filters.includeInactive) {
+        params.append('include_inactive', 'true');
+        if (status === 'active') params.append('is_active', 'true');
+        if (status === 'inactive') params.append('is_active', 'false');
+      }
 
       const endpoint = `/api/v1/brands/?${params.toString()}`;
       const data = await apiClient.request<any>(endpoint, {
@@ -422,7 +427,7 @@ export const useBrandService = () => {
   };
 
   // 2. Fetch Brand Details
-  const getBrandDetails = async (id: string | number): Promise<Brand | null> => {
+  const getBrandDetails = async (id: string | number, options: { includeInactive?: boolean } = {}): Promise<Brand | null> => {
     isLoading.value = true;
     errorMsg.value = null;
 
@@ -435,7 +440,8 @@ export const useBrandService = () => {
 
     try {
       const data = await apiClient.request<Brand>(`/api/v1/brands/${id}/`, {
-        method: 'GET'
+        method: 'GET',
+        params: options.includeInactive ? { include_inactive: 'true' } : undefined
       });
       isLoading.value = false;
       return data;
@@ -664,6 +670,39 @@ export const useBrandService = () => {
     }
   };
 
+  // 7. Summary counts for the admin cards: GET /api/v1/brands/summary/ (needs view_brand).
+  const getBrandSummary = async (): Promise<BrandSummary> => {
+    if (checkMockMode()) {
+      const list = getMockBrands();
+      const active = list.filter(b => b.is_active !== false).length;
+      return { total: list.length, active, inactive: list.length - active };
+    }
+    return apiClient.request<BrandSummary>('/api/v1/brands/summary/', { method: 'GET' });
+  };
+
+  // 8. Activate or deactivate a brand: POST /api/v1/brands/{id}/activate|deactivate/ (needs change_brand).
+  const setBrandActive = async (id: string | number, active: boolean): Promise<Brand> => {
+    errorMsg.value = null;
+
+    if (checkMockMode()) {
+      const list = getMockBrands();
+      const brand = list.find(b => String(b.id) === String(id));
+      if (!brand) throw new Error('Brand not found in administrative mock node.');
+      brand.is_active = active;
+      saveMockBrands(list);
+      return brand;
+    }
+
+    try {
+      return await apiClient.request<Brand>(`/api/v1/brands/${id}/${active ? 'activate' : 'deactivate'}/`, {
+        method: 'POST'
+      });
+    } catch (err: any) {
+      errorMsg.value = extractErrorMessage(err, `Failed to ${active ? 'activate' : 'deactivate'} the brand.`);
+      throw err;
+    }
+  };
+
   return {
     getBrandsList,
     getAllBrands,
@@ -676,6 +715,8 @@ export const useBrandService = () => {
     updateBrand,
     deleteBrand,
     reorderBrands,
+    getBrandSummary,
+    setBrandActive,
     isLoading,
     errorMsg
   };

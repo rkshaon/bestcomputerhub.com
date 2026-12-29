@@ -130,7 +130,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/blog/posts/{id}/` | DELETE | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/unpublish/` | POST | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/publish/` | POST | Blog | `useBlogService` |
-| `/api/v1/brands/` | GET | Brands | `useBrandService` (`getAllBrands` follows the pages with `page_size=100` for the home brand marquee) |
+| `/api/v1/brands/` | GET | Brands | `useBrandService` (the admin brands page adds `include_inactive=true` and `is_active=` for the Status filter, honoured only with `view_brand`; `getAllBrands` follows the pages with `page_size=100` for the home brand marquee) |
 | `/api/v1/brands/category/{categoryId}/` | GET | Brands | `useBrandService` |
 | `/api/v1/brands/{id}/` | GET | Brands | `useBrandService` |
 | `/api/v1/brands/{id or slug}/price-range/` | GET | Brands | `useBrandService` (`getBrandPriceRange`: min/max effective price of the brand's products, `{ brand_id, min_price, max_price }`, prices as decimal strings or `null`; sets the brand page price slider) |
@@ -138,6 +138,8 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/brands/` | POST | Brands | `useBrandService` |
 | `/api/v1/brands/{id}/` | PATCH | Brands | `useBrandService` |
 | `/api/v1/brands/reorder/` | POST | Brands | `useBrandService` (`reorderBrands`: body `{ brand_ids }` in the new order, needs `change_brand`; atomic; a page's worth of ids is allowed; returns `[{ id, display_order }]`; used by the admin brand drag-and-drop) |
+| `/api/v1/brands/{id}/deactivate/`, `/activate/` | POST | Brands | `useBrandService` (`setBrandActive`: needs `change_brand`; an inactive brand disappears from the storefront and every active-brand list; activating puts it last) |
+| `/api/v1/brands/summary/` | GET | Brands | `useBrandService` (`getBrandSummary`: `{ total, active, inactive }`, needs `view_brand`; feeds the admin brand cards) |
 | `/api/v1/brands/{id}/` | DELETE | Brands | `useBrandService` |
 | `/api/v1/categories/` | GET | Categories | `useCategoryService` |
 | `/api/v1/categories/summary/` | GET | Categories | `useCategoryService` |

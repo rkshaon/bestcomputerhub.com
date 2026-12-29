@@ -10,7 +10,7 @@ import {
 import { refDebounced } from '@vueuse/core';
 import { useBrandService } from '@/composables/useBrandService';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
-import type { Brand, BrandFormPayload } from '@/types';
+import type { Brand, BrandFormPayload, BrandSummary } from '@/types';
 import type { UiTableColumn } from '@/components/ui/UiTable.vue';
 import { toastSuccess, toastError, toastInfo, extractErrorMessage } from '@/composables/useToast';
 import Button from '@/components/ui/Button.vue';
@@ -63,7 +63,7 @@ const isSubmitPending = ref(false);
 // Reusable URL-driven modal state infrastructure
 const modalState = useAdminModalState<Brand>({
   getItems: async (id) => {
-    return await brandService.getBrandDetails(id);
+    return await brandService.getBrandDetails(id, { includeInactive: true });
   },
   onResolveError: (id) => {
     toastError(`Brand #${id} could not be resolved.`);
@@ -155,18 +155,14 @@ const {
     const res = await brandService.getBrandsPaginatedList({
       page: params.page,
       page_size: 12,
-      search: searchQuery.value
+      search: searchQuery.value,
+      status: statusFilter.value,
+      includeInactive: true
     });
-    let results: Brand[] = res.results.map(b => ({
+    const results: Brand[] = res.results.map(b => ({
       ...b,
       is_active: b.is_active !== undefined ? b.is_active : true
     }));
-    if (statusFilter.value !== 'all') {
-      results = results.filter(b => 
-        (statusFilter.value === 'active' && b.is_active) ||
-        (statusFilter.value === 'inactive' && !b.is_active)
-      );
-    }
     const pageNum = res.page ?? params.page;
     const totalPagesNum = res.pages ?? (Math.ceil(res.count / 12) || 1);
     return {
@@ -180,6 +176,17 @@ const {
   extraParams: computed(() => ({ status: statusFilter.value })),
   autoFetch: false
 });
+
+// Summary cards: real totals from the backend, not the rows currently loaded.
+const brandSummary = ref<BrandSummary>({ total: 0, active: 0, inactive: 0 });
+const fetchSummary = async () => {
+  if (!canView.value) return;
+  try {
+    brandSummary.value = await brandService.getBrandSummary();
+  } catch {
+    // The cards keep their last values; the list reports its own errors.
+  }
+};
 
 // Data integration lifecycles
 const fetchRegistry = async () => {
@@ -195,7 +202,8 @@ const fetchRegistry = async () => {
       page: currentPage.value,
       page_size: itemsPerPage.value,
       search: debouncedSearchQuery.value,
-      status: statusFilter.value
+      status: statusFilter.value,
+      includeInactive: true
     });
     // Default the is_active if undefined
     brandsList.value = (res.results || []).map(b => ({
@@ -211,6 +219,7 @@ const fetchRegistry = async () => {
 };
 
 const refreshActiveView = async () => {
+  void fetchSummary();
   if (viewMode.value === 'grid') {
     await refreshGridPagination();
   } else {
@@ -219,6 +228,7 @@ const refreshActiveView = async () => {
 };
 
 onMounted(async () => {
+  void fetchSummary();
   if (viewMode.value === 'grid') {
     await fetchGridFirstPage();
   } else {
@@ -413,23 +423,18 @@ const {
   getTableRowAttrs
 } = useBrandReorder({ brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView, canEdit });
 
-// --- STATS COMPUTED AGGREGATES ---
-const totalBrandsCount = computed(() => {
-  if (viewMode.value === 'grid') {
-    return gridTotalCount.value;
+// --- ACTIVATE / DEACTIVATE ---
+const toggleBrandActive = async (brand: Brand) => {
+  if (!canEdit.value) return;
+  const activate = brand.is_active === false;
+  try {
+    await brandService.setBrandActive(brand.id, activate);
+    triggerToast(`Brand [${brand.name}] ${activate ? 'activated' : 'deactivated'}.`, 'info');
+    await refreshActiveView();
+  } catch (err: any) {
+    triggerToast(extractErrorMessage(err, `Failed to ${activate ? 'activate' : 'deactivate'} the brand.`), 'error');
   }
-  return brandsList.value.length;
-});
-
-const activeBrandsCount = computed(() => {
-  const source = viewMode.value === 'grid' ? gridBrands.value : brandsList.value;
-  return source.filter(b => b.is_active !== false).length;
-});
-
-const inactiveBrandsCount = computed(() => {
-  const source = viewMode.value === 'grid' ? gridBrands.value : brandsList.value;
-  return source.filter(b => b.is_active === false).length;
-});
+};
 
 // --- REUSABLE TABLE CONFIGURATION ---
 const tableColumns: UiTableColumn<Brand>[] = [
@@ -477,7 +482,7 @@ const tableColumns: UiTableColumn<Brand>[] = [
 
       <template v-else>
       <!-- Active Analytics row -->
-      <BrandStatCards :total="totalBrandsCount" :active="activeBrandsCount" :inactive="inactiveBrandsCount" />
+      <BrandStatCards :total="brandSummary.total" :active="brandSummary.active" :inactive="brandSummary.inactive" />
 
       <!-- Filters framework -->
       <BrandFilterBar
@@ -522,6 +527,7 @@ const tableColumns: UiTableColumn<Brand>[] = [
           @dragleave="onDragLeave($event, brand.id)"
           @drop="onDrop($event, brand.id)"
           @dragend="onDragEnd($event)"
+          @toggle-active="toggleBrandActive(brand)"
           @view="modalState.openView"
           @edit="modalState.openEdit"
           @delete="modalState.openDelete"
@@ -598,6 +604,8 @@ const tableColumns: UiTableColumn<Brand>[] = [
         <BrandRowActions
           :can-edit="canEdit"
           :can-delete="canDelete"
+          :is-active="brand.is_active !== false"
+          @toggle-active="toggleBrandActive(brand)"
           @view="modalState.openView(brand.id)"
           @edit="modalState.openEdit(brand.id)"
           @delete="modalState.openDelete(brand.id)"
