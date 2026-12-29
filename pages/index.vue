@@ -72,13 +72,8 @@ const {
 
 const bestSellerProducts = computed<Product[]>(() => bestSellersResponse.value?.results || []);
 
-// Every active brand, loaded page by page and server-rendered. The built-in default list is only the
-// fallback while there is no live data (or the request failed).
-const defaultBrands: Brand[] = productService.getBrands().map(b => ({
-  ...b,
-  is_active: b.is_active !== false
-}));
-
+// Every active brand, loaded page by page and server-rendered. There is no built-in fallback: with no live
+// brands (or a failed request) the marquee is simply not shown.
 const { data: brandsData, error: brandsError } = await useAsyncData(
   'storefront-brands',
   () => brandService.getAllBrands(),
@@ -91,10 +86,7 @@ watch(brandsError, (error) => {
   if (error) console.error('Failed to load the brands for the home page marquee.', error);
 });
 
-const brandsList = computed<Brand[]>(() => {
-  const live = (brandsData.value ?? []).filter(b => b.is_active !== false);
-  return live.length > 0 ? live : defaultBrands;
-});
+const brandsList = computed<Brand[]>(() => (brandsData.value ?? []).filter(b => b.is_active !== false));
 
 // Static rich-text storefront overview content (ready to be replaced by backend/CMS API later)
 const homepageRichText = `
@@ -173,7 +165,7 @@ const homepageRichText = `
     />
 
     <!-- Brand Marquee -->
-    <HomeBrandMarquee :brands="brandsList" />
+    <HomeBrandMarquee v-if="brandsList.length > 0" :brands="brandsList" />
 
     <!-- TEMPORARILY DISABLED: Enterprise Offer Promo Banner -->
     <!--
