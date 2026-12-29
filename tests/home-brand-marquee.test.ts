@@ -57,6 +57,13 @@ test('the home page loads all brands for SSR and no longer swaps them after moun
   assert.doesNotMatch(page, /onMounted/);
 });
 
+test('the home page has no demo-brand fallback and hides the marquee without live brands', () => {
+  const page = read('pages/index.vue');
+  assert.doesNotMatch(page, /defaultBrands/);
+  assert.doesNotMatch(page, /productService\.getBrands\(\)/);
+  assert.match(page, /<HomeBrandMarquee v-if="brandsList\.length > 0"/);
+});
+
 test('BrandMarquee compiles, scales its duration and shows a text card without a logo', () => {
   const source = read('components/home/BrandMarquee.vue');
   const parsed = parse(source);
