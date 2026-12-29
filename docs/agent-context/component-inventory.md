@@ -2508,7 +2508,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/brands/components/BrandFilterBar.vue`
 - **Component Type**: Admin filter row (presentational)
 - **Scope**: Admin
-- **Purpose**: Search box, grid/list view toggle, status select and, in list view, the items-per-page select.
+- **Purpose**: Search box, grid/list view toggle, status select and, in list view, the items-per-page select. Has a "No products" toggle (`v-model:no-product-filter`) that the page sends as `no_product=true` and keeps in the URL as `?no_product=true`.
 - **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). `v-model:search-query`, `v-model:view-mode`, `v-model:status-filter`, `v-model:items-per-page`.
 - **What It Explicitly Does Not Own**: URL query sync and refetching; the page watches the models.
 - **Important Behavior to Preserve**: The page-size select is shown in list view only.

@@ -138,7 +138,7 @@ export const useBrandService = () => {
   };
 
   // 1.2 Get Paginated Brands List via Generic paginated response
-  const getBrandsPaginatedList = async (filters: { page?: number; page_size?: number; search?: string; ordering?: string; status?: string; includeInactive?: boolean } = {}): Promise<PaginatedResponse<Brand>> => {
+  const getBrandsPaginatedList = async (filters: { page?: number; page_size?: number; search?: string; ordering?: string; status?: string; includeInactive?: boolean; noProduct?: boolean } = {}): Promise<PaginatedResponse<Brand>> => {
     isLoading.value = true;
     errorMsg.value = null;
 
@@ -167,6 +167,10 @@ export const useBrandService = () => {
           b.slug.toLowerCase().includes(search.toLowerCase()) || 
           (b.description || '').toLowerCase().includes(search.toLowerCase())
         );
+      }
+
+      if (filters.noProduct) {
+        list = list.filter(b => (b.productCount || 0) === 0);
       }
 
       if (status && status !== 'all') {
@@ -217,6 +221,7 @@ export const useBrandService = () => {
       params.append('page_size', pageSize.toString());
       if (search) params.append('search', search);
       if (ordering) params.append('ordering', ordering);
+      if (filters.noProduct) params.append('no_product', 'true');
       // Inactive brands are opt-in (admin brands page only); the server honours it with view_brand.
       if (filters.includeInactive) {
         params.append('include_inactive', 'true');
