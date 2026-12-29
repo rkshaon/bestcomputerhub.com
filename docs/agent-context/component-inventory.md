@@ -2520,7 +2520,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/brands/components/BrandGridCard.vue`
 - **Component Type**: Admin grid card (presentational)
 - **Scope**: Admin
-- **Purpose**: One brand card of the grid view: logo, status pill, name, slug, description, item count, order and view/edit/delete buttons. Has the same activate/deactivate toggle (`toggle-active` event); an inactive brand is not draggable.
+- **Purpose**: One brand card of the grid view: logo, status pill, name, slug, description, item count, order and view/edit/delete buttons. Has the same activate/deactivate toggle (`toggle-active` event); an inactive brand is not draggable. Shows the same "View on Storefront" link (from `getStorefrontBrandUrl`, hidden for an inactive brand).
 - **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `brand`, `isDragged`, `isDragOver`; emits `view`, `edit`, `delete` with the brand id. Drag listeners passed by the page fall through to the root.
 - **What It Explicitly Does Not Own**: Drag-and-drop state and reordering (see `useBrandReorder`).
 - **Important Behavior to Preserve**: The root is `draggable` and the drag classes follow `isDragged` / `isDragOver`.
@@ -2556,7 +2556,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/brands/components/BrandRowActions.vue`
 - **Component Type**: Admin table row actions (presentational)
 - **Scope**: Admin
-- **Purpose**: View, edit and delete icon buttons of a list table row. Shows an activate/deactivate toggle (`isActive` prop, `toggle-active` event) for users who can edit.
+- **Purpose**: View, edit and delete icon buttons of a list table row. Shows an activate/deactivate toggle (`isActive` prop, `toggle-active` event) for users who can edit. Shows a "View on Storefront" link (`storefrontUrl` prop, hidden when `null`, opens a new tab).
 - **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Emits `view`, `edit`, `delete` (no payload; the page binds the row).
 - **What It Explicitly Does Not Own**: Opening the modals; the page calls `modalState`.
 - **Important Behavior to Preserve**: Button titles and aria labels.

@@ -1356,3 +1356,11 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Purpose**: Order a flat category list whose entries carry `parent` (as returned by `GET /api/v1/brands/{id}/categories/`) depth first, and map a depth to a Tailwind left margin (capped at `ml-9`).
 - **Files or Features Currently Using It**: Brand page "Categories" filter.
 - **Important Behavior to Preserve**: An entry whose parent is missing from the list is a root; cycles cannot loop.
+
+---
+
+### `getStorefrontBrandUrl`
+- **Exact File Location**: `/features/admin/brands/utils/brandDisplay.ts`
+- **Purpose**: The storefront page of a brand (`/brand/{slug}/`), or `null` for an inactive brand, whose page returns 404 because the storefront hides it.
+- **Files or Features Currently Using It**: Admin brands list row actions and grid card ("View on Storefront" link).
+- **Important Behavior to Preserve**: Trailing slash; `null` when `is_active === false`.

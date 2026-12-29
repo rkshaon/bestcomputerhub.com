@@ -1,8 +1,9 @@
 <!-- File: /features/admin/brands/components/BrandGridCard.vue -->
 <script setup lang="ts">
-import { GripVertical, Tag, Eye, Edit2, Trash2, Power, PowerOff } from 'lucide-vue-next';
+import { GripVertical, Tag, Eye, Edit2, Trash2, Power, PowerOff, ExternalLink } from 'lucide-vue-next';
 import { cn, decodeHtmlEntities } from '@/utils';
 import type { Brand } from '@/types';
+import { getStorefrontBrandUrl } from '../utils/brandDisplay';
 
 // Drag listeners (dragstart, dragover, drop, ...) are passed by the page and
 // fall through to the root element.
@@ -94,6 +95,17 @@ defineEmits<{
       </span>
 
       <div class="flex items-center gap-1">
+        <NuxtLink
+          v-if="getStorefrontBrandUrl(brand)"
+          :to="getStorefrontBrandUrl(brand)!"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="p-2 text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-all cursor-pointer inline-flex items-center justify-center"
+          title="View on Storefront"
+          aria-label="View brand on storefront"
+        >
+          <ExternalLink class="w-4 h-4" />
+        </NuxtLink>
         <button 
           @click="$emit('view', brand.id)" 
           class="p-2 text-muted-foreground hover:text-primary hover:bg-muted rounded-lg transition-all cursor-pointer"

@@ -1,11 +1,12 @@
 <!-- File: /features/admin/brands/components/BrandRowActions.vue -->
 <script setup lang="ts">
-import { Eye, Edit2, Trash2, Power, PowerOff } from 'lucide-vue-next';
+import { Eye, Edit2, Trash2, Power, PowerOff, ExternalLink } from 'lucide-vue-next';
 
 defineProps<{
   canEdit: boolean;
   canDelete: boolean;
   isActive: boolean;
+  storefrontUrl: string | null;
 }>();
 
 defineEmits<{
@@ -18,6 +19,17 @@ defineEmits<{
 
 <template>
   <div class="flex items-center justify-end gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+    <NuxtLink
+      v-if="storefrontUrl"
+      :to="storefrontUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="p-1.5 text-muted-foreground hover:text-primary hover:bg-muted rounded-md transition-all cursor-pointer inline-flex items-center justify-center"
+      title="View on Storefront"
+      aria-label="View brand on storefront"
+    >
+      <ExternalLink class="w-3.5 h-3.5" />
+    </NuxtLink>
     <button 
       type="button"
       @click="$emit('view')" 

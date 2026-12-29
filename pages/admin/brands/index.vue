@@ -31,6 +31,7 @@ import BrandViewModal from '@/features/admin/brands/components/BrandViewModal.vu
 import BrandDeleteModal from '@/features/admin/brands/components/BrandDeleteModal.vue';
 import { useBrandLogoUpload } from '@/features/admin/brands/composables/useBrandLogoUpload';
 import { useBrandReorder } from '@/features/admin/brands/composables/useBrandReorder';
+import { getStorefrontBrandUrl } from '@/features/admin/brands/utils/brandDisplay';
 import { getBrandProductCount } from '@/utils/brandProductCount';
 
 definePageMeta({
@@ -615,6 +616,7 @@ const tableColumns: UiTableColumn<Brand>[] = [
           :can-edit="canEdit"
           :can-delete="canDelete"
           :is-active="brand.is_active !== false"
+          :storefront-url="getStorefrontBrandUrl(brand)"
           @toggle-active="toggleBrandActive(brand)"
           @view="modalState.openView(brand.id)"
           @edit="modalState.openEdit(brand.id)"
