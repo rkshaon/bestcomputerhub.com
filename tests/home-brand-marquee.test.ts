@@ -47,12 +47,19 @@ test('getAllBrands pages through /api/v1/brands/ using fetchAllPages', () => {
   const source = read('composables/useBrandService.ts');
   assert.match(source, /const getAllBrands = async/);
   assert.match(source, /fetchAllPages<Brand>\(\(page, size\) =>/);
-  assert.match(source, /params: \{ page, page_size: size \}/);
+  assert.match(source, /params: \{ page, page_size: size, \.\.\.\(ordering \? \{ ordering \} : \{\}\) \}/);
+});
+
+test('getAllBrands keeps the server order when one is requested, and sorts by display order otherwise', () => {
+  const source = read('composables/useBrandService.ts');
+  assert.match(source, /const getAllBrands = async \(options: \{ ordering\?: string \} = \{\}\)/);
+  assert.match(source, /if \(ordering\) return list;\n\s+return list\.sort\(\(a, b\) => \(a\.display_order/);
 });
 
 test('the home page loads all brands for SSR and no longer swaps them after mount', () => {
   const page = read('pages/index.vue');
-  assert.match(page, /useAsyncData\(\s*'storefront-brands',\s*\(\) => brandService\.getAllBrands\(\)/);
+  assert.match(page, /useAsyncData\(\s*'storefront-brands',\s*\(\) => brandService\.getAllBrands\(\{ ordering: HOME_BRAND_ORDERING \}\)/);
+  assert.match(page, /const HOME_BRAND_ORDERING = '-product_count,name,id'/);
   assert.doesNotMatch(page, /brandService\.getBrandsList\(\)/);
   assert.doesNotMatch(page, /onMounted/);
 });
