@@ -35,6 +35,7 @@ import type { Product, Brand, Category, AttributeFacet, AttributeSelections } fr
 import CommerceProductCard from '@/components/commerce/ProductCard.vue';
 import CommerceCategoryAttributeFilters from '@/components/commerce/CategoryAttributeFilters.vue';
 import CommerceListingFilters from '@/components/commerce/ListingFilters.vue';
+import CommerceListingSearch from '@/components/commerce/ListingSearch.vue';
 import CommerceListingToolbar from '@/components/commerce/ListingToolbar.vue';
 import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
@@ -697,9 +698,7 @@ onMounted(() => {
       <div class="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
         <!-- Sidebar Filters -->
         <CommerceListingFilters
-          v-model:search-query="searchQuery"
           :max-price="filters.maxPrice"
-          search-title="Search Brand"
           :min-price-limit="minPriceLimit"
           :max-price-limit="maxPriceLimit"
           :price-slider-disabled="isPriceSliderDisabled"
@@ -774,6 +773,8 @@ onMounted(() => {
 
         <!-- Product Grid Area -->
         <div class="flex-1 min-w-0 w-full space-y-8">
+          <CommerceListingSearch v-model="searchQuery" placeholder="Search this brand..." label="Search this brand" />
+
           <!-- Product Toolbar Area -->
           <CommerceListingToolbar
             v-model:page-size="pageSize"

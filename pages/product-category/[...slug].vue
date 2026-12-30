@@ -25,6 +25,7 @@ import type { Category, Product, Brand, CategoryPathItem, AttributeFacet, Attrib
 import UiPagination from '@/components/ui/UiPagination.vue';
 import CommerceProductCard from '@/components/commerce/ProductCard.vue';
 import CommerceListingFilters from '@/components/commerce/ListingFilters.vue';
+import CommerceListingSearch from '@/components/commerce/ListingSearch.vue';
 import CommerceListingToolbar from '@/components/commerce/ListingToolbar.vue';
 import CommerceCategoryAttributeFilters from '@/components/commerce/CategoryAttributeFilters.vue';
 import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
@@ -1330,8 +1331,6 @@ const resetFilters = () => {
       <div class="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
         <!-- Sidebar Filters -->
         <CommerceListingFilters
-          search-title="Search Category"
-          v-model:search-query="searchQuery"
           v-model:max-price="filters.maxPrice"
           :min-price-limit="minPriceLimit"
           :max-price-limit="maxPriceLimit"
@@ -1405,6 +1404,8 @@ const resetFilters = () => {
 
         <!-- Product Grid Area -->
         <div class="flex-1 min-w-0 w-full space-y-8">
+          <CommerceListingSearch v-model="searchQuery" placeholder="Search this category..." label="Search this category" />
+
           <CommerceListingToolbar
             :title="pageTitle"
             v-model:page-size="pageSize"
