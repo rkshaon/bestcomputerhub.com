@@ -861,7 +861,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Domain component / Feature
 - **Scope**: Storefront
 - **Purpose**: The product page FAQs tab: answered product questions as an accordion, and the ask-a-question form.
-- **Routes/Pages Used**: Product detail page (`/product/[slug]/`), rendered only while the FAQs tab is active. `#faqs` in the URL opens the tab.
+- **Routes/Pages Used**: Product detail page (`/product/[slug]/`), rendered with the other sections (the tab bar only jumps to it). `#faqs` in the URL scrolls to it. Layout: plain heading row with the "Ask a Question" button beside it (no header card); questions in one divided accordion card; no separate empty message (the header text covers it).
 - **Props / Events**: `productId: number | string`, `productName: string`; no events.
 - **Main Responsibilities**:
   - Infinite list of published questions (first answered one open), plus the signed-in asker's own pending questions marked "Awaiting answer".
@@ -884,7 +884,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Domain component / Feature
 - **Scope**: Storefront
 - **Purpose**: The product page Reviews tab: backend rating summary, review list and the write-a-review form.
-- **Routes/Pages Used**: Product detail page (`/product/[slug]/`), rendered only while the Reviews tab is active (so its requests run on demand). `#reviews` in the URL opens the tab.
+- **Routes/Pages Used**: Product detail page (`/product/[slug]/`), rendered with the other sections (the tab bar only jumps to it). `#reviews` in the URL scrolls to it. Layout: plain heading row with the "Write a Review" button beside it (no header card); compact review cards. Cards on the product page share `rounded-xl` and `p-4 sm:p-5`.
 - **Props / Events**: `productId: number | string`, `productName: string`; no events.
 - **Main Responsibilities**:
   - Average rating and count from `getReviewSummary` (never computed from the loaded reviews).
