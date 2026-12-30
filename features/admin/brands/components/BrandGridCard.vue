@@ -13,6 +13,8 @@ defineProps<{
   isDragOver: boolean;
   canEdit: boolean;
   canDelete: boolean;
+  // Drag-and-drop re-ordering is on (Display order sort and edit permission).
+  reorderable: boolean;
 }>();
 
 defineEmits<{
@@ -25,9 +27,10 @@ defineEmits<{
 
 <template>
   <div
-    :draggable="canEdit && brand.is_active !== false"
+    :draggable="reorderable && brand.is_active !== false"
     :class="[
-      'bg-card text-card-foreground border rounded-2xl p-6 shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-300 flex flex-col justify-between group cursor-grab active:cursor-grabbing',
+      'bg-card text-card-foreground border rounded-2xl p-6 shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-300 flex flex-col justify-between group',
+      reorderable ? 'cursor-grab active:cursor-grabbing' : '',
       isDragged ? 'opacity-40 scale-[0.98]' : '',
       isDragOver ? 'border-primary/60 border-dashed bg-primary/5' : 'border-border'
     ]"

@@ -31,7 +31,13 @@ import BrandViewModal from '@/features/admin/brands/components/BrandViewModal.vu
 import BrandDeleteModal from '@/features/admin/brands/components/BrandDeleteModal.vue';
 import { useBrandLogoUpload } from '@/features/admin/brands/composables/useBrandLogoUpload';
 import { useBrandReorder } from '@/features/admin/brands/composables/useBrandReorder';
-import { getStorefrontBrandUrl } from '@/features/admin/brands/utils/brandDisplay';
+import {
+  getStorefrontBrandUrl,
+  getBrandOrderingParam,
+  parseBrandSort,
+  DEFAULT_BRAND_SORT,
+  type BrandSortOrder
+} from '@/features/admin/brands/utils/brandDisplay';
 import { getBrandProductCount } from '@/utils/brandProductCount';
 
 definePageMeta({
@@ -57,6 +63,9 @@ const searchQuery = ref(route.query.search ? String(route.query.search) : '');
 const debouncedSearchQuery = refDebounced(searchQuery, 300);
 const statusFilter = ref<'all' | 'active' | 'inactive'>((route.query.status as 'all' | 'active' | 'inactive') || 'all');
 const noProductFilter = ref<boolean>(route.query.no_product === 'true');
+const sortOrder = ref<BrandSortOrder>(parseBrandSort(route.query.ordering));
+// Drag-and-drop re-ordering only makes sense in Display order.
+const canReorder = computed(() => canEdit.value && sortOrder.value === DEFAULT_BRAND_SORT);
 const currentPage = ref(route.query.page ? parseInt(String(route.query.page)) || 1 : 1);
 const itemsPerPage = ref(route.query.pageSize ? parseInt(String(route.query.pageSize)) || 10 : 10);
 const viewMode = ref<'grid' | 'list'>('list');
@@ -160,7 +169,8 @@ const {
       search: searchQuery.value,
       status: statusFilter.value,
       includeInactive: true,
-      noProduct: noProductFilter.value
+      noProduct: noProductFilter.value,
+      ordering: getBrandOrderingParam(sortOrder.value)
     });
     const results: Brand[] = res.results.map(b => ({
       ...b,
@@ -176,7 +186,7 @@ const {
     };
   },
   search: searchQuery,
-  extraParams: computed(() => ({ status: statusFilter.value, no_product: noProductFilter.value })),
+  extraParams: computed(() => ({ status: statusFilter.value, no_product: noProductFilter.value, ordering: sortOrder.value })),
   autoFetch: false
 });
 
@@ -207,7 +217,8 @@ const fetchRegistry = async () => {
       search: debouncedSearchQuery.value,
       status: statusFilter.value,
       includeInactive: true,
-      noProduct: noProductFilter.value
+      noProduct: noProductFilter.value,
+      ordering: getBrandOrderingParam(sortOrder.value)
     });
     // Default the is_active if undefined
     brandsList.value = (res.results || []).map(b => ({
@@ -252,7 +263,7 @@ watch(viewMode, async (newMode) => {
 });
 
 // Refetch when debounced search query or status filter changes in List View
-watch([debouncedSearchQuery, statusFilter, noProductFilter], async () => {
+watch([debouncedSearchQuery, statusFilter, noProductFilter, sortOrder], async () => {
   if (viewMode.value === 'list') {
     currentPage.value = 1;
     await fetchRegistry();
@@ -277,7 +288,7 @@ watch(itemsPerPage, () => {
 });
 
 // Update URL parameters when state changes
-watch([searchQuery, statusFilter, noProductFilter, currentPage, itemsPerPage, viewMode], () => {
+watch([searchQuery, statusFilter, noProductFilter, sortOrder, currentPage, itemsPerPage, viewMode], () => {
   const query: Record<string, any> = { ...route.query };
 
   if (searchQuery.value) query.search = searchQuery.value;
@@ -288,6 +299,9 @@ watch([searchQuery, statusFilter, noProductFilter, currentPage, itemsPerPage, vi
 
   if (noProductFilter.value) query.no_product = 'true';
   else delete query.no_product;
+
+  if (sortOrder.value !== DEFAULT_BRAND_SORT) query.ordering = sortOrder.value;
+  else delete query.ordering;
 
   if (viewMode.value === 'list' && currentPage.value !== 1) query.page = String(currentPage.value);
   else delete query.page;
@@ -308,6 +322,9 @@ watch(() => route.query, (newQuery) => {
 
   const newNoProduct = newQuery.no_product === 'true';
   if (noProductFilter.value !== newNoProduct) noProductFilter.value = newNoProduct;
+
+  const newSort = parseBrandSort(newQuery.ordering);
+  if (sortOrder.value !== newSort) sortOrder.value = newSort;
 
   const newPage = newQuery.page ? parseInt(String(newQuery.page)) || 1 : 1;
   if (currentPage.value !== newPage) currentPage.value = newPage;
@@ -431,7 +448,7 @@ const {
   onDrop,
   getTableRowClass,
   getTableRowAttrs
-} = useBrandReorder({ brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView, canEdit });
+} = useBrandReorder({ brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView, canEdit, canReorder });
 
 // --- ACTIVATE / DEACTIVATE ---
 const toggleBrandActive = async (brand: Brand) => {
@@ -500,6 +517,7 @@ const tableColumns: UiTableColumn<Brand>[] = [
         v-model:view-mode="viewMode"
         v-model:status-filter="statusFilter"
         v-model:no-product-filter="noProductFilter"
+        v-model:sort-order="sortOrder"
         v-model:items-per-page="itemsPerPage"
       />
 
@@ -531,6 +549,7 @@ const tableColumns: UiTableColumn<Brand>[] = [
           :brand="brand"
           :is-dragged="draggedBrandId === brand.id"
           :is-drag-over="dragOverBrandId === brand.id"
+          :reorderable="canReorder"
           :can-edit="canEdit"
           :can-delete="canDelete"
           @dragstart="onDragStart($event, brand.id)"
