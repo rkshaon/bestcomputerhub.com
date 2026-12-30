@@ -30,12 +30,13 @@ test('both pages: breadcrumb strip band is py-6 and content sits at the standard
   assert.doesNotMatch(brand, /py-12/);
 });
 
-test('brand filter sidebar uses the same H4 18px title as the category sidebar', () => {
-  // The sidebar is the shared ListingFilters component: both pages get the same Price Range H4
-  // from it (no heading above it), and each page adds one H4 of its own in the extra slot.
+test('brand filter sidebar uses the same H3 20px and H4 18px titles as the category sidebar', () => {
+  // The sidebar is the shared ListingFilters component: both pages get the same "Filters" H3 and the
+  // Price Range H4 from it, and each page adds one H4 of its own in the extra slot.
   const filters = read('components/commerce/ListingFilters.vue');
   const h4 = /<h4 class="text-\[18px\] font-bold tracking-tight text-foreground">/g;
-  assert.doesNotMatch(filters, /<h3/);
+  const h3 = /<h3 class="h-11 font-display font-bold tracking-tight text-\[20px\] text-foreground flex items-center">Filters<\/h3>/;
+  assert.match(filters, h3);
   assert.equal((filters.match(h4) || []).length, 1);
   assert.match(filters, />Price Range<\/h4>/);
   assert.match(brand, /<CommerceListingFilters/);

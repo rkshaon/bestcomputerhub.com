@@ -36,12 +36,13 @@ test('ListingFilters exposes the contract props, emits and slots', () => {
   assert.match(filters, /'listing-filter-panel'/);
 });
 
-test('ListingFilters has no heading; its price slider is titled Price Range', () => {
+test('ListingFilters header is a "Filters" label beside Reset All; the slider is titled Price Range', () => {
   assert.doesNotMatch(filters, /Advanced Filters/);
-  assert.doesNotMatch(filters, /<h3/);
+  assert.match(filters, /<h3[^>]*>Filters<\/h3>/);
+  assert.ok(filters.indexOf('>Filters</h3>') < filters.indexOf('Reset All'));
   assert.match(filters, />Price Range<\/h4>/);
   assert.doesNotMatch(filters, /Price Threshold/);
-  assert.match(filters, /Show'\s*}\} Filters/);
+  assert.match(filters, /'Hide' : 'Show' \}\}<span/);
 });
 
 test('ListingSearch is a centred v-model search input', () => {
