@@ -1,7 +1,7 @@
 <!-- File: /components/commerce/ProductQuestions.vue -->
 <script setup lang="ts">
 import { ref, computed, reactive, watch } from 'vue';
-import { ChevronDown, MessageCircleQuestion, Loader2, X, CheckCircle2, Clock } from 'lucide-vue-next';
+import { ChevronDown, Loader2, CheckCircle2, Clock } from 'lucide-vue-next';
 import { cn, formatDate } from '@/utils';
 import { useAuthStore } from '@/stores/auth';
 import { useProductQuestionService } from '@/composables/useProductQuestionService';
@@ -69,7 +69,6 @@ const answeredCount = computed(() => questions.value.filter((q) => !isPending(q)
 
 // ── Ask form ──────────────────────────────────────────────────────────────
 const isGuest = computed(() => !authStore.isLoggedIn);
-const isFormOpen = ref(false);
 const isSubmitting = ref(false);
 const guestSubmitted = ref(false);
 const form = reactive({ question: '', name: '', email: '', phone: '' });
@@ -92,16 +91,10 @@ const resetForm = () => {
   clearErrors();
 };
 
-const openForm = () => {
-  resetForm();
-  guestSubmitted.value = false;
-  isFormOpen.value = true;
-};
-
-const closeForm = () => {
-  isFormOpen.value = false;
-  resetForm();
-};
+// The "question received" banner goes away as soon as the guest starts a new question.
+watch(() => form.question, (value) => {
+  if (value) guestSubmitted.value = false;
+});
 
 const normalisedPhone = computed(() => form.phone.trim().replace(/[\s\-().]/g, ''));
 
@@ -156,7 +149,7 @@ const submitQuestion = async () => {
     await questionService.askProductQuestion(props.productId, payload);
     toastSuccess('Thanks! Your question has been sent.');
     const wasGuest = isGuest.value;
-    closeForm();
+    resetForm();
     if (wasGuest) {
       // A guest's question is not listed until it is answered.
       guestSubmitted.value = true;
@@ -176,30 +169,19 @@ const inputClass = 'w-full h-10 px-3.5 rounded-xl border border-input bg-backgro
 <template>
   <section class="space-y-4" aria-labelledby="product-questions-heading">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
-      <div class="space-y-1 sm:space-y-2">
-        <h3 id="product-questions-heading" class="text-[20px] font-display font-bold">Questions &amp; Answers</h3>
-        <p class="text-xs sm:text-sm text-muted-foreground">
-          <template v-if="answeredCount > 0">
-            {{ answeredCount }}{{ hasMore ? '+' : '' }} answered {{ answeredCount === 1 ? 'question' : 'questions' }} about this product.
-          </template>
-          <template v-else>Have a question about this product? Ask, and our team will answer.</template>
-        </p>
-      </div>
-      <UiButton
-        v-if="!isFormOpen"
-        variant="outline"
-        class="rounded-full font-bold px-6 sm:px-8 h-10 border-primary/20 text-primary hover:bg-primary/5 text-xs sm:text-sm w-full sm:w-auto shrink-0"
-        @click="openForm"
-      >
-        <MessageCircleQuestion class="w-4 h-4 mr-2" />
-        Ask a Question
-      </UiButton>
+    <div class="space-y-1 sm:space-y-2">
+      <h3 id="product-questions-heading" class="text-[20px] font-display font-bold">Questions &amp; Answers</h3>
+      <p class="text-xs sm:text-sm text-muted-foreground">
+        <template v-if="answeredCount > 0">
+          {{ answeredCount }}{{ hasMore ? '+' : '' }} answered {{ answeredCount === 1 ? 'question' : 'questions' }} about this product.
+        </template>
+        <template v-else>Have a question about this product? Ask, and our team will answer.</template>
+      </p>
     </div>
 
-    <!-- Guest confirmation -->
+    <!-- Guest confirmation (clears when a new question is started) -->
     <div
-      v-if="guestSubmitted && !isFormOpen"
+      v-if="guestSubmitted"
       class="flex items-start gap-3 p-4 rounded-xl border border-primary/20 bg-primary/5 text-sm"
       role="status"
     >
@@ -210,37 +192,23 @@ const inputClass = 'w-full h-10 px-3.5 rounded-xl border border-input bg-backgro
       </p>
     </div>
 
-    <!-- Ask form -->
+    <!-- Ask form: always visible, above the list so it stays in reach while the list loads more -->
     <form
-      v-if="isFormOpen"
-      class="p-4 sm:p-5 bg-card border rounded-xl space-y-4"
+      class="p-4 sm:p-5 bg-card border rounded-xl space-y-3"
       novalidate
       @submit.prevent="submitQuestion"
     >
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <h4 class="text-[18px] font-bold">Ask a question</h4>
-          <p class="text-xs text-muted-foreground mt-0.5">
-            Questions are shown publicly once answered.
-          </p>
-        </div>
-        <button
-          type="button"
-          class="w-9 h-9 rounded-xl flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
-          aria-label="Cancel question"
-          title="Cancel question"
-          @click="closeForm"
-        >
-          <X class="w-4 h-4" />
-        </button>
+      <div>
+        <h4 class="text-base font-bold">Ask a question</h4>
+        <p class="text-xs text-muted-foreground mt-0.5">Questions are shown publicly once answered.</p>
       </div>
 
       <div class="space-y-1.5">
-        <label for="question-text" class="text-sm font-bold">Your question <span class="text-destructive">*</span></label>
+        <label for="question-text" class="sr-only">Your question</label>
         <textarea
           id="question-text"
           v-model="form.question"
-          rows="4"
+          rows="3"
           :maxlength="QUESTION_MAX_LENGTH"
           :placeholder="`What would you like to know about ${productName}?`"
           :aria-invalid="Boolean(formErrors.question)"
@@ -250,63 +218,54 @@ const inputClass = 'w-full h-10 px-3.5 rounded-xl border border-input bg-backgro
       </div>
 
       <template v-if="isGuest">
-        <div class="space-y-1.5">
-          <label for="question-name" class="text-sm font-bold">Your name <span class="text-destructive">*</span></label>
-          <input
-            id="question-name"
-            v-model="form.name"
-            type="text"
-            autocomplete="name"
-            :maxlength="NAME_MAX_LENGTH"
-            :aria-invalid="Boolean(formErrors.name)"
-            :class="inputClass"
-          />
-          <p v-if="formErrors.name" class="text-xs text-destructive">{{ formErrors.name }}</p>
-        </div>
-
-        <fieldset class="space-y-2">
-          <legend class="text-sm font-bold">
-            How can we reach you? <span class="text-destructive">*</span>
-          </legend>
-          <p class="text-xs text-muted-foreground">Enter an email address, a phone number, or both. They are never shown publicly.</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="space-y-1.5">
-              <label for="question-email" class="text-xs font-bold text-muted-foreground">Email</label>
-              <input
-                id="question-email"
-                v-model="form.email"
-                type="email"
-                autocomplete="email"
-                :aria-invalid="Boolean(formErrors.email || formErrors.contact)"
-                :class="inputClass"
-              />
-              <p v-if="formErrors.email" class="text-xs text-destructive">{{ formErrors.email }}</p>
-            </div>
-            <div class="space-y-1.5">
-              <label for="question-phone" class="text-xs font-bold text-muted-foreground">Phone</label>
-              <input
-                id="question-phone"
-                v-model="form.phone"
-                type="tel"
-                autocomplete="tel"
-                inputmode="tel"
-                :aria-invalid="Boolean(formErrors.phone || formErrors.contact)"
-                :class="inputClass"
-              />
-              <p v-if="formErrors.phone" class="text-xs text-destructive">{{ formErrors.phone }}</p>
-            </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="space-y-1.5">
+            <label for="question-name" class="text-xs font-bold text-muted-foreground">Your name <span class="text-destructive">*</span></label>
+            <input
+              id="question-name"
+              v-model="form.name"
+              type="text"
+              autocomplete="name"
+              :maxlength="NAME_MAX_LENGTH"
+              :aria-invalid="Boolean(formErrors.name)"
+              :class="inputClass"
+            />
+            <p v-if="formErrors.name" class="text-xs text-destructive">{{ formErrors.name }}</p>
           </div>
-          <p v-if="formErrors.contact" class="text-xs text-destructive">{{ formErrors.contact }}</p>
-        </fieldset>
+          <div class="space-y-1.5">
+            <label for="question-email" class="text-xs font-bold text-muted-foreground">Email</label>
+            <input
+              id="question-email"
+              v-model="form.email"
+              type="email"
+              autocomplete="email"
+              :aria-invalid="Boolean(formErrors.email || formErrors.contact)"
+              :class="inputClass"
+            />
+            <p v-if="formErrors.email" class="text-xs text-destructive">{{ formErrors.email }}</p>
+          </div>
+          <div class="space-y-1.5">
+            <label for="question-phone" class="text-xs font-bold text-muted-foreground">Phone</label>
+            <input
+              id="question-phone"
+              v-model="form.phone"
+              type="tel"
+              autocomplete="tel"
+              inputmode="tel"
+              :aria-invalid="Boolean(formErrors.phone || formErrors.contact)"
+              :class="inputClass"
+            />
+            <p v-if="formErrors.phone" class="text-xs text-destructive">{{ formErrors.phone }}</p>
+          </div>
+        </div>
+        <p class="text-xs text-muted-foreground">Enter an email address, a phone number, or both. They are never shown publicly.</p>
+        <p v-if="formErrors.contact" class="text-xs text-destructive">{{ formErrors.contact }}</p>
       </template>
 
       <p v-if="formErrors.general" class="text-sm text-destructive" role="alert">{{ formErrors.general }}</p>
 
-      <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-border">
-        <UiButton type="button" variant="ghost" class="rounded-full h-10 px-5 text-xs font-bold" @click="closeForm">
-          Cancel
-        </UiButton>
-        <UiButton type="submit" class="rounded-full h-10 px-6 text-xs font-bold" :disabled="isSubmitting">
+      <div class="flex justify-end">
+        <UiButton type="submit" class="rounded-full h-10 px-6 text-xs font-bold w-full sm:w-auto" :disabled="isSubmitting">
           <Loader2 v-if="isSubmitting" class="w-4 h-4 mr-2 animate-spin" />
           Send Question
         </UiButton>
