@@ -861,7 +861,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Domain component / Feature
 - **Scope**: Storefront
 - **Purpose**: The product page FAQs tab: answered product questions as an accordion, and the ask-a-question form.
-- **Routes/Pages Used**: Product detail page (`/product/[slug]/`), rendered with the other sections (the tab bar only jumps to it). `#faqs` in the URL scrolls to it. Layout: plain heading row with the "Ask a Question" button beside it (no header card); questions in one divided accordion card; no separate empty message (the header text covers it).
+- **Routes/Pages Used**: Product detail page (`/product/[slug]/`), rendered with the other sections (the tab bar only jumps to it). `#faqs` in the URL scrolls to it. Layout: plain heading, then the ask-a-question form (always open, no button/X/Cancel; cleared after a send, guest keeps the "question received" banner until they type again), then the questions in one divided accordion card; no separate empty message (the header text covers it). The form sits above the list because the list loads more on scroll. **Known, accepted risk:** an always-visible form may attract more spam questions; the only protection is the backend limit (5/hour per guest, 20/hour per user) and no CAPTCHA. Revisit if junk questions appear.
 - **Props / Events**: `productId: number | string`, `productName: string`; no events.
 - **Main Responsibilities**:
   - Infinite list of published questions (first answered one open), plus the signed-in asker's own pending questions marked "Awaiting answer".
