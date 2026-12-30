@@ -807,7 +807,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/components/commerce/ListingFilters.vue`
 - **Component Type**: Domain component / Filter UI
 - **Scope**: Storefront
-- **Purpose**: Shared product-listing filter sidebar: Reset All, mobile "Show/Hide Filters" toggle (with active count) and the "Price Range" slider. No heading and no search box (search is `<CommerceListingSearch>`, above the products).
+- **Purpose**: Shared product-listing filter sidebar: a "Filters" label on the left of the header row, Reset All and the mobile Show/Hide toggle (with active count) on the right, and the "Price Range" slider. No search box (search is `<CommerceListingSearch>`, above the products).
 - **Routes/Pages Used**: Category page (`/product-category/[...slug]/`); brand page (`/brand/[slug]/`).
 - **Props / Events**: `maxPrice` (`v-model:max-price`), `minPriceLimit`, `maxPriceLimit`, `priceSliderDisabled`, `activeFilterCount`, `panelId?` (default `listing-filter-panel`); emits `update:maxPrice`, `reset`.
 - **Slots**: `extra` (page-specific filter such as a Brands or Categories list, after the price block) and `attributes` (last; the attribute facet component).
