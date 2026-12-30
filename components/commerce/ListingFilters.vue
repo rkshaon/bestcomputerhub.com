@@ -27,24 +27,27 @@ const isMobileFiltersOpen = ref(false);
 
 <template>
   <aside class="w-full lg:w-64 xl:w-72 shrink-0 space-y-8">
-    <div class="flex items-center justify-between lg:justify-end gap-4 pb-6 border-b border-border/60">
-      <button
-        type="button"
-        class="lg:hidden inline-flex items-center gap-1.5 h-11 px-3 rounded-xl border border-border/85 text-xs font-bold uppercase tracking-wider text-foreground"
-        :aria-expanded="isMobileFiltersOpen"
-        :aria-controls="props.panelId"
-        @click="isMobileFiltersOpen = !isMobileFiltersOpen"
-      >
-        {{ isMobileFiltersOpen ? 'Hide' : 'Show' }} Filters<span v-if="props.activeFilterCount > 0"> ({{ props.activeFilterCount }})</span>
-        <ChevronDown :class="cn('w-4 h-4 transition-transform', isMobileFiltersOpen && 'rotate-180')" />
-      </button>
-      <button
-        type="button"
-        @click="emit('reset')"
-        class="text-xs font-bold uppercase tracking-wider text-primary hover:underline transition-all"
-      >
-        Reset All
-      </button>
+    <div class="flex items-center justify-between gap-4 pb-6 border-b border-border/60">
+      <h3 class="h-11 font-display font-bold tracking-tight text-[20px] text-foreground flex items-center">Filters</h3>
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          @click="emit('reset')"
+          class="text-xs font-bold uppercase tracking-wider text-primary hover:underline transition-all"
+        >
+          Reset All
+        </button>
+        <button
+          type="button"
+          class="lg:hidden inline-flex items-center gap-1.5 h-11 px-3 rounded-xl border border-border/85 text-xs font-bold uppercase tracking-wider text-foreground"
+          :aria-expanded="isMobileFiltersOpen"
+          :aria-controls="props.panelId"
+          @click="isMobileFiltersOpen = !isMobileFiltersOpen"
+        >
+          {{ isMobileFiltersOpen ? 'Hide' : 'Show' }}<span v-if="props.activeFilterCount > 0"> ({{ props.activeFilterCount }})</span>
+          <ChevronDown :class="cn('w-4 h-4 transition-transform', isMobileFiltersOpen && 'rotate-180')" />
+        </button>
+      </div>
     </div>
 
     <div :id="props.panelId" :class="cn('space-y-8', isMobileFiltersOpen ? 'block' : 'hidden lg:block')">
