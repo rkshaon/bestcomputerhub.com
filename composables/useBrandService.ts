@@ -124,16 +124,20 @@ export const useBrandService = () => {
 
   // 1.1 Get every active brand, page by page (storefront surfaces that show the whole list, e.g. the home marquee).
   // Unlike getBrandsList, a failed request throws so the caller can tell it from an empty list.
-  const getAllBrands = async (): Promise<Brand[]> => {
+  // `ordering` is the API's (e.g. '-product_count,name,id'); without it the list is in display order. With it the server's
+  // order is kept as is (a client-side display-order sort would undo it).
+  const getAllBrands = async (options: { ordering?: string } = {}): Promise<Brand[]> => {
     if (checkMockMode()) {
       return getBrandsList();
     }
+    const { ordering } = options;
     const list = await fetchAllPages<Brand>((page, size) =>
       apiClient.request<PaginatedResponse<Brand>>('/api/v1/brands/', {
         method: 'GET',
-        params: { page, page_size: size }
+        params: { page, page_size: size, ...(ordering ? { ordering } : {}) }
       })
     );
+    if (ordering) return list;
     return list.sort((a, b) => (a.display_order ?? 999999) - (b.display_order ?? 999999));
   };
 
