@@ -130,7 +130,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/blog/posts/{id}/` | DELETE | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/unpublish/` | POST | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/publish/` | POST | Blog | `useBlogService` |
-| `/api/v1/brands/` | GET | Brands | `useBrandService` (the admin brands page adds `include_inactive=true` and `is_active=` for the Status filter, honoured only with `view_brand`, and `no_product=true` for the "No products" toggle; `getAllBrands` follows the pages with `page_size=100` for the home brand marquee) |
+| `/api/v1/brands/` | GET | Brands | `useBrandService` (the admin brands page adds `include_inactive=true` and `is_active=` for the Status filter, honoured only with `view_brand`, `ordering=` (`name,id` or `-product_count,name,id`; none for display order), and `no_product=true` for the "No products" toggle; `getAllBrands` follows the pages with `page_size=100` for the home brand marquee) |
 | `/api/v1/brands/category/{categoryId}/` | GET | Brands | `useBrandService` |
 | `/api/v1/brands/{id}/` | GET | Brands | `useBrandService` |
 | `/api/v1/brands/{id or slug}/price-range/` | GET | Brands | `useBrandService` (`getBrandPriceRange`: min/max effective price of the brand's products, `{ brand_id, min_price, max_price }`, prices as decimal strings or `null`; sets the brand page price slider) |

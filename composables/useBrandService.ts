@@ -182,8 +182,11 @@ export const useBrandService = () => {
 
       // Sort by ordering field if specified, otherwise display_order
       if (ordering) {
-        const isDesc = ordering.startsWith('-');
-        const field = isDesc ? ordering.substring(1) : ordering;
+        // The API takes comma-separated terms with a tie-break; the first one decides here.
+        const firstTerm = ordering.split(',')[0] ?? '';
+        const isDesc = firstTerm.startsWith('-');
+        const rawField = isDesc ? firstTerm.substring(1) : firstTerm;
+        const field = rawField === 'product_count' ? 'productCount' : rawField;
         list.sort((a: any, b: any) => {
           let valA = a[field];
           let valB = b[field];
@@ -256,7 +259,8 @@ export const useBrandService = () => {
         }
       }
 
-      sortByDisplayOrder(results);
+      // Only the default order is sorted here; any other `ordering` is the server's and must not be undone.
+      if (!ordering) sortByDisplayOrder(results);
 
       return {
         results,

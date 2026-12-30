@@ -2,11 +2,13 @@
 <script setup lang="ts">
 import { LayoutGrid, List } from 'lucide-vue-next';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
+import { BRAND_SORT_OPTIONS, type BrandSortOrder } from '@/features/admin/brands/utils/brandDisplay';
 
 const searchQuery = defineModel<string>('searchQuery', { required: true });
 const viewMode = defineModel<'grid' | 'list'>('viewMode', { required: true });
 const statusFilter = defineModel<'all' | 'active' | 'inactive'>('statusFilter', { required: true });
 const noProductFilter = defineModel<boolean>('noProductFilter', { required: true });
+const sortOrder = defineModel<BrandSortOrder>('sortOrder', { required: true });
 const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
 </script>
 
@@ -62,6 +64,18 @@ const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
           <option value="all">All</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
+        </select>
+      </div>
+
+      <!-- Sort order (drag-and-drop re-ordering applies to Display order only) -->
+      <div class="flex items-center gap-2">
+        <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Sort:</span>
+        <select
+          v-model="sortOrder"
+          aria-label="Sort brands"
+          class="h-9 px-3 bg-background border border-input rounded-lg outline-none text-[10px] font-bold uppercase tracking-wider cursor-pointer text-foreground focus:ring-2 focus:ring-ring/20 transition-all"
+        >
+          <option v-for="option in BRAND_SORT_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
         </select>
       </div>
 

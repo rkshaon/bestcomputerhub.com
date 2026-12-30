@@ -1359,6 +1359,14 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `BRAND_SORT_OPTIONS`, `parseBrandSort` & `getBrandOrderingParam`
+- **Exact File Location**: `/features/admin/brands/utils/brandDisplay.ts`
+- **Purpose**: The admin brands sort selector: its three options (`display_order` default, `name`, `-product_count`), parsing of the `?ordering=` URL value (unknown falls back to the default) and the API `ordering` value (none for the default; `name,id` and `-product_count,name,id` carry a tie-break).
+- **Files or Features Currently Using It**: `<BrandFilterBar>`, `/pages/admin/brands/index.vue`. Tests: `/tests/brand-sort-order.test.ts`.
+- **Important Behavior to Preserve**: Drag-and-drop re-ordering is only allowed for the default sort; `useBrandService` re-sorts by display order on the client only when no `ordering` is sent.
+
+---
+
 ### `getStorefrontBrandUrl`
 - **Exact File Location**: `/features/admin/brands/utils/brandDisplay.ts`
 - **Purpose**: The storefront page of a brand (`/brand/{slug}/`), or `null` for an inactive brand, whose page returns 404 because the storefront hides it.

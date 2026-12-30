@@ -2508,7 +2508,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/brands/components/BrandFilterBar.vue`
 - **Component Type**: Admin filter row (presentational)
 - **Scope**: Admin
-- **Purpose**: Search box, grid/list view toggle, status select and, in list view, the items-per-page select. Has a "No products" toggle (`v-model:no-product-filter`) that the page sends as `no_product=true` and keeps in the URL as `?no_product=true`.
+- **Purpose**: Search box, grid/list view toggle, status select and, in list view, the items-per-page select. Has a "No products" toggle (`v-model:no-product-filter`) that the page sends as `no_product=true` and keeps in the URL as `?no_product=true`, and a Sort select (`v-model:sort-order`: Display order, Alphanumeric (A-Z), Products count (most first)) kept in the URL as `?ordering=` (absent for the default).
 - **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). `v-model:search-query`, `v-model:view-mode`, `v-model:status-filter`, `v-model:items-per-page`.
 - **What It Explicitly Does Not Own**: URL query sync and refetching; the page watches the models.
 - **Important Behavior to Preserve**: The page-size select is shown in list view only.
@@ -2521,7 +2521,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Admin grid card (presentational)
 - **Scope**: Admin
 - **Purpose**: One brand card of the grid view: logo, status pill, name, slug, description, item count, order and view/edit/delete buttons. Has the same activate/deactivate toggle (`toggle-active` event); an inactive brand is not draggable. Shows the same "View on Storefront" link (from `getStorefrontBrandUrl`, hidden for an inactive brand).
-- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `brand`, `isDragged`, `isDragOver`; emits `view`, `edit`, `delete` with the brand id. Drag listeners passed by the page fall through to the root.
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `brand`, `isDragged`, `isDragOver`, `reorderable` (drag-and-drop is on: Display order sort and edit permission); emits `view`, `edit`, `delete` with the brand id. Drag listeners passed by the page fall through to the root.
 - **What It Explicitly Does Not Own**: Drag-and-drop state and reordering (see `useBrandReorder`).
 - **Important Behavior to Preserve**: The root is `draggable` and the drag classes follow `isDragged` / `isDragOver`.
 - **Known Architectural Risks**: None.
@@ -2604,7 +2604,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/brands/composables/useBrandLogoUpload.ts`, `/features/admin/brands/composables/useBrandReorder.ts`
 - **Component Type**: Admin composables
 - **Scope**: Admin
-- **Purpose**: `useBrandLogoUpload(formError)` holds the brand form's logo file, preview URL (blob or saved URL) and dropzone state, validates type (image) and size (5 MB) and writes messages to `formError`. `useBrandReorder({ brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView })` owns the drag state, the grid/list drag handlers, the optimistic display-order permutation, persistence through one `reorderBrands` call, and the table row class/attrs helpers.
+- **Purpose**: `useBrandLogoUpload(formError)` holds the brand form's logo file, preview URL (blob or saved URL) and dropzone state, validates type (image) and size (5 MB) and writes messages to `formError`. `useBrandReorder({ brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView, canEdit, canReorder })` (`canReorder`: re-ordering is off unless the sort is Display order) owns the drag state, the grid/list drag handlers, the optimistic display-order permutation, persistence through one `reorderBrands` call, and the table row class/attrs helpers.
 - **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`).
 - **Calls API**: `useBrandReorder` through the page's `brandService` (`reorderBrands`, `POST /api/v1/brands/reorder/`); `useBrandLogoUpload` does not.
 - **Important Behavior to Preserve**: A failed reorder save refreshes the active view; the page's service instance is passed in so its error state is kept.
