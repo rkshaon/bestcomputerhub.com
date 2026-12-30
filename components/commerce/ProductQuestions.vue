@@ -174,9 +174,9 @@ const inputClass = 'w-full h-10 px-3.5 rounded-xl border border-input bg-backgro
 </script>
 
 <template>
-  <section class="space-y-4 sm:space-y-6" aria-labelledby="product-questions-heading">
+  <section class="space-y-4" aria-labelledby="product-questions-heading">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 bg-muted/20 p-4 sm:p-6 rounded-2xl sm:rounded-[2.5rem] border">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
       <div class="space-y-1 sm:space-y-2">
         <h3 id="product-questions-heading" class="text-[20px] font-display font-bold">Questions &amp; Answers</h3>
         <p class="text-xs sm:text-sm text-muted-foreground">
@@ -189,7 +189,7 @@ const inputClass = 'w-full h-10 px-3.5 rounded-xl border border-input bg-backgro
       <UiButton
         v-if="!isFormOpen"
         variant="outline"
-        class="rounded-full font-bold px-6 sm:px-8 h-10 sm:h-12 border-primary/20 text-primary hover:bg-primary/5 text-xs sm:text-sm w-full sm:w-auto shrink-0"
+        class="rounded-full font-bold px-6 sm:px-8 h-10 border-primary/20 text-primary hover:bg-primary/5 text-xs sm:text-sm w-full sm:w-auto shrink-0"
         @click="openForm"
       >
         <MessageCircleQuestion class="w-4 h-4 mr-2" />
@@ -200,7 +200,7 @@ const inputClass = 'w-full h-10 px-3.5 rounded-xl border border-input bg-backgro
     <!-- Guest confirmation -->
     <div
       v-if="guestSubmitted && !isFormOpen"
-      class="flex items-start gap-3 p-4 rounded-2xl border border-primary/20 bg-primary/5 text-sm"
+      class="flex items-start gap-3 p-4 rounded-xl border border-primary/20 bg-primary/5 text-sm"
       role="status"
     >
       <CheckCircle2 class="w-5 h-5 text-primary shrink-0 mt-0.5" />
@@ -213,7 +213,7 @@ const inputClass = 'w-full h-10 px-3.5 rounded-xl border border-input bg-backgro
     <!-- Ask form -->
     <form
       v-if="isFormOpen"
-      class="p-4 sm:p-6 bg-card border rounded-2xl sm:rounded-[2rem] space-y-4"
+      class="p-4 sm:p-5 bg-card border rounded-xl space-y-4"
       novalidate
       @submit.prevent="submitQuestion"
     >
@@ -315,7 +315,7 @@ const inputClass = 'w-full h-10 px-3.5 rounded-xl border border-input bg-backgro
 
     <!-- Questions -->
     <div v-if="isListLoading && questions.length === 0" class="space-y-3" aria-busy="true">
-      <div v-for="n in 3" :key="n" class="h-16 rounded-2xl border bg-muted/30 animate-pulse" />
+      <div v-for="n in 3" :key="n" class="h-16 rounded-xl border bg-muted/30 animate-pulse" />
     </div>
 
     <p v-else-if="listError && questions.length === 0" class="text-sm text-muted-foreground text-center py-6">
@@ -323,48 +323,46 @@ const inputClass = 'w-full h-10 px-3.5 rounded-xl border border-input bg-backgro
       <button type="button" class="text-primary font-bold hover:underline cursor-pointer" @click="refreshQuestions">Try again</button>
     </p>
 
-    <p v-else-if="questions.length === 0" class="text-sm text-muted-foreground text-center py-6">
-      No questions about this product yet.
-    </p>
-
-    <div v-else class="space-y-3">
-      <article
-        v-for="item in questions"
-        :key="item.id"
-        class="bg-card border rounded-2xl overflow-hidden"
-      >
-        <!-- Own question still waiting for an answer -->
-        <div v-if="isPending(item)" class="p-4 sm:p-5 space-y-2">
-          <p class="font-bold text-sm sm:text-base leading-snug break-words whitespace-pre-line">{{ item.question }}</p>
-          <p class="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
-            <Clock class="w-3.5 h-3.5" />
-            Your question · Awaiting answer · <time :datetime="item.created_at">{{ formatDate(item.created_at) }}</time>
-          </p>
-        </div>
-
-        <template v-else>
-          <button
-            type="button"
-            class="w-full flex items-start justify-between gap-3 p-4 sm:p-5 text-left cursor-pointer hover:bg-muted/30 transition-colors"
-            :aria-expanded="isOpen(item)"
-            :aria-controls="`question-answer-${item.id}`"
-            @click="toggle(item)"
-          >
-            <span class="font-bold text-sm sm:text-base leading-snug break-words whitespace-pre-line">{{ item.question }}</span>
-            <ChevronDown :class="cn('w-5 h-5 shrink-0 text-muted-foreground transition-transform', isOpen(item) && 'rotate-180')" />
-          </button>
-          <div
-            v-show="isOpen(item)"
-            :id="`question-answer-${item.id}`"
-            class="px-4 sm:px-5 pb-4 sm:pb-5 space-y-2"
-          >
-            <p class="text-sm sm:text-base text-muted-foreground leading-relaxed whitespace-pre-line break-words">{{ item.answer }}</p>
-            <p v-if="item.source === 'CUSTOMER'" class="text-[11px] text-muted-foreground">
-              Asked by {{ item.asker_name || 'a customer' }} · <time :datetime="item.created_at">{{ formatDate(item.created_at) }}</time>
+    <!-- No questions: the header above already says so, no second message. -->
+    <div v-else-if="questions.length > 0" class="space-y-3">
+      <div class="bg-card border rounded-xl overflow-hidden divide-y divide-border">
+        <article
+          v-for="item in questions"
+          :key="item.id"
+        >
+          <!-- Own question still waiting for an answer -->
+          <div v-if="isPending(item)" class="p-4 sm:p-5 space-y-2">
+            <p class="font-bold text-sm sm:text-base leading-snug break-words whitespace-pre-line">{{ item.question }}</p>
+            <p class="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
+              <Clock class="w-3.5 h-3.5" />
+              Your question · Awaiting answer · <time :datetime="item.created_at">{{ formatDate(item.created_at) }}</time>
             </p>
           </div>
-        </template>
-      </article>
+
+          <template v-else>
+            <button
+              type="button"
+              class="w-full flex items-start justify-between gap-3 p-4 sm:p-5 text-left cursor-pointer hover:bg-muted/30 transition-colors"
+              :aria-expanded="isOpen(item)"
+              :aria-controls="`question-answer-${item.id}`"
+              @click="toggle(item)"
+            >
+              <span class="font-bold text-sm sm:text-base leading-snug break-words whitespace-pre-line">{{ item.question }}</span>
+              <ChevronDown :class="cn('w-5 h-5 shrink-0 text-muted-foreground transition-transform', isOpen(item) && 'rotate-180')" />
+            </button>
+            <div
+              v-show="isOpen(item)"
+              :id="`question-answer-${item.id}`"
+              class="px-4 sm:px-5 pb-4 sm:pb-5 space-y-2"
+            >
+              <p class="text-sm sm:text-base text-muted-foreground leading-relaxed whitespace-pre-line break-words">{{ item.answer }}</p>
+              <p v-if="item.source === 'CUSTOMER'" class="text-[11px] text-muted-foreground">
+                Asked by {{ item.asker_name || 'a customer' }} · <time :datetime="item.created_at">{{ formatDate(item.created_at) }}</time>
+              </p>
+            </div>
+          </template>
+        </article>
+      </div>
 
       <UiInfiniteScroll
         :has-more="hasMore"

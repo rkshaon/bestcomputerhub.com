@@ -189,9 +189,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="space-y-4 sm:space-y-6" aria-labelledby="product-reviews-heading">
+  <section class="space-y-4" aria-labelledby="product-reviews-heading">
     <!-- Summary -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 bg-muted/20 p-4 sm:p-6 rounded-2xl sm:rounded-[2.5rem] border">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
       <div class="space-y-1 sm:space-y-2">
         <h3 id="product-reviews-heading" class="text-[20px] font-display font-bold">Customer Reviews</h3>
         <div v-if="isSummaryLoading" class="h-5 w-48 rounded-full bg-muted animate-pulse" aria-hidden="true" />
@@ -225,7 +225,7 @@ onMounted(() => {
       <UiButton
         v-else-if="!isFormOpen && !isEligibilityLoading"
         variant="outline"
-        class="rounded-full font-bold px-6 sm:px-8 h-10 sm:h-12 border-primary/20 text-primary hover:bg-primary/5 text-xs sm:text-sm w-full sm:w-auto shrink-0"
+        class="rounded-full font-bold px-6 sm:px-8 h-10 border-primary/20 text-primary hover:bg-primary/5 text-xs sm:text-sm w-full sm:w-auto shrink-0"
         @click="openForm"
       >
         <MessageSquarePlus class="w-4 h-4 mr-2" />
@@ -236,7 +236,7 @@ onMounted(() => {
     <!-- Write a review -->
     <form
       v-if="isFormOpen"
-      class="p-4 sm:p-6 bg-card border rounded-2xl sm:rounded-[2rem] space-y-4"
+      class="p-4 sm:p-5 bg-card border rounded-xl space-y-4"
       novalidate
       @submit.prevent="submitReview"
     >
@@ -328,8 +328,8 @@ onMounted(() => {
     </form>
 
     <!-- Reviews -->
-    <div v-if="isListLoading && reviews.length === 0" class="space-y-3 sm:space-y-4" aria-busy="true">
-      <div v-for="n in 2" :key="n" class="h-32 rounded-2xl sm:rounded-[2rem] border bg-muted/30 animate-pulse" />
+    <div v-if="isListLoading && reviews.length === 0" class="space-y-3" aria-busy="true">
+      <div v-for="n in 2" :key="n" class="h-28 rounded-xl border bg-muted/30 animate-pulse" />
     </div>
 
     <p v-else-if="listError && reviews.length === 0" class="text-sm text-muted-foreground text-center py-6">
@@ -337,15 +337,15 @@ onMounted(() => {
       <button type="button" class="text-primary font-bold hover:underline cursor-pointer" @click="refreshReviews">Try again</button>
     </p>
 
-    <div v-else-if="reviews.length > 0" class="space-y-3 sm:space-y-4">
+    <div v-else-if="reviews.length > 0" class="space-y-3">
       <article
         v-for="review in reviews"
         :key="review.id"
-        class="p-4 sm:p-6 bg-card border rounded-2xl sm:rounded-[2rem] space-y-3"
+        class="p-4 sm:p-5 bg-card border rounded-xl space-y-2"
       >
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-muted flex items-center justify-center font-bold text-sm sm:text-base text-primary shrink-0" aria-hidden="true">
+            <div class="w-9 h-9 rounded-lg bg-muted flex items-center justify-center font-bold text-sm text-primary shrink-0" aria-hidden="true">
               {{ authorInitials(review) }}
             </div>
             <div class="space-y-0.5">
@@ -369,8 +369,8 @@ onMounted(() => {
           </div>
         </div>
 
-        <h4 class="text-[18px] font-bold leading-snug break-words">{{ review.title }}</h4>
-        <p class="text-sm sm:text-base text-muted-foreground leading-relaxed whitespace-pre-line break-words">{{ review.body }}</p>
+        <h4 class="text-base font-bold leading-snug break-words">{{ review.title }}</h4>
+        <p class="text-sm text-muted-foreground leading-relaxed whitespace-pre-line break-words">{{ review.body }}</p>
       </article>
 
       <UiInfiniteScroll
