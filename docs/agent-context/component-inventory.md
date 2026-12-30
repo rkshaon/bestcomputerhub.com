@@ -807,15 +807,31 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/components/commerce/ListingFilters.vue`
 - **Component Type**: Domain component / Filter UI
 - **Scope**: Storefront
-- **Purpose**: Shared product-listing filter sidebar: "Advanced Filters" header, Reset All, mobile Show/Hide toggle (with active count), search box and price slider.
+- **Purpose**: Shared product-listing filter sidebar: Reset All, mobile "Show/Hide Filters" toggle (with active count) and the "Price Range" slider. No heading and no search box (search is `<CommerceListingSearch>`, above the products).
 - **Routes/Pages Used**: Category page (`/product-category/[...slug]/`); brand page (`/brand/[slug]/`).
-- **Props / Events**: `searchTitle`, `searchPlaceholder?` (default "Search collection..."), `searchQuery` (`v-model:search-query`), `maxPrice` (`v-model:max-price`), `minPriceLimit`, `maxPriceLimit`, `priceSliderDisabled`, `activeFilterCount`, `panelId?` (default `listing-filter-panel`); emits `update:searchQuery`, `update:maxPrice`, `reset`.
+- **Props / Events**: `maxPrice` (`v-model:max-price`), `minPriceLimit`, `maxPriceLimit`, `priceSliderDisabled`, `activeFilterCount`, `panelId?` (default `listing-filter-panel`); emits `update:maxPrice`, `reset`.
 - **Slots**: `extra` (page-specific filter such as a Brands or Categories list, after the price block) and `attributes` (last; the attribute facet component).
 - **What It Explicitly Does Not Own**: Filter state, debouncing, data fetching or URL sync (the page owns them).
 - **State Owned**: Mobile open/closed state only.
 - **Calls API**: No.
 - **Reusability Level**: High (any product listing).
-- **Important Behavior to Preserve**: Panel is always visible from `lg`; hidden on mobile until toggled. `searchQuery` and `maxPrice` are `defineModel`s bound with `v-model` on the native inputs, so the search box keeps Vue's IME-safe text handling (no update mid-composition); do not replace them with `:value` + `@input`.
+- **Important Behavior to Preserve**: Panel is always visible from `lg`; hidden on mobile until toggled. `maxPrice` is a `defineModel` bound with `v-model` on the native range input.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CommerceListingSearch>`
+- **Exact File Location**: `/components/commerce/ListingSearch.vue`
+- **Component Type**: Domain component / Listing UI
+- **Scope**: Storefront
+- **Purpose**: Centred search bar (`max-w-xl mx-auto`) at the top of the products container, above `<CommerceListingToolbar>`.
+- **Routes/Pages Used**: Category page; brand page.
+- **Props / Events**: `v-model` (the query), `placeholder?` (default "Search products..."), `label?` (aria-label); emits `update:modelValue`.
+- **What It Explicitly Does Not Own**: Debouncing, fetching and resetting the query (the page owns them).
+- **State Owned**: None (`defineModel`).
+- **Calls API**: No.
+- **Reusability Level**: High (any product listing).
+- **Important Behavior to Preserve**: Bound with `v-model` on the native input so Vue's IME-safe text handling is kept (no update mid-composition); do not replace it with `:value` + `@input`. It is outside the collapsible filter panel, so it stays visible on mobile.
 - **Known Architectural Risks**: None.
 
 ---
