@@ -773,8 +773,6 @@ onMounted(() => {
 
         <!-- Product Grid Area -->
         <div class="flex-1 min-w-0 w-full space-y-8">
-          <CommerceListingSearch v-model="searchQuery" placeholder="Search this brand..." label="Search this brand" />
-
           <!-- Product Toolbar Area -->
           <CommerceListingToolbar
             v-model:page-size="pageSize"
@@ -782,7 +780,11 @@ onMounted(() => {
             v-model:view-mode="viewMode"
             :sort-options="PRODUCT_SORT_OPTIONS"
             show-view-toggle
-          />
+          >
+            <template #search>
+              <CommerceListingSearch v-model="searchQuery" placeholder="Search this brand..." label="Search this brand" />
+            </template>
+          </CommerceListingToolbar>
 
           <!-- Grid of Products / Skeletons -->
           <div

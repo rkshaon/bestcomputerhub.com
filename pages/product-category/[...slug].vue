@@ -1404,13 +1404,15 @@ const resetFilters = () => {
 
         <!-- Product Grid Area -->
         <div class="flex-1 min-w-0 w-full space-y-8">
-          <CommerceListingSearch v-model="searchQuery" placeholder="Search this category..." label="Search this category" />
-
           <CommerceListingToolbar
             v-model:page-size="pageSize"
             v-model:sort="filters.sort"
             :sort-options="PRODUCT_SORT_OPTIONS"
-          />
+          >
+            <template #search>
+              <CommerceListingSearch v-model="searchQuery" placeholder="Search this category..." label="Search this category" />
+            </template>
+          </CommerceListingToolbar>
 
           <!-- Grid of Products / Skeletons -->
           <div 

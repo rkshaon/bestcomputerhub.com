@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Search } from 'lucide-vue-next';
 
-// Product listing search bar: centred at the top of the products container on the category and brand pages.
+// Product listing search bar: fills its container (the toolbar's `search` slot, top-left of the products).
 const props = withDefaults(defineProps<{
   placeholder?: string;
   label?: string;
@@ -16,7 +16,7 @@ const searchQuery = defineModel<string>({ required: true });
 </script>
 
 <template>
-  <div class="w-full max-w-xl mx-auto relative">
+  <div class="w-full relative">
     <Search class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
     <input
       v-model="searchQuery"
