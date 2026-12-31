@@ -1407,7 +1407,6 @@ const resetFilters = () => {
           <CommerceListingSearch v-model="searchQuery" placeholder="Search this category..." label="Search this category" />
 
           <CommerceListingToolbar
-            :title="pageTitle"
             v-model:page-size="pageSize"
             v-model:sort="filters.sort"
             :sort-options="PRODUCT_SORT_OPTIONS"
