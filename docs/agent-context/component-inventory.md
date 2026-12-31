@@ -807,9 +807,9 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/components/commerce/ListingFilters.vue`
 - **Component Type**: Domain component / Filter UI
 - **Scope**: Storefront
-- **Purpose**: Shared product-listing filter sidebar: a "Filters" label on the left of the header row, Reset All and the mobile Show/Hide toggle (with active count) on the right, and the "Price Range" slider. No search box (search is `<CommerceListingSearch>`, above the products).
+- **Purpose**: Shared product-listing filter sidebar: a "Filters" label on the left of the header row, Reset All and the mobile Show/Hide toggle (with active count) on the right, an "Availability" radio list (In stock, Out of stock, Upcoming, All) above the "Price Range" slider. No search box (search is `<CommerceListingSearch>`, above the products).
 - **Routes/Pages Used**: Category page (`/product-category/[...slug]/`); brand page (`/brand/[slug]/`).
-- **Props / Events**: `maxPrice` (`v-model:max-price`), `minPriceLimit`, `maxPriceLimit`, `priceSliderDisabled`, `activeFilterCount`, `panelId?` (default `listing-filter-panel`); emits `update:maxPrice`, `reset`.
+- **Props / Events**: `maxPrice` (`v-model:max-price`), `availability` (`v-model:availability`, a `ProductAvailabilityFilter`), `minPriceLimit`, `maxPriceLimit`, `priceSliderDisabled`, `activeFilterCount`, `panelId?` (default `listing-filter-panel`); emits `update:maxPrice`, `update:availability`, `reset`.
 - **Slots**: `extra` (page-specific filter such as a Brands or Categories list, after the price block) and `attributes` (last; the attribute facet component).
 - **What It Explicitly Does Not Own**: Filter state, debouncing, data fetching or URL sync (the page owns them).
 - **State Owned**: Mobile open/closed state only.

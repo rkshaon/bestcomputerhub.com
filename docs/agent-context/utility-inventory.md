@@ -481,12 +481,12 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
-### `PRODUCT_AVAILABILITY_OPTIONS`, `availabilityFromFlags` & `flagsFromAvailability`
+### `PRODUCT_AVAILABILITY_OPTIONS`, `availabilityFromFlags`, `flagsFromAvailability` & `availabilityListParams`
 - **File Location**: `/utils/productAvailabilityFilter.ts`
 - **Category**: Mapper / Pure helpers
-- **Scope**: Admin products page (`<ProductFilterBar>`)
-- **Purpose**: The Availability select (All, In stock, Out of stock, Upcoming) over the page's three flags. `flagsFromAvailability(value)` turns exactly one flag on (All: none); `availabilityFromFlags(flags)` reads them back (out of stock, then in stock, then upcoming wins if several are set).
-- **Files or Features Currently Using It**: `/pages/admin/products/index.vue`, `<ProductFilterBar>`. Tests: `/tests/product-availability-filter.test.ts`.
+- **Scope**: Admin products page (`<ProductFilterBar>`); storefront category and brand pages (`<CommerceListingFilters>`)
+- **Purpose**: The Availability choice (All, In stock, Out of stock, Upcoming): a select over the admin page's three flags, and a radio list on the storefront listings. `availabilityListParams(value)` gives the product list API filters for one option (In stock: `is_out_of_stock=false&is_upcoming=false`; Out of stock: `is_out_of_stock=true`; Upcoming: `is_upcoming=true`; All: none). `flagsFromAvailability(value)` turns exactly one flag on (All: none); `availabilityFromFlags(flags)` reads them back (out of stock, then in stock, then upcoming wins if several are set).
+- **Files or Features Currently Using It**: `/pages/admin/products/index.vue`, `<ProductFilterBar>`, `/pages/product-category/[...slug].vue`, `/pages/brand/[slug].vue`, `<CommerceListingFilters>`. Tests: `/tests/product-availability-filter.test.ts`.
 - **Important Behavior to Preserve**: In stock means neither flag set, so it also excludes upcoming (`is_out_of_stock=false&is_upcoming=false`); the URL keeps the existing `is_out_of_stock` / `is_in_stock` / `is_upcoming` parameters.
 
 ---
