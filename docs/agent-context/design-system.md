@@ -117,6 +117,10 @@ The design system uses CSS variables exposed through Tailwind semantic colors.
 | `input` | `#0D1B2E` |
 | `ring` | `#3B8DF5` |
 
+### Header and Footer Accent
+
+The header and footer always use the dark `--header-*` tokens. Their accent (`--header-primary`, with `-hover`, `-soft` and `-ring`) is the logo's royal blue (hue 217), lightened to `217 100% 66%` so small text keeps 6:1 contrast on the dark header (the exact logo blue is only 3.7:1). It drives the menu hover text and underline, the cart badge, the footer social hover and focus rings. Keep the hue on the logo's and the contrast at 4.5:1 or more (`tests/header-theme-colors.test.ts` checks both). The storefront's own `--primary` is a separate token.
+
 ### Semantic State Colors
 
 | State | Light Value | Dark Value |
