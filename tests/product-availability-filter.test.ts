@@ -46,3 +46,32 @@ test('the page drives the select from the existing flags, so cards, URL and requ
   assert.match(page, /is_in_stock: isInStockFilter\.value \? 'true' : undefined/);
   assert.match(page, /is_out_of_stock: isOutOfStockParam\.value/);
 });
+
+import { availabilityListParams } from '../utils/productAvailabilityFilter.ts';
+
+test('storefront list params: In stock excludes upcoming, All sends nothing', () => {
+  assert.deepEqual(availabilityListParams('all'), {});
+  assert.deepEqual(availabilityListParams('in_stock'), { is_out_of_stock: false, is_upcoming: false });
+  assert.deepEqual(availabilityListParams('out_of_stock'), { is_out_of_stock: true });
+  assert.deepEqual(availabilityListParams('upcoming'), { is_upcoming: true });
+});
+
+test('the listing sidebar has an Availability radio list above Price Range', () => {
+  const filters = read('components/commerce/ListingFilters.vue');
+  assert.match(filters, /defineModel<ProductAvailabilityFilter>\('availability', \{ required: true \}\)/);
+  assert.match(filters, /type="radio"/);
+  assert.ok(filters.indexOf('>Availability</h4>') > -1);
+  assert.ok(filters.indexOf('>Availability</h4>') < filters.indexOf('>Price Range</h4>'));
+});
+
+test('category and brand pages send, reset and refetch on the availability choice', () => {
+  for (const file of ['pages/product-category/[...slug].vue', 'pages/brand/[slug].vue']) {
+    const page = read(file);
+    assert.match(page, /availability: 'all' as ProductAvailabilityFilter/, file);
+    assert.match(page, /\.\.\.availabilityListParams\(filters\.availability\)/, file);
+    assert.match(page, /av: filters\.availability,/, file);
+    assert.match(page, /\(\) => filters\.availability,/, file);
+    assert.match(page, /filters\.availability = 'all';/, file);
+    assert.match(page, /v-model:availability="filters\.availability"/, file);
+  }
+});
