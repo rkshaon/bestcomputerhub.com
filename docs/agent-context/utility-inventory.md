@@ -481,6 +481,16 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `PRODUCT_AVAILABILITY_OPTIONS`, `availabilityFromFlags` & `flagsFromAvailability`
+- **File Location**: `/utils/productAvailabilityFilter.ts`
+- **Category**: Mapper / Pure helpers
+- **Scope**: Admin products page (`<ProductFilterBar>`)
+- **Purpose**: The Availability select (All, In stock, Out of stock, Upcoming) over the page's three flags. `flagsFromAvailability(value)` turns exactly one flag on (All: none); `availabilityFromFlags(flags)` reads them back (out of stock, then in stock, then upcoming wins if several are set).
+- **Files or Features Currently Using It**: `/pages/admin/products/index.vue`, `<ProductFilterBar>`. Tests: `/tests/product-availability-filter.test.ts`.
+- **Important Behavior to Preserve**: In stock means neither flag set, so it also excludes upcoming (`is_out_of_stock=false&is_upcoming=false`); the URL keeps the existing `is_out_of_stock` / `is_in_stock` / `is_upcoming` parameters.
+
+---
+
 ### `activeProductCard`, `describeAttention`, `buildProductAttentionItems` & `PRODUCT_CARD_FILTERS`
 - **File Location**: `/utils/productOverview.ts`
 - **Category**: Mapper / Pure helpers

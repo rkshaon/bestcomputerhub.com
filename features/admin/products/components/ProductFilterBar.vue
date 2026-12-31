@@ -4,6 +4,7 @@ import { X, LayoutGrid, List } from 'lucide-vue-next';
 import UiSearchInput from '@/components/ui/UiSearchInput.vue';
 import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
 import AdminFilterToggle from '@/components/admin/ui/AdminFilterToggle.vue';
+import { PRODUCT_AVAILABILITY_OPTIONS, type ProductAvailabilityFilter } from '@/utils/productAvailabilityFilter';
 
 defineProps<{
   hasActiveFilters: boolean;
@@ -18,9 +19,7 @@ defineEmits<{
 const searchQuery = defineModel<string>('search', { required: true });
 const viewMode = defineModel<'grid' | 'list'>('viewMode', { required: true });
 const isZeroFilter = defineModel<boolean>('isZero', { required: true });
-const isOutOfStockFilter = defineModel<boolean>('isOutOfStock', { required: true });
-const isInStockFilter = defineModel<boolean>('isInStock', { required: true });
-const isUpcomingFilter = defineModel<boolean>('isUpcoming', { required: true });
+const availabilityFilter = defineModel<ProductAvailabilityFilter>('availability', { required: true });
 const noImageFilter = defineModel<boolean>('noImage', { required: true });
 const noCategoryFilter = defineModel<boolean>('noCategory', { required: true });
 const noWarrantyFilter = defineModel<boolean>('noWarranty', { required: true });
@@ -76,6 +75,15 @@ const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
       <!-- Brand Multi-Select Popover -->
       <slot name="brand-filter" />
 
+      <!-- Availability: in stock / out of stock / upcoming (one at a time) -->
+      <AdminFilterSelect
+        id="products-availability-filter"
+        v-model="availabilityFilter"
+        aria-label="Filter by availability"
+      >
+        <option v-for="option in PRODUCT_AVAILABILITY_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
+      </AdminFilterSelect>
+
       <!-- Boolean Status Toggle Filters -->
       <div class="flex items-center gap-1.5">
         <AdminFilterToggle
@@ -84,27 +92,6 @@ const itemsPerPage = defineModel<number>('itemsPerPage', { required: true });
           label="ZERO price"
           title="Filter to zero-price products only"
           @click="isZeroFilter = !isZeroFilter"
-        />
-        <AdminFilterToggle
-          id="products-is-out-of-stock-filter"
-          :pressed="isOutOfStockFilter"
-          label="Out of Stock"
-          title="Filter to out-of-stock products only"
-          @click="isOutOfStockFilter = !isOutOfStockFilter"
-        />
-        <AdminFilterToggle
-          id="products-is-in-stock-filter"
-          :pressed="isInStockFilter"
-          label="In Stock"
-          title="Filter to in-stock products only"
-          @click="isInStockFilter = !isInStockFilter"
-        />
-        <AdminFilterToggle
-          id="products-is-upcoming-filter"
-          :pressed="isUpcomingFilter"
-          label="Upcoming"
-          title="Filter to upcoming products (price hidden) only"
-          @click="isUpcomingFilter = !isUpcomingFilter"
         />
         <AdminFilterToggle
           id="products-no-image-filter"
