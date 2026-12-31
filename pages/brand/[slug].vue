@@ -710,7 +710,7 @@ onMounted(() => {
           <template #extra>
             <!-- Categories containing this brand's products -->
             <div class="space-y-3">
-              <h4 class="text-[18px] font-bold tracking-tight text-foreground">Categories</h4>
+              <h4 class="text-base font-semibold tracking-tight text-foreground">Categories</h4>
 
               <!-- Loading State -->
               <div v-if="isCategoriesLoading" class="space-y-2 py-1">

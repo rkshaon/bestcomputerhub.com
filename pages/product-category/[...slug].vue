@@ -1342,7 +1342,7 @@ const resetFilters = () => {
           <template #extra>
     <!-- Brands Selection -->
               <div class="space-y-3">
-                <h4 class="text-[18px] font-bold tracking-tight text-foreground">Brands</h4>
+                <h4 class="text-base font-semibold tracking-tight text-foreground">Brands</h4>
             
                 <!-- Loading State -->
                 <div v-if="isBrandsLoading" class="space-y-2 py-1">

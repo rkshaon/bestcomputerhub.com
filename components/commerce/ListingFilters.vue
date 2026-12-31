@@ -52,7 +52,7 @@ const isMobileFiltersOpen = ref(false);
 
     <div :id="props.panelId" :class="cn('space-y-8', isMobileFiltersOpen ? 'block' : 'hidden lg:block')">
       <div class="space-y-3">
-        <h4 class="text-[18px] font-bold tracking-tight text-foreground">Price Range</h4>
+        <h4 class="text-base font-semibold tracking-tight text-foreground">Price Range</h4>
         <div class="space-y-4">
           <input
             type="range"
