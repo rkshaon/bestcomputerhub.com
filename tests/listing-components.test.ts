@@ -67,6 +67,9 @@ test('ListingToolbar exposes the contract props, emits and the view toggle', () 
   assert.match(toolbar, /\[16, 24, 48, 96\]/);
   assert.match(toolbar, /<slot name="search" \/>/);
   assert.match(toolbar, /\$slots\.search/);
+  // The search takes the remaining width (no fixed cap) with a minimum.
+  assert.match(toolbar, /sm:flex-1 sm:min-w-\[16rem\]/);
+  assert.doesNotMatch(toolbar, /sm:max-w-/);
   assert.match(toolbar, /aria-label="Grid view"/);
   assert.match(toolbar, /aria-label="List view"/);
 });
