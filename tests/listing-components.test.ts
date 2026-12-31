@@ -45,10 +45,10 @@ test('ListingFilters header is a "Filters" label beside Reset All; the slider is
   assert.match(filters, /'Hide' : 'Show' \}\}<span/);
 });
 
-test('ListingSearch is a centred v-model search input', () => {
+test('ListingSearch is a full-width v-model search input (placed by its container)', () => {
   assert.match(search, /defineModel<string>\(\{ required: true \}\)/);
   assert.match(search, /v-model="searchQuery"/);
-  assert.match(search, /max-w-xl mx-auto/);
+  assert.doesNotMatch(search, /mx-auto|max-w-/);
   assert.match(search, /:aria-label="props\.label"/);
   assert.doesNotMatch(search, /@input=/);
 });
@@ -65,6 +65,8 @@ test('ListingToolbar exposes the contract props, emits and the view toggle', () 
   assert.match(toolbar, /v-model="pageSize"/);
   assert.match(toolbar, /v-model="sort"/);
   assert.match(toolbar, /\[16, 24, 48, 96\]/);
+  assert.match(toolbar, /<slot name="search" \/>/);
+  assert.match(toolbar, /\$slots\.search/);
   assert.match(toolbar, /aria-label="Grid view"/);
   assert.match(toolbar, /aria-label="List view"/);
 });
@@ -74,7 +76,9 @@ test('the category page uses both shared components and the shared sort list', (
   assert.match(page, /<CommerceListingToolbar/);
   assert.match(page, /<CommerceListingSearch v-model="searchQuery"/);
   assert.ok(page.indexOf('<CommerceListingSearch') > page.indexOf('</CommerceListingFilters>'));
-  assert.ok(page.indexOf('<CommerceListingSearch') < page.indexOf('<CommerceListingToolbar'));
+  // The search sits in the toolbar's left `search` slot, in the same row as the controls.
+  assert.ok(page.indexOf('<CommerceListingSearch') > page.indexOf('<CommerceListingToolbar'));
+  assert.match(page, /<template #search>\s*<CommerceListingSearch/);
   assert.match(page, /#extra/);
   assert.match(page, /#attributes/);
   assert.match(page, /PRODUCT_SORT_OPTIONS/);
