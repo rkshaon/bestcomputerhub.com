@@ -824,7 +824,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/components/commerce/ListingSearch.vue`
 - **Component Type**: Domain component / Listing UI
 - **Scope**: Storefront
-- **Purpose**: Centred search bar (`max-w-xl mx-auto`) at the top of the products container, above `<CommerceListingToolbar>`.
+- **Purpose**: Search bar for the top-left of the products container: it fills its container and is placed by the page in `<CommerceListingToolbar>`'s `search` slot (same row as the page-size/view/sort controls).
 - **Routes/Pages Used**: Category page; brand page.
 - **Props / Events**: `v-model` (the query), `placeholder?` (default "Search products..."), `label?` (aria-label); emits `update:modelValue`.
 - **What It Explicitly Does Not Own**: Debouncing, fetching and resetting the query (the page owns them).
@@ -840,10 +840,11 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/components/commerce/ListingToolbar.vue`
 - **Component Type**: Domain component / Listing UI
 - **Scope**: Storefront
-- **Purpose**: Shared product-listing toolbar: page-size select, optional Grid/List toggle and sort select, right-aligned. It has no title; the category/brand name is not repeated above the products.
+- **Purpose**: Shared product-listing toolbar: an optional `search` slot on the left (`sm:max-w-sm`, full width on mobile, where it stacks above the controls) and the page-size select, optional Grid/List toggle and sort select on the right. It has no title; the category/brand name is not repeated above the products.
 - **Routes/Pages Used**: Category page; brand page.
 - **Props / Events**: `pageSize` (`v-model:page-size`), `sort` (`v-model:sort`), `sortOptions`, `pageSizeOptions?` (default 16/24/48/96), `showViewToggle?` (default false), `viewMode?` (`v-model:view-mode`); emits `update:pageSize`, `update:sort`, `update:viewMode`.
 - **What It Explicitly Does Not Own**: Which sort values the backend accepts (use `PRODUCT_SORT_OPTIONS` from `/utils/productSort.ts`), view-mode rendering of the grid.
+- **Slots**: `search` (left of the controls; the pages pass `<CommerceListingSearch>`).
 - **State Owned**: None (`pageSize`, `sort`, `viewMode` are `defineModel`s).
 - **Calls API**: No.
 - **Reusability Level**: High.
