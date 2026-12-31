@@ -54,9 +54,11 @@ test('ListingSearch is a centred v-model search input', () => {
 });
 
 test('ListingToolbar exposes the contract props, emits and the view toggle', () => {
-  for (const prop of ['title', 'sortOptions', 'pageSizeOptions', 'showViewToggle']) {
+  for (const prop of ['sortOptions', 'pageSizeOptions', 'showViewToggle']) {
     assert.match(toolbar, new RegExp(`\\b${prop}\\??:`));
   }
+  // No title heading: the category/brand name is not repeated above the products.
+  assert.doesNotMatch(toolbar, /<h2|props\.title/);
   assert.match(toolbar, /defineModel<number>\('pageSize'/);
   assert.match(toolbar, /defineModel<string>\('sort'/);
   assert.match(toolbar, /defineModel<'grid' \| 'list'>\('viewMode'/);
