@@ -840,7 +840,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/components/commerce/ListingToolbar.vue`
 - **Component Type**: Domain component / Listing UI
 - **Scope**: Storefront
-- **Purpose**: Shared product-listing toolbar: an optional `search` slot on the left (`sm:max-w-sm`, full width on mobile, where it stacks above the controls) and the page-size select, optional Grid/List toggle and sort select on the right. It has no title; the category/brand name is not repeated above the products.
+- **Purpose**: Shared product-listing toolbar: an optional `search` slot on the left (takes all the space the controls leave, at least 16rem; full width on mobile, where it stacks above the controls; the controls wrap to the next line if the row is too narrow) and the page-size select, optional Grid/List toggle and sort select on the right. It has no title; the category/brand name is not repeated above the products.
 - **Routes/Pages Used**: Category page; brand page.
 - **Props / Events**: `pageSize` (`v-model:page-size`), `sort` (`v-model:sort`), `sortOptions`, `pageSizeOptions?` (default 16/24/48/96), `showViewToggle?` (default false), `viewMode?` (`v-model:view-mode`); emits `update:pageSize`, `update:sort`, `update:viewMode`.
 - **What It Explicitly Does Not Own**: Which sort values the backend accepts (use `PRODUCT_SORT_OPTIONS` from `/utils/productSort.ts`), view-mode rendering of the grid.
