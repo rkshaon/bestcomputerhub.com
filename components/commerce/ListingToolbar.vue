@@ -2,9 +2,8 @@
 import { Grid, List } from 'lucide-vue-next';
 import { cn } from '@/utils';
 
-// Product listing toolbar: title, page size, optional grid/list toggle and sort.
+// Product listing toolbar: page size, optional grid/list toggle and sort (right-aligned; no title).
 const props = withDefaults(defineProps<{
-  title: string;
   sortOptions: readonly { value: string; label: string }[];
   pageSizeOptions?: readonly number[];
   showViewToggle?: boolean;
@@ -19,12 +18,8 @@ const viewMode = defineModel<'grid' | 'list'>('viewMode', { default: 'grid' });
 </script>
 
 <template>
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border/60">
-    <h2 class="text-2xl font-display font-bold tracking-tight text-foreground">
-      {{ props.title }}
-    </h2>
-
-    <div class="flex items-center gap-2 sm:gap-3 flex-wrap shrink-0">
+  <div class="flex justify-end pb-6 border-b border-border/60">
+    <div class="flex items-center justify-end gap-2 sm:gap-3 flex-wrap">
       <div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
         <span class="hidden sm:inline">Show:</span>
         <select

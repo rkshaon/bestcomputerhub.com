@@ -780,7 +780,6 @@ onMounted(() => {
             v-model:page-size="pageSize"
             v-model:sort="filters.sort"
             v-model:view-mode="viewMode"
-            :title="pageTitle"
             :sort-options="PRODUCT_SORT_OPTIONS"
             show-view-toggle
           />
