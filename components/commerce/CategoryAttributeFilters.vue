@@ -69,7 +69,7 @@ const toggleShowMore = (slug: string) => {
     <!-- Active attribute filters -->
     <div v-if="activeChips.length > 0" class="space-y-3">
       <div class="flex items-center justify-between gap-2">
-        <h4 class="text-[18px] font-bold tracking-tight text-foreground">Active Filters</h4>
+        <h4 class="text-base font-semibold tracking-tight text-foreground">Active Filters</h4>
         <button
           type="button"
           class="text-xs font-bold uppercase tracking-wider text-primary hover:underline"
@@ -112,7 +112,7 @@ const toggleShowMore = (slug: string) => {
       <h4>
         <button
           type="button"
-          class="w-full flex items-center justify-between gap-2 text-[18px] font-bold tracking-tight text-foreground text-left"
+          class="w-full flex items-center justify-between gap-2 text-base font-semibold tracking-tight text-foreground text-left"
           :aria-expanded="!collapsed[facet.slug]"
           :aria-controls="`facet-${facet.slug}`"
           @click="toggleGroup(facet.slug)"

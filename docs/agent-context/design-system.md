@@ -277,7 +277,7 @@ All storefront and administrative headings must adhere to the standardized H1–
 | **H1** | 26px (24px below `sm`) | 700 | `text-2xl sm:text-[26px] font-bold` | Primary page title / main storefront category header |
 | **H2** | 24px | 700 | `text-[24px] font-bold` / `text-2xl font-bold` | Product-list category heading / major section title |
 | **H3** | 20px | 700 | `text-[20px] font-bold` / `text-xl font-bold` | Card group title / modal title / widget header / page section title |
-| **H4** | 18px | 700 | `text-[18px] font-bold` / `text-lg font-bold` | Sub-section title / sidebar filter section heading |
+| **H4** | 18px | 700 | `text-[18px] font-bold` / `text-lg font-bold` | Sub-section title |
 | **H5** | 16px | 600 | `text-base font-semibold` | Minor sub-heading |
 | **H6** | 16px | 600 | `text-base font-semibold` | Minor sub-heading (same size as H5) |
 
@@ -288,6 +288,8 @@ Heading rules:
 - **No hero-size titles.** A page title is never larger than the H1 size (for example `text-4xl`/`text-5xl`).
 - **Heading font.** Headings use the same font as the body (the system sans stack). The `font-display` class currently resolves to no font (none is defined in Tailwind or CSS), so it has no effect; do not rely on it for appearance.
 - **Content headings.** Headings inside long-form content (blog articles, CMS pages) follow `.cms-prose` in `assets/css/main.css`, which uses this same scale (26 / 24 / 20 / 18 / 16 / 16).
+
+Listing filter sidebar (category and brand pages): the "Filters" title is an H3. The block labels below it (Price Range, Brands, Categories, Active Filters and the attribute facet headings) are `h4` elements in the **H5 style** (`text-base font-semibold`, 16px / 600), so the title stands out and the blocks read as lighter sub-labels.
 
 ### Small Text Tokens (not headings)
 
