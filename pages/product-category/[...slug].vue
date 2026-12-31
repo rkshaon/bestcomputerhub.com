@@ -26,6 +26,7 @@ import UiPagination from '@/components/ui/UiPagination.vue';
 import CommerceProductCard from '@/components/commerce/ProductCard.vue';
 import CommerceListingFilters from '@/components/commerce/ListingFilters.vue';
 import CommerceListingSearch from '@/components/commerce/ListingSearch.vue';
+import { availabilityListParams, type ProductAvailabilityFilter } from '@/utils/productAvailabilityFilter';
 import CommerceListingToolbar from '@/components/commerce/ListingToolbar.vue';
 import CommerceCategoryAttributeFilters from '@/components/commerce/CategoryAttributeFilters.vue';
 import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
@@ -754,6 +755,7 @@ const filters = reactive({
   brand: '' as string | number,
   minPrice: 0,
   maxPrice: 10000,
+  availability: 'all' as ProductAvailabilityFilter,
   sort: validOrderingValues.includes(initialSort) ? initialSort : DEFAULT_PRODUCT_SORT
 });
 
@@ -1014,6 +1016,7 @@ const fetchProducts = async () => {
     min: minPriceParam,
     max: maxPriceParam,
     b: filters.brand !== '' ? filters.brand : undefined,
+    av: filters.availability,
     s: filters.sort,
     a: attributeSelectionsKey(appliedAttributeSelections.value),
     p: currentPage.value,
@@ -1033,6 +1036,7 @@ const fetchProducts = async () => {
       minPrice: minPriceParam,
       maxPrice: maxPriceParam,
       brands: filters.brand !== '' ? filters.brand : undefined,
+      ...availabilityListParams(filters.availability),
       ordering: filters.sort,
       sort: filters.sort,
       attributes: appliedAttributeSelections.value,
@@ -1069,11 +1073,12 @@ watch(() => category.value?.id, async (newId, oldId) => {
     return;
   }
   currentPage.value = 1;
-  // If category changed, reset brand filter, selected subcategory, and price range
+  // If category changed, reset brand filter, availability, selected subcategory, and price range
   if (newId !== oldId) {
     lastFetchedParams = '';
     isResolvingCategory.value = true;
     filters.brand = '';
+    filters.availability = 'all';
     selectedSubcategoryId.value = null;
     subcategories.value = [];
     // Attribute values are category-specific; keep URL selections only on first load.
@@ -1105,6 +1110,7 @@ watch(
   [
     debouncedSearchQuery,
     () => filters.brand,
+    () => filters.availability,
     debouncedMinPrice,
     debouncedMaxPrice,
     () => filters.sort,
@@ -1157,6 +1163,7 @@ const resetFilters = () => {
   filters.brand = '';
   filters.minPrice = minPriceLimit.value;
   filters.maxPrice = maxPriceLimit.value;
+  filters.availability = 'all';
   filters.sort = DEFAULT_PRODUCT_SORT;
   searchQuery.value = '';
   attributeSelections.value = {};
@@ -1332,10 +1339,11 @@ const resetFilters = () => {
         <!-- Sidebar Filters -->
         <CommerceListingFilters
           v-model:max-price="filters.maxPrice"
+          v-model:availability="filters.availability"
           :min-price-limit="minPriceLimit"
           :max-price-limit="maxPriceLimit"
           :price-slider-disabled="isPriceSliderDisabled"
-          :active-filter-count="activeAttributeFilterCount"
+          :active-filter-count="activeAttributeFilterCount + (filters.availability !== 'all' ? 1 : 0)"
           panel-id="category-filter-panel"
           @reset="resetFilters"
         >

@@ -31,3 +31,16 @@ export const flagsFromAvailability = (value: ProductAvailabilityFilter): Availab
   isInStock: value === 'in_stock',
   isUpcoming: value === 'upcoming'
 });
+
+/**
+ * The product list API filters for one option. In stock sends both flags as false, so it also
+ * leaves out upcoming products; All sends none.
+ */
+export const availabilityListParams = (
+  value: ProductAvailabilityFilter
+): { is_out_of_stock?: boolean; is_upcoming?: boolean } => {
+  if (value === 'in_stock') return { is_out_of_stock: false, is_upcoming: false };
+  if (value === 'out_of_stock') return { is_out_of_stock: true };
+  if (value === 'upcoming') return { is_upcoming: true };
+  return {};
+};
