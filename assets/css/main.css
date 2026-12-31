@@ -76,10 +76,11 @@
   --header-card-foreground: 210 40% 96%;
   --header-popover: 217 33% 17%;
   --header-popover-foreground: 210 40% 96%;
-  --header-primary: 199 89% 60%;
+  /* Header accent = the logo's royal blue (about #0A66FF), lightened so small text stays readable on the dark header (6.0:1). */
+  --header-primary: 217 100% 66%;
   --header-primary-foreground: 222 47% 11%;
-  --header-primary-hover: 199 89% 50%;
-  --header-primary-soft: 199 89% 15%;
+  --header-primary-hover: 217 100% 58%;
+  --header-primary-soft: 217 60% 18%;
   --header-secondary: 217 33% 22%;
   --header-secondary-foreground: 210 40% 96%;
   --header-muted: 217 33% 15%;
@@ -88,7 +89,7 @@
   --header-accent-foreground: 210 40% 96%;
   --header-border: 217 25% 24%;
   --header-input: 217 33% 15%;
-  --header-ring: 199 89% 60%;
+  --header-ring: 217 100% 66%;
 }
 
 @layer base {
