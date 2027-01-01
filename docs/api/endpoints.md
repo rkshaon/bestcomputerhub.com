@@ -530,6 +530,20 @@ This document serves as the authoritative inventory of all API operations for th
 - **Response Structure**: `{ success, data: { today, week, month } }`; each has `current`, `previous`, `growth_percentage` (`null` when `previous` is 0) and the four dates used. Active orders except `CANCELLED` and `RETURNED`; today vs yesterday, week (Monday start) and month vs the same span so far of last week / last month. Ignores list filters.
 - **Used By**: `useSalesService.getOrderPeriodCounts`, `<OrderPeriodCards>`
 
+#### Get Monthly Orders Report
+- **Endpoint**: `/api/v1/sales/reports/monthly-orders/`
+- **Method**: `GET`
+- **Permission**: `sale_api.view_sale`.
+- **Response Structure**: `{ success, data: { period: { months, start_date, end_date }, monthly_trend: [{ month: 'YYYY-MM', count }] } }`. Last 12 months including the current (unfinished) month, oldest first, zero-filled; active orders except `CANCELLED` and `RETURNED`. No parameters.
+- **Used By**: `useSalesService.getMonthlyOrders`, `<AnalyticsMonthlyBarCard>`
+
+#### Get Monthly Customer Signups Report
+- **Endpoint**: `/api/v1/customers/reports/monthly-signups/`
+- **Method**: `GET`
+- **Permission**: `customer_api.view_customerprofile`.
+- **Response Structure**: same shape as the monthly orders report; counted by account registration date.
+- **Used By**: `useCustomerService.getMonthlySignups`, `<AnalyticsMonthlyBarCard>`
+
 #### Track Order by Invoice Number (public)
 - **Endpoint**: `/api/v1/sales/track/{invoice_number}/`
 - **Method**: `GET`
