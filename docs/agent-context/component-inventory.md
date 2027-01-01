@@ -3647,3 +3647,9 @@ Components are classified using four standard metadata properties:
 - **Scope**: Admin orders page (`/admin/orders`), above `<OrderStatistics>`
 - **Purpose**: Three display-only cards: today's, this week's and this month's order count, each with the change against yesterday, last week and last month (same span so far). Exposes `refresh()`, called by the page's Refresh button and after a bulk status update.
 - **Important Behavior to Preserve**: Not clickable and not affected by the list filters; cancelled and returned orders are not counted (backend rule). Uses `useSalesService.getOrderPeriodCounts`.
+
+### `<AnalyticsMonthlyBarCard>`
+- **File Location**: `/features/admin/dashboard/components/AnalyticsMonthlyBarCard.vue`
+- **Scope**: Admin analytics page (`/admin/analytics`)
+- **Purpose**: A month-wise bar chart (last 12 months, no filters) built on `<AdminBarChart>`. Props: `title`, `noun` (singular, plural), `fetcher`, `color`, `chartLabel`. Loads its own data, shows loading/error (with retry), exposes `refresh()` for the page's refresh button. Used for "Customer Sign-ups by Month" and "Orders by Month".
+- **Important Behavior to Preserve**: The newest bar is the current, unfinished month (tooltip says "so far"); it does not react to the page's 7/30/90-day selector; each card is gated by its own permission on the page.

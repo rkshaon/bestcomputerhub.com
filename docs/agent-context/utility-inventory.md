@@ -481,6 +481,14 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `mapMonthlyReport`, `monthAxisLabel` & `monthTooltipTitle`
+- **File Location**: `/utils/monthlyReport.ts`
+- **Category**: Mapper / Pure helpers
+- **Scope**: Admin analytics month-wise charts
+- **Purpose**: Maps `monthly-orders` / `monthly-signups` responses to `{ month: 'YYYY-MM', count }[]` (oldest first) and formats labels (`Dec 2026`; tooltip `December 2026 (so far)` for the unfinished month).
+- **Files or Features Currently Using It**: `useSalesService.getMonthlyOrders`, `useCustomerService.getMonthlySignups`, `<AnalyticsMonthlyBarCard>`. Tests: `/tests/monthly-report.test.ts`.
+- **Important Behavior to Preserve**: The last point is always the current, unfinished month.
+
 ### `ORDER_PERIOD_CARDS`, `mapOrderPeriodCounts` & `describeOrderPeriodChange`
 - **File Location**: `/utils/orderPeriodCounts.ts`
 - **Category**: Mapper / Pure helpers
