@@ -1006,6 +1006,7 @@ Components are classified using four standard metadata properties:
 - **State Owned**: `imageError` boolean state for graceful icon fallback.
 - **Calls API**: No.
 - **Related Composables/Services**: `decodeHtmlEntities`, `getCategoryIcon`.
+- **Icon Sizing**: 52×52 px box with `p-0.5`, so an uploaded icon renders at 48×48 px; the Lucide fallback is 28×28 px (`w-7 h-7`). Uploaded icons are 64×64 px (backend rule), so keep the padding small but non-zero: at 0 the rounded corners clip edge-to-edge artwork.
 - **Responsive Responsibility**: Fills parent CSS Grid cell (`w-full`).
 - **Reusability Level**: High.
 - **Important Behavior to Preserve**: Graceful image error fallback and trailing-slash routing.
