@@ -33,6 +33,7 @@ import OrderInvoiceButtons from '@/components/commerce/OrderInvoiceButtons.vue';
 import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
 import { orderStatusStyle } from '@/utils/adminStatus';
 import { ORDER_DATE_RANGE_OPTIONS, orderDateRangeParams, parseOrderDateRange } from '@/utils/orderDateRange';
+import OrderPeriodCards from '@/components/admin/orders/OrderPeriodCards.vue';
 import OrderStatistics from '@/components/admin/orders/OrderStatistics.vue';
 import OrderBulkStatusBar from '@/components/admin/orders/OrderBulkStatusBar.vue';
 import OrderBulkStatusConfirmModal from '@/components/admin/orders/OrderBulkStatusConfirmModal.vue';
@@ -87,6 +88,7 @@ const statuses = ref<OrderStatusOption[]>([]);
 const transitions = ref<Record<string, string[]>>({});
 const viewMode = ref<'table' | 'kanban'>('table');
 const statsRef = ref<InstanceType<typeof OrderStatistics> | null>(null);
+const periodRef = ref<InstanceType<typeof OrderPeriodCards> | null>(null);
 
 const navigateToOrder = (order: Order) => router.push(`/admin/orders/${order.id}`);
 
@@ -304,6 +306,7 @@ const closeBulkModal = () => {
     bulkTargetStatus.value = '';
     fetchOrders();
     statsRef.value?.refresh();
+    periodRef.value?.refresh();
   }
 };
 
@@ -415,11 +418,12 @@ const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all';
 
     <template #header-actions>
       <AdminHeaderActions>
-        <AdminRefreshButton :loading="isLoading" @click="() => { fetchOrders(); statsRef?.refresh(); }" />
+        <AdminRefreshButton :loading="isLoading" @click="() => { fetchOrders(); statsRef?.refresh(); periodRef?.refresh(); }" />
       </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">
+      <OrderPeriodCards ref="periodRef" />
       <OrderStatistics ref="statsRef" v-model="statusFilter" :statuses="statuses" />
       <!-- Search & Filters -->
       <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card border border-border px-3.5 py-2.5 rounded-xl shadow-xs">

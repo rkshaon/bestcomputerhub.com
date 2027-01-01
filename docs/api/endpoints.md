@@ -437,6 +437,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/analytics/traffic/` | GET | Analytics | `useAnalyticsService` (GA4 report; needs `analytics_api.view_analytics_report`) |
 | `/api/v1/sales/pending-count/` | GET | Sales | `useSalesService` |
 | `/api/v1/sales/summary/` | GET | Sales | `useSalesService` (order counts per status) |
+| `/api/v1/sales/reports/period-counts/` | GET | Sales | `useSalesService` (today / week / month order counts vs previous period) |
 | `/api/v1/sales/track/{invoice_number}/` | GET | Sales | `useSalesService` (public order tracking) |
 | `/api/v1/products/reports/restock-insight/` | GET | Products | `useProductService` (needs `product_api.view_product`) |
 | `/api/v1/product-images/{id}/optimize/` | POST | Products | `useProductService` |
@@ -521,6 +522,13 @@ This document serves as the authoritative inventory of all API operations for th
 - **Permission**: `sale_api.view_sale`.
 - **Response Structure**: `{ success, data: Record<status, number> }`, one count per sale status (zero when none), computed over the same queryset and filters as the sales list.
 - **Used By**: `useSalesService.getSalesSummary`
+
+#### Get Order Period Counts
+- **Endpoint**: `/api/v1/sales/reports/period-counts/`
+- **Method**: `GET`
+- **Permission**: `sale_api.view_sale`.
+- **Response Structure**: `{ success, data: { today, week, month } }`; each has `current`, `previous`, `growth_percentage` (`null` when `previous` is 0) and the four dates used. Active orders except `CANCELLED` and `RETURNED`; today vs yesterday, week (Monday start) and month vs the same span so far of last week / last month. Ignores list filters.
+- **Used By**: `useSalesService.getOrderPeriodCounts`, `<OrderPeriodCards>`
 
 #### Track Order by Invoice Number (public)
 - **Endpoint**: `/api/v1/sales/track/{invoice_number}/`
