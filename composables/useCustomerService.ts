@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useApiClient } from './useApiClient';
 import { extractErrorMessage } from './useToast';
+import { mapMonthlyReport, type MonthlyReportPoint } from '@/utils/monthlyReport';
 import type { CustomerAddress, CustomerCart, CustomerOverview, CustomerDetail, CustomerQueryParams, CustomerSummary, CustomerVerification, NewCustomersReport, PaginatedCustomers, PaginatedCustomerWishlist, SmsPreferences } from '@/types';
 
 export const useCustomerService = () => {
@@ -108,6 +109,11 @@ export const useCustomerService = () => {
         results: []
       };
     }
+  };
+
+  const getMonthlySignups = async (): Promise<MonthlyReportPoint[]> => {
+    const data = await apiClient.request<any>('/api/v1/customers/reports/monthly-signups/', { method: 'GET' });
+    return mapMonthlyReport(data);
   };
 
   /**
@@ -237,6 +243,7 @@ export const useCustomerService = () => {
     getCustomerWishlist,
     getCustomerAddresses,
     getNewCustomersReport,
+    getMonthlySignups,
     isLoading,
     errorMsg
   };

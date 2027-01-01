@@ -19,10 +19,13 @@ import { formatRate } from '@/utils/customerSummary';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useDashboardReports } from '@/features/admin/dashboard/composables/useDashboardReports';
 import { useLiveVisitors } from '@/composables/useLiveVisitors';
+import { useSalesService } from '@/composables/useSalesService';
+import { useCustomerService } from '@/composables/useCustomerService';
 import DashboardStatCard from '@/features/admin/components/DashboardStatCard.vue';
 import DashboardSalesTrendCard from '@/features/admin/dashboard/components/DashboardSalesTrendCard.vue';
 import DashboardTopSellingCard from '@/features/admin/dashboard/components/DashboardTopSellingCard.vue';
 import DashboardRestockInsightCard from '@/features/admin/dashboard/components/DashboardRestockInsightCard.vue';
+import AnalyticsMonthlyBarCard from '@/features/admin/dashboard/components/AnalyticsMonthlyBarCard.vue';
 import DashboardTrafficCard from '@/features/admin/dashboard/components/DashboardTrafficCard.vue';
 
 definePageMeta({
@@ -36,6 +39,11 @@ const canViewSalesPerformance = computed(() => hasPermission('sale_api.view_sale
 const canViewCustomerReport = computed(() => hasPermission('customer_api.view_customerprofile'));
 
 const performanceDays = ref<number>(30);
+
+const salesService = useSalesService();
+const customerService = useCustomerService();
+const monthlyOrdersRef = ref<InstanceType<typeof AnalyticsMonthlyBarCard> | null>(null);
+const monthlySignupsRef = ref<InstanceType<typeof AnalyticsMonthlyBarCard> | null>(null);
 
 const {
   performanceData,
@@ -134,6 +142,15 @@ const refreshAnalytics = async () => {
   await Promise.allSettled(tasks);
 };
 
+// The monthly charts take no filter, so only the refresh button reloads them.
+const refreshAll = async () => {
+  await Promise.allSettled([
+    refreshAnalytics(),
+    monthlyOrdersRef.value?.refresh(),
+    monthlySignupsRef.value?.refresh()
+  ]);
+};
+
 watch(performanceDays, refreshAnalytics);
 
 onMounted(refreshAnalytics);
@@ -167,7 +184,7 @@ onMounted(refreshAnalytics);
             {{ d }}D
           </button>
         </div>
-        <UiButton variant="outline" class="rounded-2xl h-11 px-4 gap-2 border-slate-200 dark:border-slate-800" :disabled="isRefreshing" @click="refreshAnalytics">
+        <UiButton variant="outline" class="rounded-2xl h-11 px-4 gap-2 border-slate-200 dark:border-slate-800" :disabled="isRefreshing" @click="refreshAll">
           <RefreshCcw :class="cn('w-4 h-4', isRefreshing && 'animate-spin')" />
         </UiButton>
       </div>
@@ -327,6 +344,28 @@ onMounted(refreshAnalytics);
             </div>
           </template>
         </DashboardStatCard>
+      </div>
+
+      <!-- Month-wise reports (last 12 months, no filters) -->
+      <div v-if="canViewSalesPerformance || canViewCustomerReport" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <AnalyticsMonthlyBarCard
+          v-if="canViewCustomerReport"
+          ref="monthlySignupsRef"
+          title="Customer Sign-ups by Month"
+          :noun="['sign-up', 'sign-ups']"
+          :fetcher="customerService.getMonthlySignups"
+          color="#7c3aed"
+          chart-label="Customer sign-ups by month bar chart"
+        />
+        <AnalyticsMonthlyBarCard
+          v-if="canViewSalesPerformance"
+          ref="monthlyOrdersRef"
+          title="Orders by Month"
+          :noun="['order', 'orders']"
+          :fetcher="salesService.getMonthlyOrders"
+          color="#2563eb"
+          chart-label="Orders by month bar chart"
+        />
       </div>
 
       <!-- Revenue Trend + Top Products -->
