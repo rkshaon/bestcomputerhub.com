@@ -481,6 +481,14 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `ORDER_DATE_RANGE_OPTIONS`, `orderDateRangeParams` & `parseOrderDateRange`
+- **File Location**: `/utils/orderDateRange.ts`
+- **Category**: Mapper / Pure helpers
+- **Scope**: Admin orders list (`/admin/orders`)
+- **Purpose**: The date filter presets (All Dates, Today, Yesterday, Last 3 days, This week, Last week, Last 3 weeks, This month, Last month, Last 3 months, Custom date). `orderDateRangeParams(range, { from, to }, now?)` returns the sales API's inclusive `start_date` / `end_date` (`YYYY-MM-DD`, browser local days). `parseOrderDateRange` falls back to `all` for an unknown URL value.
+- **Files or Features Currently Using It**: `/pages/admin/orders/index.vue`. Tests: `/tests/order-date-range.test.ts`.
+- **Important Behavior to Preserve**: Weeks start on Monday. "Last N days/weeks/months" are rolling windows that end today and include it (3 days = today and the two before; 3 weeks = 21 days; 3 months = the day after the same date three months back). Custom with From after To sends no dates. The URL keeps `range`, plus `from` / `to` for Custom.
+
 ### `PRODUCT_AVAILABILITY_OPTIONS`, `availabilityFromFlags`, `flagsFromAvailability` & `availabilityListParams`
 - **File Location**: `/utils/productAvailabilityFilter.ts`
 - **Category**: Mapper / Pure helpers
