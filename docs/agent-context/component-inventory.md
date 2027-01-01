@@ -3641,3 +3641,9 @@ Components are classified using four standard metadata properties:
 - **Storefront**: `/pages/campaign/[slug].vue` (linked CMS text first via `collectRichTextBlocks`, then countdown and the `?campaign=<slug>` product grid; the API's 404 shows the not-found page), `/components/commerce/CampaignCountdown.vue` (server-time offset, `ended` event), `/components/home/HomeLiveCampaigns.vue` and a "Live campaigns" row in `/components/layout/Footer.vue` (both via `useLiveCampaigns`; hidden when none).
 - **Changed**: `ProductCard`, `RelatedProductCard` and the product page badge read "<campaign> -N%" when `product.campaign` is set; the product page counts down to `campaign.ends_at`; `OrderDetailView` prints "Campaign: <name>" on a line sold under one (customer and staff; never in public tracking); `ProductPriceCell` links the live and scheduled campaign.
 - **Calls API**: Yes (`useCampaignService`). **Tests**: `/tests/campaign-utils.test.ts`, `/tests/campaign-wiring.test.ts`.
+
+### `<OrderPeriodCards>`
+- **File Location**: `/components/admin/orders/OrderPeriodCards.vue`
+- **Scope**: Admin orders page (`/admin/orders`), above `<OrderStatistics>`
+- **Purpose**: Three display-only cards: today's, this week's and this month's order count, each with the change against yesterday, last week and last month (same span so far). Exposes `refresh()`, called by the page's Refresh button and after a bulk status update.
+- **Important Behavior to Preserve**: Not clickable and not affected by the list filters; cancelled and returned orders are not counted (backend rule). Uses `useSalesService.getOrderPeriodCounts`.

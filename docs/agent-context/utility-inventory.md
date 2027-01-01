@@ -481,6 +481,14 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `ORDER_PERIOD_CARDS`, `mapOrderPeriodCounts` & `describeOrderPeriodChange`
+- **File Location**: `/utils/orderPeriodCounts.ts`
+- **Category**: Mapper / Pure helpers
+- **Scope**: Admin orders list (`<OrderPeriodCards>`)
+- **Purpose**: Maps `/api/v1/sales/reports/period-counts/` to `{ today, week, month }` (`current`, `previous`, `growthPercentage`) and words the change line ("▲ 20% vs yesterday (10)"; "New" when the previous count is 0 and there are orders; "No change" when it rounds to 0).
+- **Files or Features Currently Using It**: `/components/admin/orders/OrderPeriodCards.vue`, `useSalesService.getOrderPeriodCounts`. Tests: `/tests/order-period-counts.test.ts`.
+- **Important Behavior to Preserve**: The backend computes counts and growth; the frontend never recomputes them.
+
 ### `ORDER_DATE_RANGE_OPTIONS`, `orderDateRangeParams` & `parseOrderDateRange`
 - **File Location**: `/utils/orderDateRange.ts`
 - **Category**: Mapper / Pure helpers
