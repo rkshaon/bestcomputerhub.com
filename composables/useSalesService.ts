@@ -5,6 +5,7 @@ import type { Order, OrderStatusResponse, BackendSaleTrackingResponse, TrackedOr
 import type { BackendOrderDetail } from '@/types/checkout';
 import type { SalesPerformanceReport, CategorySalesReport, BrandSalesReport, RecentOrder } from '@/types/admin';
 import { mapOrderSummary, mapOrderDetail, mapTrackedOrder } from '@/utils/order';
+import { mapOrderPeriodCounts, type OrderPeriodCounts } from '@/utils/orderPeriodCounts';
 
 export const pendingOrdersCount = ref<number | null>(null);
 
@@ -102,6 +103,11 @@ export const useSalesService = () => {
     }
   };
 
+  const getOrderPeriodCounts = async (): Promise<OrderPeriodCounts> => {
+    const data = await apiClient.request<any>('/api/v1/sales/reports/period-counts/', { method: 'GET' });
+    return mapOrderPeriodCounts(data);
+  };
+
   const getSalesPerformance = async (days: number = 90): Promise<SalesPerformanceReport> => {
     try {
       const response = await apiClient.request<{ data?: SalesPerformanceReport } & SalesPerformanceReport>('/api/v1/sales/reports/performance/', {
@@ -192,6 +198,7 @@ export const useSalesService = () => {
     updateStatus,
     markPaid,
     getSalesSummary,
+    getOrderPeriodCounts,
     getSalesPerformance,
     getSalesByCategory,
     getSalesByBrand,
