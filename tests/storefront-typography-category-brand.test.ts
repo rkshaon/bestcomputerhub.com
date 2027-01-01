@@ -30,19 +30,24 @@ test('both pages: breadcrumb strip band is py-6 and content sits at the standard
   assert.doesNotMatch(brand, /py-12/);
 });
 
-test('brand filter sidebar uses the same H3 20px and H4 18px titles as the category sidebar', () => {
-  // The sidebar is the shared ListingFilters component: both pages get the same H3 and the
-  // Search / Price Threshold H4s from it, and each page adds one H4 of its own in the extra slot.
+test('brand filter sidebar uses the same H3 20px title and lighter H4 block labels as the category sidebar', () => {
+  // The sidebar is the shared ListingFilters component: both pages get the same "Filters" H3 and the
+  // Availability and Price Range H4s from it, and each page adds one H4 of its own in the extra slot.
   const filters = read('components/commerce/ListingFilters.vue');
-  const h3 = /<h3 class="h-11 font-display font-bold tracking-tight text-\[20px\] text-foreground flex items-center gap-2">/;
-  const h4 = /<h4 class="text-\[18px\] font-bold tracking-tight text-foreground">/g;
+  const h4 = /<h4 class="text-base font-semibold tracking-tight text-foreground">/g;
+  const h3 = /<h3 class="h-11 font-display font-bold tracking-tight text-\[20px\] text-foreground flex items-center">Filters<\/h3>/;
   assert.match(filters, h3);
+  // Block labels are 16px semibold (the H5 style), not 18px bold.
+  assert.doesNotMatch(filters, /text-\[18px\] font-bold/);
+  assert.doesNotMatch(read('components/commerce/CategoryAttributeFilters.vue'), /text-\[18px\] font-bold/);
   assert.equal((filters.match(h4) || []).length, 2);
+  assert.match(filters, />Availability<\/h4>/);
+  assert.match(filters, />Price Range<\/h4>/);
   assert.match(brand, /<CommerceListingFilters/);
   assert.match(category, /<CommerceListingFilters/);
   assert.equal((brand.match(h4) || []).length, 1);
   assert.equal((category.match(h4) || []).length, 1);
-  assert.doesNotMatch(filters, /text-\[10px\] font-extrabold uppercase tracking-widest text-muted-foreground">(Search Brand|Price Threshold)/);
+  assert.doesNotMatch(filters, /text-\[10px\] font-extrabold uppercase tracking-widest text-muted-foreground">(Search Brand|Price Range)/);
   assert.doesNotMatch(brand, /<aside/);
 });
 

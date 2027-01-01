@@ -807,15 +807,31 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/components/commerce/ListingFilters.vue`
 - **Component Type**: Domain component / Filter UI
 - **Scope**: Storefront
-- **Purpose**: Shared product-listing filter sidebar: "Advanced Filters" header, Reset All, mobile Show/Hide toggle (with active count), search box and price slider.
+- **Purpose**: Shared product-listing filter sidebar: a "Filters" label on the left of the header row, Reset All and the mobile Show/Hide toggle (with active count) on the right, an "Availability" radio list (In stock, Out of stock, Upcoming, All) above the "Price Range" slider. No search box (search is `<CommerceListingSearch>`, above the products).
 - **Routes/Pages Used**: Category page (`/product-category/[...slug]/`); brand page (`/brand/[slug]/`).
-- **Props / Events**: `searchTitle`, `searchPlaceholder?` (default "Search collection..."), `searchQuery` (`v-model:search-query`), `maxPrice` (`v-model:max-price`), `minPriceLimit`, `maxPriceLimit`, `priceSliderDisabled`, `activeFilterCount`, `panelId?` (default `listing-filter-panel`); emits `update:searchQuery`, `update:maxPrice`, `reset`.
+- **Props / Events**: `maxPrice` (`v-model:max-price`), `availability` (`v-model:availability`, a `ProductAvailabilityFilter`), `minPriceLimit`, `maxPriceLimit`, `priceSliderDisabled`, `activeFilterCount`, `panelId?` (default `listing-filter-panel`); emits `update:maxPrice`, `update:availability`, `reset`.
 - **Slots**: `extra` (page-specific filter such as a Brands or Categories list, after the price block) and `attributes` (last; the attribute facet component).
 - **What It Explicitly Does Not Own**: Filter state, debouncing, data fetching or URL sync (the page owns them).
 - **State Owned**: Mobile open/closed state only.
 - **Calls API**: No.
 - **Reusability Level**: High (any product listing).
-- **Important Behavior to Preserve**: Panel is always visible from `lg`; hidden on mobile until toggled. `searchQuery` and `maxPrice` are `defineModel`s bound with `v-model` on the native inputs, so the search box keeps Vue's IME-safe text handling (no update mid-composition); do not replace them with `:value` + `@input`.
+- **Important Behavior to Preserve**: Panel is always visible from `lg`; hidden on mobile until toggled. `maxPrice` is a `defineModel` bound with `v-model` on the native range input.
+- **Known Architectural Risks**: None.
+
+---
+
+### `<CommerceListingSearch>`
+- **Exact File Location**: `/components/commerce/ListingSearch.vue`
+- **Component Type**: Domain component / Listing UI
+- **Scope**: Storefront
+- **Purpose**: Search bar for the top-left of the products container: it fills its container and is placed by the page in `<CommerceListingToolbar>`'s `search` slot (same row as the page-size/view/sort controls).
+- **Routes/Pages Used**: Category page; brand page.
+- **Props / Events**: `v-model` (the query), `placeholder?` (default "Search products..."), `label?` (aria-label); emits `update:modelValue`.
+- **What It Explicitly Does Not Own**: Debouncing, fetching and resetting the query (the page owns them).
+- **State Owned**: None (`defineModel`).
+- **Calls API**: No.
+- **Reusability Level**: High (any product listing).
+- **Important Behavior to Preserve**: Bound with `v-model` on the native input so Vue's IME-safe text handling is kept (no update mid-composition); do not replace it with `:value` + `@input`. It is outside the collapsible filter panel, so it stays visible on mobile.
 - **Known Architectural Risks**: None.
 
 ---
@@ -824,10 +840,11 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/components/commerce/ListingToolbar.vue`
 - **Component Type**: Domain component / Listing UI
 - **Scope**: Storefront
-- **Purpose**: Shared product-listing toolbar: title, page-size select, optional Grid/List toggle and sort select.
+- **Purpose**: Shared product-listing toolbar: an optional `search` slot on the left (takes all the space the controls leave, at least 16rem; full width on mobile, where it stacks above the controls; the controls wrap to the next line if the row is too narrow) and the page-size select, optional Grid/List toggle and sort select on the right. It has no title; the category/brand name is not repeated above the products.
 - **Routes/Pages Used**: Category page; brand page.
-- **Props / Events**: `title`, `pageSize` (`v-model:page-size`), `sort` (`v-model:sort`), `sortOptions`, `pageSizeOptions?` (default 16/24/48/96), `showViewToggle?` (default false), `viewMode?` (`v-model:view-mode`); emits `update:pageSize`, `update:sort`, `update:viewMode`.
+- **Props / Events**: `pageSize` (`v-model:page-size`), `sort` (`v-model:sort`), `sortOptions`, `pageSizeOptions?` (default 16/24/48/96), `showViewToggle?` (default false), `viewMode?` (`v-model:view-mode`); emits `update:pageSize`, `update:sort`, `update:viewMode`.
 - **What It Explicitly Does Not Own**: Which sort values the backend accepts (use `PRODUCT_SORT_OPTIONS` from `/utils/productSort.ts`), view-mode rendering of the grid.
+- **Slots**: `search` (left of the controls; the pages pass `<CommerceListingSearch>`).
 - **State Owned**: None (`pageSize`, `sort`, `viewMode` are `defineModel`s).
 - **Calls API**: No.
 - **Reusability Level**: High.
@@ -861,7 +878,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Domain component / Feature
 - **Scope**: Storefront
 - **Purpose**: The product page FAQs tab: answered product questions as an accordion, and the ask-a-question form.
-- **Routes/Pages Used**: Product detail page (`/product/[slug]/`), rendered only while the FAQs tab is active. `#faqs` in the URL opens the tab.
+- **Routes/Pages Used**: Product detail page (`/product/[slug]/`), rendered with the other sections (the tab bar only jumps to it). `#faqs` in the URL scrolls to it. Layout: plain heading, then the ask-a-question form (always open, no button/X/Cancel; cleared after a send, guest keeps the "question received" banner until they type again), then the questions in one divided accordion card; no separate empty message (the header text covers it). The form sits above the list because the list loads more on scroll. **Known, accepted risk:** an always-visible form may attract more spam questions; the only protection is the backend limit (5/hour per guest, 20/hour per user) and no CAPTCHA. Revisit if junk questions appear.
 - **Props / Events**: `productId: number | string`, `productName: string`; no events.
 - **Main Responsibilities**:
   - Infinite list of published questions (first answered one open), plus the signed-in asker's own pending questions marked "Awaiting answer".
@@ -884,7 +901,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Domain component / Feature
 - **Scope**: Storefront
 - **Purpose**: The product page Reviews tab: backend rating summary, review list and the write-a-review form.
-- **Routes/Pages Used**: Product detail page (`/product/[slug]/`), rendered only while the Reviews tab is active (so its requests run on demand). `#reviews` in the URL opens the tab.
+- **Routes/Pages Used**: Product detail page (`/product/[slug]/`), rendered with the other sections (the tab bar only jumps to it). `#reviews` in the URL scrolls to it. Layout: plain heading row with the "Write a Review" button beside it (no header card); compact review cards. Cards on the product page share `rounded-xl` and `p-4 sm:p-5`.
 - **Props / Events**: `productId: number | string`, `productName: string`; no events.
 - **Main Responsibilities**:
   - Average rating and count from `getReviewSummary` (never computed from the loaded reviews).
@@ -1028,7 +1045,7 @@ Components are classified using four standard metadata properties:
 - **Responsive Responsibility**: Responsive logo card containers (`w-32 sm:w-36 md:w-40 h-16 sm:h-20` with `p-2 sm:p-3`), seamless full-width infinite marquee across screen sizes.
 - **Reusability Level**: High
 - **Important Behavior to Preserve**: Continuous CSS marquee animation, seamless duplicated track loop, pause-on-hover, brand links.
-- **#711**: the homepage passes **every** active brand (`useBrandService().getAllBrands()` follows the paginated `/api/v1/brands/` page by page, server-rendered with `useAsyncData`). The loop duration scales with the brand count (`getMarqueeDurationSeconds`, set as the `--marquee-duration` CSS variable). A brand with no logo is shown as a text name card, not a stock photo. The track is `w-max` (#713): `translateX(-50%)` is relative to the track's own width, so it must equal the content width or the strip barely moves.
+- **#711**: the homepage passes **every** active brand (`useBrandService().getAllBrands()` follows the paginated `/api/v1/brands/` page by page, server-rendered with `useAsyncData`), ordered by product count: the page sends `ordering=-product_count,name,id` (most active products first; name and id keep equal counts stable across pages), and `getAllBrands({ ordering })` keeps the server's order instead of re-sorting by display order. Brands with no products come last. The loop duration scales with the brand count (`getMarqueeDurationSeconds`, set as the `--marquee-duration` CSS variable). A brand with no logo is shown as a text name card, not a stock photo. The track is `w-max` (#713): `translateX(-50%)` is relative to the track's own width, so it must equal the content width or the strip barely moves.
 - **Known Architectural Risks**: None.
 
 ---
@@ -2306,8 +2323,8 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/products/components/ProductFilterBar.vue`, `/features/admin/products/components/ProductCategoryFilter.vue`, `/features/admin/products/components/ProductBrandFilter.vue`
 - **Component Type**: Admin filter components (presentational)
 - **Scope**: Admin
-- **Purpose**: The products filter row (search, grid/list toggle, ZERO price, Out of Stock, In Stock and Upcoming toggles, clear, items per page) with a `category-filter` slot and a `brand-filter` slot, and the two structurally-identical multi-select popovers (search, infinite list, outside-click and Escape dismissal, focus handling) that fill them. Out of Stock and In Stock are opposite ends of the same backend `is_out_of_stock` flag; the parent page keeps them mutually exclusive.
-- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). `<ProductFilterBar>` takes `v-model:search`, `v-model:view-mode`, `v-model:is-zero`, `v-model:is-out-of-stock`, `v-model:is-in-stock`, `v-model:is-upcoming`, `v-model:items-per-page` and `hasActiveFilters`, and emits `clear`. `<ProductCategoryFilter>` takes `v-model:search`, `selectedCategoryIds`, `buttonLabel`, `categories`, `isLoading`, `hasMore`, `isFetchingNext`, `error`, emits `open`, `toggle`, `clear`, `load-more`, and exposes `close(restoreFocus?)`. `<ProductBrandFilter>` is the same contract with `selectedBrandIds`/`brands` in place of `selectedCategoryIds`/`categories`; selected brands are also shown as removable pills via `<AdminActiveFilters>` rendered by the page just below `<ProductFilterBar>` (Category keeps its own trigger-button badge only, no pills, per an explicit decision not to retrofit it). Each brand row also shows its `product_count` (falling back to the mock-only `productCount`) and the list carries one extra pseudo-row, sentinel id `"0"`, for "No brand" — toggled and stored in `selectedBrandIds` exactly like a real brand id, resolved to the label "No brand" by the page's `brandNameById` rather than a brand lookup.
+- **Purpose**: The products filter row (search, grid/list toggle, an Availability select (All / In stock / Out of stock / Upcoming), ZERO price and the other toggles, clear, items per page) with a `category-filter` slot and a `brand-filter` slot, and the two structurally-identical multi-select popovers (search, infinite list, outside-click and Escape dismissal, focus handling) that fill them. The Availability select is one choice over the page's three flags (`is_out_of_stock`, `is_in_stock`, `is_upcoming`); the page maps it with `availabilityFromFlags`/`flagsFromAvailability` (`/utils/productAvailabilityFilter.ts`), so the overview cards and the old URL parameters keep working, and a URL combining flags resolves to one option. Out of Stock and In Stock are opposite ends of the same backend `is_out_of_stock` flag; the parent page keeps them mutually exclusive.
+- **Routes/Pages Used**: Admin Products Page (`/admin/products/`). `<ProductFilterBar>` takes `v-model:search`, `v-model:view-mode`, `v-model:is-zero`, `v-model:availability`, `v-model:items-per-page` and `hasActiveFilters`, and emits `clear`. `<ProductCategoryFilter>` takes `v-model:search`, `selectedCategoryIds`, `buttonLabel`, `categories`, `isLoading`, `hasMore`, `isFetchingNext`, `error`, emits `open`, `toggle`, `clear`, `load-more`, and exposes `close(restoreFocus?)`. `<ProductBrandFilter>` is the same contract with `selectedBrandIds`/`brands` in place of `selectedCategoryIds`/`categories`; selected brands are also shown as removable pills via `<AdminActiveFilters>` rendered by the page just below `<ProductFilterBar>` (Category keeps its own trigger-button badge only, no pills, per an explicit decision not to retrofit it). Each brand row also shows its `product_count` (falling back to the mock-only `productCount`) and the list carries one extra pseudo-row, sentinel id `"0"`, for "No brand" — toggled and stored in `selectedBrandIds` exactly like a real brand id, resolved to the label "No brand" by the page's `brandNameById` rather than a brand lookup.
 - **What It Explicitly Does Not Own**: Fetching categories/brands, the button labels and URL sync (the page owns them).
 - **Known Architectural Risks**: None.
 
@@ -2508,7 +2525,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/brands/components/BrandFilterBar.vue`
 - **Component Type**: Admin filter row (presentational)
 - **Scope**: Admin
-- **Purpose**: Search box, grid/list view toggle, status select and, in list view, the items-per-page select. Has a "No products" toggle (`v-model:no-product-filter`) that the page sends as `no_product=true` and keeps in the URL as `?no_product=true`.
+- **Purpose**: Search box, grid/list view toggle, status select and, in list view, the items-per-page select. Has a "No products" toggle (`v-model:no-product-filter`) that the page sends as `no_product=true` and keeps in the URL as `?no_product=true`, and a Sort select (`v-model:sort-order`: Display order, Alphanumeric (A-Z), Products count (most first)) kept in the URL as `?ordering=` (absent for the default).
 - **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). `v-model:search-query`, `v-model:view-mode`, `v-model:status-filter`, `v-model:items-per-page`.
 - **What It Explicitly Does Not Own**: URL query sync and refetching; the page watches the models.
 - **Important Behavior to Preserve**: The page-size select is shown in list view only.
@@ -2521,7 +2538,7 @@ Components are classified using four standard metadata properties:
 - **Component Type**: Admin grid card (presentational)
 - **Scope**: Admin
 - **Purpose**: One brand card of the grid view: logo, status pill, name, slug, description, item count, order and view/edit/delete buttons. Has the same activate/deactivate toggle (`toggle-active` event); an inactive brand is not draggable. Shows the same "View on Storefront" link (from `getStorefrontBrandUrl`, hidden for an inactive brand).
-- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `brand`, `isDragged`, `isDragOver`; emits `view`, `edit`, `delete` with the brand id. Drag listeners passed by the page fall through to the root.
+- **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`). Props: `brand`, `isDragged`, `isDragOver`, `reorderable` (drag-and-drop is on: Display order sort and edit permission); emits `view`, `edit`, `delete` with the brand id. Drag listeners passed by the page fall through to the root.
 - **What It Explicitly Does Not Own**: Drag-and-drop state and reordering (see `useBrandReorder`).
 - **Important Behavior to Preserve**: The root is `draggable` and the drag classes follow `isDragged` / `isDragOver`.
 - **Known Architectural Risks**: None.
@@ -2604,7 +2621,7 @@ Components are classified using four standard metadata properties:
 - **Exact File Location**: `/features/admin/brands/composables/useBrandLogoUpload.ts`, `/features/admin/brands/composables/useBrandReorder.ts`
 - **Component Type**: Admin composables
 - **Scope**: Admin
-- **Purpose**: `useBrandLogoUpload(formError)` holds the brand form's logo file, preview URL (blob or saved URL) and dropzone state, validates type (image) and size (5 MB) and writes messages to `formError`. `useBrandReorder({ brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView })` owns the drag state, the grid/list drag handlers, the optimistic display-order permutation, persistence through one `reorderBrands` call, and the table row class/attrs helpers.
+- **Purpose**: `useBrandLogoUpload(formError)` holds the brand form's logo file, preview URL (blob or saved URL) and dropzone state, validates type (image) and size (5 MB) and writes messages to `formError`. `useBrandReorder({ brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView, canEdit, canReorder })` (`canReorder`: re-ordering is off unless the sort is Display order) owns the drag state, the grid/list drag handlers, the optimistic display-order permutation, persistence through one `reorderBrands` call, and the table row class/attrs helpers.
 - **Routes/Pages Used**: Admin Brands Page (`/admin/brands/`).
 - **Calls API**: `useBrandReorder` through the page's `brandService` (`reorderBrands`, `POST /api/v1/brands/reorder/`); `useBrandLogoUpload` does not.
 - **Important Behavior to Preserve**: A failed reorder save refreshes the active view; the page's service instance is passed in so its error state is kept.
@@ -3624,3 +3641,9 @@ Components are classified using four standard metadata properties:
 - **Storefront**: `/pages/campaign/[slug].vue` (linked CMS text first via `collectRichTextBlocks`, then countdown and the `?campaign=<slug>` product grid; the API's 404 shows the not-found page), `/components/commerce/CampaignCountdown.vue` (server-time offset, `ended` event), `/components/home/HomeLiveCampaigns.vue` and a "Live campaigns" row in `/components/layout/Footer.vue` (both via `useLiveCampaigns`; hidden when none).
 - **Changed**: `ProductCard`, `RelatedProductCard` and the product page badge read "<campaign> -N%" when `product.campaign` is set; the product page counts down to `campaign.ends_at`; `OrderDetailView` prints "Campaign: <name>" on a line sold under one (customer and staff; never in public tracking); `ProductPriceCell` links the live and scheduled campaign.
 - **Calls API**: Yes (`useCampaignService`). **Tests**: `/tests/campaign-utils.test.ts`, `/tests/campaign-wiring.test.ts`.
+
+### `<OrderPeriodCards>`
+- **File Location**: `/components/admin/orders/OrderPeriodCards.vue`
+- **Scope**: Admin orders page (`/admin/orders`), above `<OrderStatistics>`
+- **Purpose**: Three display-only cards: today's, this week's and this month's order count, each with the change against yesterday, last week and last month (same span so far). Exposes `refresh()`, called by the page's Refresh button and after a bulk status update.
+- **Important Behavior to Preserve**: Not clickable and not affected by the list filters; cancelled and returned orders are not counted (backend rule). Uses `useSalesService.getOrderPeriodCounts`.

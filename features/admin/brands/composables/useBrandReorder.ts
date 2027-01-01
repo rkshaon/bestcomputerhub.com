@@ -16,6 +16,8 @@ interface Options {
   isLoading: Ref<boolean>;
   refreshActiveView: () => Promise<void>;
   canEdit: Ref<boolean>;
+  // Re-ordering is only meaningful in Display order; another sort would save a meaningless order.
+  canReorder: Ref<boolean>;
 }
 
 /**
@@ -24,7 +26,7 @@ interface Options {
  * saved with one atomic request; on failure the view is refreshed.
  */
 export function useBrandReorder(options: Options) {
-  const { brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView, canEdit } = options;
+  const { brandService, viewMode, gridBrands, brandsList, isLoading, refreshActiveView, canEdit, canReorder } = options;
 
   const isInactive = (id: BrandId) =>
     [...gridBrands.value, ...brandsList.value].some(b => b.id === id && b.is_active === false);
@@ -33,7 +35,10 @@ export function useBrandReorder(options: Options) {
   const dragOverBrandId = ref<BrandId | null>(null);
 
   const onDragStart = (event: DragEvent, id: BrandId) => {
-    if (!canEdit.value) return;
+    if (!canEdit.value || !canReorder.value) {
+      event.preventDefault();
+      return;
+    }
     // An inactive brand holds no place in the order.
     if (isInactive(id)) {
       event.preventDefault();
@@ -122,14 +127,14 @@ export function useBrandReorder(options: Options) {
 
   const getTableRowClass = (brand: Brand) => {
     return cn(
-      'cursor-grab active:cursor-grabbing',
+      canReorder.value ? 'cursor-grab active:cursor-grabbing' : '',
       draggedBrandId.value === brand.id ? 'opacity-40' : '',
       dragOverBrandId.value === brand.id ? 'bg-primary/5 border-y-2 border-dashed border-primary/40' : ''
     );
   };
 
   const getTableRowAttrs = (brand: Brand) => ({
-    draggable: canEdit.value && brand.is_active !== false,
+    draggable: canReorder.value && brand.is_active !== false,
     onDragstart: (e: DragEvent) => onDragStart(e, brand.id),
     onDragover: (e: DragEvent) => onDragOver(e, brand.id),
     onDragleave: (e: DragEvent) => onDragLeave(e, brand.id),

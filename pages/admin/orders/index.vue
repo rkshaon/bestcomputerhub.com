@@ -32,6 +32,8 @@ import KanbanBoard from '@/components/admin/orders/KanbanBoard.vue';
 import OrderInvoiceButtons from '@/components/commerce/OrderInvoiceButtons.vue';
 import AdminFilterSelect from '@/components/admin/ui/AdminFilterSelect.vue';
 import { orderStatusStyle } from '@/utils/adminStatus';
+import { ORDER_DATE_RANGE_OPTIONS, orderDateRangeParams, parseOrderDateRange } from '@/utils/orderDateRange';
+import OrderPeriodCards from '@/components/admin/orders/OrderPeriodCards.vue';
 import OrderStatistics from '@/components/admin/orders/OrderStatistics.vue';
 import OrderBulkStatusBar from '@/components/admin/orders/OrderBulkStatusBar.vue';
 import OrderBulkStatusConfirmModal from '@/components/admin/orders/OrderBulkStatusConfirmModal.vue';
@@ -79,10 +81,14 @@ const totalCount = ref(0);
 const searchQuery = ref(route.query.search ? String(route.query.search) : '');
 const debouncedSearchQuery = refDebounced(searchQuery, 300);
 const statusFilter = ref(route.query.status ? String(route.query.status) : 'all');
+const dateRange = ref(parseOrderDateRange(route.query.range));
+const customFrom = ref(route.query.from ? String(route.query.from) : '');
+const customTo = ref(route.query.to ? String(route.query.to) : '');
 const statuses = ref<OrderStatusOption[]>([]);
 const transitions = ref<Record<string, string[]>>({});
 const viewMode = ref<'table' | 'kanban'>('table');
 const statsRef = ref<InstanceType<typeof OrderStatistics> | null>(null);
+const periodRef = ref<InstanceType<typeof OrderPeriodCards> | null>(null);
 
 const navigateToOrder = (order: Order) => router.push(`/admin/orders/${order.id}`);
 
@@ -105,6 +111,8 @@ const fetchOrders = async () => {
     if (statusFilter.value && statusFilter.value !== 'all') {
       params.status = statusFilter.value;
     }
+    const dateParams = orderDateRangeParams(dateRange.value, { from: customFrom.value, to: customTo.value });
+    Object.assign(params, dateParams);
     const result = await salesService.getSales(params);
     orders.value = result.results || [];
     totalCount.value = result.count || 0;
@@ -298,11 +306,12 @@ const closeBulkModal = () => {
     bulkTargetStatus.value = '';
     fetchOrders();
     statsRef.value?.refresh();
+    periodRef.value?.refresh();
   }
 };
 
 // Reset page index to 1 when filters or itemsPerPage change
-watch([debouncedSearchQuery, statusFilter, itemsPerPage], () => {
+watch([debouncedSearchQuery, statusFilter, dateRange, customFrom, customTo, itemsPerPage], () => {
   if (currentPage.value !== 1) {
     currentPage.value = 1;
   } else {
@@ -316,7 +325,7 @@ watch(currentPage, () => {
 });
 
 // Keep list state in the URL
-watch([searchQuery, statusFilter, currentPage, itemsPerPage], () => {
+watch([searchQuery, statusFilter, dateRange, customFrom, customTo, currentPage, itemsPerPage], () => {
   const query: Record<string, any> = { ...route.query };
 
   if (searchQuery.value.trim()) query.search = searchQuery.value.trim();
@@ -324,6 +333,15 @@ watch([searchQuery, statusFilter, currentPage, itemsPerPage], () => {
 
   if (statusFilter.value && statusFilter.value !== 'all') query.status = statusFilter.value;
   else delete query.status;
+
+  if (dateRange.value !== 'all') query.range = dateRange.value;
+  else delete query.range;
+
+  if (dateRange.value === 'custom' && customFrom.value) query.from = customFrom.value;
+  else delete query.from;
+
+  if (dateRange.value === 'custom' && customTo.value) query.to = customTo.value;
+  else delete query.to;
 
   if (currentPage.value > 1) query.page = String(currentPage.value);
   else delete query.page;
@@ -346,6 +364,13 @@ watch(() => route.query, (newQuery) => {
     statusFilter.value = newStatus;
   }
 
+  const newRange = parseOrderDateRange(newQuery.range);
+  if (dateRange.value !== newRange) dateRange.value = newRange;
+  const newFrom = newQuery.from ? String(newQuery.from) : '';
+  if (customFrom.value !== newFrom) customFrom.value = newFrom;
+  const newTo = newQuery.to ? String(newQuery.to) : '';
+  if (customTo.value !== newTo) customTo.value = newTo;
+
   const newPage = newQuery.page ? parseInt(String(newQuery.page)) || 1 : 1;
   if (currentPage.value !== newPage) {
     currentPage.value = newPage;
@@ -359,7 +384,7 @@ watch(() => route.query, (newQuery) => {
 
 // Selection only ever refers to rows on the current page, so it can't
 // survive a page, filter or view change without pointing at stale ids.
-watch([currentPage, statusFilter, debouncedSearchQuery, itemsPerPage, viewMode], () => {
+watch([currentPage, statusFilter, dateRange, customFrom, customTo, debouncedSearchQuery, itemsPerPage, viewMode], () => {
   clearOrderSelection();
   bulkTargetStatus.value = '';
 });
@@ -379,7 +404,7 @@ onMounted(() => {
 
 const getStatusConfig = (status: Order['status']) => orderStatusStyle(status);
 
-const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all'; };
+const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all'; dateRange.value = 'all'; customFrom.value = ''; customTo.value = ''; };
 </script>
 
 <template>
@@ -393,11 +418,12 @@ const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all';
 
     <template #header-actions>
       <AdminHeaderActions>
-        <AdminRefreshButton :loading="isLoading" @click="() => { fetchOrders(); statsRef?.refresh(); }" />
+        <AdminRefreshButton :loading="isLoading" @click="() => { fetchOrders(); statsRef?.refresh(); periodRef?.refresh(); }" />
       </AdminHeaderActions>
     </template>
 
     <div class="space-y-4 animate-in fade-in duration-500">
+      <OrderPeriodCards ref="periodRef" />
       <OrderStatistics ref="statsRef" v-model="statusFilter" :statuses="statuses" />
       <!-- Search & Filters -->
       <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card border border-border px-3.5 py-2.5 rounded-xl shadow-xs">
@@ -415,6 +441,14 @@ const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all';
             <option value="all">All Statuses</option>
             <option v-for="status in statuses" :key="status.value" :value="status.value">{{ status.label }}</option>
           </AdminFilterSelect>
+          <AdminFilterSelect v-model="dateRange" aria-label="Filter by order date">
+            <option v-for="option in ORDER_DATE_RANGE_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
+          </AdminFilterSelect>
+          <template v-if="dateRange === 'custom'">
+            <input v-model="customFrom" type="date" :max="customTo || undefined" aria-label="From date" class="h-9 px-2 bg-card border border-border rounded-lg text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-primary/20" />
+            <span class="text-xs text-muted-foreground">to</span>
+            <input v-model="customTo" type="date" :min="customFrom || undefined" aria-label="To date" class="h-9 px-2 bg-card border border-border rounded-lg text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-primary/20" />
+          </template>
           <div class="flex items-center gap-1.5 border-l border-border pl-2.5">
             <span class="text-[10px] uppercase font-bold tracking-wider text-muted-foreground hidden sm:inline">Show:</span>
             <AdminFilterSelect v-model="itemsPerPage" aria-label="Select items per page">
@@ -426,7 +460,7 @@ const clearFilters = () => { searchQuery.value = ''; statusFilter.value = 'all';
               <option :value="1000">1000 / page</option>
             </AdminFilterSelect>
           </div>
-          <button v-if="searchQuery || statusFilter !== 'all'" @click="clearFilters" class="text-muted-foreground hover:text-foreground text-xs font-bold p-2" title="Clear Filters"><X class="w-4 h-4" /></button>
+          <button v-if="searchQuery || statusFilter !== 'all' || dateRange !== 'all'" @click="clearFilters" class="text-muted-foreground hover:text-foreground text-xs font-bold p-2" title="Clear Filters"><X class="w-4 h-4" /></button>
         </div>
       </div>
 

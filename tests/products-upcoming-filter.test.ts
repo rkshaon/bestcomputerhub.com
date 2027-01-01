@@ -139,8 +139,9 @@ test('useProductService.getProductsList handles is_upcoming three-state boolean 
 
 test('admin products filter bar, form modal and product page wire the Upcoming flag end to end', () => {
   const filterBarSource = readFileSync(resolve('features/admin/products/components/ProductFilterBar.vue'), 'utf8');
-  assert.match(filterBarSource, /id="products-is-upcoming-filter"/);
-  assert.match(filterBarSource, /const isUpcomingFilter = defineModel<boolean>\('isUpcoming', \{ required: true \}\);/);
+  // The Upcoming toggle became an option of the Availability select.
+  assert.match(filterBarSource, /id="products-availability-filter"/);
+  assert.match(filterBarSource, /const availabilityFilter = defineModel<ProductAvailabilityFilter>\('availability', \{ required: true \}\);/);
 
   const pageSource = readFileSync(resolve('pages/admin/products/index.vue'), 'utf8');
   const parsed = parse(pageSource);
@@ -153,10 +154,10 @@ test('admin products filter bar, form modal and product page wire the Upcoming f
   assert.equal(compiled.errors.length, 0);
 
   // Unselected omits is_upcoming; selected sends true
-  assert.match(pageSource, /const isUpcomingFilter = ref<boolean>\(route\.query\.is_upcoming === 'true'\);/);
+  assert.match(pageSource, /const isUpcomingFilter = ref<boolean>\(route\.query\.is_upcoming === 'true' && !isOutOfStockFilter\.value && !isInStockFilter\.value\);/);
   assert.match(pageSource, /is_upcoming: isUpcomingFilter\.value \? 'true' : undefined/);
   assert.match(pageSource, /isUpcomingFilter\.value = false;/);
-  assert.match(pageSource, /v-model:is-upcoming="isUpcomingFilter"/);
+  assert.match(pageSource, /v-model:availability="availabilityFilter"/);
 
   // Product create/edit modal: toggle state, create payload and minimal PATCH diff
   const modalSource = readFileSync(resolve('features/admin/products/components/ProductFormModal.vue'), 'utf8');

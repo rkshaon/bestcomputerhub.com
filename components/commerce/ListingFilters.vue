@@ -1,19 +1,18 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { SlidersHorizontal, Search, ChevronDown } from 'lucide-vue-next';
+import { ChevronDown } from 'lucide-vue-next';
 import { cn } from '@/utils';
+import { PRODUCT_AVAILABILITY_OPTIONS, type ProductAvailabilityFilter } from '@/utils/productAvailabilityFilter';
 
-// Product listing filter sidebar: header, search, price slider and page-specific slots.
+// Product listing filter sidebar: reset / mobile toggle, availability, price range slider and page-specific slots.
+// The search box lives above the products (ListingSearch), not here.
 const props = withDefaults(defineProps<{
-  searchTitle: string;
-  searchPlaceholder?: string;
   minPriceLimit: number;
   maxPriceLimit: number;
   priceSliderDisabled: boolean;
   activeFilterCount: number;
   panelId?: string;
 }>(), {
-  searchPlaceholder: 'Search collection...',
   panelId: 'listing-filter-panel'
 });
 
@@ -21,10 +20,15 @@ const emit = defineEmits<{
   reset: [];
 }>();
 
-// v-model on the native inputs keeps Vue's text-input handling (it waits for
-// IME composition to finish before updating the search query).
-const searchQuery = defineModel<string>('searchQuery', { required: true });
+// v-model on the native input keeps Vue's text-input handling.
 const maxPrice = defineModel<number | string>('maxPrice', { required: true });
+const availability = defineModel<ProductAvailabilityFilter>('availability', { required: true });
+
+// In stock, Out of stock, Upcoming, then All (the same order as the Brands / Categories lists).
+const availabilityChoices = [
+  ...PRODUCT_AVAILABILITY_OPTIONS.filter(option => option.value !== 'all'),
+  { value: 'all' as const, label: 'All' }
+];
 
 const isMobileFiltersOpen = ref(false);
 </script>
@@ -32,10 +36,7 @@ const isMobileFiltersOpen = ref(false);
 <template>
   <aside class="w-full lg:w-64 xl:w-72 shrink-0 space-y-8">
     <div class="flex items-center justify-between gap-4 pb-6 border-b border-border/60">
-      <h3 class="h-11 font-display font-bold tracking-tight text-[20px] text-foreground flex items-center gap-2">
-        <SlidersHorizontal class="w-4.5 h-4.5 text-primary" />
-        Advanced Filters
-      </h3>
+      <h3 class="h-11 font-display font-bold tracking-tight text-[20px] text-foreground flex items-center">Filters</h3>
       <div class="flex items-center gap-3">
         <button
           type="button"
@@ -59,20 +60,29 @@ const isMobileFiltersOpen = ref(false);
 
     <div :id="props.panelId" :class="cn('space-y-8', isMobileFiltersOpen ? 'block' : 'hidden lg:block')">
       <div class="space-y-3">
-        <h4 class="text-[18px] font-bold tracking-tight text-foreground">{{ props.searchTitle }}</h4>
-        <div class="relative">
-          <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <input
-            v-model="searchQuery"
-            type="text"
-            :placeholder="props.searchPlaceholder"
-            class="w-full h-11 bg-background border border-border/85 rounded-xl pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
-          />
+        <h4 class="text-base font-semibold tracking-tight text-foreground">Availability</h4>
+        <div class="space-y-2">
+          <label
+            v-for="choice in availabilityChoices"
+            :key="choice.value"
+            class="flex items-center gap-3 cursor-pointer group/label"
+          >
+            <input
+              v-model="availability"
+              type="radio"
+              :name="`${props.panelId}-availability`"
+              :value="choice.value"
+              class="w-4 h-4 rounded-full border-muted text-primary focus:ring-primary"
+            />
+            <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground group-hover/label:text-foreground transition-colors">
+              {{ choice.label }}
+            </span>
+          </label>
         </div>
       </div>
 
       <div class="space-y-3">
-        <h4 class="text-[18px] font-bold tracking-tight text-foreground">Price Threshold</h4>
+        <h4 class="text-base font-semibold tracking-tight text-foreground">Price Range</h4>
         <div class="space-y-4">
           <input
             type="range"

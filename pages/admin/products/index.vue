@@ -23,6 +23,11 @@ import UiTable, { type UiTableColumn } from '@/components/ui/UiTable.vue';
 import ProductDetailsModal from '@/components/admin/ProductDetailsModal.vue';
 import ProductFormModal from '@/features/admin/products/components/ProductFormModal.vue';
 import ProductFilterBar from '@/features/admin/products/components/ProductFilterBar.vue';
+import {
+  availabilityFromFlags,
+  flagsFromAvailability,
+  type ProductAvailabilityFilter
+} from '@/utils/productAvailabilityFilter';
 import ProductCategoryFilter from '@/features/admin/products/components/ProductCategoryFilter.vue';
 import ProductBrandFilter from '@/features/admin/products/components/ProductBrandFilter.vue';
 import AdminActiveFilters, { type ActiveFilterChip } from '@/components/admin/ui/AdminActiveFilters.vue';
@@ -122,7 +127,8 @@ const selectedBrandIds = ref<string[]>(parseIdsFromQuery(route.query.brands));
 const isZeroFilter = ref<boolean>(route.query.is_zero === 'true');
 const isOutOfStockFilter = ref<boolean>(route.query.is_out_of_stock === 'true');
 const isInStockFilter = ref<boolean>(route.query.is_in_stock === 'true' && route.query.is_out_of_stock !== 'true');
-const isUpcomingFilter = ref<boolean>(route.query.is_upcoming === 'true');
+// The Availability select holds one choice, so a URL that combines the flags resolves to one (out of stock, then in stock, then upcoming).
+const isUpcomingFilter = ref<boolean>(route.query.is_upcoming === 'true' && !isOutOfStockFilter.value && !isInStockFilter.value);
 // "No image" / "No category" send has_image=false / has_category=false (the dashboard links here).
 const noImageFilter = ref<boolean>(route.query.no_image === 'true');
 const noCategoryFilter = ref<boolean>(route.query.no_category === 'true');
@@ -141,6 +147,21 @@ watch(isOutOfStockFilter, (pressed) => {
 });
 watch(isInStockFilter, (pressed) => {
   if (pressed) isOutOfStockFilter.value = false;
+});
+
+// The Availability select: one choice over the three flags (the overview cards and URL links set the flags directly).
+const availabilityFilter = computed<ProductAvailabilityFilter>({
+  get: () => availabilityFromFlags({
+    isOutOfStock: isOutOfStockFilter.value,
+    isInStock: isInStockFilter.value,
+    isUpcoming: isUpcomingFilter.value
+  }),
+  set: (value) => {
+    const flags = flagsFromAvailability(value);
+    isOutOfStockFilter.value = flags.isOutOfStock;
+    isInStockFilter.value = flags.isInStock;
+    isUpcomingFilter.value = flags.isUpcoming;
+  }
 });
 
 const isZeroParam = computed<boolean | undefined>(() => (isZeroFilter.value ? true : undefined));
@@ -1047,9 +1068,7 @@ onMounted(async () => {
         v-model:search="searchQuery"
         v-model:view-mode="viewMode"
         v-model:is-zero="isZeroFilter"
-        v-model:is-out-of-stock="isOutOfStockFilter"
-        v-model:is-in-stock="isInStockFilter"
-        v-model:is-upcoming="isUpcomingFilter"
+        v-model:availability="availabilityFilter"
         v-model:no-image="noImageFilter"
         v-model:no-category="noCategoryFilter"
         v-model:no-warranty="noWarrantyFilter"

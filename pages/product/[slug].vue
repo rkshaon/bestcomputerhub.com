@@ -1377,9 +1377,9 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
           </div>
 
           <!-- Details Tabs -->
-          <section class="pt-6 sm:pt-8 lg:pt-10 border-t mt-4 sm:mt-6 lg:mt-8">
+          <section class="mt-6 sm:mt-8">
             <!-- Tabs Navigation: jumps to the section below; activeTab tracks scroll position -->
-            <div class="flex border-b scroll-mt-28 overflow-x-auto custom-submenu-scrollbar">
+            <div class="flex border-b overflow-x-auto custom-submenu-scrollbar bg-card lg:sticky lg:top-32 z-10">
               <button
                 v-for="tab in PRODUCT_TABS"
                 :key="tab.key"
@@ -1395,11 +1395,11 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
             </div>
 
             <!-- Tab Content -->
-            <div class="py-4 sm:py-6 lg:py-8 animate-in fade-in slide-in-from-left-4 duration-500">
+            <div class="pt-6 sm:pt-8">
               <!-- Description Section -->
-              <div id="description" class="space-y-6 sm:space-y-8 scroll-mt-28">
+              <div id="description" class="space-y-4 scroll-mt-28 lg:scroll-mt-44">
                 <h3 class="text-[20px] font-display font-bold">Description</h3>
-                <div class="flex items-center justify-between border-b pb-2 mb-4" v-if="canEditProductFromStorefront">
+                <div class="flex items-center justify-between border-b pb-2" v-if="canEditProductFromStorefront">
                   <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Description Control</span>
                   <button 
                     v-if="editingField !== 'description'"
@@ -1436,9 +1436,9 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
               </div>
 
               <!-- Specification Section -->
-              <div id="specification" class="space-y-4 sm:space-y-6 scroll-mt-28 mt-8 sm:mt-10">
+              <div id="specification" class="space-y-4 scroll-mt-28 lg:scroll-mt-44 mt-6 sm:mt-8 pt-6 sm:pt-8 border-t">
                 <h3 class="text-[20px] font-display font-bold">Specification</h3>
-                <div class="flex items-center justify-between border-b pb-2 mb-4" v-if="canEditProductFromStorefront">
+                <div class="flex items-center justify-between border-b pb-2" v-if="canEditProductFromStorefront">
                   <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Specifications Control</span>
                   <button 
                     v-if="editingField !== 'specifications'"
@@ -1465,21 +1465,21 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                     />
                   </div>
                 </div>
-                <div v-else class="space-y-4 sm:space-y-6">
+                <div v-else class="space-y-4">
                   <!-- Structured attributes grouped by specification section -->
-                  <div v-if="attributeSpecGroups.length > 0" class="bg-card border rounded-2xl sm:rounded-[2.5rem] overflow-hidden">
+                  <div v-if="attributeSpecGroups.length > 0" class="bg-card border rounded-xl overflow-hidden">
                     <section v-for="group in attributeSpecGroups" :key="group.name">
-                      <h3 class="px-4 sm:px-6 lg:px-8 py-2.5 bg-muted/50 border-b border-muted text-[20px] font-bold tracking-tight text-foreground">
+                      <h4 class="px-4 sm:px-5 py-2 bg-muted/50 border-b border-muted text-sm font-bold tracking-tight text-foreground">
                         {{ group.name }}
-                      </h3>
+                      </h4>
                       <dl class="grid grid-cols-1">
                         <div
                           v-for="row in group.rows"
                           :key="row.id"
-                          class="flex flex-col sm:flex-row sm:items-center justify-between p-3 sm:p-4 px-4 sm:px-6 lg:px-8 gap-1 sm:gap-4 border-b border-muted transition-colors hover:bg-muted/30"
+                          class="grid grid-cols-1 sm:grid-cols-[minmax(9rem,14rem)_1fr] px-4 sm:px-5 py-3 gap-1 sm:gap-4 border-b border-muted last:border-b-0 transition-colors hover:bg-muted/30"
                         >
-                          <dt class="text-muted-foreground font-bold uppercase tracking-widest text-[10px] sm:text-xs shrink-0">{{ row.label }}</dt>
-                          <dd class="font-bold text-sm sm:text-base text-foreground sm:text-right break-words">{{ row.value }}</dd>
+                          <dt class="text-muted-foreground font-bold uppercase tracking-wider text-[10px] sm:text-xs">{{ row.label }}</dt>
+                          <dd class="font-medium text-sm text-foreground break-words">{{ row.value }}</dd>
                         </div>
                       </dl>
                     </section>
@@ -1489,28 +1489,28 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                   <template v-if="attributeSpecGroups.length === 0 || canEditProductFromStorefront">
                   <!-- Render HTML specifications if string -->
                   <div v-if="typeof product.specifications === 'string' && product.specifications.trim()" class="prose prose-slate dark:prose-invert max-w-none">
-                    <div v-html="product.specifications" class="text-base text-muted-foreground bg-card border rounded-2xl sm:rounded-[2.5rem] p-4 sm:p-6 overflow-x-auto"></div>
+                    <div v-html="product.specifications" class="text-base text-muted-foreground bg-card border rounded-xl p-4 sm:p-5 overflow-x-auto"></div>
                   </div>
 
                   <!-- Fallback to normalized specs if it's an array/object -->
-                  <div v-else-if="normalizedSpecs.length > 0" class="bg-card border rounded-2xl sm:rounded-[2.5rem] overflow-hidden">
+                  <div v-else-if="normalizedSpecs.length > 0" class="bg-card border rounded-xl overflow-hidden">
                     <div class="grid grid-cols-1">
                       <div 
                         v-for="(spec, idx) in normalizedSpecs" 
                         :key="spec.key" 
                         :class="cn(
-                          'flex flex-col sm:flex-row sm:items-center justify-between p-3 sm:p-4 px-4 sm:px-6 lg:px-8 gap-1 sm:gap-4 transition-colors hover:bg-muted/30',
+                          'grid grid-cols-1 sm:grid-cols-[minmax(9rem,14rem)_1fr] px-4 sm:px-5 py-3 gap-1 sm:gap-4 transition-colors hover:bg-muted/30',
                           idx !== normalizedSpecs.length - 1 && 'border-b border-muted'
                         )"
                       >
-                        <span class="text-muted-foreground font-bold uppercase tracking-widest text-[10px] sm:text-xs shrink-0">{{ spec.key }}</span>
-                        <span class="font-bold text-sm sm:text-base lg:text-lg text-foreground sm:text-right break-words">{{ spec.value }}</span>
+                        <span class="text-muted-foreground font-bold uppercase tracking-wider text-[10px] sm:text-xs">{{ spec.key }}</span>
+                        <span class="font-medium text-sm text-foreground break-words">{{ spec.value }}</span>
                       </div>
                     </div>
                   </div>
 
                   <!-- Empty Specs State -->
-                  <div v-else-if="attributeSpecGroups.length === 0" class="p-8 sm:p-12 text-center bg-card border rounded-2xl sm:rounded-[2.5rem] space-y-3">
+                  <div v-else-if="attributeSpecGroups.length === 0" class="p-8 sm:p-10 text-center bg-card border rounded-xl space-y-3">
                     <Layers class="w-10 h-10 mx-auto text-muted-foreground/50" />
                     <p class="text-sm font-semibold text-foreground">Detailed technical specifications will be posted shortly.</p>
                     <p class="text-xs text-muted-foreground">Contact technical support for specific electrical or dimensional parameters.</p>
@@ -1518,16 +1518,16 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
                   </template>
                 </div>
               
-                <div class="flex items-start sm:items-center gap-3 sm:gap-4 p-4 sm:p-5 lg:p-6 bg-primary/5 rounded-2xl sm:rounded-3xl border border-primary/10">
-                   <Info class="w-5 h-5 sm:w-6 sm:h-6 text-primary shrink-0 mt-0.5 sm:mt-0" />
-                   <p class="text-xs sm:text-sm text-muted-foreground font-medium leading-relaxed">Specifications are manufacturer certified. Actual system performance may vary with integration topology and environmental parameters.</p>
-                </div>
+                <p class="flex items-start gap-2 text-xs text-muted-foreground leading-relaxed">
+                  <Info class="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                  Specifications are manufacturer certified. Actual system performance may vary with integration topology and environmental parameters.
+                </p>
               </div>
 
               <!-- Reviews Section -->
               <CommerceProductReviews
                 id="reviews"
-                class="block scroll-mt-28 mt-8 sm:mt-10"
+                class="block scroll-mt-28 lg:scroll-mt-44 mt-6 sm:mt-8 pt-6 sm:pt-8 border-t"
                 :product-id="product.id"
                 :product-name="decodeHtmlEntities(product.name)"
               />
@@ -1535,7 +1535,7 @@ const handleFocusOut = (event: FocusEvent, field: 'short_description' | 'descrip
               <!-- FAQs Section -->
               <CommerceProductQuestions
                 id="faqs"
-                class="block scroll-mt-28 mt-8 sm:mt-10"
+                class="block scroll-mt-28 lg:scroll-mt-44 mt-6 sm:mt-8 pt-6 sm:pt-8 border-t"
                 :product-id="product.id"
                 :product-name="decodeHtmlEntities(product.name)"
               />

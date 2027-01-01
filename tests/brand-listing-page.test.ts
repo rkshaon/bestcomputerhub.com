@@ -18,7 +18,8 @@ test('the brand page uses the shared filters and toolbar', () => {
   assert.match(page, /<CommerceListingFilters/);
   assert.match(page, /<CommerceListingToolbar/);
   assert.match(page, /show-view-toggle/);
-  assert.match(page, /search-title="Search Brand"/);
+  assert.match(page, /<template #search>\s*<CommerceListingSearch v-model="searchQuery"/);
+  assert.doesNotMatch(page, /search-title=/);
   assert.match(page, /PRODUCT_SORT_OPTIONS/);
 });
 

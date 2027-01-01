@@ -481,6 +481,32 @@ When selecting or implementing helper functions, agents must respect these struc
 
 ---
 
+### `ORDER_PERIOD_CARDS`, `mapOrderPeriodCounts` & `describeOrderPeriodChange`
+- **File Location**: `/utils/orderPeriodCounts.ts`
+- **Category**: Mapper / Pure helpers
+- **Scope**: Admin orders list (`<OrderPeriodCards>`)
+- **Purpose**: Maps `/api/v1/sales/reports/period-counts/` to `{ today, week, month }` (`current`, `previous`, `growthPercentage`) and words the change line ("▲ 20% vs yesterday (10)"; "New" when the previous count is 0 and there are orders; "No change" when it rounds to 0).
+- **Files or Features Currently Using It**: `/components/admin/orders/OrderPeriodCards.vue`, `useSalesService.getOrderPeriodCounts`. Tests: `/tests/order-period-counts.test.ts`.
+- **Important Behavior to Preserve**: The backend computes counts and growth; the frontend never recomputes them.
+
+### `ORDER_DATE_RANGE_OPTIONS`, `orderDateRangeParams` & `parseOrderDateRange`
+- **File Location**: `/utils/orderDateRange.ts`
+- **Category**: Mapper / Pure helpers
+- **Scope**: Admin orders list (`/admin/orders`)
+- **Purpose**: The date filter presets (All Dates, Today, Yesterday, Last 3 days, This week, Last week, Last 3 weeks, This month, Last month, Last 3 months, Custom date). `orderDateRangeParams(range, { from, to }, now?)` returns the sales API's inclusive `start_date` / `end_date` (`YYYY-MM-DD`, browser local days). `parseOrderDateRange` falls back to `all` for an unknown URL value.
+- **Files or Features Currently Using It**: `/pages/admin/orders/index.vue`. Tests: `/tests/order-date-range.test.ts`.
+- **Important Behavior to Preserve**: Weeks start on Monday. "Last N days/weeks/months" are rolling windows that end today and include it (3 days = today and the two before; 3 weeks = 21 days; 3 months = the day after the same date three months back). Custom with From after To sends no dates. The URL keeps `range`, plus `from` / `to` for Custom.
+
+### `PRODUCT_AVAILABILITY_OPTIONS`, `availabilityFromFlags`, `flagsFromAvailability` & `availabilityListParams`
+- **File Location**: `/utils/productAvailabilityFilter.ts`
+- **Category**: Mapper / Pure helpers
+- **Scope**: Admin products page (`<ProductFilterBar>`); storefront category and brand pages (`<CommerceListingFilters>`)
+- **Purpose**: The Availability choice (All, In stock, Out of stock, Upcoming): a select over the admin page's three flags, and a radio list on the storefront listings. `availabilityListParams(value)` gives the product list API filters for one option (In stock: `is_out_of_stock=false&is_upcoming=false`; Out of stock: `is_out_of_stock=true`; Upcoming: `is_upcoming=true`; All: none). `flagsFromAvailability(value)` turns exactly one flag on (All: none); `availabilityFromFlags(flags)` reads them back (out of stock, then in stock, then upcoming wins if several are set).
+- **Files or Features Currently Using It**: `/pages/admin/products/index.vue`, `<ProductFilterBar>`, `/pages/product-category/[...slug].vue`, `/pages/brand/[slug].vue`, `<CommerceListingFilters>`. Tests: `/tests/product-availability-filter.test.ts`.
+- **Important Behavior to Preserve**: In stock means neither flag set, so it also excludes upcoming (`is_out_of_stock=false&is_upcoming=false`); the URL keeps the existing `is_out_of_stock` / `is_in_stock` / `is_upcoming` parameters.
+
+---
+
 ### `activeProductCard`, `describeAttention`, `buildProductAttentionItems` & `PRODUCT_CARD_FILTERS`
 - **File Location**: `/utils/productOverview.ts`
 - **Category**: Mapper / Pure helpers
@@ -1356,6 +1382,14 @@ When selecting or implementing helper functions, agents must respect these struc
 - **Purpose**: Order a flat category list whose entries carry `parent` (as returned by `GET /api/v1/brands/{id}/categories/`) depth first, and map a depth to a Tailwind left margin (capped at `ml-9`).
 - **Files or Features Currently Using It**: Brand page "Categories" filter.
 - **Important Behavior to Preserve**: An entry whose parent is missing from the list is a root; cycles cannot loop.
+
+---
+
+### `BRAND_SORT_OPTIONS`, `parseBrandSort` & `getBrandOrderingParam`
+- **Exact File Location**: `/features/admin/brands/utils/brandDisplay.ts`
+- **Purpose**: The admin brands sort selector: its three options (`display_order` default, `name`, `-product_count`), parsing of the `?ordering=` URL value (unknown falls back to the default) and the API `ordering` value (none for the default; `name,id` and `-product_count,name,id` carry a tie-break).
+- **Files or Features Currently Using It**: `<BrandFilterBar>`, `/pages/admin/brands/index.vue`. Tests: `/tests/brand-sort-order.test.ts`.
+- **Important Behavior to Preserve**: Drag-and-drop re-ordering is only allowed for the default sort; `useBrandService` re-sorts by display order on the client only when no `ordering` is sent.
 
 ---
 

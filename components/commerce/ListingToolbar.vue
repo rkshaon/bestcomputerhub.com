@@ -2,9 +2,9 @@
 import { Grid, List } from 'lucide-vue-next';
 import { cn } from '@/utils';
 
-// Product listing toolbar: title, page size, optional grid/list toggle and sort.
+// Product listing toolbar: an optional `search` slot on the left (takes the space the controls leave), and page size,
+// optional grid/list toggle and sort on the right. No title.
 const props = withDefaults(defineProps<{
-  title: string;
   sortOptions: readonly { value: string; label: string }[];
   pageSizeOptions?: readonly number[];
   showViewToggle?: boolean;
@@ -19,12 +19,12 @@ const viewMode = defineModel<'grid' | 'list'>('viewMode', { default: 'grid' });
 </script>
 
 <template>
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border/60">
-    <h2 class="text-2xl font-display font-bold tracking-tight text-foreground">
-      {{ props.title }}
-    </h2>
+  <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4 pb-6 border-b border-border/60">
+    <div v-if="$slots.search" class="w-full sm:flex-1 sm:min-w-[16rem]">
+      <slot name="search" />
+    </div>
 
-    <div class="flex items-center gap-2 sm:gap-3 flex-wrap shrink-0">
+    <div class="flex items-center justify-end gap-2 sm:gap-3 flex-wrap sm:ml-auto">
       <div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
         <span class="hidden sm:inline">Show:</span>
         <select

@@ -124,16 +124,20 @@ export const useBrandService = () => {
 
   // 1.1 Get every active brand, page by page (storefront surfaces that show the whole list, e.g. the home marquee).
   // Unlike getBrandsList, a failed request throws so the caller can tell it from an empty list.
-  const getAllBrands = async (): Promise<Brand[]> => {
+  // `ordering` is the API's (e.g. '-product_count,name,id'); without it the list is in display order. With it the server's
+  // order is kept as is (a client-side display-order sort would undo it).
+  const getAllBrands = async (options: { ordering?: string } = {}): Promise<Brand[]> => {
     if (checkMockMode()) {
       return getBrandsList();
     }
+    const { ordering } = options;
     const list = await fetchAllPages<Brand>((page, size) =>
       apiClient.request<PaginatedResponse<Brand>>('/api/v1/brands/', {
         method: 'GET',
-        params: { page, page_size: size }
+        params: { page, page_size: size, ...(ordering ? { ordering } : {}) }
       })
     );
+    if (ordering) return list;
     return list.sort((a, b) => (a.display_order ?? 999999) - (b.display_order ?? 999999));
   };
 
@@ -182,8 +186,11 @@ export const useBrandService = () => {
 
       // Sort by ordering field if specified, otherwise display_order
       if (ordering) {
-        const isDesc = ordering.startsWith('-');
-        const field = isDesc ? ordering.substring(1) : ordering;
+        // The API takes comma-separated terms with a tie-break; the first one decides here.
+        const firstTerm = ordering.split(',')[0] ?? '';
+        const isDesc = firstTerm.startsWith('-');
+        const rawField = isDesc ? firstTerm.substring(1) : firstTerm;
+        const field = rawField === 'product_count' ? 'productCount' : rawField;
         list.sort((a: any, b: any) => {
           let valA = a[field];
           let valB = b[field];
@@ -256,7 +263,8 @@ export const useBrandService = () => {
         }
       }
 
-      sortByDisplayOrder(results);
+      // Only the default order is sorted here; any other `ordering` is the server's and must not be undone.
+      if (!ordering) sortByDisplayOrder(results);
 
       return {
         results,

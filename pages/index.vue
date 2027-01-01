@@ -72,11 +72,13 @@ const {
 
 const bestSellerProducts = computed<Product[]>(() => bestSellersResponse.value?.results || []);
 
-// Every active brand, loaded page by page and server-rendered. There is no built-in fallback: with no live
-// brands (or a failed request) the marquee is simply not shown.
+// Every active brand, loaded page by page and server-rendered, the brands with the most products first (name and id
+// keep equal counts in a stable order across pages). There is no built-in fallback: with no live brands (or a failed
+// request) the marquee is simply not shown.
+const HOME_BRAND_ORDERING = '-product_count,name,id';
 const { data: brandsData, error: brandsError } = await useAsyncData(
   'storefront-brands',
-  () => brandService.getAllBrands(),
+  () => brandService.getAllBrands({ ordering: HOME_BRAND_ORDERING }),
   {
     lazy: true
   }

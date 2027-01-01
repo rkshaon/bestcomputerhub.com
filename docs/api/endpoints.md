@@ -130,7 +130,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/blog/posts/{id}/` | DELETE | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/unpublish/` | POST | Blog | `useBlogService` |
 | `/api/v1/blog/posts/{id}/publish/` | POST | Blog | `useBlogService` |
-| `/api/v1/brands/` | GET | Brands | `useBrandService` (the admin brands page adds `include_inactive=true` and `is_active=` for the Status filter, honoured only with `view_brand`, and `no_product=true` for the "No products" toggle; `getAllBrands` follows the pages with `page_size=100` for the home brand marquee) |
+| `/api/v1/brands/` | GET | Brands | `useBrandService` (the admin brands page adds `include_inactive=true` and `is_active=` for the Status filter, honoured only with `view_brand`, `ordering=` (`name,id` or `-product_count,name,id`; none for display order), and `no_product=true` for the "No products" toggle; `getAllBrands` follows the pages with `page_size=100` for the home brand marquee, which sends `ordering=-product_count,name,id`) |
 | `/api/v1/brands/category/{categoryId}/` | GET | Brands | `useBrandService` |
 | `/api/v1/brands/{id}/` | GET | Brands | `useBrandService` |
 | `/api/v1/brands/{id or slug}/price-range/` | GET | Brands | `useBrandService` (`getBrandPriceRange`: min/max effective price of the brand's products, `{ brand_id, min_price, max_price }`, prices as decimal strings or `null`; sets the brand page price slider) |
@@ -437,6 +437,7 @@ This document serves as the authoritative inventory of all API operations for th
 | `/api/v1/analytics/traffic/` | GET | Analytics | `useAnalyticsService` (GA4 report; needs `analytics_api.view_analytics_report`) |
 | `/api/v1/sales/pending-count/` | GET | Sales | `useSalesService` |
 | `/api/v1/sales/summary/` | GET | Sales | `useSalesService` (order counts per status) |
+| `/api/v1/sales/reports/period-counts/` | GET | Sales | `useSalesService` (today / week / month order counts vs previous period) |
 | `/api/v1/sales/track/{invoice_number}/` | GET | Sales | `useSalesService` (public order tracking) |
 | `/api/v1/products/reports/restock-insight/` | GET | Products | `useProductService` (needs `product_api.view_product`) |
 | `/api/v1/product-images/{id}/optimize/` | POST | Products | `useProductService` |
@@ -521,6 +522,13 @@ This document serves as the authoritative inventory of all API operations for th
 - **Permission**: `sale_api.view_sale`.
 - **Response Structure**: `{ success, data: Record<status, number> }`, one count per sale status (zero when none), computed over the same queryset and filters as the sales list.
 - **Used By**: `useSalesService.getSalesSummary`
+
+#### Get Order Period Counts
+- **Endpoint**: `/api/v1/sales/reports/period-counts/`
+- **Method**: `GET`
+- **Permission**: `sale_api.view_sale`.
+- **Response Structure**: `{ success, data: { today, week, month } }`; each has `current`, `previous`, `growth_percentage` (`null` when `previous` is 0) and the four dates used. Active orders except `CANCELLED` and `RETURNED`; today vs yesterday, week (Monday start) and month vs the same span so far of last week / last month. Ignores list filters.
+- **Used By**: `useSalesService.getOrderPeriodCounts`, `<OrderPeriodCards>`
 
 #### Track Order by Invoice Number (public)
 - **Endpoint**: `/api/v1/sales/track/{invoice_number}/`

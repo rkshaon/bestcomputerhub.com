@@ -35,6 +35,8 @@ import type { Product, Brand, Category, AttributeFacet, AttributeSelections } fr
 import CommerceProductCard from '@/components/commerce/ProductCard.vue';
 import CommerceCategoryAttributeFilters from '@/components/commerce/CategoryAttributeFilters.vue';
 import CommerceListingFilters from '@/components/commerce/ListingFilters.vue';
+import CommerceListingSearch from '@/components/commerce/ListingSearch.vue';
+import { availabilityListParams, type ProductAvailabilityFilter } from '@/utils/productAvailabilityFilter';
 import CommerceListingToolbar from '@/components/commerce/ListingToolbar.vue';
 import UiBreadcrumbs from '@/components/ui/UiBreadcrumbs.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
@@ -292,6 +294,7 @@ const filters = reactive({
   category: '' as string | number,
   minPrice: 0,
   maxPrice: 0,
+  availability: 'all' as ProductAvailabilityFilter,
   sort: parseListingOrdering(route.query)
 });
 
@@ -449,6 +452,7 @@ const fetchBrandProducts = async () => {
     q: debouncedSearchQuery.value || undefined,
     min: minPriceParam,
     max: maxPriceParam,
+    av: filters.availability,
     s: filters.sort,
     a: attributeSelectionsKey(appliedAttributeSelections.value),
     p: currentPage.value,
@@ -468,6 +472,7 @@ const fetchBrandProducts = async () => {
       query: debouncedSearchQuery.value || undefined,
       minPrice: minPriceParam,
       maxPrice: maxPriceParam,
+      ...availabilityListParams(filters.availability),
       ordering: filters.sort,
       sort: filters.sort,
       attributes: appliedAttributeSelections.value,
@@ -519,6 +524,7 @@ watch(() => brandDetail.value?.id, async (newId) => {
   lastFacetsKey = '';
   isResolvingBrand.value = true;
   filters.category = '';
+  filters.availability = 'all';
   await Promise.all([fetchBrandCategories(), fetchBrandPriceRange()]);
   fetchBrandProducts();
   fetchAttributeFacets();
@@ -532,6 +538,7 @@ watch(
   [
     debouncedSearchQuery,
     () => filters.category,
+    () => filters.availability,
     debouncedMinPrice,
     debouncedMaxPrice,
     () => filters.sort,
@@ -572,6 +579,7 @@ const resetFilters = () => {
   filters.category = '';
   filters.minPrice = minPriceLimit.value;
   filters.maxPrice = maxPriceLimit.value;
+  filters.availability = 'all';
   filters.sort = DEFAULT_PRODUCT_SORT;
   searchQuery.value = '';
   attributeSelections.value = {};
@@ -697,13 +705,12 @@ onMounted(() => {
       <div class="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
         <!-- Sidebar Filters -->
         <CommerceListingFilters
-          v-model:search-query="searchQuery"
           :max-price="filters.maxPrice"
-          search-title="Search Brand"
+          v-model:availability="filters.availability"
           :min-price-limit="minPriceLimit"
           :max-price-limit="maxPriceLimit"
           :price-slider-disabled="isPriceSliderDisabled"
-          :active-filter-count="activeFilterCount"
+          :active-filter-count="activeFilterCount + (filters.availability !== 'all' ? 1 : 0)"
           panel-id="brand-filter-panel"
           @update:max-price="filters.maxPrice = Number($event)"
           @reset="resetFilters"
@@ -711,7 +718,7 @@ onMounted(() => {
           <template #extra>
             <!-- Categories containing this brand's products -->
             <div class="space-y-3">
-              <h4 class="text-[18px] font-bold tracking-tight text-foreground">Categories</h4>
+              <h4 class="text-base font-semibold tracking-tight text-foreground">Categories</h4>
 
               <!-- Loading State -->
               <div v-if="isCategoriesLoading" class="space-y-2 py-1">
@@ -779,10 +786,13 @@ onMounted(() => {
             v-model:page-size="pageSize"
             v-model:sort="filters.sort"
             v-model:view-mode="viewMode"
-            :title="pageTitle"
             :sort-options="PRODUCT_SORT_OPTIONS"
             show-view-toggle
-          />
+          >
+            <template #search>
+              <CommerceListingSearch v-model="searchQuery" placeholder="Search this brand..." label="Search this brand" />
+            </template>
+          </CommerceListingToolbar>
 
           <!-- Grid of Products / Skeletons -->
           <div
